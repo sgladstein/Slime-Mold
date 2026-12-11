@@ -553,10 +553,19 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   lost one under. The game goes on from the save, never from a branch's
   end, so on the 1070 it does not keep its luckiest draw. A
   `league-ahead` line a choice; `ahead=NAME:N/...` on the league line.
-  About 7 times a game's wall time at `ahead=30`. Arm `ahead` in
-  `pc-curve.ps1`. If it wins steps 7-8 where main does not, better
-  choices can win them (then learn them: the choices are training rows);
-  if not, the limit is the planet's balance or the micro.
+  About 7 times a game's wall time at `ahead=30` by the branch count;
+  on the 1070 in hard2, 1.4 to 2.7 wall seconds a game second against
+  0.13 for the plan. Arm `ahead` in `pc-curve.ps1`. If it wins steps 7-8
+  where main does not, better choices can win them (then learn them: the
+  choices are training rows); if not, the limit is the planet's balance
+  or the micro. **UNTIL** (12-11, `ahead=SECS:EVERY:ALTS:UNTIL`, empty
+  ALTS for all; arm `ahead600` = `ahead=30:30::600`): stops choosing at
+  that game second and the plan plays on. For Hard: in hard2 the
+  look-ahead's gain over the plan was biggest in the first 4 minutes,
+  and the plan's Hard losses mostly come in the first 10, at a cost of
+  up to 27 wall minutes for those 10. Lavapipe check (5:1 Fair,
+  `ahead=10:10:-/attack:40`, 70 s): choices at 10, 20 and 30 s, none
+  after.
 - **Steps 7-8 are not a limit of the bot's choices** (12-04 results).
   macro1 (a1a20cbc, `origin/curve-out` curve-a1a20cbc-macro1.txt, 486
   games, steps 7-8, 18 cells): 1 win (t05, step 7), main 0; no dial level
@@ -762,9 +771,23 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   6:3's stalemate (`stormlow` answers 5:4's worn slime, not 6:3's). Next
   after hard3: hard4 with hard3's better arm, `stormbig=150` and both. **`stormlow=F`** (12-10, off): `storm_first` also once the slime
   is at most F of its landing with `stormarmy` alive, whatever the clock.
-  Next: **hard3** (`research/drills/hard3-arms.txt`: main, stormlow 0.5
-  and 0.25; steps 5-6, seeds 1-6, Fair and Hard, -Secs 3600) and STRAT_DBG
-  films of the plan's 5:4 and 6:3 Hard endings.
+  **hard3** (9457d85e, `research/drills/hard3-arms.txt`: main, stormlow
+  0.5 and 0.25; steps 5-6, seeds 1-6, Fair and Hard, -Secs 3600; rows
+  curve-9457d85e-hard3.txt, logs obs/9457d85e-hard3/): flat, a dead end
+  (`Reports/dead-ends.md`): 4 better, 4 worse, 14 the same for each
+  level, the same wins (Fair 9 of 12, Hard 0 of 10). At 0.5, 5:4 Hard
+  fell under half its landing at 2,870 s and the squad lost no one for
+  600 s without breaking the origin (1,301 members at the end), then
+  lost 33 in 40 s at 3,500 s. hard4 (`research/drills/hard4-arms.txt`)
+  started 12-11 05:37Z at 98f56660. The look-ahead's Hard picks
+  (hard2, 9 games, 351 choices, `ahead_read.py`): a chooser on the
+  commander's features, held out by game, is worse than the plan (91
+  better, 117 worse), as on obs1; the look-ahead's own gain is in a few
+  big picks (5:3 Hard: fallback at 220 s, +0.75, where the plan's squad
+  died at 223 s; 6:3: expand at 2,470-2,770 s, the win). Where the
+  plan's 6:3 differs: by 900 s it had 51 soldiers and 33 buildings (34
+  turrets and 36 walls over the game) against the look-ahead's 112 and
+  10, and it lost 27 soldiers in 5 s attacking at hp 0.45 (1,045 s).
 - **Scott's moves as level-3 rows** (12-01, `research/imitate/near.py LOG_DIR`):
   reads the per-second `near` lines (#1045) into rows of the squad's 7x7
   grid now and 2 s before, health, order and destination, labelled with

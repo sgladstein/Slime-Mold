@@ -146,6 +146,9 @@ const PARAMS_BYTES: usize = 480;
 /// (1.5), the cast shadow (up to 1.8 toward the light) and the bilinear
 /// blend (1) all fit in 4.
 const MARGIN: u32 = 4;
+/// The zoom from which `prep` works 2 fine cells a cell (`View::fine`;
+/// 6 until 2026-12-11). A whole number: `grid` divides by it.
+const FINE2_ZOOM: f32 = 2.0;
 
 /// `prep`'s window along one axis: the first cell and the cells, for a
 /// camera at `at` showing `shown` cells, with `MARGIN` round them, cut to
@@ -925,10 +928,17 @@ impl View {
     }
 
     /// Fine cells a cell each way at zoom `zoom` (`prep`; 2026-11-14): one
-    /// below zoom 6, else 2. Four (from zoom 12) made the 9 x 9 window too
-    /// small for a Gaussian wide enough not to look lumpy: square blobs.
+    /// below `FINE2_ZOOM`, else 2. Four (from zoom 12) made the 9 x 9 window
+    /// too small for a Gaussian wide enough not to look lumpy: square blobs.
+    /// From zoom 2 since 2026-12-11 (the slime at map scale, Look B; it was
+    /// zoom 6): at one fine cell a cell the body's Gaussians are twice as
+    /// wide in the world, so the walkers' crinkle that makes zoom 6 read as
+    /// goo was blurred away and a big body (the Drifter's home) was a flat
+    /// orange lake at zoom 2-5. `prep`'s cells at zoom 2 with 2 are as
+    /// many as at zoom 1 with 1, which ran already, so no zoom costs more
+    /// than zoom 1 did (`Reports/slime-map-scale-2026-12-11/`).
     pub fn fine(zoom: f32) -> u32 {
-        ((zoom / 3.0).floor() as u32).clamp(1, 2)
+        if zoom >= FINE2_ZOOM { 2 } else { 1 }
     }
 
     /// The bind group: `bufs` in binding order, 0-19 then `BINDINGS_AFTER`.
@@ -1511,13 +1521,14 @@ impl View {
     /// screen's own zoom (`record_with`), so at 40% its grid is more fine
     /// cells than the small picture has pixels.
     fn grid(screen: (u32, u32), rscreen: (u32, u32)) -> (u32, u32) {
-        // At zoom 6, 2 fine cells a cell: the screen over 3, and the
-        // margin twice over (`fine_half` adds it once), with a cell's slop.
+        // From `FINE2_ZOOM`, 2 fine cells a cell: twice the screen over it,
+        // and the margin twice over (`fine_half` adds it once), with two
+        // cells' slop (one fell short at 40% on a 101 x 61 screen).
         // At zoom 1, one: the screen's own size, as at 100% (since 12-03,
         // when the shaded view went to the screen's zoom: the small
         // picture at 25% and zoom 1 shows 4 cells a pixel), with the slop
         // of the small picture's rounding up.
-        let need = |s: u32| (s.div_ceil(3) + 2 * MARGIN + 4).max(s + 4);
+        let need = |s: u32| ((2 * s).div_ceil(FINE2_ZOOM as u32) + 2 * MARGIN + 6).max(s + 4);
         (rscreen.0.max(need(screen.0)), rscreen.1.max(need(screen.1)))
     }
 

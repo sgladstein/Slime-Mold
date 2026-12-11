@@ -28,21 +28,17 @@ with a neighbour's level; both lanes agreed).
 2. A minute-long murmur as the muster builds (optional): needs a muster
    readout from `engine.wgsl` (Slime fights; wstat's 24 words are full),
    e.g. fed walkers on cells over 0.8, then a level-following texture.
-3. The slime at map scale (his look order B; started 12-11): the next big
-   look, with a before-and-after page. Baseline stills: `run=2:1
-   mode=squads hand=greedy centre=80,118,Z at=150` (the Drifter's home at
-   2:30, Z 2.5 and 4). At zoom 4 and below the home body is one flat
-   saturated orange with a bevelled rim: the walkers' crinkle that gives
-   zoom 6 its glossy texture is gone, the packed body's data is flat
-   (count and trail saturate), and the sheen's sample spacing (`so`,
-   clamped to 2.5 cells) smooths what is left. What does vary there: the
-   fed swell (`fed_mat`, energy as a hill over each crystal), the edge,
-   and the veins (`vein_mat`, only with the stream Experiment). Ideas to
-   mock in the game's own view, data only: the fed swell's rise and
-   shading scaled up as zoom falls (a dome over home), the body's cast
-   shadow on the ground at its rim, and the crystal kept faceted at low
-   zoom (bevel and gem rays fade with `ray_px`; it reads as a flat hexagon
-   with a halo). Show typical frames picked by rule, not the best.
+3. The slime at map scale (his look order B), done 12-11 (branch
+   `claude/project-thread-at365h`, page
+   https://claude.ai/artifact/N1oWCDDXWCmkR3YftdbjgX,
+   `Reports/slime-map-scale-2026-12-11/`). Cause: below zoom 6 `prep` ran
+   one fine cell a cell, so the walkers' crinkle blurred and the home body
+   was flat. `View::fine` gives 2 from zoom 2 (`FINE2_ZOOM`, was 6); the
+   crystal's seams show from zoom 2. Tried and dropped: the fed swell x4
+   as relief (rim bevel only) and as tone (duller, still flat). Open:
+   Engine's 1070 lap of `prep` at zoom 3 (no zoom has more cells than
+   zoom 1 had). Next for B: other slimes at map scale (Sprawler threads,
+   Trunk) and the crystal under the film (pale mint at every zoom).
 4. Front tells, done 12-11 (stills in
    `/mnt/project-files/look-lane/front-tell-checks-2026-12-11/`): the
    Drifter's at zoom 6 and the Sprawler's at zoom 12 read. The Trunk's
@@ -62,7 +58,21 @@ with a neighbour's level; both lanes agreed).
    first (recommended: roll each planet's biome). Record his picks in
    `wiki/decisions-game.md`. Planet variety waits for the frame budget
    (about Dec 21).
-6. Week 2: the Swarmer's tell once Slime fights lands its front.
+5b. Done 12-11: the water calmed (Scott 07:13Z, "water seems to be too
+   shimmery or waving too fast"): `FLOW_SHOW` 0.5 (drawn current), wind
+   halved, `FLOW_CYCLE` 6 s (was 2.4: its layer swap pulsed), glints and
+   crests about half, wakes bob 1.5/s. Frame-to-frame change over a lake
+   at zoom 10 3.4 -> 1.6 grey levels; clips in
+   `/mnt/project-files/look-lane/water-calm-2026-12-11/`. Also 12-11: the
+   level seams on step 10 (Grudge) marble with crimson patches (the mean
+   level through `level_rgb`), judged fine; stills in
+   `/mnt/project-files/look-lane/level-seams-2026-12-11/`. The Sprawler
+   gains the map-scale crinkle with #1306 too.
+6. Week 2: the Swarmer's tell once Slime fights lands its front. The
+   Trunk's amber heat-up (12-11, the old thread's film: amber goes pale
+   and glowing 6-8 s before it springs): once Slime fights lands the
+   whole-patch charge with its ledger numbers, draw the charge hotter and
+   whiter than the set amber so it does not read as melting.
 
 ## Wildlife in the game (2026-12-08)
 
