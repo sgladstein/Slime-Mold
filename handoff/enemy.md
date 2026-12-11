@@ -13,12 +13,12 @@ fights fun", with the Lab folded in. Its brief is
 `Reports/roadmap-2026-12-10/README.md`. The lane is never renamed to an ask
 and never resolves itself. It pulls work from the top of this list:
 
-1. **Level seams** (Look's ask 12-10, steps where crystals carry levels):
-   two levels' bodies meet on straight borders. Lab key `level_mix` (a
-   walker off a levelled crystal takes a neighbour cell's level with this
-   chance a step; `breed` marks each cell's level in `gdep` block 5), on
-   branch `claude/level-mix-lab-*`; needs bot numbers on steps 1-3 and a
-   still for Look.
+1. **Level seams**: on since 12-11 (`level_mix` 0.01, `Settings`; a
+   walker off a levelled crystal takes a random neighbour cell's level,
+   marked by `breed` in `gdep`'s sixth block, index 5, and cleared in `trail`). Lab #1284
+   closed; numbers in `research/slime-model/predictions.md` (12-11 00:08Z).
+   0.03 makes steps 2-3 easier (0.6x soldiers lost): don't raise it
+   without a batch. Look may widen its level averaging now.
 2. **A tell for each front** (Drifter, Sprawler, Trunk): Look's #1282 draws
    the muster's 0.80-0.90 core (germ block 6) and blocks 7-9 (calls, mass,
    go call) as heat and glow, read as 0..1. Tell Look before changing
