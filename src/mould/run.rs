@@ -1100,6 +1100,21 @@ pub const DREAM_KEYS: [&str; 1] = ["dream"];
 //   call needing 0.6 only 37 (too soft). `set_spring` stays the ring's
 //   sortie hold, and is the whole spring again with the Experiments' raid
 //   timer (front 0). Report: `Reports/phase3-trunk-2026-12-10/`.
+// - `amber` 0.1, `amber_q2` 0.4, `amber_spread` 0.5 and `call_keep` 0.6
+//   (12-11, the Slime fights lane on Look's check): at 0.4 a blow, joining
+//   at 0.3, a hit patch sprang within a second of its first hits, so the
+//   amber read one even brown up to each spring and nothing could warn of
+//   it. Now each blow lays a quarter as much and the charge evens out over
+//   the amber beside it, so the shot amber heats as a body: on seed 1 the
+//   share at muster 0.5 climbs from 0.14 to 0.93 over 14 s before the big
+//   spring (Look's film: 6-8 s of pale, glowing amber). The heat stays
+//   after a spring, and with the call at 0.8 the warm amber kept joining:
+//   1.39x the soldiers lost on planet 3 (16 maps, 139 against 100); the
+//   shorter call (0.6) brings it to 1.15x (115, 2 maps lost against 2).
+//   Rejected: half the amber a blow (0.05, join 0.5) 0.58x; join 0.6
+//   1.30x; the slower charge alone (no spread) kept the difficulty but
+//   showed only a thin haze on a few edge cells (#1303, closed). Lab #1300,
+//   #1305; `research/slime-model/predictions.md` (12-11).
 const TRUNK_RULES: &[(&str, f32)] = &[("set_block", 5.0), ("fort", 3.0), ("front", 15.0)];
 const TRUNK_KEYS: &[(&str, &str)] = &[
     ("crust", "1"),
@@ -1109,10 +1124,11 @@ const TRUNK_KEYS: &[(&str, &str)] = &[
     ("set_spring", "8"),
     ("fort_sortie", "30"),
     ("fire_fed", "1"),
-    ("amber", "0.4"),
+    ("amber", "0.1"),
     ("amber_self", "1"),
-    ("amber_q2", "0.3"),
-    ("call_keep", "0.8"),
+    ("amber_q2", "0.4"),
+    ("amber_spread", "0.5"),
+    ("call_keep", "0.6"),
     ("muster_haste", "0"),
 ];
 // Swarmer, planet 4, attack-move: a surge reaches 25 cells past the gun's

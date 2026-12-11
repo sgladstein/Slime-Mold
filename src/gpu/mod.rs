@@ -881,6 +881,10 @@ pub struct Settings {
     pub amber: f32,
     pub amber_q2: f32,
     pub amber_self: f32,
+    /// The amber charges as a body (12-11, the Trunk's tell): on a set cell,
+    /// the share of the way a step its charge goes to the mean of the set
+    /// cells beside it. 0 off; the Trunk's 0.5 (`run::TRUNK_KEYS`).
+    pub amber_spread: f32,
     /// **The levels mix at their borders** (12-11, the Slime fights lane on
     /// Look's ask): each step a walker off a levelled crystal takes, with
     /// this chance, the level of the walkers on a random cell beside its own
@@ -1355,6 +1359,7 @@ impl Settings {
             amber: 0.0,
             amber_q2: 0.0,
             amber_self: 0.0,
+            amber_spread: 0.0,
             level_mix: 0.01,
             muster_fed: 0.0,
             mass_spread: 0.0,
@@ -1775,6 +1780,7 @@ pub fn set(s: &mut Settings, key: &str, v: &str) -> Result<(), String> {
         "amber" => s.amber = f()?.max(0.0),
         "amber_q2" => s.amber_q2 = f()?.max(0.0),
         "amber_self" => s.amber_self = f()?.max(0.0),
+        "amber_spread" => s.amber_spread = f()?.clamp(0.0, 1.0),
         "level_mix" => s.level_mix = f()?.clamp(0.0, 1.0),
         "muster_fed" => s.muster_fed = f()?.max(0.0),
         "mass_spread" => s.mass_spread = f()?.clamp(0.0, 1.0),
@@ -3388,8 +3394,8 @@ impl Engine {
         let mass_keep = (-1.0 / (s.mass_secs.max(0.01) * engine_tps)).exp();
         b.extend(f32_bytes(&[on(s.mass_go), mass_keep, s.hold_margin, s.lunge_haste]));
         b.extend(f32_bytes(&[on(s.lunge_bite), on(s.muster_dread), s.muster_dread_half, on(s.muster_smell)]));
-        // The Trunk's amber (12-10), only with the front, and a spare word.
-        b.extend(f32_bytes(&[on(s.amber), s.amber_q2, s.amber_self, 0.0]));
+        // The Trunk's amber (12-10), only with the front, and its spread (12-11).
+        b.extend(f32_bytes(&[on(s.amber), s.amber_q2, s.amber_self, s.amber_spread]));
         b.extend(f32_bytes(&[s.level_mix, 0.0, 0.0, 0.0]));
         self.setting = crusts && scars && s.set_scar > 0.0;
         self.energy_flows = self.grows && s.energy_flow > 0.0;

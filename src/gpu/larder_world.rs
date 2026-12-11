@@ -4359,6 +4359,73 @@ mod tests {
         assert!(bare_sprang == 0 && bare_most > most, "without the amber none springs before its 60 s hold: {bare_sprang} sprang, longest {bare_most}");
     }
 
+    /// **The amber charges as a body** (12-11, `amber_spread`, the Trunk's
+    /// tell): a GPU-only rule, tested on the software GPU. The world of
+    /// `the_amber_springs_by_its_charge`, with the charge kept on its cell
+    /// (`muster_spread` 0) and the springs held off (`muster_q` and the
+    /// join above any charge), so the amber only fills and both games set
+    /// the same walkers (from about 45 s, a few at a time). Each second,
+    /// each set cell with set cells beside it is compared with their mean
+    /// charge: with the spread on, the charge evens out over the amber, so
+    /// a set cell differs from the amber beside it by much less than with
+    /// it off (12-11: 0.010 against 0.229 over 160 cell-seconds).
+    #[test]
+    fn the_amber_charges_as_a_body() {
+        let Some((device, queue)) = test_gpu() else { return };
+        let (seed, scale, walkers) = (5, 1, 2_000);
+        let u32s = |b: &[u8]| b.chunks_exact(4).map(|c| u32::from_le_bytes(c.try_into().unwrap())).collect::<Vec<u32>>();
+        // The mean gap between a set cell's charge and its set neighbours'
+        // mean, and how many such cells were counted.
+        let play = |spread: &str| -> (f64, usize) {
+            let mut s = twin_settings(seed, scale, walkers);
+            for (k, v) in [("alarm_keep", "0.9"), ("setting", "1"), ("crust_rise", "0.02"), ("crust_trail", "0"), ("set_spring", "60"), ("amber", "1"), ("amber_self", "1"), ("amber_q2", "50"), ("muster_q", "50"), ("call_keep", "0.8"), ("muster_haste", "0"), ("muster_spread", "0"), ("amber_spread", spread)] {
+                crate::gpu::set(&mut s, k, v).unwrap();
+            }
+            s.ceiling = 2 * walkers as u32;
+            let mut g = Game::new(GpuWorld::new(&device, &queue, s, scale), Rules { set_block: 5.0, front: 5.0, ..Rules::default() }, seed);
+            assert!(g.front_on(), "the front runs on this world");
+            let (mut gap, mut cells) = (0.0f64, 0usize);
+            while g.time() < 90.0 {
+                let sec = g.time() as u32;
+                g.step();
+                if g.time() as u32 != sec {
+                    g.finish_step();
+                    let e = &g.world.e;
+                    let (w, h) = (e.dish.w as usize, e.dish.h as usize);
+                    let news = u32s(&read_back(&e.device, &e.queue, &e.news));
+                    let setc = (e.crust_at / 4) as usize + e.cells as usize + e.n as usize;
+                    let m = e.muster_of();
+                    for y in 1..h - 1 {
+                        for x in 1..w - 1 {
+                            let i = y * w + x;
+                            if news[setc + i] == 0 {
+                                continue;
+                            }
+                            let (mut sum, mut n) = (0.0f64, 0usize);
+                            for (dx, dy) in [(-1i32, -1i32), (0, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (0, 1), (1, 1)] {
+                                let j = (y as i32 + dy) as usize * w + (x as i32 + dx) as usize;
+                                if news[setc + j] > 0 {
+                                    sum += m[j] as f64;
+                                    n += 1;
+                                }
+                            }
+                            if n > 0 {
+                                gap += (m[i] as f64 - sum / n as f64).abs();
+                                cells += 1;
+                            }
+                        }
+                    }
+                }
+            }
+            (gap / cells.max(1) as f64, cells)
+        };
+        let (on, on_cells) = play("0.5");
+        let (off, off_cells) = play("0");
+        eprintln!("amber spread: mean gap {on:.4} over {on_cells} cell-seconds; off {off:.4} over {off_cells}");
+        assert!(on_cells >= 20 && off_cells >= 20, "set cells with set neighbours: {on_cells}, {off_cells}");
+        assert!(on < 0.5 * off, "the charge evens out over the amber: gap {on:.4} against {off:.4} without the spread");
+    }
+
     /// **The fort** (`Rules::fort`, 2026-11-18, the Enemy lane; the
     /// owner's note that day that he had thought the walls "would form
     /// protecting the core of the slime or the slime crystals") is a rule

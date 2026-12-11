@@ -1540,3 +1540,215 @@ on, so single maps are chaos and only the totals compare.
 Land line: mix01 meets it. Ported on at 0.01 (the films' choice, Look's
 pick); step 1 replays today's game exactly (seed 1, 60 s, play logs equal
 line for line, level_mix 0.01 against 0).
+## 2026-12-11 03:1xZ: the Trunk's tell, a slower amber charge, batch 1 (lab)
+
+Slime fights lane, after Look's 12-11 check (filmed `league=3:1` at zoom 10):
+the amber reads one even gold up to each spring, and a test skin on the
+muster (germ block 6) lit only in the second a patch sprang, so no view
+tell can lead the Trunk's spring. Lab field dumps (planet 3 seed 1, 75 s,
+a dump every 5 ticks): today (amber 0.4 a blow, join at 0.3) a quarter of
+the cells that spring do so within 0.4 s of charging past 0.15, median 3.3
+s, and 100-350 cells sit at 0.5-0.9 at a time. amber 0.1 with join 0.5:
+1,200-1,300 cells sit at 0.5-0.9 for about 15 s before the spring at 0:49,
+median lead 16.7 s, 92% of springing cells over 4 s; amber 0.05: 50
+springing cells, median 14 s (a lead, but few springs).
+
+Arms, step 3 x 8 seeds x 300 s: now (= #1271's game: 69 fell, 3 lost),
+a10 (amber 0.1, amber_q2 0.5), a10q3 (amber 0.1), a05 (amber 0.05,
+amber_q2 0.5).
+
+1. now replays #1271's 69 fell, 3 lost exactly (nothing on step 3 changed
+   since).
+2. a10: fewer soldiers fell than now, within 0.8-1.25x (55-86); lost 2-4.
+3. a05: fell under 0.8x now (too soft: too few springs).
+4. a10q3: fell at least a10's (a lower join level springs more cells).
+
+Land line (two-sided band and a tell): an arm whose fell is within
+0.8-1.25x now's and maps lost within one of now's, and whose local dumps on
+seeds 1-3 give a median lead of at least 4 s with at least 75% of springing
+cells over 2 s. Steps 1-2 have no amber (it is the Trunk's key).
+
+Scored 2026-12-11 04:0xZ (Arms run 48704852012, job logs). Soldiers
+fell, maps lost, won, of 8 on step 3:
+
+| arm | fell | lost | won |
+|---|---|---|---|
+| now | 43 | 2 | 1 |
+| a10 (0.1, join 0.5) | 34 (0.79x) | 0 | 2 |
+| a10q3 (0.1, join 0.3) | 70 (1.63x) | 2 | 1 |
+| a05 (0.05, join 0.5) | 21 (0.49x) | 0 | 4 |
+
+1. now replays #1271's 69 / 3: WRONG (43 / 2). Main moved since: most
+   likely Squad's #1274 (the squad's own fire no longer burns its
+   soldiers; the run bot buys a Torch on step 3).
+2. a10 within 0.8-1.25x, lost 2-4: WRONG, just under (0.79x, 0 lost).
+3. a05 under 0.8x: right (0.49x).
+4. a10q3 at least a10's fell: right (70 against 34).
+
+The tell measure in the land line was ill-posed: "lead from 0.15" counts
+amber's own fill (`amber_self`), which lifts the whole amber to 0.15-0.3
+evenly; today scores 8.3 s on it (seed 1, amber cells only) though Look
+saw no tell. The measure that matches what Look saw is contrast: among
+amber cells that spring, the share whose muster was at least 0.5 three
+seconds before, over the share of all amber cells at 0.5 then (lift; 1 =
+no tell). Seed 1: today 1.1 (no tell); a10 2.5 (at 0.7, 3.3; 5 s before,
+2.0). No arm meets the land line (a10's band fails by a hair).
+
+## 2026-12-11 04:0xZ: the Trunk's tell, batch 2 (lab)
+
+Between a10 (0.79x) and a10q3 (1.63x): the join level sets the springs'
+reach, the amber a blow the tell. Step 3 x the same 8 seeds x 300 s, on the
+same base as batch 1 (now = 43 fell, 2 lost, not played again): a10q4
+(amber 0.1, join 0.4), a10q45 (0.1, 0.45), a12 (0.12, 0.5).
+
+1. a10q4: fell 45-65 (within 1.05-1.5x now); maps lost 1-3.
+2. a10q45: fell between a10's 34 and a10q4's.
+3. a12: fell 34-50.
+4. Contrast (local dumps, seeds 1-3, 3 s before, at 0.5): every arm at
+   least 2.
+
+Land line (restated before this batch): fell within 0.8-1.25x now's
+(35-53) and maps lost within one of now's (1-3), and contrast at least 2 on
+seeds 1-3 (3 s before, muster 0.5). If two arms pass, the one nearer now's
+fell.
+
+Scored 2026-12-11 04:3xZ (Arms run 48710417268). Step 3, 8 maps, against
+now's 43 fell, 2 lost:
+
+| arm | fell | lost | won | contrast seed 1 (0.5 / 0.7) |
+|---|---|---|---|---|
+| a10q4 (0.1, join 0.4) | 55 (1.28x) | 0 | 1 | 1.9 / 2.2 |
+| a10q45 (0.1, join 0.45) | 63 (1.47x) | 1 | 4 | 2.1 / 2.6 |
+| a12 (0.12, join 0.5) | 71 (1.65x) | 1 | 1 | 2.6 / 3.4 |
+
+Contrast on seeds 1-3 (3 s before, local dumps): now 1.1-1.2 (at 0.7,
+1.3-1.5); a10 2.5 / 1.9 / 1.8 (at 0.7, 3.3 / 2.4 / 2.1); a10q3 1.6 / 1.5 /
+1.4.
+
+1. a10q4 fell 45-65: right (55); maps lost 1-3: WRONG (0).
+2. a10q45 between a10's 34 and a10q4's 55: WRONG (63, more than a10q4).
+3. a12 34-50: WRONG (71).
+4. contrast at least 2 everywhere: open (seeds 2-3 running).
+
+No arm meets the land line. The totals are not monotonic in the join level
+(a10q45 above a10q4), and per map no arm differs from now by a sign test
+(a10 against now: 3 maps more fell, 3 fewer, 2 the same; a10q4: 4 more, 3
+fewer, 1 the same): on 8 maps the band's edges are within the noise of
+one lost map (12-26 fell). Batch 3 plays more seeds of the two arms at the
+band's edges rather than a new variant.
+
+## 2026-12-11 04:3xZ: the Trunk's tell, batch 3 (lab): more maps
+
+Step 3 x 8 new seeds (7-14) x 300 s: now, a10 (amber 0.1, join 0.5),
+a10q4 (0.1, join 0.4). Read over all 16 maps (batches 1-3).
+
+1. a10 over 16 maps: fell 0.8-1.0x now's.
+2. a10q4 over 16 maps: fell 1.05-1.3x now's.
+3. Maps lost: both within two of now's over 16.
+
+Land line over 16 maps: fell within 0.8-1.25x now's and maps lost within
+two of now's (one per 8 maps, as before); the contrast as before (at least
+2 at 0.5 three seconds before on seeds 1-3, or at 0.7 if Look draws the top
+of the range). Of two that pass, the better contrast (a10).
+
+Scored 2026-12-11 05:0xZ (Arms run 48714603758). Seeds 7-14: now 71
+fell, 0 lost; a10 18, 0; a10q4 50, 1. Over all 16 maps: now 114 fell, 2
+lost; a10 52 (0.46x), 0; a10q4 105 (0.92x), 1. Two maps decide much of
+it (now's seeds 13 and 14, 21 and 34 fell); per map a10 against now is 6
+more, 6 fewer, 4 the same.
+
+1. a10 0.8-1.0x over 16: WRONG (0.46x; batch 3 18 against 71).
+2. a10q4 1.05-1.3x over 16: WRONG (0.92x).
+3. Maps lost within two: right (0 and 1 against 2).
+
+Land line: a10q4 meets the band (0.92x, 1 lost against 2) but not the
+contrast as written (at 0.5: 1.9 / 1.5 / 1.7 on seeds 1-3; at 0.7: 2.2 /
+1.8 / 1.7; today 1.1-1.2 and 1.3-1.5); a10 has the contrast (2.5 / 1.9 /
+1.8; at 0.7, 3.3 / 2.4 / 2.1) and fails the band (0.46x). The 2x bar was
+this lane's guess at what reads; the test of a tell is a film, so a10q4
+goes to Look to film on main (the keys exist there) before it lands or is
+written off.
+
+## 2026-12-11 05:4xZ: the Trunk's tell, a charge that spreads through the amber, batch 1 (lab)
+
+Look filmed the slower charge (amber 0.1, join 0.4; PR #1303, closed): a
+thin haze on a few dozen edge cells and specks, never a patch, so it is
+not a tell. Lab key `amber_spread` s: on a set cell, the muster goes s of
+the way a step to the mean of the set cells beside it, so a hit patch of
+amber heats as a whole. Pilot (planet 3 seed 1, 75 s, amber 0.1, join 0.4,
+s 0.5): no local hot spot (the amber is one connected body, so the whole
+of it charges): the share of amber at muster 0.5 or more climbs from 0.14
+at 0:28 to 0.93 at 0:42, and the big spring comes at 0:43-0:47 (1,650 of
+2,600 amber walkers), like the Drifter's core heating before its wave; the
+first small springs (0:25-0:29, about 670 walkers) come before any heat.
+s 1.0 dilutes the charge (hot share 0.34-0.59, contrast under 1). Filmed
+with Look's amber skin (0.5-0.9 smoothstep): the amber sits at 0.5-0.8, so
+the skin tints it only faintly; Look's range would move down.
+
+Arms, step 3 x 16 seeds (1-6, 7-14, 1796057728, 1796057729) x 300 s, on
+this branch's main (with #1290's level mix, so now is played again): now,
+s5 (amber 0.1, join 0.4, spread 0.5), s3 (amber 0.1, join 0.4, spread
+0.3).
+
+1. s5: fell within 0.8-1.25x now's; maps lost within two of now's.
+2. s3: between s5 and #1303's slower charge alone (0.92x of its now).
+3. Local dumps, seeds 1-3, s5: the share of amber at 0.5 or more rises by
+   at least 0.4 in the 10 s before each spring of 500 walkers or more.
+
+Land line: fell within 0.8-1.25x and lost within two of now's over 16
+maps, and Look's film says the heat reads before the big springs.
+
+Scored 06:3xZ (Arms run 48722603226, 16 maps each; fell / lost / won):
+now 100 / 2 / 2, s5 139 / 3 / 4 (1.39x), s3 135 / 2 / 0 (1.35x).
+
+1. s5 within 0.8-1.25x: WRONG (1.39x, too hard); lost within two: right.
+2. s3 between s5 and 0.92x: right on the letter (1.35x), but the spread
+   itself, not its size, makes it harder.
+3. Heat rise before each big spring: PARTLY. Seed 1's big spring (0:43)
+   and the first big springs on seeds 2 and 3 follow a rise of 0.4 or
+   more; after them the amber stays warm (0.5-0.7) and walkers leave it at
+   100-300 a second with no rise before (springs on the call at join 0.4,
+   or set walkers shot, which the dump can't tell apart); the first small
+   springs (0:25-0:29) come before any heat.
+
+Land line: not met (band). The warm amber left after a spring keeps
+feeding the front, so the planet gets harder.
+
+## 2026-12-11 06:3xZ: the Trunk's tell, a charge that spreads through the amber, batch 2 (lab)
+
+Batch 1's spread (0.5) heats the amber as a whole before the big spring
+(Look's film with the skin at 0.3-0.75: about 6-8 s of glowing amber
+reads), but leaves it warm afterwards, so it is 1.35-1.39x harder. Three
+ways to make the warm plateau spring less, all with spread 0.5, on the
+same base and 16 seeds (now is batch 1's, replayed exactly, not run again):
+q6 (amber 0.1, join 0.6: the call takes only hot amber), c6 (amber 0.1,
+join 0.4, call_keep 0.6: the call reaches fewer cells), h5 (amber 0.05,
+join 0.5: half the charge a hit, so the heat climbs slower).
+
+1. h5: fell within 0.8-1.25x of now's (100), lost within two.
+2. q6: 1.0-1.3x.
+3. c6: harder than q6 (the warm amber still joins at 0.4).
+
+Land line (the last batch for this mechanism, by the lane's two-batch
+rule): an arm within 0.8-1.25x and lost within two of now's over 16 maps,
+whose local seed 1 dump still shows the heat rise before the big spring;
+else the spreading charge gets its dead-ends line with the slower charge's
+and the Trunk's tell goes to Scott as a card.
+
+Scored 07:3xZ (Arms run 48729416215, 16 maps each; fell / lost / won;
+now from batch 1, 100 / 2 / 2): h5 58 / 1 / 2 (0.58x), q6 130 / 2 / 2
+(1.30x), c6 115 / 2 / 2 (1.15x).
+
+1. h5 within 0.8-1.25x: WRONG (0.58x, softer: half the charge a hit, and
+   the warm amber joins the call less).
+2. q6 1.0-1.3x: right (1.30x, at the edge).
+3. c6 harder than q6: WRONG (1.15x against 1.30x): a shorter call springs
+   less of the warm amber than a higher join does.
+
+Land line: c6 meets the band (1.15x, 2 lost against 2; paired by seed it
+lost more on 8 maps, fewer on 7 and as many on 1, so no shift a sign test sees); its
+local seed 1 dump (75 s) shows the heat before the big spring: the share
+of amber at 0.5 or more climbs from 0.06 at 0:26 to 0.95 at 0:42, and
+about 1,900 walkers spring at 0:42-0:48; the first small springs
+(0:25-0:29, about 630) still come before any heat. LANDS: ported with
+`call_keep` 0.6 on the Trunk.
