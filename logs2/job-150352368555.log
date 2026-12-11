@@ -1,0 +1,657 @@
+﻿2026-12-11T22:30:40.5684141Z Current runner version: '2.338.2'
+2026-12-11T22:30:40.5703454Z ##[group]Runner Image Provisioner
+2026-12-11T22:30:40.5704219Z Hosted Compute Agent
+2026-12-11T22:30:40.5704706Z Version: 20261111.635
+2026-12-11T22:30:40.5705295Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-11T22:30:40.5706086Z Build Date: 2026-11-11T01:49:01Z
+2026-12-11T22:30:40.5706653Z Worker ID: {8c207812-e2dd-4499-873e-d02f0a4746ba}
+2026-12-11T22:30:40.5707266Z Region: westus3
+2026-12-11T22:30:40.5707724Z Cloud: Azure
+2026-12-11T22:30:40.5708260Z ##[endgroup]
+2026-12-11T22:30:40.5709620Z ##[group]Operating System
+2026-12-11T22:30:40.5710142Z Ubuntu
+2026-12-11T22:30:40.5710647Z 26.04.1
+2026-12-11T22:30:40.5711184Z LTS
+2026-12-11T22:30:40.5711632Z ##[endgroup]
+2026-12-11T22:30:40.5712135Z ##[group]Runner Image
+2026-12-11T22:30:40.5712625Z Image: ubuntu-26.04
+2026-12-11T22:30:40.5713120Z Version: 20261129.15.1
+2026-12-11T22:30:40.5714218Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261129.15/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-11T22:30:40.5715451Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261129.15
+2026-12-11T22:30:40.5716459Z ##[endgroup]
+2026-12-11T22:30:40.5717420Z ##[group]GITHUB_TOKEN Permissions
+2026-12-11T22:30:40.5718980Z Contents: read
+2026-12-11T22:30:40.5719573Z Metadata: read
+2026-12-11T22:30:40.5720046Z ##[endgroup]
+2026-12-11T22:30:40.5721649Z Secret source: Actions
+2026-12-11T22:30:40.5722500Z Cache mode: write
+2026-12-11T22:30:40.5723068Z Prepare workflow directory
+2026-12-11T22:30:40.5985702Z Prepare all required actions
+2026-12-11T22:30:40.6062890Z Getting action download info
+2026-12-11T22:30:40.9709702Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-11T22:30:41.0429469Z Download action repository 'dtolnay/rust-toolchain@1.98' (SHA:7b25afce168f9439cf99dd4cfba0408820bf4d63)
+2026-12-11T22:30:41.2786160Z Download action repository 'Swatinem/rust-cache@v2' (SHA:d1527c8f67ef9af357290475d4af4b0fab8f12e0)
+2026-12-11T22:30:42.1058766Z Complete job name: shard 13
+2026-12-11T22:30:42.1862597Z ##[group]Run actions/checkout@v4
+2026-12-11T22:30:42.1863735Z with:
+2026-12-11T22:30:42.1864491Z   repository: sgladstein/Slime-Mold
+2026-12-11T22:30:42.1871159Z   token: ***
+2026-12-11T22:30:42.1871906Z   ssh-strict: true
+2026-12-11T22:30:42.1872673Z   ssh-user: git
+2026-12-11T22:30:42.1873446Z   persist-credentials: true
+2026-12-11T22:30:42.1874277Z   clean: true
+2026-12-11T22:30:42.1875052Z   sparse-checkout-cone-mode: true
+2026-12-11T22:30:42.1876032Z   fetch-depth: 1
+2026-12-11T22:30:42.1876775Z   fetch-tags: false
+2026-12-11T22:30:42.1877560Z   show-progress: true
+2026-12-11T22:30:42.1878336Z   lfs: false
+2026-12-11T22:30:42.1879045Z   submodules: false
+2026-12-11T22:30:42.1879816Z   set-safe-directory: true
+2026-12-11T22:30:42.1880691Z   allow-unsafe-pr-checkout: false
+2026-12-11T22:30:42.1881766Z ##[endgroup]
+2026-12-11T22:30:42.3753619Z Syncing repository: sgladstein/Slime-Mold
+2026-12-11T22:30:42.3757234Z ##[group]Getting Git version info
+2026-12-11T22:30:42.3759114Z Working directory is '/home/runner/work/Slime-Mold/Slime-Mold'
+2026-12-11T22:30:42.3761744Z [command]/usr/bin/git version
+2026-12-11T22:30:42.3763109Z git version 2.56.1
+2026-12-11T22:30:42.3778168Z ##[endgroup]
+2026-12-11T22:30:42.3790985Z Temporarily overriding HOME='/home/runner/work/_temp/819142e0-6f21-4599-a0bb-ef85f798eaa5' before making global git config changes
+2026-12-11T22:30:42.3793487Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-11T22:30:42.3796413Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/Slime-Mold/Slime-Mold
+2026-12-11T22:30:42.3844201Z Deleting the contents of '/home/runner/work/Slime-Mold/Slime-Mold'
+2026-12-11T22:30:42.3846969Z ##[group]Initializing the repository
+2026-12-11T22:30:42.3850752Z [command]/usr/bin/git init /home/runner/work/Slime-Mold/Slime-Mold
+2026-12-11T22:30:42.3917067Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-11T22:30:42.3919067Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-11T22:30:42.3920622Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-11T22:30:42.3921873Z hint: call:
+2026-12-11T22:30:42.3922567Z hint:
+2026-12-11T22:30:42.3923675Z hint: 	git config --global init.defaultBranch <name>
+2026-12-11T22:30:42.3925157Z hint:
+2026-12-11T22:30:42.3926820Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-11T22:30:42.3929228Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-11T22:30:42.3931125Z hint:
+2026-12-11T22:30:42.3932179Z hint: 	git branch -m <name>
+2026-12-11T22:30:42.3933431Z hint:
+2026-12-11T22:30:42.3935108Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-11T22:30:42.3938169Z Initialized empty Git repository in /home/runner/work/Slime-Mold/Slime-Mold/.git/
+2026-12-11T22:30:42.3944716Z [command]/usr/bin/git remote add origin https://github.com/sgladstein/Slime-Mold
+2026-12-11T22:30:42.3979139Z ##[endgroup]
+2026-12-11T22:30:42.3980756Z ##[group]Disabling automatic garbage collection
+2026-12-11T22:30:42.3982180Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-11T22:30:42.4010419Z ##[endgroup]
+2026-12-11T22:30:42.4011995Z ##[group]Setting up auth
+2026-12-11T22:30:42.4015323Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-11T22:30:42.4050235Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-11T22:30:42.4416912Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-11T22:30:42.4461701Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-11T22:30:42.4711127Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-11T22:30:42.4739205Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-11T22:30:42.4967413Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-11T22:30:42.5001681Z ##[endgroup]
+2026-12-11T22:30:42.5003074Z ##[group]Fetching the repository
+2026-12-11T22:30:42.5009972Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +527d4eb03222339c9089ca9e4633edbd4a5f7f4b:refs/remotes/pull/1328/merge
+2026-12-11T22:31:15.6226694Z From https://github.com/sgladstein/Slime-Mold
+2026-12-11T22:31:15.6227440Z  * [new ref]         527d4eb03222339c9089ca9e4633edbd4a5f7f4b -> pull/1328/merge
+2026-12-11T22:31:15.6230578Z ##[endgroup]
+2026-12-11T22:31:15.6231261Z ##[group]Determining the checkout info
+2026-12-11T22:31:15.6233446Z ##[endgroup]
+2026-12-11T22:31:15.6239743Z [command]/usr/bin/git sparse-checkout disable
+2026-12-11T22:31:15.6293400Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-11T22:31:15.6320859Z ##[group]Checking out the ref
+2026-12-11T22:31:15.6324852Z [command]/usr/bin/git checkout --progress --force refs/remotes/pull/1328/merge
+2026-12-11T22:31:16.6806508Z Updating files:  26% (3028/11528)
+2026-12-11T22:31:16.6956767Z Updating files:  27% (3113/11528)
+2026-12-11T22:31:16.7400333Z Updating files:  28% (3228/11528)
+2026-12-11T22:31:16.7603057Z Updating files:  29% (3344/11528)
+2026-12-11T22:31:16.7905211Z Updating files:  30% (3459/11528)
+2026-12-11T22:31:16.8367232Z Updating files:  31% (3574/11528)
+2026-12-11T22:31:16.8674107Z Updating files:  32% (3689/11528)
+2026-12-11T22:31:16.8859294Z Updating files:  33% (3805/11528)
+2026-12-11T22:31:16.9037168Z Updating files:  34% (3920/11528)
+2026-12-11T22:31:17.0212563Z Updating files:  35% (4035/11528)
+2026-12-11T22:31:17.0569110Z Updating files:  36% (4151/11528)
+2026-12-11T22:31:17.0662968Z Updating files:  37% (4266/11528)
+2026-12-11T22:31:17.0761302Z Updating files:  38% (4381/11528)
+2026-12-11T22:31:17.0904310Z Updating files:  39% (4496/11528)
+2026-12-11T22:31:17.1195571Z Updating files:  40% (4612/11528)
+2026-12-11T22:31:17.1414935Z Updating files:  41% (4727/11528)
+2026-12-11T22:31:17.2007588Z Updating files:  42% (4842/11528)
+2026-12-11T22:31:17.2338980Z Updating files:  43% (4958/11528)
+2026-12-11T22:31:17.3776533Z Updating files:  44% (5073/11528)
+2026-12-11T22:31:17.5962377Z Updating files:  45% (5188/11528)
+2026-12-11T22:31:17.6464875Z Updating files:  46% (5303/11528)
+2026-12-11T22:31:17.6564328Z Updating files:  46% (5366/11528)
+2026-12-11T22:31:17.7140433Z Updating files:  47% (5419/11528)
+2026-12-11T22:31:17.7557796Z Updating files:  48% (5534/11528)
+2026-12-11T22:31:17.7591146Z Updating files:  49% (5649/11528)
+2026-12-11T22:31:17.7618109Z Updating files:  50% (5764/11528)
+2026-12-11T22:31:17.7646645Z Updating files:  51% (5880/11528)
+2026-12-11T22:31:17.7674745Z Updating files:  52% (5995/11528)
+2026-12-11T22:31:17.7702256Z Updating files:  53% (6110/11528)
+2026-12-11T22:31:17.7730047Z Updating files:  54% (6226/11528)
+2026-12-11T22:31:17.7836581Z Updating files:  55% (6341/11528)
+2026-12-11T22:31:17.8264399Z Updating files:  56% (6456/11528)
+2026-12-11T22:31:17.8324854Z Updating files:  57% (6571/11528)
+2026-12-11T22:31:17.8404048Z Updating files:  58% (6687/11528)
+2026-12-11T22:31:17.8471091Z Updating files:  59% (6802/11528)
+2026-12-11T22:31:17.8524325Z Updating files:  60% (6917/11528)
+2026-12-11T22:31:18.0042874Z Updating files:  61% (7033/11528)
+2026-12-11T22:31:18.2793201Z Updating files:  62% (7148/11528)
+2026-12-11T22:31:18.3124320Z Updating files:  63% (7263/11528)
+2026-12-11T22:31:18.3572074Z Updating files:  64% (7378/11528)
+2026-12-11T22:31:18.3745481Z Updating files:  65% (7494/11528)
+2026-12-11T22:31:18.4028432Z Updating files:  66% (7609/11528)
+2026-12-11T22:31:18.5236478Z Updating files:  67% (7724/11528)
+2026-12-11T22:31:18.6226294Z Updating files:  68% (7840/11528)
+2026-12-11T22:31:18.6461297Z Updating files:  69% (7955/11528)
+2026-12-11T22:31:18.6864814Z Updating files:  69% (7980/11528)
+2026-12-11T22:31:18.7810060Z Updating files:  70% (8070/11528)
+2026-12-11T22:31:18.8380026Z Updating files:  71% (8185/11528)
+2026-12-11T22:31:19.1256473Z Updating files:  72% (8301/11528)
+2026-12-11T22:31:19.1531980Z Updating files:  73% (8416/11528)
+2026-12-11T22:31:19.1834162Z Updating files:  74% (8531/11528)
+2026-12-11T22:31:19.2324290Z Updating files:  75% (8646/11528)
+2026-12-11T22:31:19.3101485Z Updating files:  76% (8762/11528)
+2026-12-11T22:31:19.3847478Z Updating files:  77% (8877/11528)
+2026-12-11T22:31:19.4053912Z Updating files:  78% (8992/11528)
+2026-12-11T22:31:19.4549929Z Updating files:  79% (9108/11528)
+2026-12-11T22:31:19.6459345Z Updating files:  80% (9223/11528)
+2026-12-11T22:31:19.6479684Z Updating files:  80% (9328/11528)
+2026-12-11T22:31:19.7606559Z Updating files:  81% (9338/11528)
+2026-12-11T22:31:19.8506700Z Updating files:  82% (9453/11528)
+2026-12-11T22:31:19.9037762Z Updating files:  83% (9569/11528)
+2026-12-11T22:31:19.9548611Z Updating files:  84% (9684/11528)
+2026-12-11T22:31:20.0030663Z Updating files:  85% (9799/11528)
+2026-12-11T22:31:20.0278727Z Updating files:  86% (9915/11528)
+2026-12-11T22:31:20.0649837Z Updating files:  87% (10030/11528)
+2026-12-11T22:31:20.1387210Z Updating files:  88% (10145/11528)
+2026-12-11T22:31:20.1789811Z Updating files:  89% (10260/11528)
+2026-12-11T22:31:20.2144853Z Updating files:  90% (10376/11528)
+2026-12-11T22:31:20.2698289Z Updating files:  91% (10491/11528)
+2026-12-11T22:31:20.3810002Z Updating files:  92% (10606/11528)
+2026-12-11T22:31:20.4518257Z Updating files:  93% (10722/11528)
+2026-12-11T22:31:20.5252013Z Updating files:  94% (10837/11528)
+2026-12-11T22:31:20.5319579Z Updating files:  95% (10952/11528)
+2026-12-11T22:31:20.5408126Z Updating files:  96% (11067/11528)
+2026-12-11T22:31:20.5478434Z Updating files:  97% (11183/11528)
+2026-12-11T22:31:20.5709270Z Updating files:  98% (11298/11528)
+2026-12-11T22:31:20.5917558Z Updating files:  99% (11413/11528)
+2026-12-11T22:31:20.5917971Z Updating files: 100% (11528/11528)
+2026-12-11T22:31:20.5918301Z Updating files: 100% (11528/11528), done.
+2026-12-11T22:31:20.6769242Z Note: switching to 'refs/remotes/pull/1328/merge'.
+2026-12-11T22:31:20.6769488Z 
+2026-12-11T22:31:20.6769653Z You are in 'detached HEAD' state. You can look around, make experimental
+2026-12-11T22:31:20.6770027Z changes and commit them, and you can discard any commits you make in this
+2026-12-11T22:31:20.6770393Z state without impacting any branches by switching back to a branch.
+2026-12-11T22:31:20.6770600Z 
+2026-12-11T22:31:20.6770747Z If you want to create a new branch to retain commits you create, you may
+2026-12-11T22:31:20.6771089Z do so (now or later) by using -c with the switch command. Example:
+2026-12-11T22:31:20.6771285Z 
+2026-12-11T22:31:20.6771379Z   git switch -c <new-branch-name>
+2026-12-11T22:31:20.6771561Z 
+2026-12-11T22:31:20.6771653Z Or undo this operation with:
+2026-12-11T22:31:20.6771785Z 
+2026-12-11T22:31:20.6771854Z   git switch -
+2026-12-11T22:31:20.6771954Z 
+2026-12-11T22:31:20.6772117Z Turn off this advice by setting config variable advice.detachedHead to false
+2026-12-11T22:31:20.6772349Z 
+2026-12-11T22:31:20.6772612Z HEAD is now at 527d4eb Merge 40b255d617350e78c07c7730845a4673dc3ee2d3 into cd77a44d5f00015e0a3a4c1f8e54b72c14d76dc8
+2026-12-11T22:31:20.7044897Z ##[endgroup]
+2026-12-11T22:31:20.7084237Z [command]/usr/bin/git log -1 --format=%H
+2026-12-11T22:31:20.7108359Z 527d4eb03222339c9089ca9e4633edbd4a5f7f4b
+2026-12-11T22:31:20.7658379Z ##[group]Run dtolnay/rust-toolchain@1.98
+2026-12-11T22:31:20.7658631Z with:
+2026-12-11T22:31:20.7658791Z ##[endgroup]
+2026-12-11T22:31:20.7717947Z ##[start-action display=Parse toolchain version;id=__dtolnay_rust-toolchain.parse]
+2026-12-11T22:31:20.7934655Z ##[group]Run if [[ -z $toolchain ]]; then
+2026-12-11T22:31:20.7934977Z [36;1mif [[ -z $toolchain ]]; then[0m
+2026-12-11T22:31:20.7935445Z [36;1m  # GitHub does not enforce `required: true` inputs itself. https://github.com/actions/runner/issues/1070[0m
+2026-12-11T22:31:20.7936008Z [36;1m  echo "'toolchain' is a required input" >&2[0m
+2026-12-11T22:31:20.7936274Z [36;1m  exit 1[0m
+2026-12-11T22:31:20.7936544Z [36;1melif [[ $toolchain =~ ^stable' '[0-9]+' '(year|month|week|day)s?' 'ago$ ]]; then[0m
+2026-12-11T22:31:20.7936864Z [36;1m  if [[ Linux == macOS ]]; then[0m
+2026-12-11T22:31:20.7937323Z [36;1m    echo "toolchain=1.$((($(date -v-$(sed 's/stable \([0-9]*\) \(.\).*/\1\2/' <<< $toolchain) +%s)/60/60/24-16569)/7/6))" >> $GITHUB_OUTPUT[0m
+2026-12-11T22:31:20.7937718Z [36;1m  else[0m
+2026-12-11T22:31:20.7938030Z [36;1m    echo "toolchain=1.$((($(date --date "${toolchain#stable }" +%s)/60/60/24-16569)/7/6))" >> $GITHUB_OUTPUT[0m
+2026-12-11T22:31:20.7938372Z [36;1m  fi[0m
+2026-12-11T22:31:20.7938602Z [36;1melif [[ $toolchain =~ ^stable' 'minus' '[0-9]+' 'releases?$ ]]; then[0m
+2026-12-11T22:31:20.7939164Z [36;1m  echo "toolchain=1.$((($(date +%s)/60/60/24-16569)/7/6-${toolchain//[^0-9]/}))" >> $GITHUB_OUTPUT[0m
+2026-12-11T22:31:20.7939649Z [36;1melif [[ $toolchain =~ ^1\.[0-9]+$ ]]; then[0m
+2026-12-11T22:31:20.7940054Z [36;1m  echo "toolchain=1.$((i=${toolchain#1.}, c=($(date +%s)/60/60/24-16569)/7/6, i+9*i*(10*i<=c)+90*i*(100*i<=c)))" >> $GITHUB_OUTPUT[0m
+2026-12-11T22:31:20.7940437Z [36;1melse[0m
+2026-12-11T22:31:20.7940601Z [36;1m  delimiter=EOF[0m
+2026-12-11T22:31:20.7940854Z [36;1m  while [[ $toolchain == *$delimiter* ]]; do delimiter+=_; done[0m
+2026-12-11T22:31:20.7941244Z [36;1m  printf 'toolchain<<%s\n%s\n%s\n' "$delimiter" "$toolchain" "$delimiter" >> $GITHUB_OUTPUT[0m
+2026-12-11T22:31:20.7941561Z [36;1mfi[0m
+2026-12-11T22:31:20.7973296Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-11T22:31:20.7973578Z env:
+2026-12-11T22:31:20.7973735Z   toolchain: 1.98.1
+2026-12-11T22:31:20.7973903Z ##[endgroup]
+2026-12-11T22:31:20.8152328Z ##[end-action id=__dtolnay_rust-toolchain.parse;outcome=success;conclusion=success;duration_ms=43]
+2026-12-11T22:31:20.8155594Z ##[start-action display=Set $CARGO_HOME;id=__dtolnay_rust-toolchain.__run]
+2026-12-11T22:31:20.8296704Z ##[group]Run echo CARGO_HOME=${CARGO_HOME:-"$HOME/.cargo"} >> $GITHUB_ENV
+2026-12-11T22:31:20.8297091Z [36;1mecho CARGO_HOME=${CARGO_HOME:-"$HOME/.cargo"} >> $GITHUB_ENV[0m
+2026-12-11T22:31:20.8323561Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-11T22:31:20.8323836Z ##[endgroup]
+2026-12-11T22:31:20.8895065Z ##[end-action id=__dtolnay_rust-toolchain.__run;outcome=success;conclusion=success;duration_ms=73]
+2026-12-11T22:31:20.8897794Z ##[start-action display=Install rustup if needed;id=__dtolnay_rust-toolchain.__run_2]
+2026-12-11T22:31:20.9427033Z ##[group]Run if ! command -v rustup &>/dev/null; then
+2026-12-11T22:31:20.9427362Z [36;1mif ! command -v rustup &>/dev/null; then[0m
+2026-12-11T22:31:20.9427959Z [36;1m  curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused --location --silent --show-error --fail https://sh.rustup.rs | sh -s -- --default-toolchain none -y[0m
+2026-12-11T22:31:20.9428522Z [36;1m  echo "$CARGO_HOME/bin" >> $GITHUB_PATH[0m
+2026-12-11T22:31:20.9428774Z [36;1mfi[0m
+2026-12-11T22:31:20.9457267Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-11T22:31:20.9457526Z env:
+2026-12-11T22:31:20.9457692Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T22:31:20.9457895Z ##[endgroup]
+2026-12-11T22:31:20.9707000Z ##[end-action id=__dtolnay_rust-toolchain.__run_2;outcome=success;conclusion=success;duration_ms=80]
+2026-12-11T22:31:20.9709228Z ##[start-action display=Install rustup if needed on windows;id=__dtolnay_rust-toolchain.__run_3]
+2026-12-11T22:31:20.9716111Z ##[end-action id=__dtolnay_rust-toolchain.__run_3;outcome=skipped;conclusion=skipped;duration_ms=0]
+2026-12-11T22:31:20.9727966Z ##[start-action display=rustup toolchain install 1.98.1;id=__dtolnay_rust-toolchain.__run_4]
+2026-12-11T22:31:21.0687502Z ##[group]Run set -f  # split targets and components on commas and whitespace, without glob expansion
+2026-12-11T22:31:21.0688091Z [36;1mset -f  # split targets and components on commas and whitespace, without glob expansion[0m
+2026-12-11T22:31:21.0688445Z [36;1mflags=()[0m
+2026-12-11T22:31:21.0688678Z [36;1mfor t in ${targets//,/ }; do flags+=(--target "$t"); done[0m
+2026-12-11T22:31:21.0689023Z [36;1mfor c in ${components//,/ }; do flags+=(--component "$c"); done[0m
+2026-12-11T22:31:21.0689419Z [36;1mif [[ $toolchain == nightly && -n $components ]]; then flags+=(--allow-downgrade); fi[0m
+2026-12-11T22:31:21.0689757Z [36;1mlog=$(mktemp)[0m
+2026-12-11T22:31:21.0689966Z [36;1mtrap 'rm -f "$log"' EXIT[0m
+2026-12-11T22:31:21.0690181Z [36;1mfor attempt in 1 2 3 4 5; do[0m
+2026-12-11T22:31:21.0690623Z [36;1m  if rustup toolchain install "$toolchain" "${flags[@]}" --profile minimal --no-self-update --force-non-host 2>&1 | tee "$log"; then[0m
+2026-12-11T22:31:21.0691048Z [36;1m    break[0m
+2026-12-11T22:31:21.0691220Z [36;1m  else[0m
+2026-12-11T22:31:21.0691386Z [36;1m    status=$?[0m
+2026-12-11T22:31:21.0691558Z [36;1m  fi[0m
+2026-12-11T22:31:21.0691795Z [36;1m  if [[ $attempt == 5 ]] || ! grep -Fq 'checksum failed for ' "$log" \[0m
+2026-12-11T22:31:21.0692231Z [36;1m      || ! grep -Fq 'this is likely due to an ongoing update of the official release server' "$log"; then[0m
+2026-12-11T22:31:21.0692585Z [36;1m    exit "$status"[0m
+2026-12-11T22:31:21.0692769Z [36;1m  fi[0m
+2026-12-11T22:31:21.0693051Z [36;1m  echo "Retrying rustup toolchain install in 30 seconds (retry $attempt of 4)" >&2[0m
+2026-12-11T22:31:21.0693379Z [36;1m  sleep 30[0m
+2026-12-11T22:31:21.0693544Z [36;1mdone[0m
+2026-12-11T22:31:21.0722379Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-11T22:31:21.0722642Z env:
+2026-12-11T22:31:21.0722808Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T22:31:21.0723016Z   toolchain: 1.98.1
+2026-12-11T22:31:21.0723184Z   targets: 
+2026-12-11T22:31:21.0723336Z   components: 
+2026-12-11T22:31:21.0723679Z   RUSTUP_PERMIT_COPY_RENAME: 1
+2026-12-11T22:31:21.0723874Z ##[endgroup]
+2026-12-11T22:31:21.2073580Z info: syncing channel updates for 1.98.1-x86_64-unknown-linux-gnu
+2026-12-11T22:31:21.6721208Z info: latest update on 2026-09-03 for version 1.98.1 (48a229cea 2026-09-01)
+2026-12-11T22:31:21.6721737Z info: downloading 3 components
+2026-12-11T22:31:28.6642013Z 
+2026-12-11T22:31:28.6708384Z   1.98.1-x86_64-unknown-linux-gnu installed - rustc 1.98.1 (48a229cea 2026-09-01)
+2026-12-11T22:31:28.6708858Z 
+2026-12-11T22:31:28.7715627Z ##[end-action id=__dtolnay_rust-toolchain.__run_4;outcome=success;conclusion=success;duration_ms=7798]
+2026-12-11T22:31:28.7741443Z ##[start-action display=rustup default 1.98.1;id=__dtolnay_rust-toolchain.__run_5]
+2026-12-11T22:31:28.7827066Z ##[group]Run rustup default "$toolchain" --force-non-host
+2026-12-11T22:31:28.7827408Z [36;1mrustup default "$toolchain" --force-non-host[0m
+2026-12-11T22:31:28.7856061Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-11T22:31:28.7856340Z env:
+2026-12-11T22:31:28.7856517Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T22:31:28.7856720Z   toolchain: 1.98.1
+2026-12-11T22:31:28.7856885Z ##[endgroup]
+2026-12-11T22:31:28.7940604Z info: using existing install for 1.98.1-x86_64-unknown-linux-gnu
+2026-12-11T22:31:28.9065015Z info: default toolchain set to 1.98.1-x86_64-unknown-linux-gnu
+2026-12-11T22:31:28.9065268Z 
+2026-12-11T22:31:28.9130840Z   1.98.1-x86_64-unknown-linux-gnu unchanged - rustc 1.98.1 (48a229cea 2026-09-01)
+2026-12-11T22:31:28.9131184Z 
+2026-12-11T22:31:28.9131938Z info: note that the toolchain '1.98.0-x86_64-unknown-linux-gnu' is currently in use (overridden by '/home/runner/work/Slime-Mold/Slime-Mold/rust-toolchain.toml')
+2026-12-11T22:31:28.9148082Z ##[end-action id=__dtolnay_rust-toolchain.__run_5;outcome=success;conclusion=success;duration_ms=140]
+2026-12-11T22:31:28.9151425Z ##[start-action display=Create cachekey;id=__dtolnay_rust-toolchain.rustc-version]
+2026-12-11T22:31:28.9952345Z ##[group]Run DATE=$(rustc +"$toolchain" --version --verbose | sed -ne 's/^commit-date: \(20[0-9][0-9]\)-\([01][0-9]\)-\([0-3][0-9]\)$/\1\2\3/p')
+2026-12-11T22:31:28.9953372Z [36;1mDATE=$(rustc +"$toolchain" --version --verbose | sed -ne 's/^commit-date: \(20[0-9][0-9]\)-\([01][0-9]\)-\([0-3][0-9]\)$/\1\2\3/p')[0m
+2026-12-11T22:31:28.9954117Z [36;1mHASH=$(rustc +"$toolchain" --version --verbose | sed -ne 's/^commit-hash: //p')[0m
+2026-12-11T22:31:28.9954722Z [36;1mecho "cachekey=$(echo $DATE$HASH | head -c12)" >> $GITHUB_OUTPUT[0m
+2026-12-11T22:31:28.9986391Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-11T22:31:28.9986672Z env:
+2026-12-11T22:31:28.9986846Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T22:31:28.9987050Z   toolchain: 1.98.1
+2026-12-11T22:31:28.9987215Z ##[endgroup]
+2026-12-11T22:31:29.1358749Z ##[end-action id=__dtolnay_rust-toolchain.rustc-version;outcome=success;conclusion=success;duration_ms=220]
+2026-12-11T22:31:29.1360983Z ##[start-action display=Disable incremental compilation;id=__dtolnay_rust-toolchain.__run_6]
+2026-12-11T22:31:29.1377671Z ##[group]Run if [ -z "${CARGO_INCREMENTAL+set}" ]; then
+2026-12-11T22:31:29.1377963Z [36;1mif [ -z "${CARGO_INCREMENTAL+set}" ]; then[0m
+2026-12-11T22:31:29.1378221Z [36;1m  echo CARGO_INCREMENTAL=0 >> $GITHUB_ENV[0m
+2026-12-11T22:31:29.1378451Z [36;1mfi[0m
+2026-12-11T22:31:29.1406861Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-11T22:31:29.1407118Z env:
+2026-12-11T22:31:29.1407290Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T22:31:29.1407487Z ##[endgroup]
+2026-12-11T22:31:29.1455762Z ##[end-action id=__dtolnay_rust-toolchain.__run_6;outcome=success;conclusion=success;duration_ms=9]
+2026-12-11T22:31:29.1457845Z ##[start-action display=Enable colors in Cargo output;id=__dtolnay_rust-toolchain.__run_7]
+2026-12-11T22:31:29.1472194Z ##[group]Run if [ -z "${CARGO_TERM_COLOR+set}" ]; then
+2026-12-11T22:31:29.1472487Z [36;1mif [ -z "${CARGO_TERM_COLOR+set}" ]; then[0m
+2026-12-11T22:31:29.1472749Z [36;1m  echo CARGO_TERM_COLOR=always >> $GITHUB_ENV[0m
+2026-12-11T22:31:29.1473160Z [36;1mfi[0m
+2026-12-11T22:31:29.1497464Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-11T22:31:29.1497727Z env:
+2026-12-11T22:31:29.1497894Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T22:31:29.1498105Z   CARGO_INCREMENTAL: 0
+2026-12-11T22:31:29.1498276Z ##[endgroup]
+2026-12-11T22:31:29.1545547Z ##[end-action id=__dtolnay_rust-toolchain.__run_7;outcome=success;conclusion=success;duration_ms=8]
+2026-12-11T22:31:29.1548219Z ##[start-action display=Enable Cargo sparse registry;id=__dtolnay_rust-toolchain.__run_8]
+2026-12-11T22:31:29.1563514Z ##[group]Run # implemented in 1.66, stabilized in 1.68, made default in 1.70
+2026-12-11T22:31:29.1563923Z [36;1m# implemented in 1.66, stabilized in 1.68, made default in 1.70[0m
+2026-12-11T22:31:29.1564474Z [36;1mif [ -z "${CARGO_REGISTRIES_CRATES_IO_PROTOCOL+set}" -o -f "/home/runner/work/_temp"/.implicit_cargo_registries_crates_io_protocol ]; then[0m
+2026-12-11T22:31:29.1565047Z [36;1m  if rustc +"$toolchain" --version --verbose | grep -q '^release: 1\.6[89]\.'; then[0m
+2026-12-11T22:31:29.1565504Z [36;1m    touch "/home/runner/work/_temp"/.implicit_cargo_registries_crates_io_protocol || true[0m
+2026-12-11T22:31:29.1566140Z [36;1m    echo CARGO_REGISTRIES_CRATES_IO_PROTOCOL=sparse >> $GITHUB_ENV[0m
+2026-12-11T22:31:29.1566565Z [36;1m  elif rustc +"$toolchain" --version --verbose | grep -q '^release: 1\.6[67]\.'; then[0m
+2026-12-11T22:31:29.1567038Z [36;1m    touch "/home/runner/work/_temp"/.implicit_cargo_registries_crates_io_protocol || true[0m
+2026-12-11T22:31:29.1567605Z [36;1m    echo CARGO_REGISTRIES_CRATES_IO_PROTOCOL=git >> $GITHUB_ENV[0m
+2026-12-11T22:31:29.1567888Z [36;1m  fi[0m
+2026-12-11T22:31:29.1568050Z [36;1mfi[0m
+2026-12-11T22:31:29.1592456Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-11T22:31:29.1592723Z env:
+2026-12-11T22:31:29.1592889Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T22:31:29.1593090Z   CARGO_INCREMENTAL: 0
+2026-12-11T22:31:29.1593283Z   CARGO_TERM_COLOR: always
+2026-12-11T22:31:29.1593464Z   toolchain: 1.98.1
+2026-12-11T22:31:29.1593629Z ##[endgroup]
+2026-12-11T22:31:29.1838919Z ##[end-action id=__dtolnay_rust-toolchain.__run_8;outcome=success;conclusion=success;duration_ms=29]
+2026-12-11T22:31:29.1842146Z ##[start-action display=Work around spurious network errors in curl 8.0;id=__dtolnay_rust-toolchain.__run_9]
+2026-12-11T22:31:29.1857836Z ##[group]Run # https://rust-lang.zulipchat.com/#narrow/stream/246057-t-cargo/topic/timeout.20investigation
+2026-12-11T22:31:29.1858457Z [36;1m# https://rust-lang.zulipchat.com/#narrow/stream/246057-t-cargo/topic/timeout.20investigation[0m
+2026-12-11T22:31:29.1858938Z [36;1mif rustc +"$toolchain" --version --verbose | grep -q '^release: 1\.7[01]\.'; then[0m
+2026-12-11T22:31:29.1859310Z [36;1m  echo CARGO_HTTP_MULTIPLEXING=false >> $GITHUB_ENV[0m
+2026-12-11T22:31:29.1859558Z [36;1mfi[0m
+2026-12-11T22:31:29.1886860Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-11T22:31:29.1887135Z env:
+2026-12-11T22:31:29.1887303Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T22:31:29.1887510Z   CARGO_INCREMENTAL: 0
+2026-12-11T22:31:29.1887689Z   CARGO_TERM_COLOR: always
+2026-12-11T22:31:29.1887869Z   toolchain: 1.98.1
+2026-12-11T22:31:29.1888034Z ##[endgroup]
+2026-12-11T22:31:29.2031087Z ##[end-action id=__dtolnay_rust-toolchain.__run_9;outcome=success;conclusion=success;duration_ms=18]
+2026-12-11T22:31:29.2034602Z ##[start-action display=rustc +1.98.1 --version --verbose;id=__dtolnay_rust-toolchain.__run_10]
+2026-12-11T22:31:29.2049973Z ##[group]Run rustc +"$toolchain" --version --verbose
+2026-12-11T22:31:29.2050284Z [36;1mrustc +"$toolchain" --version --verbose[0m
+2026-12-11T22:31:29.2076758Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-11T22:31:29.2077029Z env:
+2026-12-11T22:31:29.2077195Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T22:31:29.2077404Z   CARGO_INCREMENTAL: 0
+2026-12-11T22:31:29.2077589Z   CARGO_TERM_COLOR: always
+2026-12-11T22:31:29.2077981Z   toolchain: 1.98.1
+2026-12-11T22:31:29.2078280Z ##[endgroup]
+2026-12-11T22:31:29.2211075Z rustc 1.98.1 (48a229cea 2026-09-01)
+2026-12-11T22:31:29.2211408Z binary: rustc
+2026-12-11T22:31:29.2211719Z commit-hash: 48a229ceaefd4985c50990b14116b6d856af0985
+2026-12-11T22:31:29.2212092Z commit-date: 2026-09-01
+2026-12-11T22:31:29.2212379Z host: x86_64-unknown-linux-gnu
+2026-12-11T22:31:29.2212657Z release: 1.98.1
+2026-12-11T22:31:29.2212903Z LLVM version: 22.1.8
+2026-12-11T22:31:29.2224038Z ##[end-action id=__dtolnay_rust-toolchain.__run_10;outcome=success;conclusion=success;duration_ms=18]
+2026-12-11T22:31:29.2314644Z ##[group]Run Swatinem/rust-cache@v2
+2026-12-11T22:31:29.2314980Z with:
+2026-12-11T22:31:29.2315239Z   key: run-bot
+2026-12-11T22:31:29.2315583Z   prefix-key: v0-rust
+2026-12-11T22:31:29.2316109Z   add-job-id-key: true
+2026-12-11T22:31:29.2316474Z   add-rust-environment-hash-key: true
+2026-12-11T22:31:29.2316833Z   cache-targets: true
+2026-12-11T22:31:29.2317135Z   cache-all-crates: false
+2026-12-11T22:31:29.2317477Z   cache-workspace-crates: false
+2026-12-11T22:31:29.2317771Z   save-if: true
+2026-12-11T22:31:29.2334329Z   cache-provider: github
+2026-12-11T22:31:29.2334637Z   cache-bin: true
+2026-12-11T22:31:29.2334877Z   lookup-only: false
+2026-12-11T22:31:29.2335071Z   cmd-format: {0}
+2026-12-11T22:31:29.2335270Z env:
+2026-12-11T22:31:29.2335438Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T22:31:29.2335662Z   CARGO_INCREMENTAL: 0
+2026-12-11T22:31:29.2335848Z   CARGO_TERM_COLOR: always
+2026-12-11T22:31:29.2336238Z ##[endgroup]
+2026-12-11T22:31:37.2350675Z ##[group]Cache Configuration
+2026-12-11T22:31:37.2351221Z Cache Provider:
+2026-12-11T22:31:37.2351809Z     github
+2026-12-11T22:31:37.2352478Z Workspaces:
+2026-12-11T22:31:37.2352925Z     /home/runner/work/Slime-Mold/Slime-Mold
+2026-12-11T22:31:37.2353464Z Cache Paths:
+2026-12-11T22:31:37.2353865Z     /home/runner/.cargo/bin
+2026-12-11T22:31:37.2354316Z     /home/runner/.cargo/.crates.toml
+2026-12-11T22:31:37.2354824Z     /home/runner/.cargo/.crates2.json
+2026-12-11T22:31:37.2355353Z     /home/runner/.cargo/registry
+2026-12-11T22:31:37.2355838Z     /home/runner/.cargo/git
+2026-12-11T22:31:37.2356552Z     /home/runner/work/Slime-Mold/Slime-Mold/target
+2026-12-11T22:31:37.2357082Z Restore Key:
+2026-12-11T22:31:37.2357549Z     v0-rust-run-bot-play-Linux-x64-71df1c76
+2026-12-11T22:31:37.2358071Z Cache Key:
+2026-12-11T22:31:37.2358542Z     v0-rust-run-bot-play-Linux-x64-71df1c76-b421137b
+2026-12-11T22:31:37.2359100Z .. Prefix:
+2026-12-11T22:31:37.2359522Z   - v0-rust-run-bot-play-Linux-x64
+2026-12-11T22:31:37.2360014Z .. Environment considered:
+2026-12-11T22:31:37.2360459Z   - Rust Versions:
+2026-12-11T22:31:37.2361039Z     - 1.100.1 x86_64-unknown-linux-gnu 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf
+2026-12-11T22:31:37.2361838Z     - 1.98.0 x86_64-unknown-linux-gnu 88d9e12ae178fab0fb5cc050a94da85685d449ea
+2026-12-11T22:31:37.2362599Z     - 1.98.1 x86_64-unknown-linux-gnu 48a229ceaefd4985c50990b14116b6d856af0985
+2026-12-11T22:31:37.2363243Z   - CARGO_HOME
+2026-12-11T22:31:37.2363670Z   - CARGO_INCREMENTAL
+2026-12-11T22:31:37.2364089Z   - CARGO_TERM_COLOR
+2026-12-11T22:31:37.2364520Z .. Lockfiles considered:
+2026-12-11T22:31:37.2365049Z   - /home/runner/work/Slime-Mold/Slime-Mold/Cargo.lock
+2026-12-11T22:31:37.2365734Z   - /home/runner/work/Slime-Mold/Slime-Mold/Cargo.toml
+2026-12-11T22:31:37.2366750Z   - /home/runner/work/Slime-Mold/Slime-Mold/Reports/rts-design-2026-11-10/red-team/harness/rust-toolchain.toml
+2026-12-11T22:31:37.2367757Z   - /home/runner/work/Slime-Mold/Slime-Mold/rust-toolchain.toml
+2026-12-11T22:31:37.2368496Z   - /home/runner/work/Slime-Mold/Slime-Mold/web/rust-toolchain.toml
+2026-12-11T22:31:37.2369472Z ##[endgroup]
+2026-12-11T22:31:37.2369802Z 
+2026-12-11T22:31:37.2370010Z ... Restoring cache ...
+2026-12-11T22:31:37.4455719Z Cache hit for: v0-rust-run-bot-play-Linux-x64-71df1c76-b421137b
+2026-12-11T22:31:38.7603839Z Received 62914560 of 237623765 (26.5%), 59.9 MBs/sec
+2026-12-11T22:31:39.7000329Z Received 237623765 of 237623765 (100.0%), 116.8 MBs/sec
+2026-12-11T22:31:39.7001045Z Cache Size: ~227 MB (237623765 B)
+2026-12-11T22:31:39.7025093Z [command]/usr/bin/tar -xf /home/runner/work/_temp/bd13a300-4ead-457a-85ed-e97d82609b25/cache.tzst -P -C /home/runner/work/Slime-Mold/Slime-Mold --use-compress-program unzstd
+2026-12-11T22:31:40.7806594Z Cache restored successfully
+2026-12-11T22:31:40.7902337Z Restored from cache key "v0-rust-run-bot-play-Linux-x64-71df1c76-b421137b" full match: true.
+2026-12-11T22:31:40.8250365Z ##[group]Run sudo apt-get update && sudo apt-get install -y mesa-vulkan-drivers
+2026-12-11T22:31:40.8250859Z [36;1msudo apt-get update && sudo apt-get install -y mesa-vulkan-drivers[0m
+2026-12-11T22:31:40.8280670Z shell: /usr/bin/bash -e {0}
+2026-12-11T22:31:40.8280880Z env:
+2026-12-11T22:31:40.8281055Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T22:31:40.8281274Z   CARGO_INCREMENTAL: 0
+2026-12-11T22:31:40.8281458Z   CARGO_TERM_COLOR: always
+2026-12-11T22:31:40.8281654Z   CACHE_ON_FAILURE: false
+2026-12-11T22:31:40.8281859Z ##[endgroup]
+2026-12-11T22:31:41.2995002Z Get:1 file:/etc/apt/apt-mirrors.txt Mirrorlist [144 B]
+2026-12-11T22:31:41.3288203Z Hit:2 http://azure.archive.ubuntu.com/ubuntu resolute InRelease
+2026-12-11T22:31:41.3314462Z Get:3 http://azure.archive.ubuntu.com/ubuntu resolute-updates InRelease [137 kB]
+2026-12-11T22:31:41.3324565Z Get:6 https://packages.microsoft.com/ubuntu/26.04/prod resolute InRelease [3964 B]
+2026-12-11T22:31:41.3377465Z Get:4 http://azure.archive.ubuntu.com/ubuntu resolute-backports InRelease [137 kB]
+2026-12-11T22:31:41.3477258Z Get:5 http://azure.archive.ubuntu.com/ubuntu resolute-security InRelease [137 kB]
+2026-12-11T22:31:41.3559714Z Get:7 https://packages.microsoft.com/ubuntu/26.04/prod resolute/main arm64 Packages [197 kB]
+2026-12-11T22:31:41.3817309Z Get:8 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 Packages [992 kB]
+2026-12-11T22:31:41.3829033Z Get:16 https://packages.microsoft.com/ubuntu/26.04/prod resolute/main armhf Packages [1186 B]
+2026-12-11T22:31:41.4027620Z Get:9 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main Translation-en [220 kB]
+2026-12-11T22:31:41.4046725Z Get:25 https://packages.microsoft.com/ubuntu/26.04/prod resolute/main amd64 Packages [213 kB]
+2026-12-11T22:31:41.4224234Z Get:10 http://azure.archive.ubuntu.com/ubuntu resolute-updates/universe amd64v3 Packages [478 kB]
+2026-12-11T22:31:41.4570953Z Get:11 http://azure.archive.ubuntu.com/ubuntu resolute-updates/universe Translation-en [161 kB]
+2026-12-11T22:31:41.4752860Z Get:12 http://azure.archive.ubuntu.com/ubuntu resolute-updates/restricted amd64v3 Packages [708 kB]
+2026-12-11T22:31:41.4864231Z Get:13 http://azure.archive.ubuntu.com/ubuntu resolute-updates/restricted Translation-en [145 kB]
+2026-12-11T22:31:41.5182435Z Get:14 http://azure.archive.ubuntu.com/ubuntu resolute-updates/multiverse amd64v3 Packages [18.5 kB]
+2026-12-11T22:31:41.5569442Z Get:15 http://azure.archive.ubuntu.com/ubuntu resolute-updates/multiverse Translation-en [2512 B]
+2026-12-11T22:31:41.5905263Z Get:17 http://azure.archive.ubuntu.com/ubuntu resolute-security/main amd64v3 Packages [857 kB]
+2026-12-11T22:31:41.6249455Z Get:18 http://azure.archive.ubuntu.com/ubuntu resolute-security/main Translation-en [185 kB]
+2026-12-11T22:31:41.7263437Z Get:19 http://azure.archive.ubuntu.com/ubuntu resolute-security/universe amd64v3 Packages [613 kB]
+2026-12-11T22:31:41.7429205Z Get:20 http://azure.archive.ubuntu.com/ubuntu resolute-security/universe Translation-en [122 kB]
+2026-12-11T22:31:41.7441424Z Get:21 http://azure.archive.ubuntu.com/ubuntu resolute-security/restricted amd64v3 Packages [684 kB]
+2026-12-11T22:31:41.9122225Z Get:22 http://azure.archive.ubuntu.com/ubuntu resolute-security/restricted Translation-en [142 kB]
+2026-12-11T22:31:41.9850832Z Get:23 http://azure.archive.ubuntu.com/ubuntu resolute-security/multiverse amd64v3 Packages [28.7 kB]
+2026-12-11T22:31:41.9887950Z Get:24 http://azure.archive.ubuntu.com/ubuntu resolute-security/multiverse Translation-en [4024 B]
+2026-12-11T22:31:47.2927353Z Fetched 6188 kB in 1s (8644 kB/s)
+2026-12-11T22:31:47.8900486Z Reading package lists...
+2026-12-11T22:31:47.9184569Z Reading package lists...
+2026-12-11T22:31:48.0607629Z Building dependency tree...
+2026-12-11T22:31:48.0613906Z Reading state information...
+2026-12-11T22:31:48.1459266Z Solving dependencies...
+2026-12-11T22:31:48.2282462Z The following additional packages will be installed:
+2026-12-11T22:31:48.2286109Z   libdisplay-info3 libdrm-amdgpu1 libdrm-common libdrm-intel1 libdrm2 libgbm1
+2026-12-11T22:31:48.2290038Z   libgl1-mesa-dri libglx-mesa0 mesa-libgallium
+2026-12-11T22:31:48.2487818Z The following NEW packages will be installed:
+2026-12-11T22:31:48.2492522Z   libdisplay-info3 mesa-vulkan-drivers
+2026-12-11T22:31:48.2496099Z The following packages will be upgraded:
+2026-12-11T22:31:48.2496651Z   libdrm-amdgpu1 libdrm-common libdrm-intel1 libdrm2 libgbm1 libgl1-mesa-dri
+2026-12-11T22:31:48.2500130Z   libglx-mesa0 mesa-libgallium
+2026-12-11T22:31:48.2670907Z 8 upgraded, 2 newly installed, 0 to remove and 198 not upgraded.
+2026-12-11T22:31:48.2671452Z Need to get 36.0 MB of archives.
+2026-12-11T22:31:48.2671887Z After this operation, 144 MB of additional disk space will be used.
+2026-12-11T22:31:48.2672394Z Get:1 file:/etc/apt/apt-mirrors.txt Mirrorlist [144 B]
+2026-12-11T22:31:48.2841883Z Get:2 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 libdrm-common all 2.4.134-3~ubuntu0.26.04.1 [8438 B]
+2026-12-11T22:31:48.2854058Z Get:3 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 libdrm2 amd64 2.4.134-3~ubuntu0.26.04.1 [41.1 kB]
+2026-12-11T22:31:48.2874942Z Get:4 http://azure.archive.ubuntu.com/ubuntu resolute/main amd64v3 libdisplay-info3 amd64 0.3.0-1 [87.6 kB]
+2026-12-11T22:31:48.2909073Z Get:5 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 libdrm-amdgpu1 amd64 2.4.134-3~ubuntu0.26.04.1 [23.6 kB]
+2026-12-11T22:31:48.2922976Z Get:6 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 libdrm-intel1 amd64 2.4.134-3~ubuntu0.26.04.1 [67.5 kB]
+2026-12-11T22:31:48.2950167Z Get:7 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 libgl1-mesa-dri amd64 26.2.4-1ubuntu1~26.04.1 [31.5 kB]
+2026-12-11T22:31:48.2969237Z Get:8 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 libglx-mesa0 amd64 26.2.4-1ubuntu1~26.04.1 [127 kB]
+2026-12-11T22:31:48.3012889Z Get:9 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 libgbm1 amd64 26.2.4-1ubuntu1~26.04.1 [50.4 kB]
+2026-12-11T22:31:48.3040903Z Get:10 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 mesa-libgallium amd64 26.2.4-1ubuntu1~26.04.1 [12.4 MB]
+2026-12-11T22:31:48.6795596Z Get:11 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 mesa-vulkan-drivers amd64 26.2.4-1ubuntu1~26.04.1 [23.1 MB]
+2026-12-11T22:31:50.2416810Z Fetched 36.0 MB in 2s (21.2 MB/s)
+2026-12-11T22:31:50.3210527Z (Reading database ... 
+2026-12-11T22:31:50.3211049Z (Reading database ... 5%
+2026-12-11T22:31:50.3211379Z (Reading database ... 10%
+2026-12-11T22:31:50.3211639Z (Reading database ... 15%
+2026-12-11T22:31:50.3211912Z (Reading database ... 20%
+2026-12-11T22:31:50.3212180Z (Reading database ... 25%
+2026-12-11T22:31:50.3212453Z (Reading database ... 30%
+2026-12-11T22:31:50.3212675Z (Reading database ... 35%
+2026-12-11T22:31:50.3212860Z (Reading database ... 40%
+2026-12-11T22:31:50.3213038Z (Reading database ... 45%
+2026-12-11T22:31:50.3213227Z (Reading database ... 50%
+2026-12-11T22:31:50.3402330Z (Reading database ... 55%
+2026-12-11T22:31:50.3700402Z (Reading database ... 60%
+2026-12-11T22:31:50.3884949Z (Reading database ... 65%
+2026-12-11T22:31:50.4219472Z (Reading database ... 70%
+2026-12-11T22:31:50.8336657Z (Reading database ... 75%
+2026-12-11T22:31:50.9579811Z (Reading database ... 80%
+2026-12-11T22:31:51.2628906Z (Reading database ... 85%
+2026-12-11T22:31:51.4584525Z (Reading database ... 90%
+2026-12-11T22:31:51.6639551Z (Reading database ... 95%
+2026-12-11T22:31:51.6639838Z (Reading database ... 100%
+2026-12-11T22:31:51.6640473Z (Reading database ... 214387 files and directories currently installed.)
+2026-12-11T22:31:51.6682062Z Preparing to unpack .../0-libdrm-common_2.4.134-3~ubuntu0.26.04.1_all.deb ...
+2026-12-11T22:31:52.0564374Z Unpacking libdrm-common (2.4.134-3~ubuntu0.26.04.1) over (2.4.131-1) ...
+2026-12-11T22:31:53.0413744Z Preparing to unpack .../1-libdrm2_2.4.134-3~ubuntu0.26.04.1_amd64v3.deb ...
+2026-12-11T22:31:53.1762712Z Unpacking libdrm2:amd64 (2.4.134-3~ubuntu0.26.04.1) over (2.4.131-1) ...
+2026-12-11T22:31:53.4470845Z Selecting previously unselected package libdisplay-info3:amd64.
+2026-12-11T22:31:53.4603368Z Preparing to unpack .../2-libdisplay-info3_0.3.0-1_amd64v3.deb ...
+2026-12-11T22:31:53.5863983Z Unpacking libdisplay-info3:amd64 (0.3.0-1) ...
+2026-12-11T22:31:53.9110524Z Preparing to unpack .../3-libdrm-amdgpu1_2.4.134-3~ubuntu0.26.04.1_amd64v3.deb ...
+2026-12-11T22:31:54.0502176Z Unpacking libdrm-amdgpu1:amd64 (2.4.134-3~ubuntu0.26.04.1) over (2.4.131-1) ...
+2026-12-11T22:31:54.7599976Z Preparing to unpack .../4-libdrm-intel1_2.4.134-3~ubuntu0.26.04.1_amd64v3.deb ...
+2026-12-11T22:31:55.0667242Z Unpacking libdrm-intel1:amd64 (2.4.134-3~ubuntu0.26.04.1) over (2.4.131-1) ...
+2026-12-11T22:31:55.3792611Z Preparing to unpack .../5-libgl1-mesa-dri_26.2.4-1ubuntu1~26.04.1_amd64v3.deb ...
+2026-12-11T22:31:55.4319180Z Unpacking libgl1-mesa-dri:amd64 (26.2.4-1ubuntu1~26.04.1) over (26.0.8-1ubuntu0.3) ...
+2026-12-11T22:31:55.7192006Z Preparing to unpack .../6-libglx-mesa0_26.2.4-1ubuntu1~26.04.1_amd64v3.deb ...
+2026-12-11T22:31:55.9167146Z Unpacking libglx-mesa0:amd64 (26.2.4-1ubuntu1~26.04.1) over (26.0.8-1ubuntu0.3) ...
+2026-12-11T22:31:56.5241567Z Preparing to unpack .../7-libgbm1_26.2.4-1ubuntu1~26.04.1_amd64v3.deb ...
+2026-12-11T22:31:56.5262371Z Unpacking libgbm1:amd64 (26.2.4-1ubuntu1~26.04.1) over (26.0.8-1ubuntu0.3) ...
+2026-12-11T22:31:56.5603634Z Preparing to unpack .../8-mesa-libgallium_26.2.4-1ubuntu1~26.04.1_amd64v3.deb ...
+2026-12-11T22:31:56.5621802Z Unpacking mesa-libgallium:amd64 (26.2.4-1ubuntu1~26.04.1) over (26.0.8-1ubuntu0.3) ...
+2026-12-11T22:31:56.9665832Z Selecting previously unselected package mesa-vulkan-drivers:amd64.
+2026-12-11T22:31:56.9787775Z Preparing to unpack .../9-mesa-vulkan-drivers_26.2.4-1ubuntu1~26.04.1_amd64v3.deb ...
+2026-12-11T22:31:56.9793591Z Unpacking mesa-vulkan-drivers:amd64 (26.2.4-1ubuntu1~26.04.1) ...
+2026-12-11T22:31:58.0257713Z Setting up libdisplay-info3:amd64 (0.3.0-1) ...
+2026-12-11T22:31:58.0276726Z Setting up libdrm-common (2.4.134-3~ubuntu0.26.04.1) ...
+2026-12-11T22:31:58.0292815Z Setting up libdrm2:amd64 (2.4.134-3~ubuntu0.26.04.1) ...
+2026-12-11T22:31:58.0397660Z Setting up libdrm-amdgpu1:amd64 (2.4.134-3~ubuntu0.26.04.1) ...
+2026-12-11T22:31:58.0414482Z Setting up mesa-vulkan-drivers:amd64 (26.2.4-1ubuntu1~26.04.1) ...
+2026-12-11T22:31:58.0431155Z Setting up libdrm-intel1:amd64 (2.4.134-3~ubuntu0.26.04.1) ...
+2026-12-11T22:31:58.0449113Z Setting up mesa-libgallium:amd64 (26.2.4-1ubuntu1~26.04.1) ...
+2026-12-11T22:31:58.0465141Z Setting up libgbm1:amd64 (26.2.4-1ubuntu1~26.04.1) ...
+2026-12-11T22:31:58.0480532Z Setting up libgl1-mesa-dri:amd64 (26.2.4-1ubuntu1~26.04.1) ...
+2026-12-11T22:31:58.0562145Z Setting up libglx-mesa0:amd64 (26.2.4-1ubuntu1~26.04.1) ...
+2026-12-11T22:31:58.0583025Z Processing triggers for libc-bin (2.43-2ubuntu2.7) ...
+2026-12-11T22:31:58.8331139Z 
+2026-12-11T22:31:58.8331671Z Running kernel seems to be up-to-date.
+2026-12-11T22:31:58.8331900Z 
+2026-12-11T22:31:58.8332025Z Restarting services...
+2026-12-11T22:31:58.8416100Z 
+2026-12-11T22:31:58.8416658Z Service restarts being deferred:
+2026-12-11T22:31:58.8418846Z  systemctl restart hosted-compute-agent.service
+2026-12-11T22:31:58.8419128Z 
+2026-12-11T22:31:58.8420010Z No containers need to be restarted.
+2026-12-11T22:31:58.8420244Z 
+2026-12-11T22:31:58.8420394Z No user sessions are running outdated binaries.
+2026-12-11T22:31:58.8420636Z 
+2026-12-11T22:31:58.8420880Z No VM guests are running outdated hypervisor (qemu) binaries on this host.
+2026-12-11T22:31:59.7898146Z ##[group]Run cargo build --release --locked --bin larder-world
+2026-12-11T22:31:59.7898759Z [36;1mcargo build --release --locked --bin larder-world[0m
+2026-12-11T22:31:59.7927334Z shell: /usr/bin/bash -e {0}
+2026-12-11T22:31:59.7927549Z env:
+2026-12-11T22:31:59.7927719Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T22:31:59.7927935Z   CARGO_INCREMENTAL: 0
+2026-12-11T22:31:59.7928121Z   CARGO_TERM_COLOR: always
+2026-12-11T22:31:59.7928320Z   CACHE_ON_FAILURE: false
+2026-12-11T22:31:59.7928510Z ##[endgroup]
+2026-12-11T22:31:59.8433338Z [1m[92m    Updating[0m crates.io index
+2026-12-11T22:32:00.5619170Z [1m[92m   Compiling[0m slime-mould v0.1.0 (/home/runner/work/Slime-Mold/Slime-Mold)
+2026-12-11T22:34:26.3492158Z [1m[92m    Finished[0m `release` profile [optimized] target(s) in 2m 26s
+2026-12-11T22:34:26.3699108Z ##[group]Run grep -v '^#' scripts/arms-queue.txt | grep . | awk -v s="$SHARD" '(NR - 1) % 18 == s' > games.txt
+2026-12-11T22:34:26.3699676Z [36;1mgrep -v '^#' scripts/arms-queue.txt | grep . | awk -v s="$SHARD" '(NR - 1) % 18 == s' > games.txt[0m
+2026-12-11T22:34:26.3700081Z [36;1mwhile read -r arm step seed secs extra; do[0m
+2026-12-11T22:34:26.3700331Z [36;1m  t0=$(date +%s)[0m
+2026-12-11T22:34:26.3700559Z [36;1m  ats=$(seq 30 30 "$secs" | paste -sd, -)[0m
+2026-12-11T22:34:26.3701119Z [36;1m  env LABLIFE=1 ./target/release/larder-world "look=frames-$arm-$step-$seed" "run=$seed:$step" mode=squads hand=idle "at=$ats" $extra > out.txt 2> err.txt < /dev/null \[0m
+2026-12-11T22:34:26.3701668Z [36;1m    || echo "ARMS failed $arm $step $seed"[0m
+2026-12-11T22:34:26.3701926Z [36;1m  wall=$(( $(date +%s) - t0 ))[0m
+2026-12-11T22:34:26.3702298Z [36;1m  grep '^LABLIFE' err.txt | awk 'NR % 10 == 0 || NR == 1' | sed "s/^/LIFE arm=$arm step=$step seed=$seed /" || true[0m
+2026-12-11T22:34:26.3702804Z [36;1m  grep -E '^  t [0-9]+ s:' out.txt | sed "s/^/LOOK arm=$arm step=$step seed=$seed wall=$wall /" || true[0m
+2026-12-11T22:34:26.3703256Z [36;1m  grep -m1 'ceiling t 1 s' out.txt | sed "s/^/LAND arm=$arm step=$step seed=$seed /" || true[0m
+2026-12-11T22:34:26.3703585Z [36;1mdone < games.txt[0m
+2026-12-11T22:34:26.3732061Z shell: /usr/bin/bash -e {0}
+2026-12-11T22:34:26.3732279Z env:
+2026-12-11T22:34:26.3732454Z   CARGO_HOME: /home/runner/.cargo
+2026-12-11T22:34:26.3732664Z   CARGO_INCREMENTAL: 0
+2026-12-11T22:34:26.3732846Z   CARGO_TERM_COLOR: always
+2026-12-11T22:34:26.3733040Z   CACHE_ON_FAILURE: false
+2026-12-11T22:34:26.3733225Z   WGPU_BACKEND: vulkan
+2026-12-11T22:34:26.3733395Z   SHARD: 13
+2026-12-11T22:34:26.3733553Z ##[endgroup]
+2026-12-11T22:35:34.0410656Z LIFE arm=land step=2f seed=2 LABLIFE t=1 mould=11082 peak=11082 killed=0 born=0 starved=0 withered=0
+2026-12-11T22:35:34.0411505Z LIFE arm=land step=2f seed=2 LABLIFE t=10 mould=11048 peak=11082 killed=0 born=0 starved=0 withered=34
+2026-12-11T22:35:34.0412284Z LIFE arm=land step=2f seed=2 LABLIFE t=20 mould=10880 peak=11082 killed=0 born=1 starved=0 withered=203
+2026-12-11T22:35:34.0413040Z LIFE arm=land step=2f seed=2 LABLIFE t=30 mould=10781 peak=11082 killed=0 born=38 starved=0 withered=339
+2026-12-11T22:35:34.0413827Z LIFE arm=land step=2f seed=2 LABLIFE t=40 mould=10713 peak=11082 killed=0 born=91 starved=0 withered=460
+2026-12-11T22:35:34.0414431Z LIFE arm=land step=2f seed=2 LABLIFE t=50 mould=10623 peak=11082 killed=0 born=156 starved=0 withered=615
+2026-12-11T22:35:34.0414910Z LIFE arm=land step=2f seed=2 LABLIFE t=60 mould=10563 peak=11082 killed=33 born=235 starved=0 withered=721
+2026-12-11T22:35:34.0415385Z LIFE arm=land step=2f seed=2 LABLIFE t=70 mould=10468 peak=11082 killed=108 born=348 starved=0 withered=860
+2026-12-11T22:35:34.0416042Z LIFE arm=land step=2f seed=2 LABLIFE t=80 mould=10461 peak=11082 killed=149 born=455 starved=0 withered=927
+2026-12-11T22:35:34.0416615Z LIFE arm=land step=2f seed=2 LABLIFE t=90 mould=9851 peak=11082 killed=180 born=589 starved=641 withered=999
+2026-12-11T22:35:34.0426282Z LOOK arm=land step=2f seed=2 wall=68   t 30 s: mould 10781, soldiers 4, bank 2000, harvested 0, rendered 0, shots 0, killed 0, took 50%, crystals left 1.000; squad at 50.5,165.8
+2026-12-11T22:35:34.0427444Z LOOK arm=land step=2f seed=2 wall=68   t 60 s: mould 10563, soldiers 4, bank 2000, harvested 0, rendered 0, shots 26, killed 33, took 50%, crystals left 1.000; squad at 50.5,165.8
+2026-12-11T22:35:34.0428691Z LOOK arm=land step=2f seed=2 wall=68   t 90 s: mould 9851, soldiers 4, bank 2000, harvested 0, rendered 0, shots 160, killed 180, took 50%, crystals left 1.000; squad at 50.5,165.8
+2026-12-11T22:35:34.0442427Z LAND arm=land step=2f seed=2   ceiling t 1 s: slime 11082, holds 1 crystals, charge 412160 x 0.07, ceiling 27461 (landed 11082), upkeep x1.00
+2026-12-11T22:39:26.2623570Z LIFE arm=land step=8f seed=3 LABLIFE t=1 mould=97166 peak=97166 killed=0 born=2372 starved=0 withered=132
+2026-12-11T22:39:26.2624834Z LIFE arm=land step=8f seed=3 LABLIFE t=10 mould=98985 peak=98985 killed=0 born=4239 starved=0 withered=180
+2026-12-11T22:39:26.2625871Z LIFE arm=land step=8f seed=3 LABLIFE t=20 mould=102256 peak=102256 killed=1 born=7589 starved=0 withered=258
+2026-12-11T22:39:26.2627039Z LIFE arm=land step=8f seed=3 LABLIFE t=30 mould=106560 peak=106560 killed=69 born=12029 starved=0 withered=330
+2026-12-11T22:39:26.2627776Z LIFE arm=land step=8f seed=3 LABLIFE t=40 mould=111413 peak=111413 killed=140 born=17021 starved=0 withered=394
+2026-12-11T22:39:26.2628309Z LIFE arm=land step=8f seed=3 LABLIFE t=50 mould=117218 peak=117218 killed=140 born=22874 starved=0 withered=442
+2026-12-11T22:39:26.2628826Z LIFE arm=land step=8f seed=3 LABLIFE t=60 mould=122436 peak=122708 killed=140 born=29361 starved=1229 withered=482
+2026-12-11T22:39:26.2629345Z LIFE arm=land step=8f seed=3 LABLIFE t=70 mould=121312 peak=122708 killed=140 born=36041 starved=8963 withered=552
+2026-12-11T22:39:26.2629864Z LIFE arm=land step=8f seed=3 LABLIFE t=80 mould=124977 peak=124977 killed=140 born=42658 starved=11858 withered=609
+2026-12-11T22:39:26.2630388Z LIFE arm=land step=8f seed=3 LABLIFE t=90 mould=130959 peak=130959 killed=140 born=49945 starved=13121 withered=651
+2026-12-11T22:39:26.2639431Z LOOK arm=land step=8f seed=3 wall=232   t 30 s: mould 106560, soldiers 4, bank 2000, harvested 0, rendered 0, shots 105, killed 69, took 50%, crystals left 1.000; squad at 666.1,145.5
+2026-12-11T22:39:26.2640374Z LOOK arm=land step=8f seed=3 wall=232   t 60 s: mould 122436, soldiers 0, bank 2000, harvested 0, rendered 0, shots 144, killed 140, took 50%, crystals left 1.000
+2026-12-11T22:39:26.2641539Z LOOK arm=land step=8f seed=3 wall=232   t 90 s: mould 130959, soldiers 0, bank 2000, harvested 0, rendered 0, shots 144, killed 140, took 50%, crystals left 1.000
+2026-12-11T22:39:26.2654080Z LAND arm=land step=8f seed=3   ceiling t 1 s: slime 97166, holds 15 crystals, charge 1359392 x 0.15, ceiling 198576 (landed 97166), upkeep x1.00
+2026-12-11T22:39:26.2727569Z Post job cleanup.
+2026-12-11T22:39:26.3713648Z Cache up-to-date.
+2026-12-11T22:39:26.3862503Z Post job cleanup.
+2026-12-11T22:39:26.4629880Z [command]/usr/bin/git version
+2026-12-11T22:39:26.4667573Z git version 2.56.1
+2026-12-11T22:39:26.4700121Z Temporarily overriding HOME='/home/runner/work/_temp/6cc2be42-5d65-4c44-8661-de1692220f2b' before making global git config changes
+2026-12-11T22:39:26.4700890Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-11T22:39:26.4704667Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/Slime-Mold/Slime-Mold
+2026-12-11T22:39:26.4739360Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-11T22:39:26.4769696Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-11T22:39:26.5046396Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-11T22:39:26.5080874Z http.https://github.com/.extraheader
+2026-12-11T22:39:26.5097209Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-11T22:39:26.5126552Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-11T22:39:26.5420271Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-11T22:39:26.5451580Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-11T22:39:26.5880487Z Cleaning up orphan processes
+2026-12-11T22:39:26.6145545Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
