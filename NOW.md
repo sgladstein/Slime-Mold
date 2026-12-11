@@ -40,7 +40,7 @@ week is re-measured or marked stale.
 
 | Lane | Thread | Top jobs, in order |
 |---|---|---|
-| Direction and run | "Shape the run and set direction" | This page, decisions and CLAUDE.md; things to try for the four rules he has not played; sweep the six stranded cards; the difficulty ledger; Hold and finale design pages by Dec 23 |
+| Direction and run | "Shape the run and set direction" | The difficulty ledger with Engine's check; ease the landing and Hard's step-2 lift (his card, open); Hold and finale design pages by Dec 23; holiday notes with films Dec 22 |
 | Slime fights | "Find what makes slime fights fun" (Lab folded in) | The Trunk's front; fire that burns the Sprawler's muster; the Swarmer's front |
 | Squad and arsenal | new | The Sprawler's counter as a shop card or tool; the Hard economy trap; the Trunk's counter |
 | Look, sound and frames | new | Fix Auto's step-up; level seams and the end-card number; the Drifter's and Sprawler's tells with a voice cue |
@@ -53,7 +53,7 @@ until Dec 16, then folds into Engine unless its hour-long games show a clear gai
 
 - A lane is never renamed to an ask and never resolves itself; only he ends one. It pulls work from a backlog at the top of its handoff.
 - New asks in a lane's area go to that lane unless he says "start a thread".
-- **Difficulty** (his card, 12-10): a PR that moves difficulty lands when it passes, with the bot's numbers on steps 1-3 (before and after, same seeds) and a line in the difficulty ledger.
+- **Difficulty** (his card, 12-10): a PR that moves difficulty lands when it passes, with the bot's numbers on steps 1-3 (before and after, same seeds) and a line in the difficulty ledger ([`news/difficulty-ledger.md`](news/difficulty-ledger.md)).
 - Research: a pass line first, two lab batches or two days per mechanism, then it lands or gets a `Reports/dead-ends.md` line.
 - Only Engine queues jobs on his PC, never while he plays. Its calendar goes here once Engine sets it.
 
