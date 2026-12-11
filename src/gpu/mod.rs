@@ -891,6 +891,9 @@ pub struct Settings {
     /// 0.03 sprinkled specks deep into the next level, which Look read as
     /// noise; the run bot's soldiers fell 0.85x and 0.94x on steps 2-3).
     pub level_mix: f32,
+    /// LAB (12-11): dish cells round a smelling soldier where a forager
+    /// keeps the tube step on fresh ground (0 off).
+    pub fresh_near: f32,
     /// The share of the birth line a walker fires its muster from (0 = the
     /// line itself; the Sprawler's 0.1, as its thread walkers are rarely at
     /// the line); only a walker at the line marks its cell fed.
@@ -1356,6 +1359,7 @@ impl Settings {
             amber_q2: 0.0,
             amber_self: 0.0,
             level_mix: 0.01,
+            fresh_near: 0.0,
             muster_fed: 0.0,
             mass_spread: 0.0,
             solid_walls: true,
@@ -1776,6 +1780,7 @@ pub fn set(s: &mut Settings, key: &str, v: &str) -> Result<(), String> {
         "amber_q2" => s.amber_q2 = f()?.max(0.0),
         "amber_self" => s.amber_self = f()?.max(0.0),
         "level_mix" => s.level_mix = f()?.clamp(0.0, 1.0),
+        "fresh_near" => s.fresh_near = f()?.max(0.0),
         "muster_fed" => s.muster_fed = f()?.max(0.0),
         "mass_spread" => s.mass_spread = f()?.clamp(0.0, 1.0),
         "call_keep" => s.call_keep = f()?.clamp(0.0, 1.0),
@@ -3390,7 +3395,7 @@ impl Engine {
         b.extend(f32_bytes(&[on(s.lunge_bite), on(s.muster_dread), s.muster_dread_half, on(s.muster_smell)]));
         // The Trunk's amber (12-10), only with the front, and a spare word.
         b.extend(f32_bytes(&[on(s.amber), s.amber_q2, s.amber_self, 0.0]));
-        b.extend(f32_bytes(&[s.level_mix, 0.0, 0.0, 0.0]));
+        b.extend(f32_bytes(&[s.level_mix, s.fresh_near, 0.0, 0.0]));
         self.setting = crusts && scars && s.set_scar > 0.0;
         self.energy_flows = self.grows && s.energy_flow > 0.0;
         // Switching withering on starts every walker as if it heard of food

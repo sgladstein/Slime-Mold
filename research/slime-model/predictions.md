@@ -1572,3 +1572,39 @@ Land line: an arm at 50% or under at 1:00, with soldiers fell 0.8-1.25x,
 the slime at 5:00 0.8x or more, and maps lost within two of now's. If the
 slower front alone can't get there, the next batch starts the slime
 smaller.
+
+Scored 08:5xZ (Arms run 48740899189; any slime / 20 cells at 1:00 of all
+crystals; soldiers fell; maps lost / won): now 109/201 (54%) / 72, fell 123,
+0 / 5; f15 80/201 (40%) / 54, fell 19, 0 / 5; f05 75/201 (37%) / 52, fell
+21, 0 / 8. Bites 118 -> 10 and 14; the bot's income and soldiers bought the
+same (170k-174k, 395-421); the slime at 1:00 about the same, at 2:00 0.75x
+on step 1.
+
+1. now 65% or more at 1:00: WRONG (54%; the bot clears crystals as it goes,
+   where the idle squad's maps had 74%).
+2. f15 55-65%, f05 50-60%: WRONG (40% and 37%, slower than that).
+3. f05 fell 0.6-0.9x: WRONG (0.17x).
+4. f15 between: on the spread yes, on soldiers fell no (19 against 21).
+
+Land line: not met. The spread line is met, but the slime also crawls onto
+the squad on fresh ground, so it bites far less (the fronts fire at the
+same times; what bites is mostly slime flowing over soldiers).
+
+## 2026-12-11 09:0xZ: the slime reaching every crystal at once, batch 2 (lab)
+
+Lab key `fresh_near` R: within R dish cells of a smelling soldier every
+walker keeps the full tube step, so the slow front slows the slime's spread
+over the map and not its fight round the squad. Same 16 maps; now is batch
+1's (the lab's sense change does nothing with `trail_scale` 0, and the base
+is the same). Arms: f05n100 (fresh step 0.05, R 100), f05n200 (R 200),
+f15n100 (0.15, R 100).
+
+1. f05n100: any slime at 1:00 45% or under; soldiers fell 0.5-0.9x now's.
+2. f05n200: 50% or under; fell 0.7-1.1x.
+3. f15n100: spread between f05n100 and now; fell between f05n100's and
+   now's.
+
+Land line (the second and last batch for this mechanism): an arm at 50% or
+under at 1:00 with soldiers fell 0.8-1.25x now's, maps lost within two, and
+the slime at 2:00 0.8x or more on paired maps; else the dead-ends line and
+a card for Scott with what each costs.

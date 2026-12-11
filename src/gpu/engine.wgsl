@@ -396,7 +396,9 @@ struct Params {
     // two levels' bodies meet the border interfingers and drifts instead of
     // standing as a straight line (Look, 12-10: "a map of countries"). The
     // crystals still anchor each region. Then three spare words.
-    level_mix: f32, level_pad0: f32, level_pad1: f32, level_pad2: f32,
+    // LAB (12-11): `fresh_near`, dish cells round a smelling soldier where a
+    // forager keeps the tube step on fresh ground.
+    level_mix: f32, fresh_near: f32, level_pad1: f32, level_pad2: f32,
 };
 struct State { t: u32, top: f32, _a: u32, _b: u32 };
 // A pile's crystal: its run of `pcell` (`start`, `count`), and from the
@@ -2351,7 +2353,20 @@ fn sense(@builtin(global_invocation_id) gid: vec3<u32>) {
     let goal = panic_to(k, here);
     let scared = goal.x >= 0.0;
     let lb = lump_of(k);
-    if (P.ss > 0.0 && (scared || lb != 0u)) { st = st_tube; }
+    // LAB (12-11): near the squad (`fresh_near` dish cells of a smelling
+    // soldier) every walker keeps the tube step, so the slow front slows
+    // the slime's spread over the map, not its fight round the squad
+    // (batch 1: the slow front alone cut bites 118 to 10-14).
+    var near_sq = false;
+    if (P.ss > 0.0 && P.fresh_near > 0.0 && !scared && lb == 0u) {
+        let hx = f32(here % P.w); let hy = f32(here / P.w);
+        for (var u = 0u; u < P.nunits; u++) {
+            if (SQ.units[u].smell <= 0.0) { continue; }
+            let dx = f32(SQ.units[u].x) - hx; let dy = f32(SQ.units[u].y) - hy;
+            if (dx * dx + dy * dy < P.fresh_near * P.fresh_near) { near_sq = true; break; }
+        }
+    }
+    if (P.ss > 0.0 && (scared || lb != 0u || near_sq)) { st = st_tube; }
     if (scared) { st *= goal.z; }
     // A lump's members keep its pace (`Lump::haste`; the leash's run is at
     // 1 above).
