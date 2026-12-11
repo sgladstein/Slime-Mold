@@ -2582,8 +2582,14 @@ impl<W: World> Game<W> {
             _ => o,
         };
         let mut any = false;
+        // A linked group's Space turns every battery shield the way the
+        // commanded squad's goes (12-11), not each its own way.
+        let lower = self.squads[q].shield.is_up();
         for &(r, m) in &offs {
             let r8 = r as u8;
+            if matches!(c, Cmd::Shield(_)) && self.rules.shield.battery() && self.squads[r].shield.is_up() != lower {
+                continue;
+            }
             let one = match c {
                 Cmd::Steer(_, d) => Cmd::Steer(r8, d),
                 Cmd::SquadOrder(_, o) | Cmd::GroupOrder(_, o, ..) => Cmd::SquadOrder(r8, shift(o, m)),
@@ -2855,9 +2861,14 @@ impl<W: World> Game<W> {
             Cmd::Join(k, q) if ok(q) && k < self.soldiers.len() && self.soldiers[k].alive => {
                 let from = self.soldiers[k].squad as usize;
                 let q = q as usize;
-                if self.members(q).is_empty() && from != q {
+                let here = self.members(q).len();
+                if here == 0 && from != q {
                     // A new squad starts as the one it leaves.
                     self.squads[q] = self.squads[from].offshoot();
+                    self.shield_split(from, q);
+                } else if from != q {
+                    // Its shield's charge comes with it (a merge of one).
+                    self.shield_merge(q, from, here, 1);
                 }
                 self.soldiers[k].squad = q as u8;
                 true
@@ -2873,6 +2884,8 @@ impl<W: World> Game<W> {
                 // orders: kept, a defending squad merged into one told to
                 // hold fire shot anyway (controls review, 2026-11-21).
                 let stance = self.soldiers[lead].stance;
+                // The batteries' size-weighted mean (12-11).
+                self.shield_merge(a as usize, b as usize, self.members(a as usize).len(), ms.len());
                 for k in ms {
                     self.soldiers[k].squad = a;
                     self.soldiers[k].stance = stance;
@@ -3122,6 +3135,8 @@ impl<W: World> Game<W> {
             ..was.offshoot()
         };
         self.squads[q].anchor = None;
+        // Its energy shield's battery goes with both halves (12-11).
+        self.shield_split(q, n);
         for &k in &m {
             self.soldiers[k].squad = n as u8;
         }
