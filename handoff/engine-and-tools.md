@@ -22,6 +22,18 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
 
 ## State, 2026-11-28
 
+- **12-10, lane renamed Engine and measurement** (Scott's 21:32Z pick of the
+  five-lane plan; brief `/mnt/project-files/lane-briefs/2026-12-10/engine-and-measurement.md`).
+  Backlog, in order: (1) one 1070 night on all twelve steps, frame cost by
+  step and render scale, with Look's Auto detail fix if it has landed;
+  (2) the twelve-step soft-lock sweep, with the Hard economy trap (bank
+  under 400, no income, no pump) as a candidate; (3) done 12-10:
+  `play.ps1` holds the update while `planet.sav` exists (`Get-HeldSave`,
+  `play.cmd update` overrides), and `Get-CiBuild` keeps the build already
+  in `target\ci` for this code before going to the network. Then: a CI
+  line for difficulty (his card 3), a `NOW.md` scorecard check, a save test
+  on generated planets, the scorecard measured by Jan 4. Only this lane
+  queues PC jobs, by a calendar in `NOW.md`.
 - **12-09, fight readout** (the slime-fight thread's roadmap, phase 0, in
   this lane's files): `beaten t= n=` play-log line (`Cores::raids_beaten`
   rising), `LARDER_PLAYLOG=DIR` writes a league game's play log

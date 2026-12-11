@@ -104,7 +104,7 @@ pub(super) fn bench(args: Args, b: &Bench, device: &wgpu::Device, queue: &wgpu::
         device.poll(wgpu::PollType::Wait { submission_index: Some(index), timeout: Some(std::time::Duration::from_secs(120)) }).map_err(|e| format!("poll: {e}"))?;
         // Auto's World detail steps by the frame's own time here (no
         // vsync: `autodetail`), as the window's by its interval.
-        app.auto_frame(ms(t0) as f32);
+        app.auto_frame(ms(t0) as f32, None);
         Ok([ms(t0), step, prep, rec, ms(t3)])
     };
     // A bench that stops gaining game time ends in an error, not a hang

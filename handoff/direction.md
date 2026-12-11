@@ -6,6 +6,23 @@ the game's "what is new" and "things to try" lists, the record of his play
 sessions and the tuning numbers. The brief it was started from is at the
 end.
 
+## Backlog (Direction and run, from 2026-12-10), pull from the top
+
+Brief: `/mnt/project-files/lane-briefs/2026-12-10/direction-and-run.md`
+(and `00-all-lanes.md`); plan: `Reports/roadmap-2026-12-10/README.md`.
+Thread: "Shape the run and set direction". Never renamed or resolved by itself.
+
+1. ~~Record his three 12-10 21:32Z picks; NOW.md as a dated scorecard; CLAUDE.md lane table~~ (this PR).
+2. ~~Rewrite `news/things-to-try.txt` (from 11-27) for the four rules he has not played: budding allowance (#1242), the Drifter's biting front (#1251), comeback waves, the Sprawler's strikes (#1267).~~ (12-10, with the end card's 1-5 rating as the fifth line.)
+3. ~~Sweep the six stranded cards: withdraw retake pace (12-06) and planet 2 options A-D (12-03) with a note; formation rules and shield look (12-04) to Squad and arsenal; cliffs (12-05) and planet variety (12-03/04) to Look, sound and frames.~~ Done 12-10: the two overtaken threads asked to withdraw; Squad and Look re-asked theirs; the shield look was already answered (12-04 06:48Z).
+4. Start the difficulty ledger (one line per merged difficulty change: PR, step, bot numbers steps 1-3 before/after); CI check with Engine.
+5. Ask him after the first review: ease the landing and grow Hard's offset with the step (+1 at step 2 instead of +2.5)?
+6. Hold and finale design pages by Dec 23 (waves from the slime's own muster, never a clock: his 12-04 19:02Z ruling).
+7. Holiday notes Dec 22 with films of every slime; weekly films page.
+8. Standing: twice a week list cards older than 72 h; daily check the thread list for lanes resolved and commits from threads outside the five lanes; Experiments rows with his usage counts so he can strike any; keep the scorecard rows dated within a week.
+
+Gaps found: his "Keep at Hard" pick (12-10 03:57Z, bot thread) is not yet in `wiki/decisions-game.md`.
+
 ## State (2026-11-28 03:30Z), read this first
 
 - **New account, new threads** (Scott 11-28 03:14Z, "Go with your recommendation"): five lane threads, Lab paused, no difficulty freeze. NOW.md already had the hold dropped (a14463c); this pass only marks #848 merged.

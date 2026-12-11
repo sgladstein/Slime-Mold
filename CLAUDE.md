@@ -85,26 +85,36 @@ on the letter of a ruling alone.
   "an important factor" (2026-11-17). Check a visible change against
   `wiki/looks/art-direction.md` and include a short clip at zoom 6 and 12 in
   the pull request (a page only for a big look, below);
-  Look and interface reviews it. His order for look work (2026-11-17): A the
+  Look, sound and frames reviews it. His order for look work (2026-11-17): A the
   fight round the squad, B the slime itself, C planets and terrain, D menus,
   shop and screens. An effect is never bigger than its damage (2026-11-14).
 
 ## Lanes
 
-Five standing lanes and a lab, each one long-lived thread (2026-11-17).
+Five standing lanes, each one long-lived thread on Opus 5.5 (his card,
+2026-12-10 21:32Z, "Yes, five lanes as written"; the plan and each lane's
+brief: `Reports/roadmap-2026-12-10/README.md`). The Lab folds into Slime
+fights, which runs its lab on branches. A lane is never renamed to an ask
+and never resolves itself: it pulls work from a backlog at the top of its
+handoff, writes its handoff and asks the coordinator for a successor when its
+context is spent, and only the owner ends it. New asks in a lane's area go
+to that lane unless he says "start a thread".
 
-| Lane | Owns |
-|---|---|
-| Direction | `NOW.md`, the content of the game's "what is new" and "things to try" lists, the record of the owner's play sessions, `wiki/decisions*.md`, the tuning numbers (prices, clocks, rewards, slime sizes) |
-| Enemy | the slime's rules (`src/mould/big.rs`, `src/gpu/engine.wgsl`), `tiers.rs`, `larder_world/{bosses,raids,shapes,bulwark}.rs`, the ladder in `run.rs` |
-| Squad and arsenal | `larder_world/{squads,steer,paths,funnel,cover,cmd,shots,buildings,doors,raising}.rs`, the window's `input.rs` and `squadmode.rs`, `rounds.rs`, `guns.rs`, `bullets.rs`, `kit.rs`, the gun sound |
-| Look and interface | `src/world/view.wgsl`, `marks.rs`, `sprites/`, `ui.rs`, `start.rs`, `start/`, the window's `menu.rs` and `draw.rs`, `wiki/looks/` |
-| Engine and tools | `src/gpu/mod.rs`, `larder_world/{turn,world,score,rules}.rs`, the window's `main.rs`, `headless.rs`, `hands.rs`, `playlog.rs`, CI, `scripts/`, `play.ps1`, `wiki/lint.py` |
-| Lab | its own example program or branch; nothing in the main game |
+| Lane | Owns | Handoff |
+|---|---|---|
+| Direction and run | `NOW.md`, `news/` (the "what is new" wording, `things-to-try.txt`), `wiki/decisions*.md`, the Experiments list in `src/build/switches.rs` (each lane edits its own row), the difficulty ledger, the tuning numbers in `run.rs`, `route.rs` and the star map, the Hold and finale design pages | `direction.md` |
+| Slime fights | `src/gpu/engine.wgsl` (the Enemy passes) and the Params rows it adds, `tiers.rs`, `larder_world/{bosses,raids,shapes,bulwark}.rs`, the front, strikers and waves code, `hunt.rs`, the ladder and slime keys in `run.rs`, `src/mould/big.rs` (frozen) | `enemy.md` |
+| Squad and arsenal | `larder_world/{squads,steer,paths,funnel,cover,cmd,shots,buildings,doors,raising}.rs`, `rounds.rs`, `guns.rs`, `bullets.rs`, `kit.rs`, the window's `input.rs` and `squadmode.rs`, the gun sound, the Endless files (`endless*.rs`) | `squad-and-arsenal.md` |
+| Look, sound and frames | `src/world/view.wgsl`, `marks.rs`, `sprites/`, `ui.rs`, `start.rs`, `start/`, the window's `menu.rs`, `draw.rs` and `autodetail.rs`, `levelgen`, the wildlife, `src/sound/`, `wiki/looks/` | `look-and-interface.md` |
+| Engine and measurement | `src/gpu/mod.rs`, `larder_world/{turn,world,score,rules}.rs`, the window's `main.rs`, `headless.rs`, `hands.rs`, `playlog.rs`, resume and snap, the bots (the bot thread folds in after Dec 16), CI, `scripts/`, `play.ps1`, `wiki/lint.py`; the only queue for jobs on his PC | `engine-and-tools.md` |
 
+- **Difficulty** (his card, 2026-12-10 21:32Z, "Land as they pass, with
+  numbers"): a pull request that moves difficulty lands when it passes and
+  carries the run bot's numbers on steps 1-3 (before and after, same seeds)
+  and a line in Direction's difficulty ledger.
 - **One owner per file.** Need a change in another lane's file? Send a small
   pull request and tell the owner through the coordinator. In the two shared
-  shaders (`engine.wgsl`: Enemy; `view.wgsl`: Look and interface), other
+  shaders (`engine.wgsl`: Slime fights; `view.wgsl`: Look, sound and frames), other
   lanes change only their own passes and say so in the pull request title. A
   file no lane lists is changed by the lane whose work needs it.
 - **Keep `handoff/<your-lane>.md` current** after every merged batch: state,
@@ -134,7 +144,8 @@ Five standing lanes and a lab, each one long-lived thread (2026-11-17).
   `*.md`) skip the build jobs; the wiki lint still runs.
 - **Never assign the owner to a pull request or request his review**
   (2026-11-14, kept 2026-11-17). Delete your branch when its PR merges.
-- **Models** (2026-11-17): Fable for the main threads, Opus or Sonnet for
+- **Models** (2026-11-18, in the project's instructions): Opus 5.5 for the
+  main lane threads (Fable dropped for usage), Opus or Sonnet for
   simpler tasks, Haiku for pure runners, at medium to extra high effort by
   the task's complexity and importance.
 - **Long runs may use up to 4 Haiku runner threads** (2026-11-10), asked for
@@ -148,7 +159,7 @@ Five standing lanes and a lab, each one long-lived thread (2026-11-17).
 - **GPU timing targets a GTX 1070** on the owner's home desktop, through
   Remote Control when that PC is on with the Claude app open (standing OK
   for tests, 2026-11-11). Timings go in one batch per milestone; ask Engine
-  and tools.
+  and measurement.
 
 ## Method
 

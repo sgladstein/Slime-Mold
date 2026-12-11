@@ -3,6 +3,49 @@
 State first, kept current after every merged batch; the brief the lane was
 given on 2026-11-17 is below it, unchanged.
 
+## Backlog: the Slime fights lane (from 2026-12-10)
+
+Since Scott's card "Yes, five lanes as written" (12-10 21:32Z) this file is
+the handoff of the **Slime fights** lane: the thread "Find what makes slime
+fights fun", with the Lab folded in. Its brief is
+`/mnt/project-files/lane-briefs/2026-12-10/slime-fights.md` (read
+`00-all-lanes.md` there first); the plan is
+`Reports/roadmap-2026-12-10/README.md`. The lane is never renamed to an ask
+and never resolves itself. It pulls work from the top of this list:
+
+1. **Fire burns the Sprawler's muster** (week 1). `muster_fire` did not land
+   with #1267 (shots lay alarm too). Lab draft #1277: `fire_muster` R spends
+   the muster, mass and calls within R cells of a burning cell; batch 1
+   (planet 2 x 8 seeds, now / torch / burn1 / burn2) ran 12-10 22:00Z, its
+   land line is in `research/slime-model/predictions.md`.
+2. **A tell for each front** (Drifter, Sprawler, Trunk), with Look, sound and
+   frames: asked 12-10. The fields are already bound to `view.wgsl` (germ
+   blocks 6 muster, 7 call, 8 mass, 9 go call); this lane changes only the
+   fields, Look owns the pass.
+3. **The Swarmer's front** (week 2, steps 5-6), from its own fields.
+4. **Planets end on a peak** (week 2): the cornered remnant fights back
+   (his 12-06 note: "most of the game having the same feeling clearing out
+   area after area").
+5. The Sporer's front (week 3); the Sleeper's front and the retire-list card
+   with each scripted attack's share of bites (week 4).
+6. The Grudge's and Dozer's fronts, mid-January, on his PC through Engine
+   (their maps are too big for GitHub's 60-minute lab job).
+
+Steps 7-12 get soft-lock and landing fixes only until their fronts land.
+
+**A front lands with:** a tell he can see at zoom 6-12 or hear off-screen;
+a counter he can buy (Squad and arsenal); a lab test with a two-sided band
+(the bot's soldier losses on that step stay near today's); and the bot's
+numbers on steps 1-3 before and after, same seeds, plus a line in
+Direction's difficulty ledger (his card "Land as they pass, with numbers",
+12-10 21:32Z). Research: a pass line first, then two lab batches or two days
+a mechanism, then land or a `Reports/dead-ends.md` line; a front still in the
+lab after three days gets a card, not a third variant.
+
+**Landed so far:** the Drifter's biting front (#1251) and comeback waves
+(#1261), the Sprawler's strikes (#1267), the Trunk's amber springs (#1271,
+merged 12-10 22:03Z).
+
 ## The biting front (2026-12-09, the thread "Find what makes slime fights fun")
 
 Scott (12-04 19:02Z: new slime behaviours from fields and local rules only,
@@ -57,6 +100,25 @@ bitten on 4 maps (today 0), 1 wipe, strikes 56-1,287 walkers from 2-3 places;
 three maps get a strike at 0:25-0:29. Not landed: alarm burning the muster
 (`muster_fire`, halved bites but shots lay alarm too). The planet 1 game
 replays main exactly; planet 2 seed 4 replays the lab's arm exactly.
+
+**The Trunk's amber springs together** (12-10, roadmap phase 3, second
+slime; Scott's card "Yes, land them" 12-10 21:32Z, #1271): the Trunk
+(planet 3) gets the front (`Rules::front` 15 in `TRUNK_RULES`), and its tier
+keys `amber` 0.4 (each shot a set walker's armour takes lays 0.4 into its
+cell's muster: `amber_blow` in `strike`, gdep4 bits 24-29), `amber_self` 1
+(cells holding set walkers lay the front's lay too), `amber_q2` 0.3 (a set
+walker springs when its cell passes `muster_q`, or when the call, which runs
+only through cells holding set walkers, reaches it with 0.3), `call_keep`
+0.8 and `muster_haste` 0 (nothing else musters or marches; the fed mark is
+off with the amber). Springs are today's strikers; they count as the front's
+lunge (`wstat[20..23]`), so a spring is a front line in the play log and a
+beaten one drops a core. `set_spring` stays as the rings' sortie hold, and
+is the whole spring again with the raid timer (front 0). Params grew one row
+(1488 bytes). Lab #1269 (never merged; `Reports/phase3-trunk-2026-12-10/`):
+batch 1 planet 3, 8 maps, 5 min: lost 3 maps and 69 soldiers against 5 and
+107 with the 8 s hold. The port's test found that a cell a shot cut that
+step kept its muster without the charge (`gone` in the field pass); fixed
+(`amber_charge` in both branches) and measured again in batch 2.
 
 ## The budding allowance (2026-12-08, the thread "Find what makes slime fights fun")
 

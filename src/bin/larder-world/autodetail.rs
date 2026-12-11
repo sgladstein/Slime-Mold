@@ -45,9 +45,24 @@
 //! tried until the slime thins (Direction, 11-24: test 5 is judged at
 //! Auto, where retries put planet 8 at p95 16.8 against 14.1 held at 40%).
 //!
-//! Rejected: GPU timestamps a frame to see the headroom before stepping
-//! up (a query set and a read-back each frame in the window, for a probe
-//! that costs at most a second or two of long frames, rarer each time).
+//! **Room is judged by the frame's work, not its interval** (Look, sound
+//! and frames lane, 2026-12-10). The window's interval is vsync's 16.7 ms
+//! on every quick frame, so `late + cost < ROOM_MS` (16.0) never held
+//! there: Auto climbed only after `HOLD_MAX` unbroken fast seconds, and
+//! from 11-28 to 12-10 88% of the owner's planet seconds ran at the 40%
+//! floor (2 step-ups against 57 step-downs in his play logs). The window
+//! now hands each frame's work as well: the larger of its GPU time (the
+//! laps of `slime_mould::gpu::laps`: the step's shares and the view,
+//! between timestamps) and its CPU time (the interval less the swap
+//! chain's wait and the present). Slow and fast are still judged by the
+//! interval, which is what the player sees; the room for a step up and
+//! the step's cost are judged by the work. The bench hands none: its
+//! frame time is its work (no vsync), as before.
+//!
+//! Rejected: GPU timestamps of the whole frame, one at its start and one
+//! at its end (11-24: rejected then as a read-back each frame; it would
+//! also count the GPU's idle while the CPU waits for vsync); the laps
+//! read back without a wait, a few frames late, and leave the idle out.
 
 use slime_mould::world::settings;
 
@@ -92,6 +107,10 @@ pub(super) struct AutoDetail {
     top: u32,
     /// This second's frame times (ms) and the time they add up to.
     frames: Vec<f32>,
+    /// This second's frames' work (ms), where the caller timed it
+    /// (`frame`'s `work`: the window's GPU or CPU time, whichever is
+    /// longer). Room and cost are judged by it when every frame has one.
+    works: Vec<f32>,
     sum: f32,
     /// Seconds in a row with a fast `PCT` frame since the last change.
     fast_for: f32,
@@ -110,7 +129,7 @@ pub(super) struct AutoDetail {
 
 impl Default for AutoDetail {
     fn default() -> Self {
-        AutoDetail { pct: 0, top: 0, frames: Vec::with_capacity(128), sum: 0.0, fast_for: 0.0, since_up: None, hold: HOLD_MIN, med_here: None, med_slow: None, cost: None }
+        AutoDetail { pct: 0, top: 0, frames: Vec::with_capacity(128), works: Vec::with_capacity(128), sum: 0.0, fast_for: 0.0, since_up: None, hold: HOLD_MIN, med_here: None, med_slow: None, cost: None }
     }
 }
 
@@ -131,8 +150,10 @@ impl AutoDetail {
         *self = AutoDetail { top, pct: top, ..AutoDetail::default() };
     }
 
-    /// One frame of `ms`. Returns true when the step changed.
-    pub(super) fn frame(&mut self, ms: f32) -> bool {
+    /// One frame `ms` after the last, whose own work took `work` ms if
+    /// the caller timed it (the window, held to vsync). Returns true when
+    /// the step changed.
+    pub(super) fn frame(&mut self, ms: f32, work: Option<f32>) -> bool {
         if self.top == 0 || !ms.is_finite() || ms <= 0.0 {
             return false;
         }
@@ -142,21 +163,34 @@ impl AutoDetail {
             return false;
         }
         self.frames.push(ms);
+        if let Some(w) = work.filter(|w| w.is_finite() && *w >= 0.0) {
+            self.works.push(w);
+        }
         self.sum += ms;
         if self.sum < 1000.0 {
             return false;
         }
-        let mut f = std::mem::take(&mut self.frames);
-        f.sort_by(f32::total_cmp);
-        let late = f[((f.len() as f32 * PCT) as usize).min(f.len() - 1)];
-        let med = f[f.len() / 2];
+        let (late, med) = Self::pct_med(&mut self.frames);
+        // The work's, where every frame of the second had one.
+        let worked = (self.works.len() == self.frames.len()).then(|| Self::pct_med(&mut self.works));
         let secs = self.sum / 1000.0;
-        (self.frames, self.sum) = (f, 0.0);
+        self.sum = 0.0;
         self.frames.clear();
-        self.second(late, med, secs)
+        self.works.clear();
+        let (room_late, med) = worked.unwrap_or((late, med));
+        self.second(late, room_late, med, secs)
     }
 
-    fn second(&mut self, late: f32, med: f32, secs: f32) -> bool {
+    /// The `PCT` frame and the median of `v`, sorted in place.
+    fn pct_med(v: &mut [f32]) -> (f32, f32) {
+        v.sort_by(f32::total_cmp);
+        (v[((v.len() as f32 * PCT) as usize).min(v.len() - 1)], v[v.len() / 2])
+    }
+
+    /// A whole second: its `PCT` frame interval `late` (slow or fast),
+    /// and the `PCT` frame and median of its work (`room_late`, `med`:
+    /// the intervals' own where no work was timed).
+    fn second(&mut self, late: f32, room_late: f32, med: f32, secs: f32) -> bool {
         if let Some(t) = self.since_up.as_mut() {
             *t += secs;
         }
@@ -189,7 +223,7 @@ impl AutoDetail {
             // what the step above was seen to cost.
             // A cost learnt wrong (the load fell just after the step
             // down) keeps the step above out for `HOLD_MAX` at most.
-            let room = late + self.cost.unwrap_or(0.0) < ROOM_MS || self.fast_for >= HOLD_MAX;
+            let room = room_late + self.cost.unwrap_or(0.0) < ROOM_MS || self.fast_for >= HOLD_MAX;
             if self.fast_for >= self.hold && self.pct < self.top && room {
                 self.fast_for = 0.0;
                 self.since_up = Some(0.0);
@@ -226,7 +260,7 @@ mod tests {
         let mut seen = Vec::new();
         let n = (secs * 1000.0 / ms).round() as usize;
         for _ in 0..n {
-            if a.frame(ms) {
+            if a.frame(ms, None) {
                 seen.push(a.pct);
             }
         }
@@ -260,9 +294,9 @@ mod tests {
         a.percent(UHD);
         for _ in 0..30 {
             for _ in 0..58 {
-                assert!(!a.frame(16.67));
+                assert!(!a.frame(16.67, None));
             }
-            assert!(!a.frame(70.0), "a 70 ms boss turn among quick frames");
+            assert!(!a.frame(70.0, None), "a 70 ms boss turn among quick frames");
         }
         assert_eq!(a.percent(UHD), 50);
     }
@@ -322,7 +356,7 @@ mod tests {
         while t < secs * 1000.0 {
             let (quick, step) = if a.pct >= 50 { (16.0, 18.9) } else { (13.6, 16.4) };
             let ms = if i % 4 == 0 { step } else { quick } - thin;
-            if a.frame(ms) {
+            if a.frame(ms, None) {
                 seen.push(a.pct);
             }
             (t, i) = (t + ms, i + 1);
@@ -367,7 +401,7 @@ mod tests {
         a.percent(UHD);
         let mut seen = Vec::new();
         for i in 0..200 {
-            if a.frame(if i % 4 == 0 { 19.0 } else { 15.5 }) {
+            if a.frame(if i % 4 == 0 { 19.0 } else { 15.5 }, None) {
                 seen.push(a.pct);
             }
         }
@@ -377,7 +411,7 @@ mod tests {
         c.percent(UHD);
         let mut seen = Vec::new();
         for i in 0..200 {
-            if c.frame(if i % 12 == 0 { 19.0 } else { 15.0 }) {
+            if c.frame(if i % 12 == 0 { 19.0 } else { 15.0 }, None) {
                 seen.push(c.pct);
             }
         }
@@ -387,10 +421,66 @@ mod tests {
         b.percent(UHD);
         for _ in 0..20 {
             for i in 0..60 {
-                assert!(!b.frame(if i % 30 == 0 { 40.0 } else { 15.0 }));
+                assert!(!b.frame(if i % 30 == 0 { 40.0 } else { 15.0 }, None));
             }
         }
         assert_eq!(b.pct, 50);
+    }
+
+    /// `secs` of frames `ms` apart whose work took `work` ms.
+    fn run_work(a: &mut AutoDetail, ms: f32, work: f32, secs: f32) -> Vec<u32> {
+        let mut seen = Vec::new();
+        for _ in 0..(secs * 1000.0 / ms).round() as usize {
+            if a.frame(ms, Some(work)) {
+                seen.push(a.pct);
+            }
+        }
+        seen
+    }
+
+    #[test]
+    fn under_vsync_the_frames_work_finds_the_room_the_interval_hides() {
+        // The owner's window (12-10): every quick frame 16.67 ms apart.
+        // Planets 1 to 5 at 4K on the 1070 work about 12 ms at 50% and
+        // 10 at 40%; one burst of play (a whole second at 30 a second)
+        // steps down.
+        let mut by_interval = AutoDetail::default();
+        by_interval.percent(UHD);
+        run(&mut by_interval, 16.67, 5.0);
+        assert_eq!(run(&mut by_interval, 33.3, 1.1), vec![40]);
+        // The interval alone (as the window to 12-10): 16.67 never has
+        // room under `ROOM_MS`, so 40% holds for `HOLD_MAX`.
+        assert!(run(&mut by_interval, 16.67, HOLD_MAX - 5.0).is_empty());
+        let mut a = AutoDetail::default();
+        a.percent(UHD);
+        assert!(run_work(&mut a, 16.67, 12.0, 5.0).is_empty());
+        assert_eq!(run_work(&mut a, 33.3, 26.0, 1.1), vec![40]);
+        // The step's cost is the usual second's work, 12 less 10.
+        run_work(&mut a, 16.67, 10.0, 1.5);
+        let cost = a.cost.unwrap();
+        assert!((cost - 2.0).abs() < 0.01, "{cost}");
+        assert_eq!(run_work(&mut a, 16.67, 10.0, HOLD_MIN), vec![50]);
+        assert!(run_work(&mut a, 16.67, 12.0, 60.0).is_empty(), "and it stays");
+    }
+
+    #[test]
+    fn under_vsync_a_frame_with_no_room_keeps_its_step() {
+        // Planet 8 at its peak at 40% (1070, 11-24): 14.4 ms of work at its
+        // p95 and 2.4 the step above's cost. The interval is still 16.67,
+        // but the work has no room for 50%.
+        let mut a = AutoDetail::default();
+        a.percent(UHD);
+        run_work(&mut a, 16.67, 16.8, 3.0);
+        assert_eq!(run_work(&mut a, 19.0, 19.0, 1.1), vec![40]);
+        run_work(&mut a, 16.67, 14.4, 1.5);
+        assert!(run_work(&mut a, 16.67, 14.4, 100.0).is_empty());
+        // A frame whose work was not timed judges by the interval.
+        let mut b = AutoDetail::default();
+        b.percent(UHD);
+        for i in 0..200 {
+            b.frame(16.67, (i % 2 == 0).then_some(5.0));
+        }
+        assert!(b.works.len() < 60);
     }
 
     #[test]
@@ -398,7 +488,7 @@ mod tests {
         let mut a = AutoDetail::default();
         a.percent(UHD);
         for _ in 0..20 {
-            assert!(!a.frame(900.0));
+            assert!(!a.frame(900.0, None));
         }
         assert_eq!(a.pct, 50);
     }

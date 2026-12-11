@@ -1228,6 +1228,13 @@ struct App {
     /// Auto's World detail, stepping down while frames run long
     /// (`autodetail`, 2026-11-24).
     auto_detail: autodetail::AutoDetail,
+    /// The window's GPU laps (`slime_mould::gpu::laps`, 2026-12-10): each
+    /// frame's GPU time, for Auto's room to step up. None with no
+    /// timestamps (and off the window).
+    laps: Option<slime_mould::gpu::laps::SharedLaps>,
+    /// The last frame's time blocked on the swap chain (its next image
+    /// and the present), ms: the interval less this is the CPU's work.
+    blocked_ms: f32,
     shift: bool,
     /// The soldier the last build with nobody selected sent (`builders`):
     /// Shift + another build queues on it.
@@ -1335,7 +1342,7 @@ struct App {
     /// zoom, because the owner's logs of 11-22 showed frames of 35 to 50
     /// ms in play while the bench at 1280 x 800 timed 5, and the log could
     /// not say which part had grown.
-    log_parts: Vec<[f32; 6]>,
+    log_parts: Vec<[f32; 7]>,
     /// The command card shows the build page (Q).
     build_page: bool,
     round: usize,
@@ -1546,6 +1553,8 @@ impl App {
             sub: None,
             last_frame: Instant::now(),
             auto_detail: Default::default(),
+            laps: None,
+            blocked_ms: 0.0,
             shift: false,
             last_sent: None,
             ctrl: false,
@@ -2144,7 +2153,7 @@ impl App {
         if let Some(w) = &self.window {
             // The build at the end (11-17: "the build tells Scott what
             // it holds"), so a screenshot or a note names the code played.
-            w.set_title(&format!("{}: {} (seed {}) - {}", slime_mould::world::GAME_NAME, map_title(&self.name, self.args.seed), self.args.seed, slime_mould::build::build().short()));
+            w.set_title(&format!("{}: {} (seed {}) - {}", slime_mould::world::GAME_NAME, map_title(&self.name, self.args.seed, self.run_step()), self.args.seed, slime_mould::build::build().short()));
         }
         self.open_log();
         match &self.mission {
@@ -2175,7 +2184,7 @@ impl App {
                     self.hud.alert(&format!("Gun range: {}. {}", title_case(b.tier.name()), slime_mould::mould::run::does_to_you(b.tier).says), None, theme::ACCENT);
                 }
             }
-            None => self.hud.alert(&format!("{}: take the slime's core, or hold more crystals than it at 15:00", map_title(&self.name, self.args.seed)), None, theme::ACCENT),
+            None => self.hud.alert(&format!("{}: take the slime's core, or hold more crystals than it at 15:00", map_title(&self.name, self.args.seed, self.run_step())), None, theme::ACCENT),
         }
         Ok(())
     }
@@ -2863,8 +2872,12 @@ impl App {
         let dt = self.last_frame.elapsed().as_secs_f32();
         self.last_frame = Instant::now();
         // The interval since the last frame, vsync's 16.7 ms when the GPU
-        // keeps up: Auto's World detail steps by it (`autodetail`).
-        self.auto_frame(dt * 1e3);
+        // keeps up: Auto's World detail steps by it (`autodetail`). Its
+        // room to step up is the frame's work: the GPU's laps or the
+        // CPU's time less the swap chain's wait, whichever is longer.
+        let cpu = dt * 1e3 - self.blocked_ms;
+        let gpu = self.laps.as_ref().and_then(|l| l.lock().unwrap().last());
+        self.auto_frame(dt * 1e3, Some(cpu.max(gpu.unwrap_or(0.0))));
         if let Some(t) = self.note_toast.as_mut() {
             t.age += dt;
         }
@@ -2876,6 +2889,12 @@ impl App {
             self.controls.wasd_pan &= (self.paused || self.squad_free()) && self.game.as_ref().is_some_and(|g| g.end.is_none());
             self.controls.update(&mut self.camera, dt);
             self.squad_frame(dt);
+        }
+        // The game's GPU world times its shares as laps (`gpu::laps`).
+        if let (Some(g), Some(l)) = (self.game.as_mut(), self.laps.as_ref()) {
+            if g.world.laps.is_none() {
+                g.world.laps = Some(Arc::clone(l));
+            }
         }
         let t_step = Instant::now();
         self.step(dt);
@@ -2933,9 +2952,12 @@ impl App {
         // this and submits and presents after: the times either side.
         let t_render = Instant::now();
         let mut rec = (0.0f32, 0.0f32);
+        // The drawing is one GPU lap (`gpu::laps`).
+        let mut laps = self.laps.as_ref().map(|l| l.lock().unwrap());
         let res = p.render_with(|enc, target, ctx| {
             let t_rec = Instant::now();
             rec.0 = (t_rec - t_render).as_secs_f32() * 1e3;
+            let lap = laps.as_mut().and_then(|l| l.start(enc));
             view.record(enc, &camera, None);
             // The shop card's live dish into the canvas's live rows, before
             // the canvas draws it (living card art, 2026-12-01).
@@ -2951,10 +2973,18 @@ impl App {
                 view.copy_to(enc, &ctx.texture);
                 ctx.scaling_renderer.render(enc, target);
             }
+            if let Some(l) = laps.as_ref() {
+                l.end(enc, lap);
+            }
             rec.1 = t_rec.elapsed().as_secs_f32() * 1e3;
             Ok(())
         });
         let present_ms = t_render.elapsed().as_secs_f32() * 1e3 - rec.0 - rec.1;
+        if let Some(l) = laps.as_mut() {
+            l.frame_done(p.device(), p.queue());
+        }
+        drop(laps);
+        self.blocked_ms = rec.0 + present_ms.max(0.0);
         if let Err(err) = res {
             return self.fail(event_loop, format!("render failed: {err}"));
         }
@@ -2974,7 +3004,9 @@ impl App {
         self.frame_ms.push(t0.elapsed().as_secs_f32() * 1e3);
         self.playlog.frame(t0.elapsed().as_secs_f32() * 1e3);
         if self.log_path.is_some() && self.log_parts.len() < 4096 {
-            self.log_parts.push([step_ms, hear_ms, prep_ms, rec.0, rec.1, present_ms]);
+            // The GPU's laps (`gpu::laps`), the last frame read; 0 with none.
+            let gpu = self.laps.as_ref().and_then(|l| l.lock().unwrap().last()).unwrap_or(0.0);
+            self.log_parts.push([step_ms, hear_ms, prep_ms, rec.0, rec.1, present_ms, gpu]);
         }
         let since = self.report_at.elapsed().as_secs_f32();
         if since >= 10.0 && !self.frame_ms.is_empty() {
@@ -3010,14 +3042,20 @@ impl App {
         }
     }
 
+    /// The run's planet (its step), for the map's title (`map_title`);
+    /// none outside a run and on the gun range.
+    fn run_step(&self) -> Option<u32> {
+        self.args.run.as_ref().filter(|r| !r.range).map(|r| r.depth)
+    }
+
     /// One frame's time (ms) for Auto's World detail (`autodetail`): the
     /// interval between frames in the window, the frame's own time in the
     /// bench. Nothing when the player chose a step.
-    fn auto_frame(&mut self, ms: f32) {
+    fn auto_frame(&mut self, ms: f32, work: Option<f32>) {
         // (The frame readout, Options > Screen, keeps the same times.)
         self.hud.frame(ms);
         if detail_user() == "Auto" {
-            self.auto_detail.frame(ms);
+            self.auto_detail.frame(ms, work);
         }
     }
 
@@ -4223,19 +4261,20 @@ fn raid_words<W: slime_mould::mould::larder_world::World>(g: &Game<W>, d: &slime
 /// its mean and its most in ms:
 ///
 /// ```text
-/// frames px=2560x1377 detail=75 zoom=7.5 fast=0 n=58 step=1.2/9.8 hear=0.1/0.2 prep=0.9/1.4 wait=12.0/30.1 record=0.3/0.5 present=0.2/0.9
+/// frames px=2560x1377 detail=75 zoom=7.5 fast=0 n=58 step=1.2/9.8 hear=0.1/0.2 prep=0.9/1.4 wait=12.0/30.1 record=0.3/0.5 present=0.2/0.9 gpu=8.1/11.0
 /// ```
 ///
 /// `wait` is the swap chain's next image: vsync on a quick frame, the GPU
-/// still drawing earlier frames on a slow one. `step` holds the GPU's
+/// still drawing earlier frames on a slow one. `gpu` (2026-12-10) is the
+/// GPU's own time a frame, its laps (`gpu::laps`), 0 with no timestamps. `step` holds the GPU's
 /// read-backs, so a slow GPU shows there too.
 /// `at=` is where the camera looked (2026-11-30, the log review: what the
 /// owner was watching when something happened, without an F9 note).
-fn frames_line(parts: &mut Vec<[f32; 6]>, (w, h, detail): (u32, u32, u32), zoom: f32, at: (f32, f32), fast: bool) -> String {
+fn frames_line(parts: &mut Vec<[f32; 7]>, (w, h, detail): (u32, u32, u32), zoom: f32, at: (f32, f32), fast: bool) -> String {
     if parts.is_empty() {
         return String::new();
     }
-    let names = ["step", "hear", "prep", "wait", "record", "present"];
+    let names = ["step", "hear", "prep", "wait", "record", "present", "gpu"];
     let n = parts.len();
     let mut s = format!("frames px={w}x{h} detail={detail} zoom={zoom:.1} at={:.0},{:.0} fast={} n={n}", at.0, at.1, u8::from(fast));
     for (i, name) in names.iter().enumerate() {

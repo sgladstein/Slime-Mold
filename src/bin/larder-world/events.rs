@@ -22,7 +22,10 @@ impl ApplicationHandler for App {
         let Ok(adapter) = block_on(instance.request_adapter(&options)) else { return self.fail(event_loop, "no GPU adapter".into()) };
         let size = window.inner_size();
         let (w, h) = (size.width.max(1), size.height.max(1));
-        let desc = wgpu::DeviceDescriptor { label: Some("larder-world"), required_limits: adapter.limits(), ..Default::default() };
+        // Timestamps where the GPU has them: the frame's GPU laps for
+        // Auto's World detail (`slime_mould::gpu::laps`, 2026-12-10).
+        let required_features = adapter.features() & wgpu::Features::TIMESTAMP_QUERY;
+        let desc = wgpu::DeviceDescriptor { label: Some("larder-world"), required_features, required_limits: adapter.limits(), ..Default::default() };
         // The crate's own pixel buffer is one pixel: it uploads that buffer
         // every frame, and the view's picture goes to the window through
         // `blit` instead (performance thread, 11-22: at the window's size it
@@ -54,6 +57,7 @@ impl ApplicationHandler for App {
         }
         self.blit = Some(blit::Blit::new(pixels.device(), pixels.render_texture_format()));
         self.gpu = Some((pixels.device().clone(), pixels.queue().clone()));
+        self.laps = slime_mould::gpu::laps::Laps::new(pixels.device(), pixels.queue());
         self.pixels = Some(pixels);
         self.window = Some(window);
         self.speaker = match sound::Output::open(self.args.seed) {

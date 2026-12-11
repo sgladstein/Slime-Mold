@@ -306,6 +306,9 @@ pub struct GpuWorld {
     /// GPU timestamps of each frame's ticks and drawing (`Stamps`: index 0
     /// to 1 the ticks, 1 to 2 the drawing), if the caller sets them.
     pub stamps: Option<Stamps>,
+    /// The window's GPU laps (`laps`, 2026-12-10): each share of a step's
+    /// ticks is timed between two stamps, for Auto's World detail.
+    pub laps: Option<super::laps::SharedLaps>,
     /// While Some, every pass of each frame with ticks is timed on its own
     /// (`Engine::record_timed`), and the frame waits for its stamps: the
     /// bench's `passes=N` (2026-11-12). A frame's passes in order, GPU ms
@@ -562,7 +565,7 @@ impl GpuWorld {
         let buf = e.device.create_buffer(&wgpu::BufferDescriptor { label: Some("readout"), size, usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
         let ro = Readout { buf, ready: Arc::new(AtomicBool::new(false)), busy: false, sub: RefCell::new(None) };
         let sort = s.sort;
-        let mut g = GpuWorld { e, shared, s, sub: scale as u32, crystals: Vec::new(), living: 0, ate: 0.0, ate_mark: None, covered: Vec::new(), dread: Vec::new(), cells: Vec::new(), garden: None, sort, own: 0, asleep: 0, step_base: None, scarred: 0, shrug: Shrug::default(), lumps: [(0, 0, 0); crate::mould::big::LUMPS], broken: 0, bites_mark: 0, bites: 0, walls: None, walls_new: false, walls_owed: false, tree_read: None, tree_bare: Vec::new(), tree_got: None, tree_sec: 0, ro, setc: SetCells::default(), want: Cell::new(0), grid: None, grid_id: next_grid_id(), stamps: None, profile: None, spread: 0, later: RefCell::new(VecDeque::new()), waits: 0, wait_ms: 0.0, struck: 0, fire_new: 0, life_mark: [0; 3], life: [0; 3], specks: 0, ready: 0, reached: Vec::new(), front: Default::default(), burn_dirty: false, snaps: None, shield_press: [0; crate::gpu::SHIELD_SLOTS] };
+        let mut g = GpuWorld { e, shared, s, sub: scale as u32, crystals: Vec::new(), living: 0, ate: 0.0, ate_mark: None, covered: Vec::new(), dread: Vec::new(), cells: Vec::new(), garden: None, sort, own: 0, asleep: 0, step_base: None, scarred: 0, shrug: Shrug::default(), lumps: [(0, 0, 0); crate::mould::big::LUMPS], broken: 0, bites_mark: 0, bites: 0, walls: None, walls_new: false, walls_owed: false, tree_read: None, tree_bare: Vec::new(), tree_got: None, tree_sec: 0, ro, setc: SetCells::default(), want: Cell::new(0), grid: None, grid_id: next_grid_id(), stamps: None, laps: None, profile: None, spread: 0, later: RefCell::new(VecDeque::new()), waits: 0, wait_ms: 0.0, struck: 0, fire_new: 0, life_mark: [0; 3], life: [0; 3], specks: 0, ready: 0, reached: Vec::new(), front: Default::default(), burn_dirty: false, snaps: None, shield_press: [0; crate::gpu::SHIELD_SLOTS] };
         g.read_now();
         g
     }
@@ -645,7 +648,10 @@ impl GpuWorld {
     /// Submits a frame's share; the `last` fills the readout, which is then
     /// asked for.
     fn send(&self, cb: wgpu::CommandBuffer, last: bool) {
-        let index = self.e.queue.submit([cb]);
+        let index = match self.laps.as_ref() {
+            Some(l) => l.lock().unwrap().submit(&self.e.device, &self.e.queue, cb),
+            None => self.e.queue.submit([cb]),
+        };
         if last {
             *self.ro.sub.borrow_mut() = Some(index);
             let ready = Arc::clone(&self.ro.ready);
@@ -4295,6 +4301,62 @@ mod tests {
         let strikers = (0..e.n as usize).filter(|&k| en[k] >= 0.0 && news[dense + k] & 0x10000 != 0).count();
         eprintln!("spring off: {set_seen} set, {strikers} strikers");
         assert!(set_seen > 0 && strikers == 0, "with the spring off walkers set and none springs: {set_seen} set, {strikers} strikers");
+    }
+
+    /// **The amber springs together** (12-10, the slime-fight roadmap's
+    /// phase 3; engine.wgsl's `amber`): a GPU-only rule, tested on the
+    /// software GPU. The race world of `set_slime_springs_out_as_strikers`,
+    /// with the front on and each walker's own hold at 60 s, longer than
+    /// the test. With the amber, the charge in a walker's cell springs it
+    /// (its own fill reaches the line in about 2.3 x the front's 5 s), so
+    /// set walkers spring and none holds much past 12 s; without it, with
+    /// the front alike, walkers hold longer. This world sets a walker or
+    /// two at a time, and a lone set cell's charge leaks into its eight
+    /// neighbours, so here the charge stays on its cell (`muster_spread`
+    /// 0). A striker charges into the guns and dies within a second, so the
+    /// springs are counted as set walkers that came out marked as strikers.
+    #[test]
+    fn the_amber_springs_by_its_charge() {
+        use crate::gpu::{floats, DENSE_HEAD};
+        let Some((device, queue)) = test_gpu() else { return };
+        let (seed, scale, walkers) = (5, 1, 2_000);
+        let u32s = |b: &[u8]| b.chunks_exact(4).map(|c| u32::from_le_bytes(c.try_into().unwrap())).collect::<Vec<u32>>();
+        // Set walkers that sprang, and the longest any held, in fine steps.
+        let play = |amber: &str| -> (usize, u32, u32) {
+            let mut s = twin_settings(seed, scale, walkers);
+            for (k, v) in [("alarm_keep", "0.9"), ("setting", "1"), ("crust_rise", "0.02"), ("crust_trail", "0"), ("set_spring", "60"), ("amber", amber), ("amber_self", "1"), ("amber_q2", "0.3"), ("call_keep", "0.8"), ("muster_haste", "0"), ("muster_spread", "0")] {
+                crate::gpu::set(&mut s, k, v).unwrap();
+            }
+            // The front runs only under the birth ceiling (`can_front`).
+            s.ceiling = 2 * walkers as u32;
+            let mut g = Game::new(GpuWorld::new(&device, &queue, s, scale), Rules { set_block: 5.0, front: 5.0, ..Rules::default() }, seed);
+            assert!(g.front_on(), "the front runs on this world");
+            let fine = 15 * g.world.e.dish.p.substeps.clamp(1, 255) as u32;
+            let (mut was, mut sprang, mut most) = (Vec::new(), 0, 0);
+            while g.time() < 90.0 {
+                let sec = g.time() as u32;
+                g.step();
+                if g.time() as u32 != sec {
+                    g.finish_step();
+                    let e = &g.world.e;
+                    let news = u32s(&read_back(&e.device, &e.queue, &e.news));
+                    let en = floats(&read_back(&e.device, &e.queue, &e.energy));
+                    let t = u32s(&read_back(&e.device, &e.queue, &e.state))[0] & 0x7FF_FFFF;
+                    let dense = (e.dense_at / 4) as usize + DENSE_HEAD;
+                    let set_at = (e.crust_at / 4) as usize + e.cells as usize;
+                    sprang += was.iter().filter(|&&k: &&usize| news[set_at + k] == 0 && news[dense + k] & 0x10000 != 0).count();
+                    was = (0..e.n as usize).filter(|&k| en[k] >= 0.0 && news[set_at + k] > 0).collect();
+                    most = was.iter().map(|&k| t.wrapping_sub(news[set_at + k] >> 5) & 0x7FF_FFFF).max().unwrap_or(0).max(most);
+                }
+            }
+            (sprang, most, fine)
+        };
+        let (sprang, most, fine) = play("1");
+        let (bare_sprang, bare_most, _) = play("0");
+        eprintln!("amber: {sprang} sprang, longest hold {most} fine steps; without it {bare_sprang} sprang, longest {bare_most} ({fine} a second)");
+        assert!(sprang >= 2, "set walkers sprang by their charge: {sprang}");
+        assert!(most <= 13 * fine, "none held much past the charge's 11.5 s: {most} fine steps");
+        assert!(bare_sprang == 0 && bare_most > most, "without the amber none springs before its 60 s hold: {bare_sprang} sprang, longest {bare_most}");
     }
 
     /// **The fort** (`Rules::fort`, 2026-11-18, the Enemy lane; the

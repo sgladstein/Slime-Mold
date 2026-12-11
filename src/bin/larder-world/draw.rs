@@ -931,12 +931,19 @@ pub(super) fn stance_name(s: Stance) -> &'static str {
     }
 }
 
-/// A round's map for the window's title and opening alert: a generated
-/// planet by its own name ("Vesk, a fen planet (planet 3)"), any other
-/// map as `title_case` says it.
-pub(super) fn map_title(name: &str, seed: u64) -> String {
+/// A round's map for the window's title, opening alert and end card: a
+/// generated planet by its own name ("Vesk, a fen planet (planet 3)"),
+/// any other map as `title_case` says it. In a run, `step` is the run's
+/// planet (its step on the star map), which the landing and mission cards
+/// count by: the map's own depth is its place on the difficulty curve,
+/// and until 2026-12-10 a step-6 planet's end card read "(PLANET 4)"
+/// beside landing cards reading "Planet 6 of 12" (the roadmap review).
+pub(super) fn map_title(name: &str, seed: u64, step: Option<u32>) -> String {
     match slime_mould::mould::levelgen::spec_planet(name, seed) {
-        Some(Ok(p)) => format!("{}, a {} planet (planet {})", p.name, p.biome.name(), p.depth),
+        Some(Ok(p)) => match step {
+            Some(d) => format!("{}, a {} planet (planet {d} of {})", p.name, p.biome.name(), slime_mould::mould::run::PLANETS),
+            None => format!("{}, a {} planet (planet {})", p.name, p.biome.name(), p.depth),
+        },
         _ => title_case(name),
     }
 }
@@ -3451,7 +3458,7 @@ impl App {
             }
             m.end = Some(end);
         } else if let Some(end) = g.end.filter(|_| shown) {
-            m.end = Some(end_screen(end, g, t, map_title(&self.name, self.args.seed)));
+            m.end = Some(end_screen(end, g, t, map_title(&self.name, self.args.seed, self.run_step())));
         }
         // The end card's Shots tab (the gun range overhaul, 2026-12-01).
         if let (Some(e), Some(tally)) = (m.end.as_mut(), self.run_tally.as_ref()) {
