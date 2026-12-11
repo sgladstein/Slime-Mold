@@ -11,40 +11,38 @@
 # taking Safe, then Hard, at each fork (run seeds 1 to 3). Deciding measure:
 # `stall=` paired by seed; the pip runs are the first rows for test 3.
 #
-# LAB (12-11, the Slime fights lane): the Swarmer's front, batch 1.
-# Step 5 (the Swarmer) x 8 seeds x 300 s; the plan without the opening
-# look-ahead (arms.yml). now = raids on the timer; f60 = the Drifter's
-# front as it is; f30h6 = faster fill (30) and charge (x6); f30h6q6 =
-# that with cells ripe at 0.6 (bigger waves).
-now 5 1 300
-now 5 2 300
-now 5 3 300
-now 5 1796057728 300
-now 5 4 300
-now 5 5 300
-now 5 6 300
-now 5 1796057729 300
-f60 5 1 300 set=front=60
-f60 5 2 300 set=front=60
-f60 5 3 300 set=front=60
-f60 5 1796057728 300 set=front=60
-f60 5 4 300 set=front=60
-f60 5 5 300 set=front=60
-f60 5 6 300 set=front=60
-f60 5 1796057729 300 set=front=60
-f30h6 5 1 300 set=front=30 lunge_haste=6
-f30h6 5 2 300 set=front=30 lunge_haste=6
-f30h6 5 3 300 set=front=30 lunge_haste=6
-f30h6 5 1796057728 300 set=front=30 lunge_haste=6
-f30h6 5 4 300 set=front=30 lunge_haste=6
-f30h6 5 5 300 set=front=30 lunge_haste=6
-f30h6 5 6 300 set=front=30 lunge_haste=6
-f30h6 5 1796057729 300 set=front=30 lunge_haste=6
-f30h6q6 5 1 300 set=front=30 lunge_haste=6 muster_q=0.6
-f30h6q6 5 2 300 set=front=30 lunge_haste=6 muster_q=0.6
-f30h6q6 5 3 300 set=front=30 lunge_haste=6 muster_q=0.6
-f30h6q6 5 1796057728 300 set=front=30 lunge_haste=6 muster_q=0.6
-f30h6q6 5 4 300 set=front=30 lunge_haste=6 muster_q=0.6
-f30h6q6 5 5 300 set=front=30 lunge_haste=6 muster_q=0.6
-f30h6q6 5 6 300 set=front=30 lunge_haste=6 muster_q=0.6
-f30h6q6 5 1796057729 300 set=front=30 lunge_haste=6 muster_q=0.6
+# LAB (12-11, the Slime fights lane): the Swarmer's front, batch 2.
+# Step 5 f60far; step 6 now, f60, f60far; 8 seeds x 300 s; the plan
+# without the opening look-ahead (arms.yml).
+f60far 5 1 300 set=front=60 hold_margin=35 lunge_haste=6
+f60far 5 2 300 set=front=60 hold_margin=35 lunge_haste=6
+f60far 5 3 300 set=front=60 hold_margin=35 lunge_haste=6
+f60far 5 1796057728 300 set=front=60 hold_margin=35 lunge_haste=6
+f60far 5 4 300 set=front=60 hold_margin=35 lunge_haste=6
+f60far 5 5 300 set=front=60 hold_margin=35 lunge_haste=6
+f60far 5 6 300 set=front=60 hold_margin=35 lunge_haste=6
+f60far 5 1796057729 300 set=front=60 hold_margin=35 lunge_haste=6
+now 6 1 300
+now 6 2 300
+now 6 3 300
+now 6 1796057728 300
+now 6 4 300
+now 6 5 300
+now 6 6 300
+now 6 1796057729 300
+f60 6 1 300 set=front=60
+f60 6 2 300 set=front=60
+f60 6 3 300 set=front=60
+f60 6 1796057728 300 set=front=60
+f60 6 4 300 set=front=60
+f60 6 5 300 set=front=60
+f60 6 6 300 set=front=60
+f60 6 1796057729 300 set=front=60
+f60far 6 1 300 set=front=60 hold_margin=35 lunge_haste=6
+f60far 6 2 300 set=front=60 hold_margin=35 lunge_haste=6
+f60far 6 3 300 set=front=60 hold_margin=35 lunge_haste=6
+f60far 6 1796057728 300 set=front=60 hold_margin=35 lunge_haste=6
+f60far 6 4 300 set=front=60 hold_margin=35 lunge_haste=6
+f60far 6 5 300 set=front=60 hold_margin=35 lunge_haste=6
+f60far 6 6 300 set=front=60 hold_margin=35 lunge_haste=6
+f60far 6 1796057729 300 set=front=60 hold_margin=35 lunge_haste=6
