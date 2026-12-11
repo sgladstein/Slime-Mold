@@ -2,7 +2,7 @@
 title: The roguelike run
 kind: design
 status: open
-updated: 2026-12-10
+updated: 2026-12-11
 sources:
   - Reports/balance-review-2026-11-20/README.md
   - Reports/balance-review-2026-11-24/README.md
@@ -49,6 +49,7 @@ sources:
   - Reports/run-progression-2026-11-15/does-to-you.md
   - Reports/shop-b-2026-11-15/README.md
   - Reports/shop-dps-2026-12-01/README.md
+  - Reports/shop-take-out-2026-12-11/README.md
   - Reports/sim-use-2026-11-17/c4b-fire-shy-sprawler.md
   - Reports/sim-use-2026-11-17/s1-unit-paths.md
   - Reports/sim-use-2026-11-17/s2-far-smell.md
@@ -927,6 +928,13 @@ that slot, and only the pane's Buy (one card), Buy all (every card on
 trial, all or none) or Enter spends points; Put back takes one off, and
 leaving the tab ends the trial with the cards out and the player's own
 moves kept (`Trial` in the window's `menu.rs`, `Run::keep_trials`).
+Since 2026-12-11 (the owner, 21:15Z: "in the shop it should be easy to
+take test cards/bullet out of you gun. It isn't now") a tried card comes
+out from the gun itself: its gun copy's pane button is Put back, and a
+gun card dragged anywhere off the gun's slots comes out (a tried one back
+to the shelf, an owned one to the bag). Before, taking a tried card out
+of the gun only moved it to the bag, still on trial, and Put back was on
+the shelf's copy alone. Stills: [report](../../Reports/shop-take-out-2026-12-11/README.md).
 
 ## Fireproof
 

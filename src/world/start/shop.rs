@@ -674,9 +674,12 @@ impl StartMenu {
     /// Picks the row named `name` the keyboard can reach (the tab showing
     /// first, then the gun and the bag), as a click on it does (the
     /// pictures); false if there is none.
+    /// `gun:NAME` picks that card in the gun (a tried card's gun copy,
+    /// 12-11), not the shelf's.
     pub fn pick_named(&mut self, name: &str) -> bool {
+        let (gun, name) = name.strip_prefix("gun:").map_or((false, name), |n| (true, n));
         let rows = self.shop.as_ref().map(|s| &s.rows);
-        let h = self.rows().into_iter().find(|h| matches!(h, Hit::Buy(i) | Hit::Do(i) if rows.is_some_and(|r| r[*i].name == name)));
+        let h = self.rows().into_iter().find(|h| matches!(h, Hit::Buy(i) | Hit::Do(i) if rows.is_some_and(|r| r[*i].name == name && (!gun || (r[*i].on && r[*i].area == ShopArea::Cards)))));
         if let Some(h) = h {
             self.pick_row(h);
         }
@@ -835,9 +838,9 @@ impl StartMenu {
         }
         // The hint whole, or a shorter one, or none (never cut short).
         let hints: [&str; 2] = if shop.range {
-            ["Click picks  ·  Enter takes it  ·  drag a card into the gun  ·  Tab next tab  ·  Esc to the gun range", "Click picks  ·  Enter takes it  ·  Esc back"]
+            ["Click picks  ·  Enter takes it  ·  drag a card into or out of the gun  ·  Tab next tab  ·  Esc to the gun range", "Click picks  ·  Enter takes it  ·  Esc back"]
         } else {
-            ["Click picks  ·  Enter buys  ·  drag a card into the gun  ·  Tab next tab  ·  Esc back", "Click picks  ·  Enter buys  ·  Esc back"]
+            ["Click picks  ·  Enter buys  ·  drag a card into the gun, or out to put it back  ·  Tab next tab  ·  Esc back", "Click picks  ·  Enter buys  ·  Esc back"]
         };
         let room = sw - x - bx;
         let base = by + BOTTOM * s / 2.0 + 5.0 * s;
@@ -1335,12 +1338,17 @@ impl StartMenu {
                     c.outline(r.inset(-3.0 * s), 11.0 * s, 2.5 * s, ACCENT);
                     c.rrect(Rect::new(r.x - 5.0 * s, r.y + 6.0 * s, 3.0 * s, r.h - 12.0 * s), 1.5 * s, ACCENT);
                 }
-                Some(_) => c.outline(bag_rect.inset(-3.0 * s), 11.0 * s, 2.0 * s, with_alpha(ACCENT, 0.7)),
-                None => {}
+                // Off the gun a tried card goes back to the shelf (12-11),
+                // an owned one to the bag.
+                Some(_) if !shop.rows[i].trying => c.outline(bag_rect.inset(-3.0 * s), 11.0 * s, 2.0 * s, with_alpha(ACCENT, 0.7)),
+                _ => {}
             }
             let r = Rect::new(p.0 - CARD_W * s / 2.0, p.1 - ch * 0.4, CARD_W * s, ch);
             c.rrect(Rect::new(r.x + 4.0 * s, r.y + 6.0 * s, r.w, r.h), 9.0 * s, [0, 0, 0, 110]);
             self.card_tile(&shop.rows[i], r, true, false, None, true, c, s);
+            if shop.rows[i].trying && matches!(self.drop_at(i, p), Some(StartEvent::Buy(_))) {
+                c.text(Weight::SemiBold, 14.0 * s, (r.x + r.w / 2.0, r.bottom() + 18.0 * s), Align::Centre, "Let go to put it back", ACCENT);
+            }
         }
         // The hovered shot's dish (take D), over the bag under the row.
         if let Some((r, ink, words)) = strip {
@@ -1799,7 +1807,11 @@ impl StartMenu {
         // Cards on trial (12-05, several at once): a shelf card's own Buy
         // shares its row with Put back, and with two or more on, Buy all
         // sits over it.
+        // Its copy in the gun or the bag has Put back too (12-11: taking a
+        // tried card out of the gun was hard; only the shelf's copy had it).
         let shelf_trial = row.trying && row.area == ShopArea::Cards && !row.on && row.group != BAG;
+        let gun_trial = row.trying && row.area == ShopArea::Cards && row.on;
+        let bag_trial = row.trying && row.area == ShopArea::Cards && !row.on && row.group == BAG;
         let all = shop.trial.as_ref().filter(|t| t.count >= 2 && row.trying);
         let all_btn = all.map(|_| Rect::new(btn.x, btn.y - 52.0 * s, iw, 44.0 * s));
         let limit = all_btn.unwrap_or(btn).y - 12.0 * s;
@@ -1931,7 +1943,13 @@ impl StartMenu {
                 c.outline(b, 10.0 * s, 1.5 * s, with_alpha(BAD, 0.8));
             }
         }
-        let btn = if shelf_trial {
+        if gun_trial {
+            // A tried card in the gun: its one button takes it out and
+            // back to the shelf (the menu's trial reads it so).
+            self.item(btn, "Put back  ·  take it out of the gun", "", Hit::PutBack(i), false, false, c, s);
+            return;
+        }
+        let btn = if shelf_trial || bag_trial {
             let gap = 8.0 * s;
             let back = Rect::new(btn.x + btn.w * 0.62 + gap / 2.0, btn.y, btn.w * 0.38 - gap / 2.0, btn.h);
             self.item(back, "Put back", "", Hit::PutBack(i), false, false, c, s);
