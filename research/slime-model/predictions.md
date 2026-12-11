@@ -1671,9 +1671,10 @@ at 2:00, not a slower one).
 ## 2026-12-11 10:5xZ: the slime reaching every crystal at once, batch 4 (lab)
 
 The slow front with more food (fk25's keys) and a harder fuel bite, so the
-slime that holds fewer crystals early bites as hard as today's. Planet 2's
+slime that holds fewer crystals early bites as hard as today's. Run by hand
+on the branch (the PR conflicts with main), with now again. Planet 2's
 slow front is now scaled to the Sprawler's step 1.5 (its tier key; batches
-1-3 cut its tube step to 1.0). Same 16 maps, now from batch 1. Arms: b6
+1-3 cut its tube step to 1.0). Same 16 maps. Arms: b6
 (f05n100, `spring_auto` 2.5, `lunge_bite` 6 against 4), b8 (the same, bite
 8), k35 (f05n100, `spring_auto` 3.5, bite 4).
 

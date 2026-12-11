@@ -9,7 +9,24 @@
 # once). Batch 4: the slow front with more food and a harder fuel bite
 # (walkers bite by the food they carry, and a slower slime carries less).
 # Planet 2 scales the slow front to the Sprawler's step 1.5 (its tier key).
-# Steps 1-4 x 4 seeds x 300 s.
+# Steps 1-4 x 4 seeds x 300 s; now again, as the batch runs by hand on the
+# branch (the PR conflicts with main, so the PR event does not run).
+now 1 1 300
+now 1 2 300
+now 1 3 300
+now 1 1796057728 300
+now 2 1 300
+now 2 2 300
+now 2 3 300
+now 2 1796057728 300
+now 3 1 300
+now 3 2 300
+now 3 3 300
+now 3 1796057728 300
+now 4 1 300
+now 4 2 300
+now 4 3 300
+now 4 1796057728 300
 b6 1 1 300 step=0.05 step_by=0.95:1 trail_scale=0.02 fresh_near=100 spring_auto=2.5 lunge_bite=6
 b6 1 2 300 step=0.05 step_by=0.95:1 trail_scale=0.02 fresh_near=100 spring_auto=2.5 lunge_bite=6
 b6 1 3 300 step=0.05 step_by=0.95:1 trail_scale=0.02 fresh_near=100 spring_auto=2.5 lunge_bite=6
