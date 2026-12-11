@@ -1923,3 +1923,30 @@ inside 1:05 on planet 2 (the Sprawler's slow front back at its own pace
 bite does nothing on planet 3 (b6 and b8 play the same games there), whose
 kills are the amber's strikers. The slow front moves each planet's fights
 differently; landing it is a tuning pass per planet. Card to Scott.
+
+## 2026-12-11 11:5xZ: the slime reaching every crystal at once, batch 5 (lab)
+
+The slow front tuned per planet, as tier keys would carry it, on main
+merged in (the Trunk's amber spread, #1310). 8 seeds a planet (1, 2, 3,
+1796057728, 4, 5, 6, 1796057729) x 300 s; now again. The slow front is
+fresh step 0.05 with full pace within 100 cells of a soldier; planet 2's
+is scaled to the Sprawler's step 1.5.
+
+- t1: planet 1 food 2.5 bite 6 (batch 4's b6 there: 34 against 33);
+  planet 2 today's food and bite; planet 3 food 2.5 (fk25 there: 31
+  against 52); planet 4 food 2.5 bite 8 (b8 there: 23 against 25).
+- t2: planet 1 food 2.5 bite 5; planet 2 food 2.0; planet 3 the slower
+  front at 0.15 with food 2.5; planet 4 food 2.5 bite 6.
+
+1. now: planet 3 loses more soldiers than batch 4's now (the amber spread
+   ran 1.15x in its lab).
+2. t1, soldiers fell against now by planet: 1 0.8-1.25x; 2 0.6-1.2x with
+   maps lost within one; 3 0.5-0.9x; 4 0.8-1.25x. Any slime at 1:00
+   45-50% overall, at 0:10 under 36%.
+3. t2: 1 0.7-1.1x; 2 0.9-1.6x; 3 0.6-1.0x; 4 0.7-1.1x.
+
+Land line: for each planet a row (t1 or t2, as each tier carries its own
+keys) with soldiers fell 0.75-1.33x now's on its 8 maps and maps lost
+within one of now's; with those rows, any slime at 1:00 50% or under and at
+0:10 40% or under overall, and the slime at 2:00 0.8x or more on paired
+maps. A planet with no row in band keeps today's pace.
