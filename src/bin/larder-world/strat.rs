@@ -402,11 +402,14 @@ pub(super) struct Plan {
     /// Hard 5-6): as `stormfirst`, but only once the slime is down to this
     /// share of its size when the bot landed, with `stormarmy` soldiers,
     /// whatever the clock. `stormfirst` stormed early and died (a dead
-    /// end, 12-04); hard2 (e94ba27a, Hard steps 5-6, 3600 s) left the
-    /// plan's two Hard survivors open at the hour with 116 and 200
-    /// soldiers, the slime worn to 27% and (at 2,700 s) 5% of its landing
-    /// and the origin never touched (at its most all game), so the slime
-    /// grew back 16 times over. 0: off.
+    /// end, 12-04). hard2 (e94ba27a, Hard steps 5-6, 3600 s) left the
+    /// plan's two Hard survivors open at the hour: 5:4 with 116 soldiers
+    /// and the slime worn to 27% of its landing (39,000 at 3,300 s) and
+    /// the origin at its most, never stormed; 6:3 with 200 soldiers (the
+    /// cap), 12 pumps and a bank of 15,700 unspent at 3,300 s, the slime
+    /// at 145,000-220,000 (its landing 132,000) and the squad harvesting
+    /// and attacking far from its core (the 1070 films, 12-10). This
+    /// answers 5:4, not 6:3. 0: off.
     pub stormlow: f32,
     /// The squad the storm's slime and clock triggers need (`storm`,
     /// `clock`; `STORM_ARMY` until 12-04). On Fair steps 5-6 the army sat

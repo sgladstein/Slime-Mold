@@ -908,6 +908,14 @@ pub(super) fn play(base: &Args, r: &Run, spec: &str, secs: f32, device: &wgpu::D
         Some(a) => format!("{line} ahead={}", a.picks()),
         None => line,
     };
+    // The files' key: the plan, and the look-ahead when on. hard2 (12-09)
+    // ran the plan and `ahead=30` on the same plan text, so each look-ahead
+    // game's files overwrote the plan's (one name for both); a game without
+    // the look-ahead keeps the name it always had.
+    let spec = &match &ahead {
+        Some(a) => format!("{spec},{}", a.key()),
+        None => spec.to_string(),
+    };
     // The commander's observations with this game's outcome (`LARDER_OBS`,
     // `strat/think.rs`), one file a game, for the danger net.
     if let (Ok(dir), Some((head, rows))) = (std::env::var("LARDER_OBS"), strat::observations()) {
