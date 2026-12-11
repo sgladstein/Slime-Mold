@@ -50,7 +50,7 @@
 //!   score is the planet, not survival alone (his worry: it could teach
 //!   running away): slime killed and the slime's size beside soldiers lost.
 //!
-//! - `ahead=SECS[:EVERY[:ALTS]]` on a `league=` job (12-03, the bot
+//! - `ahead=SECS[:EVERY[:ALTS[:UNTIL]]]` on a `league=` job (12-03, the bot
 //!   thread): the look-ahead bot, to tell a limit of the bot from a limit
 //!   of the planet (the RTS research's "oracle" hand,
 //!   https://claude.ai/artifact/5R1fTjgBy97opPzE8w5y5r). Every EVEN game
@@ -68,7 +68,16 @@
 //!   not keep the luckiest of its draws. Each choice prints a
 //!   `league-ahead` line; the league line gets `ahead=` with each
 //!   alternative's picks. A game costs about 1 + alternatives x SECS /
-//!   EVERY times its own wall time.
+//!   EVERY times its own wall time (on the 1070, hard2: 1.4 to 2.7 wall
+//!   seconds a game second, against 0.13 for the plan alone).
+//!   UNTIL (12-11, the bot thread) stops choosing at that game second and
+//!   leaves the rest of the game to the plan (an empty ALTS keeps
+//!   `AHEAD_ALTS`: `ahead=30:30::600`). On hard2's Hard games its biggest
+//!   gains were early (0-4 min: harvest beat the plan's pick in 45 of 57
+//!   choices, and 5:3's fallback at 220 s, +0.75, came 3 s before the
+//!   plan's squad died there), and the plan's Hard losses mostly come in
+//!   the first 10 minutes, so a look-ahead over the opening alone may keep
+//!   most of the gain at a fraction of the cost.
 //!
 //! The save is refused by another build (`Game::from_save` checks the
 //! commit), so a branch runs on the binary that saved it. Other command
@@ -334,29 +343,39 @@ const AHEAD_ALTS: [&str; 6] = ["-", "expand", "fortify", "harvest", "attack", "f
 /// Seconds of steady income (`value`) counted as food in hand.
 const AHEAD_INCOME_SECS: f32 = 60.0;
 
+/// `ahead=`'s seconds a branch, seconds between choices, alternatives and
+/// the game second it stops choosing.
+type AheadKey = (f32, f32, Vec<String>, Option<f32>);
+
 thread_local! {
-    /// `ahead=`'s seconds a branch, seconds between choices and
-    /// alternatives (None: off).
-    static AHEAD: RefCell<Option<(f32, f32, Vec<String>)>> = const { RefCell::new(None) };
+    /// `ahead=`'s setting (None: off).
+    static AHEAD: RefCell<Option<AheadKey>> = const { RefCell::new(None) };
 }
 
-/// `ahead=SECS[:EVERY[:ALTS]]` (see the module's docs).
+/// `ahead=SECS[:EVERY[:ALTS[:UNTIL]]]` (see the module's docs).
 pub(in super::super) fn set_ahead(v: &str) -> Result<(), String> {
-    let bad = || format!("ahead={v}: SECS[:EVERY[:ALT/ALT/...]], SECS and EVERY game seconds over 0, each ALT - or a posture");
+    let bad = || format!("ahead={v}: SECS[:EVERY[:ALT/ALT/...[:UNTIL]]], SECS, EVERY and UNTIL game seconds over 0, each ALT - or a posture (none: all)");
     let mut w = v.split(':');
     let secs: f32 = w.next().and_then(|s| s.parse().ok()).filter(|&s: &f32| s > 0.0).ok_or_else(bad)?;
     let every: f32 = match w.next() {
         Some(s) => s.parse().ok().filter(|&e: &f32| e > 0.0).ok_or_else(bad)?,
         None => secs,
     };
-    let alts: Vec<String> = match w.next() {
+    let alts: Vec<String> = match w.next().filter(|s| !s.trim().is_empty()) {
         Some(s) => s.split('/').map(str::trim).filter(|a| !a.is_empty()).map(String::from).collect(),
         None => AHEAD_ALTS.iter().map(|a| a.to_string()).collect(),
     };
     if alts.len() < 2 || alts.iter().any(|a| a != "-" && !strat::branch::is_posture(a)) {
         return Err(bad());
     }
-    AHEAD.set(Some((secs, every, alts)));
+    let until: Option<f32> = match w.next() {
+        Some(s) => Some(s.parse().ok().filter(|&u: &f32| u > 0.0).ok_or_else(bad)?),
+        None => None,
+    };
+    if w.next().is_some() {
+        return Err(bad());
+    }
+    AHEAD.set(Some((secs, every, alts, until)));
     Ok(())
 }
 
@@ -391,6 +410,9 @@ pub(super) struct Ahead {
     every: f32,
     alts: Vec<Alt>,
     next: f32,
+    /// The game second it stops choosing (`ahead=`'s UNTIL), the plan
+    /// playing on alone.
+    until: Option<f32>,
     /// Each alternative's picks so far.
     picks: Vec<u32>,
 }
@@ -399,14 +421,15 @@ impl Ahead {
     /// Its setting as `ahead=SECS:EVERY:ALTS` names it, for file names.
     pub(super) fn key(&self) -> String {
         let names: Vec<&str> = self.alts.iter().map(|a| a.name.as_str()).collect();
-        format!("ahead={}:{}:{}", self.secs, self.every, names.join("/"))
+        let until = self.until.map_or(String::new(), |u| format!(":{u}"));
+        format!("ahead={}:{}:{}{until}", self.secs, self.every, names.join("/"))
     }
 
     /// The look-ahead `ahead=` asked for, if any.
     pub(super) fn new() -> Option<Ahead> {
-        let (secs, every, names) = AHEAD.with_borrow(|a| a.clone())?;
+        let (secs, every, names, until) = AHEAD.with_borrow(|a| a.clone())?;
         let alts: Vec<Alt> = names.iter().map(|n| Alt { name: n.clone(), dials: Vec::new(), force: (n != "-").then(|| (n.clone(), secs)), mv: None }).collect();
-        Some(Ahead { secs, every, picks: vec![0; alts.len()], alts, next: AHEAD_FIRST })
+        Some(Ahead { secs, every, picks: vec![0; alts.len()], alts, next: AHEAD_FIRST, until })
     }
 
     /// Each frame before the moves: at a choice, play every alternative
@@ -415,7 +438,9 @@ impl Ahead {
     /// held `every` seconds.
     pub(super) fn frame(&mut self, app: &mut App, r: &Run, spec: &str, last_sec: u64) -> Result<Option<Driver>, String> {
         let now = app.game.as_ref().ok_or("ahead: no game")?.time();
-        if now < self.next {
+        // Past UNTIL the last pick's posture runs out its `every` seconds
+        // (its forced hold) and the plan plays on.
+        if now < self.next || self.until.is_some_and(|u| now >= u) {
             return Ok(None);
         }
         self.next = now + self.every;
@@ -768,16 +793,22 @@ mod tests {
     fn the_look_ahead_reads_its_seconds_and_postures() {
         let got = || AHEAD.with_borrow(|a| a.clone());
         set_ahead("30").unwrap();
-        assert_eq!(got(), Some((30.0, 30.0, AHEAD_ALTS.iter().map(|a| a.to_string()).collect())));
+        let all = || AHEAD_ALTS.iter().map(|a| a.to_string()).collect::<Vec<_>>();
+        assert_eq!(got(), Some((30.0, 30.0, all(), None)));
+        // UNTIL, with the alternatives left at all of them.
+        set_ahead("30:30::600").unwrap();
+        assert_eq!(got(), Some((30.0, 30.0, all(), Some(600.0))));
+        assert_eq!(Ahead::new().unwrap().key(), "ahead=30:30:-/expand/fortify/harvest/attack/fallback:600");
         set_ahead("20:10:-/attack/fallback").unwrap();
-        assert_eq!(got(), Some((20.0, 10.0, vec!["-".into(), "attack".into(), "fallback".into()])));
+        assert_eq!(got(), Some((20.0, 10.0, vec!["-".into(), "attack".into(), "fallback".into()], None)));
         let a = Ahead::new().unwrap();
+        assert_eq!(a.key(), "ahead=20:10:-/attack/fallback");
         // `-` plays the plan's own choice; a posture is held the branch's seconds.
         assert_eq!(a.alts.iter().map(|a| a.force.clone()).collect::<Vec<_>>(), [None, Some(("attack".into(), 20.0)), Some(("fallback".into(), 20.0))]);
         assert_eq!(a.picks(), "-:0/attack:0/fallback:0");
         // One alternative is no choice; a key that is no posture, or no
         // seconds, fails.
-        for bad in ["30:30:attack", "30:30:-/charge", "0", "30:0", "x"] {
+        for bad in ["30:30:attack", "30:30:-/charge", "0", "30:0", "x", "30:30::0", "30:30::x", "30:30::600:1"] {
             assert!(set_ahead(bad).is_err(), "{bad}");
         }
         AHEAD.set(None);
