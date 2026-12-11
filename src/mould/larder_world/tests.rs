@@ -6028,26 +6028,38 @@ fn the_peak_forgets_walkers_the_slime_starved() {
     let d = race_world(3, 1, 1_000);
     let n = World::crystals(&d).len();
     let mut g = Game::new(Covers { d, cover: vec![500; n], held: Vec::new(), starved: 0 }, Rules::default(), 3);
-    g.mould = 140_000;
-    g.check_broken();
+    g.buildings.clear();
+    // Ten counts, the world's starved and the squad's kills set by `at`.
+    let block = |g: &mut Game<Covers>, mould: usize, starved: u64, killed: u32| {
+        for _ in 0..turn::HUNGER_BLOCK {
+            g.mould = mould;
+            g.world.starved = starved;
+            g.killed = killed;
+            g.check_broken();
+        }
+    };
+    block(&mut g, 140_000, 0, 0);
     assert_eq!(g.peak, 140_000);
-    // It starves 76,000 of itself.
-    g.world.starved = 76_000;
-    g.mould = 64_000;
-    g.check_broken();
+    // It starves 76,000 of itself while the squad kills 1,200.
+    block(&mut g, 64_000, 76_000, 1_200);
     assert_eq!(g.peak, 64_000, "its own hunger is not the squad's cut");
     // The squad kills 30,000: those stay on the peak.
-    g.mould = 34_000;
-    g.check_broken();
+    block(&mut g, 34_000, 76_000, 31_200);
     assert_eq!(g.peak, 64_000, "the squad's kills count");
     assert!((g.mould as f32) < 0.6 * g.peak as f32 && (g.mould as f32) > 0.25 * g.peak as f32, "under the strikers' line, over the last stand's");
-    // A few more starve while it is cut: the peak comes down by them, never under the mass.
-    g.world.starved += 1_000;
-    g.check_broken();
-    assert_eq!(g.peak, 63_000);
-    g.world.starved += 100_000;
-    g.check_broken();
-    assert_eq!(g.peak, 34_000, "never under the mass it has");
+    // 1,000 starve while the squad kills 3,000: the squad's doing, kept.
+    block(&mut g, 30_000, 77_000, 34_200);
+    assert_eq!(g.peak, 64_000, "hunger under the block's kills stays on the peak");
+    // 3,000 starve while it is cut by 1,000: off the peak.
+    block(&mut g, 26_000, 80_000, 35_200);
+    assert_eq!(g.peak, 61_000);
+    // Starving with a pump up is the squad's doing: kept.
+    g.buildings.push(Building { kind: Kind::Pump, at: (10.0, 10.0), hp: 100.0, max_hp: 100.0, built: 1.0, alive: true, on: true, working: false, crystal: None, ready: 0, touching: 0, aim: None, dense: 0, drew: 0.0, level: 1, home: (0.0, 0.0), door: false, next: 0, deck: None, loadout: None, gun: None, slot: None });
+    block(&mut g, 26_000, 90_000, 35_200);
+    assert_eq!(g.peak, 61_000, "a pump starves it: the squad's cut");
+    g.buildings.clear();
+    block(&mut g, 26_000, 200_000, 35_200);
+    assert_eq!(g.peak, 26_000, "never under the mass it has");
 }
 
 /// **A crystal the slime took stays its own until the squad comes for it**

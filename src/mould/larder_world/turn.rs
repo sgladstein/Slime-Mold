@@ -4,6 +4,10 @@
 
 use super::*;
 
+/// Game seconds in a block of the slime's hunger (`check_broken`): 20
+/// let the squad's kills on a starving planet swamp its hunger (Adis).
+pub(super) const HUNGER_BLOCK: u32 = 10;
+
 impl<W: World> Game<W> {
     /// Runs `f`, and with `Game::costs` on adds its CPU time under `name`
     /// (the bench's table of the step's CPU parts, 11-21: planet 3's step
@@ -675,12 +679,35 @@ impl<W: World> Game<W> {
         // with the squad having cut it from 64,000 to 35,000; 21 soldiers
         // fell in 3 s, and on the retry 16 in 7 s. Its own hunger is not
         // the squad's cut (the owner, 12-11 20:12Z: the slime must not
-        // kill itself and call that the player's doing). His drain rounds
-        // starved none, so their peak is as before.
+        // kill itself and call that the player's doing).
+        //
+        // But the squad starves slime too (Engine's review of #1327): a
+        // pump or a drain takes a crystal's share, the germ raises upkeep,
+        // and a squad that wins that way must keep its cut. So hunger
+        // counts in blocks of ten seconds, and a block's starved come off
+        // the peak only when they outnumber the block's kills and no pump
+        // stood and no germ was loose in it. Replayed on his twelve Dec 11
+        // planets: Adis' peak 139k -> 68-70k (strikers 0:53 -> 3:02 or
+        // never, the quarter 3:10 -> never); his pump planets counted no
+        // block, so theirs is as before; Grivassor (Trunk, drained) 41k ->
+        // 39k, its quarter 2:56 -> 3:01. Tried and dropped: every starved
+        // walker (took his drain planets' cut too), each second alone
+        // (Grivassor's late wave 1:50 -> 2:41 from hunger his drain
+        // caused), blocks of 20 s (Adis' kills from 0:50 swamp its hunger,
+        // so its strikers stay at 0:53).
         let starved = self.world.slime_life().map_or(0, |l| l.starved);
-        let lost = starved.saturating_sub(self.starved_seen);
-        self.starved_seen = starved;
-        self.peak = self.peak.saturating_sub(usize::try_from(lost).unwrap_or(usize::MAX)).max(self.mould);
+        let h = &mut self.hunger;
+        h.squad |= self.world.germ_loose() || self.buildings.iter().any(|b| b.up() && b.kind == Kind::Pump);
+        h.secs += 1;
+        if h.secs >= HUNGER_BLOCK {
+            let lost = starved.saturating_sub(h.starved);
+            let cut = u64::from(self.killed.saturating_sub(h.killed));
+            if lost > cut && !h.squad {
+                self.peak = self.peak.saturating_sub(usize::try_from(lost).unwrap_or(usize::MAX));
+            }
+            *h = HungerBlock { starved, killed: self.killed, squad: false, secs: 0 };
+        }
+        self.peak = self.peak.max(self.mould);
         self.curve.push((self.mould as u32, self.alive() as u32));
         self.ledger_second();
         if r.broken <= 0.0 {
