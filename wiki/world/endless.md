@@ -2,8 +2,9 @@
 title: The endless mode (hold the beacon)
 kind: design
 status: open
-updated: 2026-12-01
+updated: 2026-12-11
 sources:
+  - Reports/hold-finale-design-2026-12-11/README.md
   - Reports/tower-defense-2026-12-01/README.md
 code:
   - App::resume_endless
@@ -119,6 +120,7 @@ refunded. Tests: `an_endless_game_left_mid_wave_carries_on`,
 
 ## Open
 
+- A **Hold planet** in the run built from this mode (a star-map fork, the beacon charged by the pumps, waves from the beacon's scent through the step's front instead of the 3:30 clock), designed 2026-12-11 for January: [design](../../Reports/hold-finale-design-2026-12-11/README.md). Endless itself stays as it is.
 - Across builds the slime comes back fresh, not as it was (`endless.txt`
   keeps no slime); the walls' holes and mines are not kept either.
 
