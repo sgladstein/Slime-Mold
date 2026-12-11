@@ -174,9 +174,23 @@ pub fn size_roll(seed: u64) -> f32 {
 /// room. Run seed 1, idle squad at 2:00: 14,317 walkers off, 26,725 with
 /// threads at 0.6, 15,593 at 0.45 (landing 13,845 and 10,384); 4, 3 and 4
 /// soldiers left. The spokes read the same at 0.45.
+///
+/// The Sporer 0.75 and the Grudge 0.5 (Direction, 2026-12-11): they landed
+/// more than their crystals could feed and starved by themselves, which
+/// the owner called bad (12-11 20:12Z: the slime killing itself, a big drop
+/// the player didn't cause). Slime fights' census (lab #1328, idle squad,
+/// Fair, run seeds 1-3, 90 s): the Sporer at steps 7-8 landed 87-107k and
+/// starved 13-34k by 1:30; the Grudge at steps 10-11 landed 131-151k and
+/// starved 57-97k (40-74%), holding 3-19 crystals for all of it, since
+/// springs feed walkers on crystal cells and the rest only along tubes.
+/// Steps 1-6, 9 and 12 grew from their landing. A cap at the springs' own
+/// count would not bind (they hold food for twice the landing; the walkers
+/// starve by reach), so the size is the lever, as for the Sprawler.
 pub fn tier_size(tier: Tier) -> f32 {
     match tier {
         Tier::Sprawler => 0.45,
+        Tier::Sporer => 0.75,
+        Tier::Grudge => 0.5,
         _ => 1.0,
     }
 }
