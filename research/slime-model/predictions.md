@@ -1746,5 +1746,5 @@ now from batch 1, 100 / 2 / 2): h5 58 / 1 / 2 (0.58x), q6 130 / 2 / 2
    less of the warm amber than a higher join does.
 
 Land line: c6 meets the band (1.15x, 2 lost against 2; paired by seed it
-lost more on 7 maps and fewer on 6, so no shift a sign test sees); its
+lost more on 8 maps, fewer on 7 and as many on 1, so no shift a sign test sees); its
 local seed 1 dump checked before the port. Ported with call_keep 0.6.
