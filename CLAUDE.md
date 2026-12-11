@@ -111,7 +111,8 @@ to that lane unless he says "start a thread".
 - **Difficulty** (his card, 2026-12-10 21:32Z, "Land as they pass, with
   numbers"): a pull request that moves difficulty lands when it passes and
   carries the run bot's numbers on steps 1-3 (before and after, same seeds)
-  and a line in Direction's difficulty ledger.
+  and a line in Direction's difficulty ledger, `news/difficulty-ledger.md`
+  (how to get the numbers is in its header).
 - **One owner per file.** Need a change in another lane's file? Send a small
   pull request and tell the owner through the coordinator. In the two shared
   shaders (`engine.wgsl`: Slime fights; `view.wgsl`: Look, sound and frames), other
