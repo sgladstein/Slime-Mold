@@ -4426,6 +4426,42 @@ mod tests {
         assert!(on < 0.5 * off, "the charge evens out over the amber: gap {on:.4} against {off:.4} without the spread");
     }
 
+    /// **The slow front** (12-11, `fresh_near`, engine.wgsl's `sense`, the
+    /// owner's "the slime still gets to every crystal almost
+    /// immediately"): a GPU-only rule, tested on the software GPU. The
+    /// race world with its squad, 20 s: with the fresh-ground step at 0.05
+    /// of the pace and the tube's full pace on the slime's own trail, the
+    /// slime lays trail on far fewer cells than at today's pace; with the
+    /// reach round the squad over the whole map (every walker near a
+    /// soldier keeps the tube's step), it spreads about as today.
+    #[test]
+    fn the_slow_front_slows_the_spread_not_near_the_squad() {
+        use crate::gpu::floats;
+        let Some((device, queue)) = test_gpu() else { return };
+        let (seed, scale, walkers) = (5, 1, 2_000);
+        let st = twin_settings(seed, scale, walkers).step;
+        let play = |near: Option<&str>| -> usize {
+            let mut s = twin_settings(seed, scale, walkers);
+            if let Some(r) = near {
+                for (k, v) in [("step", format!("{}", st * 0.05)), ("step_by", format!("{}:1", st * 0.95)), ("trail_scale", "0.02".into()), ("fresh_near", r.into())] {
+                    crate::gpu::set(&mut s, k, &v).unwrap();
+                }
+            }
+            let mut g = Game::new(GpuWorld::new(&device, &queue, s, scale), Rules::default(), seed);
+            while g.time() < 20.0 {
+                g.step();
+            }
+            g.finish_step();
+            let e = &g.world.e;
+            let (a, b) = (floats(&read_back(&e.device, &e.queue, &e.trail[0])), floats(&read_back(&e.device, &e.queue, &e.trail[1])));
+            a.iter().zip(&b).filter(|(x, y)| x.max(**y) > 0.01).count()
+        };
+        let (today, slow, near) = (play(None), play(Some("1")), play(Some("100000")));
+        eprintln!("cells with trail at 20 s: today {today}, slow front {slow}, slow front near the squad everywhere {near}");
+        assert!(slow * 10 < today * 8, "the slow front spreads slower: {slow} cells against {today}");
+        assert!(near * 10 > today * 9, "near the squad the slime keeps the tube's pace: {near} cells against {today}");
+    }
+
     /// **The fort** (`Rules::fort`, 2026-11-18, the Enemy lane; the
     /// owner's note that day that he had thought the walls "would form
     /// protecting the core of the slime or the slime crystals") is a rule

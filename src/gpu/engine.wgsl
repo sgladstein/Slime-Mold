@@ -396,7 +396,10 @@ struct Params {
     // two levels' bodies meet the border interfingers and drifts instead of
     // standing as a straight line (Look, 12-10: "a map of countries"). The
     // crystals still anchor each region. Then three spare words.
-    level_mix: f32, level_pad0: f32, level_pad1: f32, level_pad2: f32,
+    // The slow front's reach round the squad (`fresh_near`, 12-11, below in
+    // `sense`): dish cells round a smelling soldier where every walker keeps
+    // the tube's step on fresh ground. Then two spare words.
+    level_mix: f32, fresh_near: f32, level_pad1: f32, level_pad2: f32,
 };
 struct State { t: u32, top: f32, _a: u32, _b: u32 };
 // A pile's crystal: its run of `pcell` (`start`, `count`), and from the
@@ -2278,11 +2281,18 @@ fn sense(@builtin(global_invocation_id) gid: vec3<u32>) {
     // Fast ground (`crust_fast`): never past 1.5 cells by the crust
     // (`CRUST_STEP_CAP`).
     if (P.crust_fast > 0.0) { st = min(st * (1.0 + P.crust_fast * crust_of(here)), max(st, 1.5)); }
+    // The step a full tube gives (`st_tube`, 12-11, the slow front): with
+    // `fresh_near` on, an attacking walker (scared: marching, lunging,
+    // surging, a striker; or in a raid lump) and any walker near the squad
+    // keep it on fresh ground (below), so the slow front is the foragers'
+    // spread over the map, not the fight.
+    var st_tube = st;
     if (P.ss > 0.0) {
         let v = min(trail_in[here] * P.ss, 1.0);
         so = so + P.om_a * pow0(v, P.om_e);
         sa = sa + P.am_a * pow0(v, P.am_e);
         ra = ra + P.tm_a * pow0(v, P.tm_e);
+        st_tube = max(st + P.sm_a, 0.0);
         st = max(st + P.sm_a * pow0(v, P.sm_e), 0.0);
     }
     if (P.sick_steps > 0u) {
@@ -2290,7 +2300,7 @@ fn sense(@builtin(global_invocation_id) gid: vec3<u32>) {
         var c = sick[k];
         if (c == 0u && germ_in[here] > P.catch_at) { c = P.sick_steps + P.immune; }
         sick[k] = c;
-        if (c > P.immune) { st *= P.sick_speed; so *= P.sick_reach; ra *= P.sick_turn; }
+        if (c > P.immune) { st *= P.sick_speed; st_tube *= P.sick_speed; so *= P.sick_reach; ra *= P.sick_turn; }
     }
     // A Mind status (`mind_of`): it changes the readings and the turn
     // below, whatever made them, so it reaches panicking, surging and
@@ -2344,10 +2354,31 @@ fn sense(@builtin(global_invocation_id) gid: vec3<u32>) {
     // after the sick walker's changes).
     let goal = panic_to(k, here);
     let scared = goal.x >= 0.0;
+    let lb = lump_of(k);
+    // **The slow front** (`fresh_near`, 2026-12-11, the Slime fights lane,
+    // for the owner's "the slime still gets to every crystal almost
+    // immediately"): with the fresh-ground step low (`step`, `step_by`,
+    // `trail_scale`, the tier's keys), foragers spread over the map slowly,
+    // and every walker within `fresh_near` dish cells of a smelling soldier
+    // keeps the tube's step, as attackers do. Lab #1313, 16-32 maps a batch:
+    // the slow front alone (no reach round the squad) cut soldiers lost
+    // 123 to 19-21, as the slime crawled onto the squad. A loop over the
+    // units, as the march's in `panic_to`: every thread reads the same unit,
+    // so its reads are shared. Shape E's fast tubes (`fresh_near` 0) stay
+    // as they were.
+    var near_sq = false;
+    if (P.ss > 0.0 && P.fresh_near > 0.0 && !scared && lb == 0u) {
+        let hx = f32(here % P.w); let hy = f32(here / P.w);
+        for (var u = 0u; u < P.nunits; u++) {
+            if (SQ.units[u].smell <= 0.0) { continue; }
+            let dx = f32(SQ.units[u].x) - hx; let dy = f32(SQ.units[u].y) - hy;
+            if (dx * dx + dy * dy < P.fresh_near * P.fresh_near) { near_sq = true; break; }
+        }
+    }
+    if (P.ss > 0.0 && P.fresh_near > 0.0 && (scared || lb != 0u || near_sq)) { st = st_tube; }
     if (scared) { st *= goal.z; }
     // A lump's members keep its pace (`Lump::haste`; the leash's run is at
     // 1 above).
-    let lb = lump_of(k);
     if (lb != 0u && P.lumps[lb - 1u].haste > 0.0) { st *= P.lumps[lb - 1u].haste; }
     // A level's pace (`GRADE_BITS`, `P.grades` bits 8-15).
     if (lb == 0u && ((P.grades >> 8u) & 255u) != 0u) { st *= 1.0 + f32((P.grades >> 8u) & 255u) / 256.0 * f32(grade_of(k)); }

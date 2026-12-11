@@ -961,7 +961,8 @@ pub fn does_to_you(tier: Tier) -> DoesToYou {
         // Since 2026-12-09 it attacks from its own body (`Rules::front`, a
         // 60 s muster), in place of the raid timer: fed slime masses just
         // past your guns and lunges together, biting by the food it carries.
-        Tier::Drifter => DoesToYou { says: "It smells your pumps. Every pump you build calls it to come and eat. Well fed, it masses past your guns and lunges all at once, and the more of it you kill, the sooner it comes back.", rules: &[("pump_smell", 20.0), ("lure_r", 15.0), ("front", 60.0)], keys: &[] },
+        // Since 2026-12-11 it spreads over the map slowly (`DRIFTER_KEYS`).
+        Tier::Drifter => DoesToYou { says: "It smells your pumps. Every pump you build calls it to come and eat. Well fed, it masses past your guns and lunges all at once, and the more of it you kill, the sooner it comes back.", rules: &[("pump_smell", 20.0), ("lure_r", 15.0), ("front", 60.0)], keys: DRIFTER_KEYS },
         Tier::Sprawler => DoesToYou { says: "It reaches out in threads that find your soldiers. It fears fire: add a Torch to a gun that already hits hard.", rules: SPRAWLER_RULES, keys: SPRAWLER_KEYS },
         // Until 2026-11-17 the Trunk had the Drifter's row (the same pump
         // smell: the first two pumps at 185 and 167 hp at 2:30 without it,
@@ -987,6 +988,32 @@ pub fn does_to_you(tier: Tier) -> DoesToYou {
 // Since 2026-12-10 it strikes from its threads (`Rules::front`, a 100 s
 // muster, in place of the raid timer; `FRONT_KEYS` below).
 const SPRAWLER_RULES: &[(&str, f32)] = &[("smell", 4.0), ("smell_r", 4.0), ("front", 100.0)];
+
+/// **The slow front** (2026-12-11, the Slime fights lane; the owner,
+/// 07:28Z: "The slime still seems to get to every crystal on the map almost
+/// immediatly", and his pass line at 07:30Z: about half the crystals
+/// untouched at 1:00, with attacks as strong as today's): the Drifter's
+/// walkers step 0.05 of the pace on fresh ground and the tube's full pace
+/// on their own trail (`step`, `step_by`, `trail_scale`), so it creeps out
+/// to the crystals instead of spraying threads to every one within 10 s.
+/// Attackers and every walker within 100 dish cells of a soldier keep the
+/// tube's pace (`fresh_near`), so the fight round the squad stays as it
+/// was. A slime on fewer crystals carries less food and bites softer (a
+/// lunge bites by the food it carries), so it gets more food a crystal
+/// (`spring_auto` 2.5 against 1.5) and a harder bite (`lunge_bite` 5
+/// against 4). Lab #1313, the run bot, planet 1 x 8 seeds x 300 s (Arms
+/// 48775498696): crystals with slime at 0:10 25 of 78 against 46, at 1:00
+/// 42 against 48; soldiers lost 36 against 33, maps lost 1 against 0, the
+/// slime at 2:00 0.90x. Tried on planets 2-4 and not in band yet: the
+/// Sprawler's slow front at its own step was deadlier even on today's food
+/// (76 lost against 48, 4 maps lost against 1), planets 3 and 4 0.16-0.69x
+/// (the Trunk's kills are its strikers, which the bite does not reach).
+/// The Dec 1 slime (before #1052) spread as fast as today's.
+const DRIFTER_KEYS: &[(&str, &str)] = &[("step", "0.05"), ("step_by", "0.95:1"), ("trail_scale", "0.02"), ("fresh_near", "100"), ("spring_auto", "2.5"), ("lunge_bite", "5")];
+/// The slow front's keys that the GPU engine alone takes (the CPU's tier
+/// setter has no fast tubes, food springs or fuel bite).
+pub const SPREAD_KEYS: [&str; 5] = ["step_by", "trail_scale", "fresh_near", "spring_auto", "lunge_bite"];
+
 // And it shies from fire (`fire_alarm` 50, the simulation-use plan's C4;
 // the game designer 11-17 12:10Z and 14:38Z: as a switch for every slime
 // it made every fire a fence, 0 burned while lit against 119, so it is one
@@ -5096,7 +5123,7 @@ mod tests {
             let mut p = crate::mould::larder_world::race_params(1, 2, 5000);
             for &(k, v) in does.keys {
                 let set = crate::mould::tiers::set_key(&mut p, k, v);
-                assert!(set.is_ok() || *t == Tier::Trunk || THREAD_KEYS.contains(&k) || FRONT_KEYS.contains(&k) || TOUGH_KEYS.contains(&k) || DREAM_KEYS.contains(&k), "{} key {k}: {set:?}", t.name());
+                assert!(set.is_ok() || *t == Tier::Trunk || THREAD_KEYS.contains(&k) || FRONT_KEYS.contains(&k) || TOUGH_KEYS.contains(&k) || DREAM_KEYS.contains(&k) || SPREAD_KEYS.contains(&k), "{} key {k}: {set:?}", t.name());
             }
             let shy = if *t == Tier::Sprawler { 50.0 } else { 0.0 };
             assert_eq!((s.fire_alarm, p.fire_alarm), (shy, shy), "{}", t.name());
