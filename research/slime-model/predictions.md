@@ -1492,7 +1492,7 @@ the mechanism: fire is not the Sprawler's counter from the slime's side.
 dry's maps paired against torch: 2 better (seed 3 won, seed 1796057729
 open), 1 worse (seed 4 open where torch won), 5 the same; sign p 1.0.
 
-## 2026-12-11 03:3xZ: the Trunk's tell, a slower amber charge, batch 1 (lab)
+## 2026-12-11 03:1xZ: the Trunk's tell, a slower amber charge, batch 1 (lab)
 
 Slime fights lane, after Look's 12-11 check (filmed `league=3:1` at zoom 10):
 the amber reads one even gold up to each spring, and a test skin on the
@@ -1520,7 +1520,7 @@ Land line (two-sided band and a tell): an arm whose fell is within
 seeds 1-3 give a median lead of at least 4 s with at least 75% of springing
 cells over 2 s. Steps 1-2 have no amber (it is the Trunk's key).
 
-Scored 2026-12-11 04:3xZ (Arms run 48704852012, job logs). Soldiers
+Scored 2026-12-11 04:0xZ (Arms run 48704852012, job logs). Soldiers
 fell, maps lost, won, of 8 on step 3:
 
 | arm | fell | lost | won |
@@ -1546,7 +1546,7 @@ seconds before, over the share of all amber cells at 0.5 then (lift; 1 =
 no tell). Seed 1: today 1.1 (no tell); a10 2.5 (at 0.7, 3.3; 5 s before,
 2.0). No arm meets the land line (a10's band fails by a hair).
 
-## 2026-12-11 04:3xZ: the Trunk's tell, batch 2 (lab)
+## 2026-12-11 04:0xZ: the Trunk's tell, batch 2 (lab)
 
 Between a10 (0.79x) and a10q3 (1.63x): the join level sets the springs'
 reach, the amber a blow the tell. Step 3 x the same 8 seeds x 300 s, on the
@@ -1564,7 +1564,7 @@ Land line (restated before this batch): fell within 0.8-1.25x now's
 seeds 1-3 (3 s before, muster 0.5). If two arms pass, the one nearer now's
 fell.
 
-Scored 2026-12-11 05:1xZ (Arms run 48710417268). Step 3, 8 maps, against
+Scored 2026-12-11 04:3xZ (Arms run 48710417268). Step 3, 8 maps, against
 now's 43 fell, 2 lost:
 
 | arm | fell | lost | won | contrast seed 1 (0.5 / 0.7) |
@@ -1589,7 +1589,7 @@ fewer, 1 the same): on 8 maps the band's edges are within the noise of
 one lost map (12-26 fell). Batch 3 plays more seeds of the two arms at the
 band's edges rather than a new variant.
 
-## 2026-12-11 05:1xZ: the Trunk's tell, batch 3 (lab): more maps
+## 2026-12-11 04:3xZ: the Trunk's tell, batch 3 (lab): more maps
 
 Step 3 x 8 new seeds (7-14) x 300 s: now, a10 (amber 0.1, join 0.5),
 a10q4 (0.1, join 0.4). Read over all 16 maps (batches 1-3).
@@ -1603,7 +1603,7 @@ two of now's (one per 8 maps, as before); the contrast as before (at least
 2 at 0.5 three seconds before on seeds 1-3, or at 0.7 if Look draws the top
 of the range). Of two that pass, the better contrast (a10).
 
-Scored 2026-12-11 05:5xZ (Arms run 48714603758). Seeds 7-14: now 71
+Scored 2026-12-11 05:0xZ (Arms run 48714603758). Seeds 7-14: now 71
 fell, 0 lost; a10 18, 0; a10q4 50, 1. Over all 16 maps: now 114 fell, 2
 lost; a10 52 (0.46x), 0; a10q4 105 (0.92x), 1. Two maps decide much of
 it (now's seeds 13 and 14, 21 and 34 fell); per map a10 against now is 6
