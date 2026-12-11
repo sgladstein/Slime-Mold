@@ -1,7 +1,7 @@
 # Now
 
 The front page: what is being built, who builds it, and what waits on the
-owner. Kept by the Direction and run lane (last change 2026-12-10), which
+owner. Kept by the Direction and run lane (last change 2026-12-11), which
 owns it; send it changes, don't edit it. At most 100 lines. The rules are in
 [`CLAUDE.md`](CLAUDE.md), each lane's state in `handoff/<lane>.md`, the plan
 and its reasons in [the 12-10 roadmap](Reports/roadmap-2026-12-10/README.md)
@@ -21,7 +21,7 @@ week is re-measured or marked stale.
 
 | Exit test | Today | Measured | Source |
 |---|---|---|---|
-| 1. Every planet ends by wiping out the slime (his 11-26 ruling); the run bot wins all 12 steps on Safe, Fair and Hard; no soft lock | Rule holds. Bot fails: Hard steps 5-6 at an hour, plan bot 0 of 8 decided games, look-ahead 2 of 10. Soft locks checked on planets 1-3 only | 12-10 | bot thread; [roadmap](Reports/roadmap-2026-12-10/README.md) |
+| 1. Every planet ends by wiping out the slime (his 11-26 ruling); the run bot wins all 12 steps on Safe, Fair and Hard; no soft lock | Rule holds. **No soft lock** on 12 steps x 3 pips x 2 seeds (first full sweep). Bot fails: it won Safe 17, Fair 11, Hard 1 of the finished cells, none at step 12; two landing wipes under a minute (step 2 Hard, step 12 Fair); economy traps of 2 min or more on steps 1 and 8; a 234k unspent bank at step 9. Hard steps 5-6 at an hour: plan bot 0 of 8, look-ahead 2 of 10 | 12-11 sweep; 12-10 bot thread | Engine's `softlock-sweep.yml` (#1286); [roadmap](Reports/roadmap-2026-12-10/README.md) |
 | 2. A run of 2 hours or more, his own | Not shown: 124 play logs since 11-28, none past step 6. His 11-27 steps 1-6 took 55 min (about 1 h 50 m for twelve) | 12-10 | play logs |
 | 3. The curve: no step walls every plan; later steps and higher pips cost more | Not met, and the measure is flawed (a Hard loss ends early, so it counts fewer soldiers lost). Walls at steps 7, 8, 11, 12 and on Hard | 11-28, stale | [curve page](Reports/curve-2026-11-28/README.md) |
 | 4. Save and resume | Holds within one build; fails across builds (play.cmd pulls main each launch and sets another build's save aside) | 12-10 | roadmap, *Where the game stands* |
