@@ -50,7 +50,7 @@ jobs:
         env:
           WGPU_BACKEND: vulkan
           SHARD: ${{ matrix.shard }}
-          BUDGET: "35"
+          BUDGET: "50"
         run: |
           PLAN=$(grep -v '^#' scripts/run-bot-plan.txt | grep -m1 .)
           start=$(date +%s)
@@ -79,10 +79,16 @@ jobs:
               run*) game="league=run:$seed:${depth#run}:$secs" ;;
               *) game="league=$depth:$seed:$secs" ;;
             esac
-            ./target/release/larder-world "$game" "plan=$plan" $extra > out.txt 2>> trace.txt < /dev/null \
+            LARDER_PLAYLOG="plogs/$arm-$depth-$seed" ./target/release/larder-world "$game" "plan=$plan" $extra > out.txt 2>> trace.txt < /dev/null \
               || echo "ARMS failed $arm $depth $seed"
             wall=$(( $(date +%s) - t0 ))
             grep '^league ' out.txt | sed "s/^/ARMS arm=$arm wall=$wall /" | tee -a rows.txt || true
+            # LAB (12-11, the slime's spread): the play log's attack and
+            # cover lines into the job log (artifacts can't be fetched from
+            # the cloud sessions).
+            for f in plogs/$arm-$depth-$seed/*.txt; do
+              [ -f "$f" ] && grep -E '^(front|beaten|raid|end|fell|touch|cover) ' "$f" | sed "s/^/PLOG arm=$arm depth=$depth seed=$seed /"
+            done || true
           done < games.txt
       - uses: actions/upload-artifact@v4
         if: always()

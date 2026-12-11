@@ -1540,3 +1540,35 @@ on, so single maps are chaos and only the totals compare.
 Land line: mix01 meets it. Ported on at 0.01 (the films' choice, Look's
 pick); step 1 replays today's game exactly (seed 1, 60 s, play logs equal
 line for line, level_mix 0.01 against 0).
+
+## 2026-12-11 08:0xZ: the slime reaching every crystal at once, batch 1 (lab)
+
+Scott (12-11 07:28Z): "The slime still seems to get to every crystal on the
+map almost immediately"; 07:30Z: "Right now I think we are at all crystals
+touched by 10 seconds", and the pass line, about half the crystals still
+untouched at 1:00 with attacks as strong as today's, "sounds good". His
+Dec 1 slime (main aba40a108, before food-sized slime, #1052) spreads at
+today's pace: planets 1-4 x seeds 1-2, idle squad, crystals with any slime
+on them 60 of 102 at 0:10 and 75 at 1:00 on Dec 1, 57 of 103 and 76 today
+(20 cells or more: 32 and 44 on Dec 1, 36 and 48 today); the start alone
+covers 17-27 of them. Lab rule: with fast tubes on (`trail_scale`
+0.02, `step_by`), a forager's step on fresh ground falls to `step`, while
+an attacking walker (scared, marching, lunging, surging, a striker, in a
+raid lump) keeps the full tube step (roadmap phase 2's slowfa). Pilots,
+planet 3 seed 1, idle, any slime at 1:00: today 16 of 17; step 0.15 12;
+0.07 11; 0.03 11 (the start covers 4 and sits beside several more);
+roaming specks, far smell and surges off change little.
+
+Arms (play log `cover` lines every 10 s: crystals with 1, 20 cells,
+half their cells), steps 1-4 x seeds 1, 2, 3, 1796057728 x 300 s, the run
+bot: now, f15 (`step` 0.15 on fresh ground), f05 (0.05).
+
+1. now: any slime on 65% or more of the crystals at 1:00 (all 16 maps).
+2. f15: 55-65% at 1:00; f05: 50-60%.
+3. f05: soldiers fell 0.6-0.9x now's; the slime at 5:00 0.7-0.9x now's.
+4. f15 between now and f05 on both.
+
+Land line: an arm at 50% or under at 1:00, with soldiers fell 0.8-1.25x,
+the slime at 5:00 0.8x or more, and maps lost within two of now's. If the
+slower front alone can't get there, the next batch starts the slime
+smaller.

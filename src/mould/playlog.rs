@@ -578,6 +578,17 @@ impl Playlog {
         s += &self.spends(g);
         s += &self.events(g);
         s += &self.touches(g);
+        // LAB (12-11, the slime's spread): every 10 s, the crystals with any
+        // slime on them, with 20 cells or more, and with half their cells.
+        let tt = g.time().round() as u32;
+        if tt % 10 == 0 && (g.time() - tt as f32).abs() < 0.5 {
+            let cov = g.world.crystal_covered_each();
+            let cells = g.world.crystal_cells_each();
+            let n1 = cov.iter().filter(|&&c| c >= 1).count();
+            let n20 = cov.iter().filter(|&&c| c >= 20).count();
+            let nh = cov.iter().zip(&cells).filter(|(&c, &n)| n > 0 && 2 * c >= n).count();
+            s += &format!("cover t={tt} n={} c1={n1} c20={n20} half={nh} mould={}\n", cov.len(), g.mould);
+        }
         s += &self.losses(g);
         s += &self.tens(g);
         s += &self.near(g);

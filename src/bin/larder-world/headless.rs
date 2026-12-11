@@ -677,6 +677,22 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
                     late.retain(|&j| j != i);
                 }
             }
+            // SCRATCH (12-11, Slime fights lane, the slime's spread; not for
+            // main): `LARDER_COVER=FILE`, each game second each crystal's
+            // covered cells over its cells.
+            if let (Some(g), Some(path)) = (app.game.as_ref(), std::env::var_os("LARDER_COVER")) {
+                let s = g.time() as u32;
+                thread_local! { static LAST: std::cell::Cell<u32> = const { std::cell::Cell::new(u32::MAX) }; }
+                if LAST.with(|l| l.replace(s)) != s {
+                    use std::io::Write;
+                    let cov = g.world.crystal_covered_each();
+                    let cells = g.world.crystal_cells_each();
+                    let line = format!("t={s} mould={} {}\n", g.mould, cov.iter().zip(&cells).map(|(a, b)| format!("{a}/{b}")).collect::<Vec<_>>().join(" "));
+                    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(&path) {
+                        let _ = f.write_all(line.as_bytes());
+                    }
+                }
+            }
             // `LARDER_DRAIN=T` (2026-11-21, the slime's ceiling): at game
             // second T the crystal the slime covers most is emptied at
             // once, as a squad that drained it, to film the slime
