@@ -736,11 +736,18 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   seeds 1-6, -Secs 3600, main against ahead=30; logs obs/e94ba27a-hard2/):
   the look-ahead won 2 of 10 (5:3 at 1,371 s, 6:3 at 2,779 s, breaking
   6:3's origin 8 times), the plan none, but the plan's 5:4 and 6:3 were
-  open at the hour with 116 and 200 soldiers, the slime at 27% and (6:3
-  at 2,700 s, bank 2,647, 13 pumps) 5% of its landing, and the origin at
-  its most all game (`origin=1855/1855:1:0`), so the slime grew back.
-  Per game second the look-ahead costs about 7 times the plan's wall
-  time. **`stormlow=F`** (12-10, off): `storm_first` also once the slime
+  open at the hour. The STRAT_DBG films (curve-out
+  obs/films-hard-endgame/, 12-10, the same games): 5:4, 116 soldiers,
+  the slime worn from 137,000 to 39,000 by 3,300 s (27% of its landing
+  at the end) and the origin at its most, never stormed; 6:3, 200
+  soldiers (the cap) with 12 pumps and a bank of 15,700 at 3,300 s
+  (37,000 at the end) unspent, the slime at 145,000-220,000 (landing
+  132,000), the squad harvesting and attacking far from the core, the
+  origin at its most all game (`origin=1855/1855:1:0`). Per game second
+  the look-ahead costs about 7 times the plan's wall time. hard2's obs
+  CSVs are the look-ahead's games only: both arms had the same plan
+  text, so the look-ahead's files overwrote the plan's (fixed 12-11: the
+  file key adds `ahead=`). **`stormlow=F`** (12-10, off): `storm_first` also once the slime
   is at most F of its landing with `stormarmy` alive, whatever the clock.
   Next: **hard3** (`research/drills/hard3-arms.txt`: main, stormlow 0.5
   and 0.25; steps 5-6, seeds 1-6, Fair and Hard, -Secs 3600) and STRAT_DBG
