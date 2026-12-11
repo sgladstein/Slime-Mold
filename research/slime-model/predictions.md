@@ -1752,3 +1752,230 @@ of amber at 0.5 or more climbs from 0.06 at 0:26 to 0.95 at 0:42, and
 about 1,900 walkers spring at 0:42-0:48; the first small springs
 (0:25-0:29, about 630) still come before any heat. LANDS: ported with
 `call_keep` 0.6 on the Trunk.
+
+## 2026-12-11 08:0xZ: the slime reaching every crystal at once, batch 1 (lab)
+
+Scott (12-11 07:28Z): "The slime still seems to get to every crystal on the
+map almost immediately"; 07:30Z: "Right now I think we are at all crystals
+touched by 10 seconds", and the pass line, about half the crystals still
+untouched at 1:00 with attacks as strong as today's, "sounds good". His
+Dec 1 slime (main aba40a108, before food-sized slime, #1052) spreads at
+today's pace: planets 1-4 x seeds 1-2, idle squad, crystals with any slime
+on them 60 of 102 at 0:10 and 75 at 1:00 on Dec 1, 57 of 103 and 76 today
+(20 cells or more: 32 and 44 on Dec 1, 36 and 48 today); the start alone
+covers 17-27 of them. Lab rule: with fast tubes on (`trail_scale`
+0.02, `step_by`), a forager's step on fresh ground falls to `step`, while
+an attacking walker (scared, marching, lunging, surging, a striker, in a
+raid lump) keeps the full tube step (roadmap phase 2's slowfa). Pilots,
+planet 3 seed 1, idle, any slime at 1:00: today 16 of 17; step 0.15 12;
+0.07 11; 0.03 11 (the start covers 4 and sits beside several more);
+roaming specks, far smell and surges off change little.
+
+Arms (play log `cover` lines every 10 s: crystals with 1, 20 cells,
+half their cells), steps 1-4 x seeds 1, 2, 3, 1796057728 x 300 s, the run
+bot: now, f15 (`step` 0.15 on fresh ground), f05 (0.05).
+
+1. now: any slime on 65% or more of the crystals at 1:00 (all 16 maps).
+2. f15: 55-65% at 1:00; f05: 50-60%.
+3. f05: soldiers fell 0.6-0.9x now's; the slime at 5:00 0.7-0.9x now's.
+4. f15 between now and f05 on both.
+
+Land line: an arm at 50% or under at 1:00, with soldiers fell 0.8-1.25x,
+the slime at 5:00 0.8x or more, and maps lost within two of now's. If the
+slower front alone can't get there, the next batch starts the slime
+smaller.
+
+Scored 08:5xZ (Arms run 48740899189; any slime / 20 cells at 1:00 of all
+crystals; soldiers fell; maps lost / won): now 109/201 (54%) / 72, fell 123,
+0 / 5; f15 80/201 (40%) / 54, fell 19, 0 / 5; f05 75/201 (37%) / 52, fell
+21, 0 / 8. Bites 118 -> 10 and 14; the bot's income and soldiers bought the
+same (170k-174k, 395-421); the slime at 1:00 about the same, at 2:00 0.75x
+on step 1.
+
+1. now 65% or more at 1:00: WRONG (54%; the bot clears crystals as it goes,
+   where the idle squad's maps had 74%).
+2. f15 55-65%, f05 50-60%: WRONG (40% and 37%, slower than that).
+3. f05 fell 0.6-0.9x: WRONG (0.17x).
+4. f15 between: on the spread yes, on soldiers fell no (19 against 21).
+
+Land line: not met. The spread line is met, but the slime also crawls onto
+the squad on fresh ground, so it bites far less (the fronts fire at the
+same times; what bites is mostly slime flowing over soldiers).
+
+## 2026-12-11 09:0xZ: the slime reaching every crystal at once, batch 2 (lab)
+
+Lab key `fresh_near` R: within R dish cells of a smelling soldier every
+walker keeps the full tube step, so the slow front slows the slime's spread
+over the map and not its fight round the squad. Same 16 maps; now is batch
+1's (the lab's sense change does nothing with `trail_scale` 0, and the base
+is the same). Arms: f05n100 (fresh step 0.05, R 100), f05n200 (R 200),
+f15n100 (0.15, R 100).
+
+1. f05n100: any slime at 1:00 45% or under; soldiers fell 0.5-0.9x now's.
+2. f05n200: 50% or under; fell 0.7-1.1x.
+3. f15n100: spread between f05n100 and now; fell between f05n100's and
+   now's.
+
+Land line (the second and last batch for this mechanism): an arm at 50% or
+under at 1:00 with soldiers fell 0.8-1.25x now's, maps lost within two, and
+the slime at 2:00 0.8x or more on paired maps; else the dead-ends line and
+a card for Scott with what each costs.
+
+Scored 09:5xZ (Arms run 48749933406; now from batch 1; any slime at 1:00;
+soldiers fell; maps lost / won): f05n100 86/201 (43%), fell 41 (0.33x),
+0 / 6; f05n200 100/201 (50%), fell 32 (0.26x), 2 / 3; f15n100 93/201
+(46%), fell 51 (0.41x), 0 / 5. By step, fell now / f05n100: 33 / 1,
+21 / 24, 52 / 2, 17 / 14.
+
+1. f05n100 45% or under: right (43%); fell 0.5-0.9x: WRONG (0.33x).
+2. f05n200 50% or under: right (50%); fell 0.7-1.1x: WRONG (0.26x).
+3. f15n100 between on both: right.
+
+Land line: not met. Full pace near the squad brought back planet 2's
+bites only. On planet 1 seed 1 the first wave fires at the same second with
+the same size (161 s, 5,838 walkers against 5,750) and kills nobody where
+today's killed 14: the cause is not found (lunging and marching walkers
+keep the tube step). The slow front gets its dead-ends line; the spread's
+next try is a smaller start.
+
+## 2026-12-11 09:5xZ: the slime reaching every crystal at once, batch 3 (lab)
+
+Lab `LAB_START` F (league games): the slime lands with F of its walkers,
+its blob about F^0.5 as wide, with the full start's density (so the food
+springs and every walker-count threshold stay as today's). Pilot, planet 3
+seed 1 with the bot, 70 s: crystals with any slime at 1:00, 7 of 17 at
+F 0.3 against 9; the slime stayed about 10k walkers against 27k. Arms, same
+16 maps (now from batch 1): s4 (F 0.4), s4f (F 0.4 with f05n100), fk25
+(f05n100 with `spring_auto` 2.5 against 1.5: more food a crystal, so the
+slower slime is bigger).
+
+1. s4: any slime at 1:00 40-50%; soldiers fell 0.5-0.9x now's; the slime
+   at 2:00 0.6-0.9x on paired maps.
+2. s4f: 30-40% at 1:00; fell under s4's.
+3. fk25: spread as f05n100's (43%) within 5 points; fell 0.5-1.0x.
+
+Land line: an arm at 50% or under at 1:00 with fell 0.8-1.25x, maps lost
+within two, and the slime at 2:00 0.8x or more on paired maps.
+
+Scored 10:5xZ (Arms run 48758157491; now from batch 1; any slime at 1:00;
+soldiers fell; maps lost / won; the slime at 2:00 summed over paired maps
+against now's): s4 84/201 (42%), fell 28 (0.23x), 0 / 6, slime at 2:00
+0.50x (1 of 14 maps at 0.8x or more); s4f 43/201 (21%), fell 25, 0 / 9,
+0.31x; fk25 95/201 (47%), fell 83 (0.67x), 1 / 6, 0.96x (11 of 15 maps
+at 0.8x or more). By step, fell now / fk25: 33 / 7, 21 / 23, 52 / 31,
+17 / 22.
+
+1. s4 40-50%: right (42%); fell 0.5-0.9x: WRONG (0.23x); slime at 2:00
+   0.6-0.9x: WRONG (0.50x). A smaller start stays small: it holds fewer
+   crystals, so it eats less, and it never catches up in 5 minutes.
+2. s4f 30-40%: WRONG (21%, slower than predicted); fell under s4's: right
+   (25 against 28).
+3. fk25 within 5 points of 43%: right (47%); fell 0.5-1.0x: right (0.67x).
+
+Land line: not met (fk25 is closest: spread and size pass, fell 0.67x).
+Why the slower slime kills less with the same size and the same waves: a
+lunging walker bites by the food it carries (`lunge_bite` x its energy,
+engine.wgsl's touch), and a slime on fewer crystals carries less. More
+food (fk25) doubled f05n100's kills (41 to 83). The smaller start gets its
+dead-ends line (after one batch: it is a different slime, half the size
+at 2:00, not a slower one).
+
+## 2026-12-11 10:5xZ: the slime reaching every crystal at once, batch 4 (lab)
+
+The slow front with more food (fk25's keys) and a harder fuel bite, so the
+slime that holds fewer crystals early bites as hard as today's. Run by hand
+on the branch (the PR conflicts with main), with now again. Planet 2's
+slow front is now scaled to the Sprawler's step 1.5 (its tier key; batches
+1-3 cut its tube step to 1.0). Same 16 maps. Arms: b6
+(f05n100, `spring_auto` 2.5, `lunge_bite` 6 against 4), b8 (the same, bite
+8), k35 (f05n100, `spring_auto` 3.5, bite 4).
+
+1. b6: any slime at 1:00 within 5 points of fk25's 47%; soldiers fell
+   0.8-1.1x now's.
+2. b8: spread as b6's within 5 points; fell 1.0-1.4x.
+3. k35: 48-56% at 1:00; fell 0.75-1.05x.
+
+Land line (this mechanism's last batch, then a card): an arm at 50% or
+under at 1:00 with fell 0.8-1.25x, maps lost within two, and the slime at
+2:00 0.8x or more on paired maps.
+
+Scored 11:4xZ (Arms run 48768022701, dispatched on the branch; now again
+in the batch: 108/201 at 1:00, fell 128, 1 / 5; any slime at 1:00 of the
+crystals on maps still running; fell; maps lost / won; the slime at 2:00
+summed over paired maps): b6 95/187 (51%), fell 142 (1.11x), 4 / 6, 0.96x;
+b8 91/180 (51%), fell 153 (1.20x), 5 / 4, 0.96x; k35 93/201 (46%), fell
+102 (0.80x, 0.797), 3 / 4, 1.04x. At 0:10: now 109, b6 and b8 71, k35 63.
+By planet, fell (lost) now / b6 / b8 / k35: planet 1 33 (0) / 34 (1) /
+32 (1) / 21 (1); planet 2 21 (0) / 60 (3) / 67 (4) / 50 (2); planet 3
+49 (1) / 31 (0) / 31 (0) / 18 (0); planet 4 25 (0) / 17 (0) / 23 (0) /
+13 (0). Planet 2 with bite 6 or 8 wiped the squad at 0:52-1:05 on seeds 1
+and 3.
+
+1. b6 spread within 5 points of 47%: right (51%); fell 0.8-1.1x: WRONG
+   (1.11x, and 4 maps lost against 1).
+2. b8 within 5 points of b6: right; fell 1.0-1.4x: right (1.20x).
+3. k35 48-56%: WRONG (46%); fell 0.75-1.05x: right (0.80x).
+
+Land line: not met. b6 and b8 lose 3-4 more maps than now, two of them
+inside 1:05 on planet 2 (the Sprawler's slow front back at its own pace
+1.5, with more food and the harder bite). k35 sits at the line overall
+(0.797x) but by planet it is planet 2 2.4x deadlier and planet 3 0.37x: the
+bite does nothing on planet 3 (b6 and b8 play the same games there), whose
+kills are the amber's strikers. The slow front moves each planet's fights
+differently; landing it is a tuning pass per planet. Card to Scott.
+
+## 2026-12-11 11:5xZ: the slime reaching every crystal at once, batch 5 (lab)
+
+The slow front tuned per planet, as tier keys would carry it, on main
+merged in (the Trunk's amber spread, #1310). 8 seeds a planet (1, 2, 3,
+1796057728, 4, 5, 6, 1796057729) x 300 s; now again. The slow front is
+fresh step 0.05 with full pace within 100 cells of a soldier; planet 2's
+is scaled to the Sprawler's step 1.5.
+
+- t1: planet 1 food 2.5 bite 6 (batch 4's b6 there: 34 against 33);
+  planet 2 today's food and bite; planet 3 food 2.5 (fk25 there: 31
+  against 52); planet 4 food 2.5 bite 8 (b8 there: 23 against 25).
+- t2: planet 1 food 2.5 bite 5; planet 2 food 2.0; planet 3 the slower
+  front at 0.15 with food 2.5; planet 4 food 2.5 bite 6.
+
+1. now: planet 3 loses more soldiers than batch 4's now (the amber spread
+   ran 1.15x in its lab).
+2. t1, soldiers fell against now by planet: 1 0.8-1.25x; 2 0.6-1.2x with
+   maps lost within one; 3 0.5-0.9x; 4 0.8-1.25x. Any slime at 1:00
+   45-50% overall, at 0:10 under 36%.
+3. t2: 1 0.7-1.1x; 2 0.9-1.6x; 3 0.6-1.0x; 4 0.7-1.1x.
+
+Land line: for each planet a row (t1 or t2, as each tier carries its own
+keys) with soldiers fell 0.75-1.33x now's on its 8 maps and maps lost
+within one of now's; with those rows, any slime at 1:00 50% or under and at
+0:10 40% or under overall, and the slime at 2:00 0.8x or more on paired
+maps. A planet with no row in band keeps today's pace.
+
+Scored 12:4xZ (Arms run 48775498696; t2 lost 3 games to the shards' time
+budget: 7 maps on planet 3, 6 on planet 4; any slime of 396 crystals at
+0:10 / 1:00; soldiers fell (maps lost) by planet 1-4; the slime at 2:00
+against now's on paired maps):
+
+| arm | 0:10 | 1:00 | planet 1 | planet 2 | planet 3 | planet 4 | slime 2:00 |
+|---|---|---|---|---|---|---|---|
+| now | 205 (52%) | 202 (51%) | 33 (0) | 48 (1) | 73 (2) | 50 (0) | 1 |
+| t1 | 129 (33%) | 167 (42%) | 54 (1) | 76 (4) | 37 (0) | 26 (0) | 0.90 / 0.61 / 0.95 / 0.96 |
+| t2 | 117 (33%) | 154 (43%) | 36 (1) | 61 (3) | 10 (0) | 26 (0) | 0.90 / 0.98 / 0.97 / 0.96 |
+
+Planet 1 at 0:10 / 1:00: now 46 / 48 of 78, t2 25 / 42. The software
+GPU's step time a game second: 1.03x now's (a rough sign, not a timing).
+
+1. now's planet 3 above batch 4's: right (73 on 8 maps against 49 on 4;
+   per map 9.1 against 12.3: the four added seeds are milder).
+2. t1: planet 1 0.8-1.25x WRONG (1.64x); 2 0.6-1.2x WRONG (1.58x, 4 lost);
+   3 0.5-0.9x right (0.51x); 4 0.8-1.25x WRONG (0.52x). Spread 45-50% at
+   1:00 WRONG (42%); under 36% at 0:10 right (33%).
+3. t2: 1 0.7-1.1x right (1.09x); 2 0.9-1.6x right (1.27x); 3 0.6-1.0x
+   WRONG (0.16x per map); 4 0.7-1.1x WRONG (0.69x per map).
+
+Land line, per planet: planet 1 lands with t2's keys (fell 1.09x, maps
+lost 1 against 0, the slime at 2:00 0.90x, crystals with slime at 0:10
+32% against 59%). Planet 2 has no row in band (t2 1.27x but 3 maps lost
+against 1: the Sprawler's slow front at its own pace is deadlier even on
+today's food, t1); planets 3 and 4 have none (0.16-0.69x). They keep
+today's pace until a row is in band.
