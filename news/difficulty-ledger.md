@@ -34,3 +34,4 @@ Columns:
 
 | date | pr | lane | change | steps | bot 1-3 before -> after | note |
 |---|---|---|---|---|---|---|
+| 2026-12-11 | #1274 | squad | When broke (bank under a soldier's price, no other income), kills pay 0.1 food a walker up to the next soldier; a soldier's own auto Torch lights no fire within 3 cells of the squad | 1-12 | 13 -> 14 planets won (see note) | Whole runs to planet 3, Fair, run seeds 1-8, both changes off vs on, before Engine's sweep was on main; Hard 5-6 pairs queued on the PC (scav1). Reports/sprawler-fire-counter-2026-12-10/ |
