@@ -25,6 +25,10 @@ them. The pace never changed. `dec1-vs-today-p1.jpg`, `-p3.jpg`: seed 1 at
 
 `claude/pace-lab-1796974179`. The run bot, planets 1-4, 5 minutes a game,
 on GitHub (Arms). "Any slime" is one covered cell on the crystal.
+"Planet" here is the run's step: step N plays the slime nearest the
+run's curve there (`curve_depth`), so steps 3 and 4 are both the Trunk and
+the Swarmer comes at step 5. Every "planet 4" below is the Trunk's
+second step.
 
 | batch | arm | any slime 0:10 | 1:00 | soldiers lost | maps lost | slime 2:00 |
 |---|---|---|---|---|---|---|
@@ -52,17 +56,41 @@ with the Trunk's amber spread (#1310):
 | 1 Drifter (t1 food 2.5 bite 6; t2 food 2.5 bite 5) | 33 lost (0 maps); 46 / 48 of 78 at 0:10 / 1:00 | 54 (1) | 36 (1); 25 / 42 of 78 |
 | 2 Sprawler (slow front at its step 1.5; t1 today's food; t2 food 2.0) | 48 (1) | 76 (4) | 61 (3) |
 | 3 Trunk (t1 food 2.5; t2 a 0.15 front, food 2.5) | 73 (2) | 37 (0) | 10 (0), 7 maps |
-| 4 Swarmer (t1 food 2.5 bite 8; t2 bite 6) | 50 (0) | 26 (0) | 26 (0), 6 maps |
+| 4 Trunk again (t1 food 2.5 bite 8; t2 bite 6) | 50 (0) | 26 (0) | 26 (0), 6 maps |
 
 All planets: any slime at 0:10 52% today, 33% either row; at 1:00 51%
 against 42-43%. The software GPU's step time a game second 1.03x.
 
+Batch 6 (Arms 48799533222), steps 2-4 on main with planet 1's slow
+front (#1319), 8 maps each; soldiers lost (maps lost); any slime at 0:10
+and 1:00 of the planet's crystals; the slime at 2:00 against today's on
+paired maps:
+
+| planet | today | a | b |
+|---|---|---|---|
+| 2 Sprawler (a: its tubes at 1.0 not 1.5, food 2.5; b: fresh step 0.3 at its own 1.5) | 48 (1); 29 / 27 of 92 | 54 (2); 12 / 18; 1.32x | 78 (3); 19 / 30; 0.76x |
+| 3 Trunk (a: food 2.5, `call_keep` 0.8; b: a 0.15 front, food 2.5, `call_keep` 0.8) | 89 (3); 64 / 65 of 110 | 30 (0); 46 / 49; 0.95x | 24 (0); 49 / 55; 0.92x |
+| 4 Trunk again (a: food 3.5; b: food 2.5, `surge_haste` 4) | 32 (0); 66 / 62 of 116 | 31 (0); 40 / 58; 1.06x | 23 (0); 44 / 63; 0.97x |
+
+Step 2's a won 4 maps of 8 by 5:00 against today's 6 (its slime at 5:00
+43k against 20k). The software GPU's step time 1.01-1.02x.
+
 ## Landed
 
-Planet 1 (the Drifter), t2's keys in `run.rs` `DRIFTER_KEYS`: in band
-(soldiers lost 1.09x, maps lost within one, the slime at 2:00 0.90x). The
-port replays the lab arm exactly (planet 1 seed 1, 60 s). Planets 2-4 keep
-today's pace; whether to keep tuning them is his card (12-11 11:4xZ).
+Planet 1 (the Drifter), batch 5's t2 keys in `run.rs` `DRIFTER_KEYS`
+(#1319): in band (soldiers lost 1.09x, maps lost within one, the slime at
+2:00 0.90x). The port replays the lab arm exactly (planet 1 seed 1, 60 s).
+
+Planet 2 (the Sprawler), batch 6's a in `SPRAWLER_KEYS` (12-11, on the
+recommended answer of his card of 11:4xZ): soldiers lost 1.13x, maps lost
+2 against 1, crystals with slime at 0:10 12 against 29, the slime at 2:00
+1.32x. Its port replays the lab arm exactly (planet 2 seed 1, 60 s).
+
+The Trunk (steps 3 and 4) keeps today's pace: tier keys cover both steps,
+and on step 3 no row came in band in three batches (soldiers lost
+0.16-0.51x today's: the slow front starves its amber springs, which are its
+kills), though step 4 did (a: 0.97x). The Swarmer and the slimes after it
+were not tried.
 
 ## Not kept
 
