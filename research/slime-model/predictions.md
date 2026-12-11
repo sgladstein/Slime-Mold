@@ -1608,3 +1608,39 @@ Land line (the second and last batch for this mechanism): an arm at 50% or
 under at 1:00 with soldiers fell 0.8-1.25x now's, maps lost within two, and
 the slime at 2:00 0.8x or more on paired maps; else the dead-ends line and
 a card for Scott with what each costs.
+
+Scored 09:5xZ (Arms run 48749933406; now from batch 1; any slime at 1:00;
+soldiers fell; maps lost / won): f05n100 86/201 (43%), fell 41 (0.33x),
+0 / 6; f05n200 100/201 (50%), fell 32 (0.26x), 2 / 3; f15n100 93/201
+(46%), fell 51 (0.41x), 0 / 5. By step, fell now / f05n100: 33 / 1,
+21 / 24, 52 / 2, 17 / 14.
+
+1. f05n100 45% or under: right (43%); fell 0.5-0.9x: WRONG (0.33x).
+2. f05n200 50% or under: right (50%); fell 0.7-1.1x: WRONG (0.26x).
+3. f15n100 between on both: right.
+
+Land line: not met. Full pace near the squad brought back planet 2's
+bites only. On planet 1 seed 1 the first wave fires at the same second with
+the same size (161 s, 5,838 walkers against 5,750) and kills nobody where
+today's killed 14: the cause is not found (lunging and marching walkers
+keep the tube step). The slow front gets its dead-ends line; the spread's
+next try is a smaller start.
+
+## 2026-12-11 09:5xZ: the slime reaching every crystal at once, batch 3 (lab)
+
+Lab `LAB_START` F (league games): the slime lands with F of its walkers,
+its blob about F^0.5 as wide, with the full start's density (so the food
+springs and every walker-count threshold stay as today's). Pilot, planet 3
+seed 1 with the bot, 70 s: crystals with any slime at 1:00, 7 of 17 at
+F 0.3 against 9; the slime stayed about 10k walkers against 27k. Arms, same
+16 maps (now from batch 1): s4 (F 0.4), s4f (F 0.4 with f05n100), fk25
+(f05n100 with `spring_auto` 2.5 against 1.5: more food a crystal, so the
+slower slime is bigger).
+
+1. s4: any slime at 1:00 40-50%; soldiers fell 0.5-0.9x now's; the slime
+   at 2:00 0.6-0.9x on paired maps.
+2. s4f: 30-40% at 1:00; fell under s4's.
+3. fk25: spread as f05n100's (43%) within 5 points; fell 0.5-1.0x.
+
+Land line: an arm at 50% or under at 1:00 with fell 0.8-1.25x, maps lost
+within two, and the slime at 2:00 0.8x or more on paired maps.
