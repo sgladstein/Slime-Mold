@@ -1734,3 +1734,17 @@ rule): an arm within 0.8-1.25x and lost within two of now's over 16 maps,
 whose local seed 1 dump still shows the heat rise before the big spring;
 else the spreading charge gets its dead-ends line with the slower charge's
 and the Trunk's tell goes to Scott as a card.
+
+Scored 07:3xZ (Arms run 48729416215, 16 maps each; fell / lost / won;
+now from batch 1, 100 / 2 / 2): h5 58 / 1 / 2 (0.58x), q6 130 / 2 / 2
+(1.30x), c6 115 / 2 / 2 (1.15x).
+
+1. h5 within 0.8-1.25x: WRONG (0.58x, softer: half the charge a hit, and
+   the warm amber joins the call less).
+2. q6 1.0-1.3x: right (1.30x, at the edge).
+3. c6 harder than q6: WRONG (1.15x against 1.30x): a shorter call springs
+   less of the warm amber than a higher join does.
+
+Land line: c6 meets the band (1.15x, 2 lost against 2; paired by seed it
+lost more on 7 maps and fewer on 6, so no shift a sign test sees); its
+local seed 1 dump checked before the port. Ported with call_keep 0.6.
