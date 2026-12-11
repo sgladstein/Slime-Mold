@@ -69,10 +69,14 @@ with a neighbour's level; both lanes agreed).
    `/mnt/project-files/look-lane/level-seams-2026-12-11/`. The Sprawler
    gains the map-scale crinkle with #1306 too.
 6. Week 2: the Swarmer's tell once Slime fights lands its front. The
-   Trunk's amber heat-up (12-11, the old thread's film: amber goes pale
-   and glowing 6-8 s before it springs): once Slime fights lands the
-   whole-patch charge with its ledger numbers, draw the charge hotter and
-   whiter than the set amber so it does not read as melting.
+   Trunk's amber heat-up done 12-11 (`amber_mat` after `set_mat`, the
+   muster on set cells from `AMBER_CHARGE` 0.3 to 0.75, deep orange then
+   near-white with gloss and inner glow), on Slime fights' spreading
+   charge (#1310). Filmed with a local `film_frame` centre hack (league
+   3:1:80, seed 1, centre 195,195 zoom 7 / 205,190 zoom 12, 30-45 s):
+   brown at 0:33, orange 0:36, pale by 0:39-0:42. The round white discs
+   in those frames are there without the skin (not the amber). Clips in
+   `/mnt/project-files/look-lane/amber-heat-2026-12-11/`.
 
 ## Wildlife in the game (2026-12-08)
 

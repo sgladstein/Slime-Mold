@@ -4357,6 +4357,32 @@ const SET_RISE: f32 = 4.0;
 // rise and the amber went with it, and the Trunk's fort walls had pale
 // flecks and dark pits on top at zoom 12 that were not their height (with
 // the rise at 0 the wall was flat and smooth: it was the rise).
+// **The Trunk's amber heating before it springs** (its tell, 12-11; the
+// Slime fights lane's charge spreads through the amber, `amber_spread`, so
+// a shot patch's muster, germ block 6, climbs from about 0.1 to 0.9 as a
+// body over 10-15 s before the big spring). The set amber (the dark brown,
+// `SET_AMBER`) heats where its muster runs from `AMBER_CHARGE.x` to `.y`:
+// first a deep glowing orange, then a pale, near-white heat with a hard
+// gloss, lit from inside (`AMBER_HOT_GLOW`), so the patch reads as
+// charging and not as melting (a runny orange would read as the body
+// softening). Tried first (12-11 03:10Z, before the spread): the same skin
+// from 0.5-0.9 showed only a thin haze on edge cells, as the charge then
+// came from shots within a second.
+const AMBER_CHARGE: vec2<f32> = vec2<f32>(0.3, 0.75);
+const AMBER_WARM: vec3<f32> = vec3<f32>(250.0, 150.0, 50.0);
+const AMBER_HOT: vec3<f32> = vec3<f32>(255.0, 244.0, 214.0);
+const AMBER_HOT_GLOW: vec3<f32> = vec3<f32>(150.0, 105.0, 40.0);
+fn amber_mat(m0: Mat, x: f32, y: f32, share: f32, wide: f32) -> Mat {
+    if (share <= 0.0 || P.alarm_full <= 0.0) { return m0; }
+    let c = smoothstep(AMBER_CHARGE.x, AMBER_CHARGE.y, front_px(6u, x, y)) * share * set_body(wide);
+    if (c <= 0.0) { return m0; }
+    var m = m0;
+    let hot = mix(AMBER_WARM, AMBER_HOT, smoothstep(0.4, 1.0, c));
+    m.albedo = mix(m.albedo, hot, 0.85 * smoothstep(0.0, 0.5, c));
+    m.gloss = mix(m.gloss, 0.9, 0.6 * c);
+    m.glow = m.glow + AMBER_HOT_GLOW * c * c;
+    return m;
+}
 fn set_body(wide: f32) -> f32 { return smoothstep(0.15, 0.45, wide); }
 fn set_rise(share: f32, wide: f32) -> f32 { return SET_RISE * share * set_body(wide); }
 fn set_mat(m0: Mat, share: f32, wide: f32) -> Mat {
@@ -4804,6 +4830,7 @@ fn prep(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(local_invocation
         m1 = lump_mat(m1, lump, tm);
         m1 = bury_ground(m1, lump, tm, vec2<f32>(wx, wy));
         m1 = set_mat(m1, ss, wide);
+        m1 = amber_mat(m1, wx, wy, ss, wide);
         m1 = dormant_mat(m1, dormant_share(gid.x, gid.y));
         m1 = scar_mat(m1, scar_share(wx, wy), tm);
         m1 = fed_mat(m1, fed, fed_in);
@@ -4839,6 +4866,7 @@ fn prep(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(local_invocation
     mt = lump_mat(mt, lump, tm);
     mt = bury_ground(mt, lump, tm, vec2<f32>(wx, wy));
     mt = set_mat(mt, ss, wide);
+    mt = amber_mat(mt, wx, wy, ss, wide);
     mt = dormant_mat(mt, dormant_share(gid.x, gid.y));
     mt = scar_mat(mt, scar_share(wx, wy), tm);
     mt = fed_mat(mt, fed, fed_in);
