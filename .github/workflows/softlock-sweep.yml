@@ -42,9 +42,11 @@ on:
   schedule:
     - cron: "41 3 * * 0"
 
-concurrency:
-  group: softlock-sweep
-  cancel-in-progress: false
+# No concurrency group: GitHub keeps one pending run per group and
+# cancels the older pending one when another arrives, so on 12-11 a
+# branch's difficulty run and main's cancelled each other. Every
+# difficulty PR needs a main run and a branch run, so runs stay
+# independent; max-parallel keeps each one's share of runners.
 
 permissions:
   contents: read
@@ -70,7 +72,10 @@ jobs:
     name: step ${{ matrix.step }} ${{ matrix.pip }} seed ${{ matrix.seed }}
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    # GitHub's ceiling is 360. The 12-10 sweep's late planets that run to
+    # the clock (3,060-3,780 game s) took 2.3-3 h of wall on the software
+    # GPU, and three of them were cut at the old 180.
+    timeout-minutes: 355
     strategy:
       fail-fast: false
       max-parallel: 20
@@ -94,6 +99,9 @@ jobs:
           start=$(date +%s)
           ./larder-world league=${{ matrix.step }}:${{ matrix.seed }}:0:${{ matrix.pip }} "plan=$PLAN" > $name.out 2> $name.err || echo "exit $?" >> $name.out
           echo "wall=$(( $(date +%s) - start ))" >> $name.out
+          # A step with no planet of this pip (the landing has no Safe or
+          # Hard, the home world only Fair) is a skip, not a failure.
+          if grep -q "has no .* planet" $name.err; then echo "skip=no-planet" >> $name.out; fi
           tail -3 $name.out
       - uses: actions/upload-artifact@v4
         if: always()
@@ -114,7 +122,9 @@ jobs:
           pattern: sweep-*
           merge-multiple: true
           path: sweep
-      - run: python3 scripts/softlock_sweep.py sweep >> "$GITHUB_STEP_SUMMARY"
+      # The table goes to the log as well: the step summary and the
+      # artifacts can't be read through the API from a cloud session.
+      - run: python3 scripts/softlock_sweep.py sweep | tee -a "$GITHUB_STEP_SUMMARY"
       - run: python3 scripts/softlock_sweep.py --check sweep
       - uses: actions/upload-artifact@v4
         if: always()

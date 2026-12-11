@@ -1492,6 +1492,54 @@ the mechanism: fire is not the Sprawler's counter from the slime's side.
 dry's maps paired against torch: 2 better (seed 3 won, seed 1796057729
 open), 1 worse (seed 4 open where torch won), 5 the same; sign p 1.0.
 
+## 2026-12-11 00:08Z: the levels mix at their borders (`level_mix`), batch 1 (lab)
+
+Slime fights lane, on Look's 12-10 ask (step 10's levels meet on straight
+borders, "a map of countries"). Lab key `level_mix` p: each step a walker
+off a levelled crystal takes, with chance p, the level marked this step on
+a random cell beside its own (`breed` marks each cell in `gdep` block 5;
+`level_vote` in `born`). A rule at birth alone (the first try) left packed
+borders straight, since packed bodies seldom bud at their borders. Films on
+step 10 seed 1 (cloud GPU, 60 and 90 s): 0.002 barely moves a border, 0.01
+gives a speckled fringe where orange meets purple, 0.03 a broad mixed band
+and purple specks deep into the orange. GitHub batch, the run bot, 300 s:
+steps 2 and 3 x 8 seeds (now, mix01, mix03; step 2's now is lab #1277 batch
+1's, 59 fell, 1 lost), step 6 x 4 seeds (now, mix01).
+
+1. mix01: soldiers fell within 0.8-1.25x now on step 2 and on step 3; maps
+   lost within one of now's on each.
+2. mix03: fell further from now than mix01 on at least one step.
+3. Step 6 mix01: fell within 0.7-1.4x now (4 maps).
+
+Land line (two-sided band, the lane's rule for a change to a step's slime):
+mix01 within 0.8-1.25x now's fell and within one map lost on steps 2 and 3.
+Step 1 cannot change (every walker is level 0 there).
+
+Scored 2026-12-11 01:4xZ (Arms run 48678948117, job logs; the reader
+keys games by step, arm and seed). Soldiers fell, maps lost, won, of 8:
+
+| step | now | mix01 | mix03 |
+|---|---|---|---|
+| 2 | 59 fell, 1 lost, 6 won (lab #1277) | 50, 2, 5 | 37, 1, 5 |
+| 3 | 69, 3, 1 | 65, 2, 0 | 40, 2, 1 |
+| 6 (4 maps) | 18, 1, 0 | 19, 1, 0 | - |
+
+Step 2's now was played by the same plan (cards=0, rifle) on the same
+seeds. Its games and mix01's part on 5 of 8 maps (seed 4 won with 15
+fell against lost with 13; seed 3 won both, 8 fell against 0): level
+marks change which walker carries which level from step 2's first border
+on, so single maps are chaos and only the totals compare.
+
+1. mix01 within 0.8-1.25x on steps 2 and 3, lost within one: right (0.85x,
+   2 against 1; 0.94x, 2 against 3).
+2. mix03 further from now than mix01 on at least one step: right on both
+   (0.63x, 0.58x): a broad mixed band makes the slime easier (why is not
+   measured).
+3. Step 6 mix01 within 0.7-1.4x: right (1.06x).
+
+Land line: mix01 meets it. Ported on at 0.01 (the films' choice, Look's
+pick); step 1 replays today's game exactly (seed 1, 60 s, play logs equal
+line for line, level_mix 0.01 against 0).
 ## 2026-12-11 03:1xZ: the Trunk's tell, a slower amber charge, batch 1 (lab)
 
 Slime fights lane, after Look's 12-11 check (filmed `league=3:1` at zoom 10):

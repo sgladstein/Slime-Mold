@@ -74,6 +74,9 @@ walker your soldiers kill pays 0.1 food, never past the price. It is the way
 back from the Hard economy trap (pumps lost, bank under 400, no income).
 Booked with the kill box under "Kills" (the row read "Kill box" before).
 Numbers: [report](../../Reports/sprawler-fire-counter-2026-12-10/README.md).
+On the 1070 (Hard steps 5-6, seeds 1-6, 600 s) it showed no signal for the
+bot (better 3, worse 5, tied 2): the bot's Hard losses are not about money
+alone, and it stays on as a person's safety net.
 
 **The Food panel and the pause page** (2026-11-30, `FoodPanel`,
 `draw::food_panel`): a click on the food pill or F4 opens a panel under it
