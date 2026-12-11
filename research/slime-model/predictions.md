@@ -2093,3 +2093,20 @@ paired 3 more, 2 fewer, 3 ties; maps lost 0 against 0; the slime at 2:00
 1.00x). The faster fill is far out of it: a wave every minute from about
 1:15 wipes squads that the raid timer leaves alone.
 
+
+## 2026-12-11 18:3xZ: the Swarmer's front, batch 2 (lab)
+
+The Swarmer's tier keys cover steps 5 and 6, so f60 needs step 6 too. And
+f60 is the Drifter's front as it is; the Swarmer's own line is "holders
+fire from far off". f60far holds 35 cells past the squad's sight, not 10
+(`hold_margin`), and charges at x6, not x4 (`lunge_haste`). Arms: step 5
+f60far (now and f60 not rerun: GitHub's games repeat batch to batch);
+step 6 now, f60, f60far; 8 seeds each, as batch 1.
+
+1. Step 6 now: soldiers fell 20-40, maps lost 0-1.
+2. Step 6 f60: fell 0.7-1.1x now's, waves on 6 or more maps.
+3. f60far: fell 0.8-1.3x f60's on both steps (a longer run under fire,
+   but faster), first waves within 10 s of f60's.
+
+Land line, each step as batch 1's. f60far lands if in band on both steps
+and its run-up reads on film; else f60 if in band on step 6; else a card.
