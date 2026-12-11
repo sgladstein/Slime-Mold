@@ -47,6 +47,16 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   line for difficulty (his card 3), a `NOW.md` scorecard check, a save test
   on generated planets, the scorecard measured by Jan 4. Only this lane
   queues PC jobs, by a calendar in `NOW.md`.
+- **12-11, soft-lock sweep first run** (run 48654049926, main of 12-10
+  22Z, 2 seeds x 12 steps x 3 pips): no `how=open` anywhere. Real flags:
+  step 2 Hard seed 1 lost at 15 s and step 12 Fair seed 2 at 51 s (under
+  a minute); economy traps of 120 s+ on 1 Fair s1/s2, 8 Fair s2, 8 Hard
+  s1; 9 Fair s1 ended at the clock with a 234k bank unspent. Three
+  clock-length planets (9 Fair s2, 10 Fair s1, 11 Safe s1) hit the 180 min
+  job limit on the software GPU, not a lock: now 355. Steps with no planet
+  of a pip now print `skip=no-planet` instead of failing. The table goes to
+  the job log too (artifacts and step summaries can't be read from a cloud
+  session; the planet jobs' logs carry each league line).
 - **12-11, difficulty-ledger check** (his card 3): `wiki/lint.py`
   `ledger_kept` fails a PR that changes `run.rs`, `route.rs`, `tiers.rs`,
   `guns.rs`, `turrets.rs` or `engine.wgsl` (whole file: a script cannot
