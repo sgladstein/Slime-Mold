@@ -851,6 +851,9 @@ pub struct Game<W: World> {
     pub origin: OriginState,
     /// Food the kill box has paid (`BuildRules::render_food`).
     pub rendered: f32,
+    /// Food kills paid while broke (`Rules::scavenge`, `Game::scavenge_pay`).
+    #[serde(default)]
+    pub scavenged: f32,
     /// **The food ledger** (`ledger.rs`, owner 2026-11-29): every bank
     /// change by kind, a row a second beside `curve`, every one-off spend
     /// at its tick, and each building's own account.
@@ -1092,6 +1095,7 @@ impl<W: World> Game<W> {
             stand: Stand::default(),
             origin: OriginState::default(),
             rendered: 0.0,
+            scavenged: 0.0,
             ledger: Ledger::new(rules.start_bank),
             combos: combos::Combos::default(),
             kit: Kit::new(Default::default()),
@@ -1283,7 +1287,7 @@ impl<W: World> Game<W> {
     /// 2026-11-15, "the monitor that says your energy flow should always
     /// be positive"; spending shows in the bank, not the flow).
     pub fn income(&self) -> f32 {
-        self.harvested + self.guard_paid + self.rendered
+        self.harvested + self.guard_paid + self.rendered + self.scavenged
     }
 
     /// Every living soldier and squad this step as CSV rows, dish cells

@@ -172,6 +172,10 @@ pub enum Cmd {
     Unbuy,
 }
 
+
+/// Seconds of income `Game::scavenge_pay` looks back over.
+pub const SCAVENGE_WINDOW: usize = 30;
+
 impl Cmd {
     pub fn to_line(self) -> String {
         match self {
@@ -699,6 +703,36 @@ impl<W: World> Game<W> {
         let over = (self.army() as f32 - r.soldier_from).max(0.0);
         let k = if r.soldier_step > 0.0 { 1.0 + over / r.soldier_step } else { 1.0 };
         self.rules.soldier_cost = (self.price_base * k).round();
+    }
+
+    /// **Scavenging** (`Rules::scavenge`): the walkers the soldiers killed
+    /// this frame pay `scavenge` food each while the army is broke: the
+    /// bank under a soldier's price, and the other income (pumps, draining,
+    /// guarding, leeches) over the last `SCAVENGE_WINDOW` seconds too slow
+    /// to buy a soldier a minute. Never past the price. Turrets' kills pay
+    /// nothing here (a kill box pays its own, `render_pay`). Returns the
+    /// food paid.
+    ///
+    /// The income gate (12-10, Hard steps 5-6 batch 2, run 48662069058):
+    /// with the bank gate alone a bot that spends at once is always under
+    /// the price, so every kill paid: 0.1 brought 3,700-8,600 food in 600 s
+    /// and twice the soldiers (47-50 bought against 25-26 off), a bounty
+    /// rather than a way back.
+    pub(crate) fn scavenge_pay(&mut self, killed: u32) -> f32 {
+        let (k, price) = (self.rules.scavenge, self.rules.soldier_cost);
+        if k <= 0.0 || killed == 0 || self.bank >= price {
+            return 0.0;
+        }
+        use super::ledger::Got;
+        let now = self.income_now(SCAVENGE_WINDOW);
+        let steady: f32 = [Got::Pump, Got::Drain, Got::Guard, Got::Returned].iter().map(|&g| now[g as usize]).sum();
+        if steady * 60.0 >= price {
+            return 0.0;
+        }
+        let food = (killed as f32 * k).min(price - self.bank);
+        self.earn(Got::KillBox, food);
+        self.scavenged += food;
+        food
     }
 
     /// Within range of a live soldier.

@@ -316,6 +316,7 @@ move.
   crystals touched); with trail sensors 36 fine cells out, 20 touched but few joined by thick tubes. `worldspread`
   gains `every=` and `down=`. Page, scripts, raw output and videos in [`food-tubes-2026-11-11/`](food-tubes-2026-11-11/).
 - [wall-balance-2026-11-28.md](wall-balance-2026-11-28.md) — **wall balance check: walls fine, repair fixed.** Health per food is `WALL_HP`/10 at every Harden level; bot walls on run seed 1 lost 2-8% on planet 1 in 5 min, nothing on 2, and were breached at ~0:50 on 3 (~100 health/s a wall). #935 repair cost a hardened wall a quarter the food per health at 4x the speed; the owner's card 17:56Z prices and paces it by the placed wall, wall health unchanged.
+- [sprawler-fire-counter-2026-12-10/](sprawler-fire-counter-2026-12-10/README.md) — planet 2's card advice (Tinder and a Torch) lost 11 of 12 bot games as the only cards, burning the squad; own_fire_margin and scavenging (the Hard economy trap), with their batches and the steps 1-3 numbers.
 
 ## Added with the move (2026-11-10)
 

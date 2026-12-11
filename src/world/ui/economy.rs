@@ -41,7 +41,7 @@ pub const ECO_LEECH: Rgba = [196, 168, 255, 255];
 /// was guarding, the kill box and leeches paying back, now each named;
 /// guarding pays only with the Experiments row `guard_pay`).
 /// Pumps and Draining always show; the rest only while they pay.
-pub const FOOD_SOURCES: [(&str, Rgba); 5] = [("Pumps", ECO_PUMP), ("Draining", ECO_DRAIN), ("Guarding", ECO_REST), ("Kill box", ECO_KILL), ("Leeches paid back", ECO_LEECH)];
+pub const FOOD_SOURCES: [(&str, Rgba); 5] = [("Pumps", ECO_PUMP), ("Draining", ECO_DRAIN), ("Guarding", ECO_REST), ("Kills", ECO_KILL), ("Leeches paid back", ECO_LEECH)];
 
 /// A spend's or a source's colour by the ledger's key (`Got::key`,
 /// `Paid::key`): the window names the kind, this picks its colour.
