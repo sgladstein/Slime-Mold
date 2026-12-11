@@ -1,0 +1,16 @@
+head start: the slime grew 40 s alone in 5.2 s
+STRAT t 0 build mould 176086 soldiers 4 hp 1.00 bank 300 killed 0 turret 0 pumps 1 buildings 1
+STRAT t 10 home mould 177217 soldiers 5 hp 0.92 bank 14 killed 486 turret 0 pumps 1 buildings 1
+STRAT t 20 home mould 178242 soldiers 7 hp 0.94 bank 192 killed 1016 turret 0 pumps 1 buildings 1
+STRAT t 30 home mould 179357 soldiers 8 hp 0.95 bank 371 killed 1045 turret 0 pumps 1 buildings 1
+STRAT t 40 home mould 180717 soldiers 9 hp 0.95 bank 150 killed 1045 turret 0 pumps 1 buildings 1
+STRAT t 50 out mould 109670 soldiers 9 hp 0.95 bank 329 killed 1046 turret 0 pumps 1 buildings 1
+STRAT t 60 out mould 87759 soldiers 9 hp 0.93 bank 11 killed 1172 turret 0 pumps 1 buildings 1
+STRAT t 70 out mould 83938 soldiers 11 hp 0.94 bank 12 killed 1404 turret 0 pumps 1 buildings 1
+STRAT t 80 out mould 82504 soldiers 13 hp 0.95 bank 259 killed 1582 turret 0 pumps 1 buildings 1
+STRAT t 90 out mould 82835 soldiers 14 hp 0.96 bank 37 killed 2269 turret 0 pumps 1 buildings 1
+STRAT t 100 out mould 83513 soldiers 15 hp 0.96 bank 216 killed 3319 turret 0 pumps 1 buildings 1
+STRAT t 110 out mould 84863 soldiers 15 hp 0.96 bank 395 killed 4353 turret 0 pumps 1 buildings 1
+STRAT t 120 out mould 85298 soldiers 16 hp 0.86 bank 156 killed 6878 turret 0 pumps 1 buildings 1
+STRAT t 130 home mould 85314 soldiers 16 hp 0.78 bank 156 killed 9631 turret 0 pumps 1 buildings 1
+STRAT t 140 back mould 88449 soldiers 13 hp 0.43 bank 176 killed 11020 turret 0 pumps 1 buildings 1

@@ -1,0 +1,46 @@
+head start: the slime grew 60 s alone in 8.5 s
+STRAT t 0 build mould 131416 soldiers 4 hp 1.00 bank 300 killed 0 turret 0 pumps 1 buildings 1
+STRAT t 10 build mould 132546 soldiers 5 hp 1.00 bank 300 killed 0 turret 0 pumps 1 buildings 1
+STRAT t 20 home mould 133709 soldiers 7 hp 0.98 bank 3 killed 82 turret 0 pumps 1 buildings 1
+STRAT t 30 out mould 103939 soldiers 8 hp 0.98 bank 218 killed 106 turret 0 pumps 1 buildings 1
+STRAT t 10 build mould 132546 soldiers 5 hp 1.00 bank 300 killed 0 turret 0 pumps 1 buildings 1
+STRAT t 20 home mould 133709 soldiers 7 hp 0.98 bank 3 killed 82 turret 0 pumps 1 buildings 1
+STRAT t 30 home mould 103947 soldiers 8 hp 0.98 bank 218 killed 86 turret 0 pumps 1 buildings 1
+STRAT t 10 build mould 132546 soldiers 5 hp 1.00 bank 300 killed 0 turret 0 pumps 1 buildings 1
+STRAT t 20 build mould 133709 soldiers 7 hp 0.98 bank 53 killed 81 turret 0 pumps 1 buildings 2
+STRAT t 30 home mould 104009 soldiers 7 hp 0.97 bank 268 killed 98 turret 10 pumps 1 buildings 2
+STRAT t 10 build mould 132546 soldiers 5 hp 1.00 bank 300 killed 0 turret 0 pumps 1 buildings 1
+STRAT t 20 out mould 133679 soldiers 7 hp 0.98 bank 53 killed 87 turret 0 pumps 1 buildings 1
+STRAT t 30 out mould 104050 soldiers 8 hp 0.98 bank 312 killed 93 turret 0 pumps 1 buildings 1
+STRAT t 10 build mould 132546 soldiers 5 hp 1.00 bank 300 killed 0 turret 0 pumps 1 buildings 1
+STRAT t 20 out mould 133681 soldiers 7 hp 0.98 bank 3 killed 89 turret 0 pumps 1 buildings 1
+STRAT t 30 out mould 103891 soldiers 8 hp 0.98 bank 38 killed 228 turret 0 pumps 1 buildings 1
+STRAT t 10 build mould 132546 soldiers 5 hp 1.00 bank 300 killed 0 turret 0 pumps 1 buildings 1
+STRAT t 20 home mould 133689 soldiers 7 hp 0.99 bank 336 killed 86 turret 0 pumps 1 buildings 1
+STRAT t 30 home mould 103995 soldiers 8 hp 0.99 bank 151 killed 91 turret 0 pumps 1 buildings 1
+STRAT t 10 build mould 132546 soldiers 5 hp 1.00 bank 300 killed 0 turret 0 pumps 1 buildings 1
+STRAT t 20 out mould 133679 soldiers 7 hp 0.98 bank 53 killed 87 turret 0 pumps 1 buildings 1
+STRAT t 30 out mould 104050 soldiers 8 hp 0.98 bank 312 killed 93 turret 0 pumps 1 buildings 1
+STRAT t 40 out mould 95572 soldiers 10 hp 0.99 bank 266 killed 105 turret 0 pumps 1 buildings 1
+STRAT t 50 out mould 94572 soldiers 11 hp 0.99 bank 285 killed 116 turret 0 pumps 1 buildings 1
+STRAT t 60 out mould 94767 soldiers 13 hp 0.98 bank 150 killed 282 turret 0 pumps 1 buildings 1
+STRAT t 40 home mould 95572 soldiers 10 hp 0.99 bank 266 killed 105 turret 0 pumps 1 buildings 1
+STRAT t 50 home mould 94579 soldiers 11 hp 0.99 bank 482 killed 115 turret 0 pumps 1 buildings 1
+STRAT t 60 home mould 94680 soldiers 11 hp 0.98 bank 228 killed 271 turret 0 pumps 2 buildings 2
+STRAT t 40 home mould 95572 soldiers 10 hp 0.99 bank 266 killed 105 turret 0 pumps 1 buildings 1
+STRAT t 50 home mould 94591 soldiers 11 hp 0.99 bank 132 killed 113 turret 0 pumps 1 buildings 2
+STRAT t 60 home mould 94926 soldiers 11 hp 0.99 bank 347 killed 120 turret 3 pumps 1 buildings 2
+STRAT t 40 out mould 95572 soldiers 10 hp 0.99 bank 266 killed 105 turret 0 pumps 1 buildings 1
+STRAT t 50 out mould 94572 soldiers 11 hp 0.99 bank 285 killed 116 turret 0 pumps 1 buildings 1
+STRAT t 60 out mould 94767 soldiers 13 hp 0.98 bank 150 killed 282 turret 0 pumps 1 buildings 1
+STRAT t 40 out mould 95572 soldiers 10 hp 0.99 bank 266 killed 105 turret 0 pumps 1 buildings 1
+STRAT t 50 out mould 94567 soldiers 11 hp 0.99 bank 285 killed 116 turret 0 pumps 1 buildings 1
+STRAT t 60 out mould 94756 soldiers 13 hp 0.98 bank 140 killed 290 turret 0 pumps 1 buildings 1
+STRAT t 40 home mould 95572 soldiers 10 hp 0.99 bank 266 killed 105 turret 0 pumps 1 buildings 1
+STRAT t 50 home mould 94579 soldiers 11 hp 0.99 bank 82 killed 115 turret 0 pumps 1 buildings 1
+STRAT t 60 home mould 94830 soldiers 12 hp 0.99 bank 297 killed 118 turret 0 pumps 1 buildings 1
+STRAT t 40 out mould 95572 soldiers 10 hp 0.99 bank 266 killed 105 turret 0 pumps 1 buildings 1
+STRAT t 50 out mould 94572 soldiers 11 hp 0.99 bank 285 killed 116 turret 0 pumps 1 buildings 1
+STRAT t 60 out mould 94766 soldiers 13 hp 0.98 bank 150 killed 282 turret 0 pumps 1 buildings 1
+memory allocation of 4194304 bytes failed
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
