@@ -962,7 +962,7 @@ pub fn does_to_you(tier: Tier) -> DoesToYou {
         // 60 s muster), in place of the raid timer: fed slime masses just
         // past your guns and lunges together, biting by the food it carries.
         Tier::Drifter => DoesToYou { says: "It smells your pumps. Every pump you build calls it to come and eat. Well fed, it masses past your guns and lunges all at once, and the more of it you kill, the sooner it comes back.", rules: &[("pump_smell", 20.0), ("lure_r", 15.0), ("front", 60.0)], keys: &[] },
-        Tier::Sprawler => DoesToYou { says: "It reaches out in threads that find your soldiers. It fears fire: bring Tinder and a Torch.", rules: SPRAWLER_RULES, keys: SPRAWLER_KEYS },
+        Tier::Sprawler => DoesToYou { says: "It reaches out in threads that find your soldiers. It fears fire: add a Torch to a gun that already hits hard.", rules: SPRAWLER_RULES, keys: SPRAWLER_KEYS },
         // Until 2026-11-17 the Trunk had the Drifter's row (the same pump
         // smell: the first two pumps at 185 and 167 hp at 2:30 without it,
         // 160 and 160 with it; modest, as its cords are slow to turn), so

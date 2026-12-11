@@ -402,7 +402,7 @@ pub(super) fn run_args(base: &Args, menu: &StartMenu, r: &Run) -> Args {
 /// slime"; Squad checked each in paired one-minute films, PR #845,
 /// `Reports/slime-counters-2026-11-24/`), for the landing card, the shop's
 /// planet ahead and the pause card. The Sprawler's and the Trunk's own
-/// lines already name theirs ("bring Tinder and a Torch", "Burn the
+/// lines already name theirs ("add a Torch to a gun", "Burn the
 /// walls"); the Grudge has none yet. With #845 the shop before planets 4,
 /// 5, 6 and 8 puts that bullet first, so the advice can be taken.
 pub(super) fn beat_it(tier: Tier) -> Option<&'static str> {
