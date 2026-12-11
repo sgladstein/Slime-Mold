@@ -25,6 +25,11 @@ and never resolves itself. It pulls work from the top of this list:
    `muster_q` (0.9) or those ranges. The field dumps it was tuned on:
    `/mnt/project-files/look-lane/front-dumps-2026-12-10/` (lab
    `LAB_GERMDUMP`).
+   The Trunk had nothing to show (Look, 12-11: a patch sprang within a
+   second of its first hits): since 12-11 its amber charges a quarter as
+   fast a blow (`amber` 0.1) and joins at 0.4, so the patch about to spring
+   is the hot one (contrast, `research/slime-model/ttlift.py` on lab #1300's
+   branch: 1.5-1.9x at muster 0.5 three seconds before, today's 1.1-1.2x).
 3. **The Swarmer's front** (week 2, steps 5-6), from its own fields.
 4. **Planets end on a peak** (week 2): the cornered remnant fights back
    (his 12-06 note: "most of the game having the same feeling clearing out

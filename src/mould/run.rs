@@ -1100,6 +1100,16 @@ pub const DREAM_KEYS: [&str; 1] = ["dream"];
 //   call needing 0.6 only 37 (too soft). `set_spring` stays the ring's
 //   sortie hold, and is the whole spring again with the Experiments' raid
 //   timer (front 0). Report: `Reports/phase3-trunk-2026-12-10/`.
+// - `amber` 0.1 and `amber_q2` 0.4 (12-11, the Slime fights lane on Look's
+//   check): at 0.4 a blow and joining at 0.3 a hit patch sprang within a
+//   second, so the amber read one even gold up to each spring and no view
+//   tell could lead it (three seconds before a spring, the cells that
+//   sprang were 1.1-1.2x likelier than the rest of the amber to sit at
+//   muster 0.5). A quarter the charge a blow makes a patch take many hits:
+//   1.5-1.9x (1.7-2.2x at 0.7), the heat Look draws. Planet 3, 16 maps, 5
+//   min, the run bot: 105 soldiers lost against 114, 1 map against 2.
+//   Joining at 0.5 warned more (2.1-3.3x at 0.7) but lost 52 (too soft);
+//   at 0.3, 70 against 43 on 8 maps (too hard). Lab #1300.
 const TRUNK_RULES: &[(&str, f32)] = &[("set_block", 5.0), ("fort", 3.0), ("front", 15.0)];
 const TRUNK_KEYS: &[(&str, &str)] = &[
     ("crust", "1"),
@@ -1109,9 +1119,9 @@ const TRUNK_KEYS: &[(&str, &str)] = &[
     ("set_spring", "8"),
     ("fort_sortie", "30"),
     ("fire_fed", "1"),
-    ("amber", "0.4"),
+    ("amber", "0.1"),
     ("amber_self", "1"),
-    ("amber_q2", "0.3"),
+    ("amber_q2", "0.4"),
     ("call_keep", "0.8"),
     ("muster_haste", "0"),
 ];
