@@ -1,5 +1,2 @@
-﻿lw-fn-1d24.exe = 1d246ef78 (on main: True) Merge pull request #1304 from claude/look-handoff-mapscale; build rc 0; MD5 81596199ba4350e00f477d6264d8db22
-lw-fn-408b.exe = 408be1d9f (on main: False) Wiki: cite the amber heat report; build rc 0; MD5 21bbf571a5b3871e4facf2e478b6b0b8
-lw-fn-2e71.exe = 2e7106971 (on main: True) Merge pull request #1278 from claude/slime-lane-backlog-1796940228; build rc 0; MD5 903c97e790671d366f739cb9befc62e2
-lw-fn-99d4.exe = 99d4bde7c (on main: True) Merge pull request #1279 from claude/project-thread-em6jor; build rc 0; MD5 c7809b37f99d2c3488afb4c49391211c
-lw-fn-11ea.exe = 11ea7881d (on main: True) Merge pull request #1286 from claude/softlock-sweep; build rc 0; MD5 b6d0f99e033bd475d5d92cdc6d2d2fc3
+﻿lw-d-5b5c.exe = 5b5ccd84c Merge pull request #1318 from claude/project-thread-8iu6no; build rc 0
+lw-d-3dd6.exe = 3dd601251 Merge pull request #1319 from claude/slime-spread-1796989379; build rc 0

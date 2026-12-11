@@ -1,0 +1,10 @@
+2026-12-11T07:46:47.1501041-06:00 waiting for the frame night (runner PID 11424) to end
+2026-12-11T16:27:39.3183219-06:00 after = 3dd601251 (#1319's merge on main); before = 5b5ccd84c
+2026-12-11T16:32:50.0686559-06:00 SHA=5b5ccd84c (Merge pull request #1318 from claude/project-thread-8iu6no); build rc 0;     Finished `release` profile [optimized] target(s) in 5m 09s
+2026-12-11T16:37:55.1467869-06:00 SHA=3dd601251 (Merge pull request #1319 from claude/slime-spread-1796989379); build rc 0;     Finished `release` profile [optimized] target(s) in 5m 00s
+2026-12-11T16:37:55.1597784-06:00 holds set; cool-down 60 s; 2 runs each of 5b5ccd84c and 3dd601251
+2026-12-11T16:40:22.0882848-06:00 d-5b5c-r1 done: sense 0.130 ms a step, sim , frame p95 18.96
+2026-12-11T16:41:45.7422910-06:00 d-3dd6-r1 done: sense 0.141 ms a step, sim , frame p95 19.02
+2026-12-11T16:42:55.1737591-06:00 d-5b5c-r2 done: sense 0.129 ms a step, sim , frame p95 19.23
+2026-12-11T16:44:04.4484599-06:00 d-3dd6-r2 done: sense 0.141 ms a step, sim , frame p95 19.19
+2026-12-11T16:44:04.4564381-06:00 holds released
