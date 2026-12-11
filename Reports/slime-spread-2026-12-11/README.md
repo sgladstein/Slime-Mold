@@ -15,8 +15,10 @@ beside it).
 
 The build before food-sized slime (main `aba40a108`, 12-01 20:38Z, the
 parent of #1052) against main 12-11, planets 1-4 x seeds 1-2, the squad
-standing still, a play-log line a second (scratch `LARDER_COVER`): crystals
-with any slime at 10 s 60 of 102 on Dec 1 and 57 of 103 today; at 1:00 75
+standing still, a play-log line a second (scratch `LARDER_COVER`). The 8 maps have 8
+to 17 crystals each (about 13, the one the slime starts on included);
+summed over them, crystals with any slime at 10 s 60 of 102 on Dec 1 and
+57 of 103 today (about 7 a map); at 1:00 75
 and 76; 20 or more cells at 1:00 44 and 48. The start blob covers 17-27 of
 them. The pace never changed. `dec1-vs-today-p1.jpg`, `-p3.jpg`: seed 1 at
 1, 10, 30 and 60 s.
@@ -25,6 +27,7 @@ them. The pace never changed. `dec1-vs-today-p1.jpg`, `-p3.jpg`: seed 1 at
 
 `claude/pace-lab-1796974179`. The run bot, planets 1-4, 5 minutes a game,
 on GitHub (Arms). "Any slime" is one covered cell on the crystal.
+Crystal counts are summed over a batch's maps (8 to 17 crystals a map).
 "Planet" here is the run's step: step N plays the slime nearest the
 run's curve there (`curve_depth`), so steps 3 and 4 are both the Trunk and
 the Swarmer comes at step 5. Every "planet 4" below is the Trunk's
