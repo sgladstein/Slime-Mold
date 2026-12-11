@@ -1950,3 +1950,32 @@ keys) with soldiers fell 0.75-1.33x now's on its 8 maps and maps lost
 within one of now's; with those rows, any slime at 1:00 50% or under and at
 0:10 40% or under overall, and the slime at 2:00 0.8x or more on paired
 maps. A planet with no row in band keeps today's pace.
+
+Scored 12:4xZ (Arms run 48775498696; t2 lost 3 games to the shards' time
+budget: 7 maps on planet 3, 6 on planet 4; any slime of 396 crystals at
+0:10 / 1:00; soldiers fell (maps lost) by planet 1-4; the slime at 2:00
+against now's on paired maps):
+
+| arm | 0:10 | 1:00 | planet 1 | planet 2 | planet 3 | planet 4 | slime 2:00 |
+|---|---|---|---|---|---|---|---|
+| now | 205 (52%) | 202 (51%) | 33 (0) | 48 (1) | 73 (2) | 50 (0) | 1 |
+| t1 | 129 (33%) | 167 (42%) | 54 (1) | 76 (4) | 37 (0) | 26 (0) | 0.90 / 0.61 / 0.95 / 0.96 |
+| t2 | 117 (33%) | 154 (43%) | 36 (1) | 61 (3) | 10 (0) | 26 (0) | 0.90 / 0.98 / 0.97 / 0.96 |
+
+Planet 1 at 0:10 / 1:00: now 46 / 48 of 78, t2 25 / 42. The software
+GPU's step time a game second: 1.03x now's (a rough sign, not a timing).
+
+1. now's planet 3 above batch 4's: right (73 on 8 maps against 49 on 4;
+   per map 9.1 against 12.3: the four added seeds are milder).
+2. t1: planet 1 0.8-1.25x WRONG (1.64x); 2 0.6-1.2x WRONG (1.58x, 4 lost);
+   3 0.5-0.9x right (0.51x); 4 0.8-1.25x WRONG (0.52x). Spread 45-50% at
+   1:00 WRONG (42%); under 36% at 0:10 right (33%).
+3. t2: 1 0.7-1.1x right (1.09x); 2 0.9-1.6x right (1.27x); 3 0.6-1.0x
+   WRONG (0.16x per map); 4 0.7-1.1x WRONG (0.69x per map).
+
+Land line, per planet: planet 1 lands with t2's keys (fell 1.09x, maps
+lost 1 against 0, the slime at 2:00 0.90x, crystals with slime at 0:10
+32% against 59%). Planet 2 has no row in band (t2 1.27x but 3 maps lost
+against 1: the Sprawler's slow front at its own pace is deadlier even on
+today's food, t1); planets 3 and 4 have none (0.16-0.69x). They keep
+today's pace until a row is in band.
