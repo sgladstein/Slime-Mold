@@ -11,27 +11,28 @@
 # Step 3 x 8 seeds x 300 s.
 #
 # Batch 2 (12-11 04:3xZ): between a10 (0.79x) and a10q3 (1.63x).
-a10q4 3 1 300 amber=0.1 amber_q2=0.4
-a10q4 3 2 300 amber=0.1 amber_q2=0.4
-a10q4 3 3 300 amber=0.1 amber_q2=0.4
-a10q4 3 4 300 amber=0.1 amber_q2=0.4
-a10q4 3 5 300 amber=0.1 amber_q2=0.4
-a10q4 3 6 300 amber=0.1 amber_q2=0.4
-a10q4 3 1796057728 300 amber=0.1 amber_q2=0.4
-a10q4 3 1796057729 300 amber=0.1 amber_q2=0.4
-a10q45 3 1 300 amber=0.1 amber_q2=0.45
-a10q45 3 2 300 amber=0.1 amber_q2=0.45
-a10q45 3 3 300 amber=0.1 amber_q2=0.45
-a10q45 3 4 300 amber=0.1 amber_q2=0.45
-a10q45 3 5 300 amber=0.1 amber_q2=0.45
-a10q45 3 6 300 amber=0.1 amber_q2=0.45
-a10q45 3 1796057728 300 amber=0.1 amber_q2=0.45
-a10q45 3 1796057729 300 amber=0.1 amber_q2=0.45
-a12 3 1 300 amber=0.12 amber_q2=0.5
-a12 3 2 300 amber=0.12 amber_q2=0.5
-a12 3 3 300 amber=0.12 amber_q2=0.5
-a12 3 4 300 amber=0.12 amber_q2=0.5
-a12 3 5 300 amber=0.12 amber_q2=0.5
-a12 3 6 300 amber=0.12 amber_q2=0.5
-a12 3 1796057728 300 amber=0.12 amber_q2=0.5
-a12 3 1796057729 300 amber=0.12 amber_q2=0.5
+# Batch 3 (12-11 05:1xZ): 8 new seeds for now and the two arms at the band's edges.
+now 3 7 300
+now 3 8 300
+now 3 9 300
+now 3 10 300
+now 3 11 300
+now 3 12 300
+now 3 13 300
+now 3 14 300
+a10 3 7 300 amber=0.1 amber_q2=0.5
+a10 3 8 300 amber=0.1 amber_q2=0.5
+a10 3 9 300 amber=0.1 amber_q2=0.5
+a10 3 10 300 amber=0.1 amber_q2=0.5
+a10 3 11 300 amber=0.1 amber_q2=0.5
+a10 3 12 300 amber=0.1 amber_q2=0.5
+a10 3 13 300 amber=0.1 amber_q2=0.5
+a10 3 14 300 amber=0.1 amber_q2=0.5
+a10q4 3 7 300 amber=0.1 amber_q2=0.4
+a10q4 3 8 300 amber=0.1 amber_q2=0.4
+a10q4 3 9 300 amber=0.1 amber_q2=0.4
+a10q4 3 10 300 amber=0.1 amber_q2=0.4
+a10q4 3 11 300 amber=0.1 amber_q2=0.4
+a10q4 3 12 300 amber=0.1 amber_q2=0.4
+a10q4 3 13 300 amber=0.1 amber_q2=0.4
+a10q4 3 14 300 amber=0.1 amber_q2=0.4

@@ -1563,3 +1563,42 @@ Land line (restated before this batch): fell within 0.8-1.25x now's
 (35-53) and maps lost within one of now's (1-3), and contrast at least 2 on
 seeds 1-3 (3 s before, muster 0.5). If two arms pass, the one nearer now's
 fell.
+
+Scored 2026-12-11 05:1xZ (Arms run 48710417268). Step 3, 8 maps, against
+now's 43 fell, 2 lost:
+
+| arm | fell | lost | won | contrast seed 1 (0.5 / 0.7) |
+|---|---|---|---|---|
+| a10q4 (0.1, join 0.4) | 55 (1.28x) | 0 | 1 | 1.9 / 2.2 |
+| a10q45 (0.1, join 0.45) | 63 (1.47x) | 1 | 4 | 2.1 / 2.6 |
+| a12 (0.12, join 0.5) | 71 (1.65x) | 1 | 1 | 2.6 / 3.4 |
+
+Contrast on seeds 1-3 (3 s before, local dumps): now 1.1-1.2 (at 0.7,
+1.3-1.5); a10 2.5 / 1.9 / 1.8 (at 0.7, 3.3 / 2.4 / 2.1); a10q3 1.6 / 1.5 /
+1.4.
+
+1. a10q4 fell 45-65: right (55); maps lost 1-3: WRONG (0).
+2. a10q45 between a10's 34 and a10q4's 55: WRONG (63, more than a10q4).
+3. a12 34-50: WRONG (71).
+4. contrast at least 2 everywhere: open (seeds 2-3 running).
+
+No arm meets the land line. The totals are not monotonic in the join level
+(a10q45 above a10q4), and per map no arm differs from now by a sign test
+(a10 against now: 3 maps more fell, 3 fewer, 2 the same; a10q4: 4 more, 3
+fewer, 1 the same): on 8 maps the band's edges are within the noise of
+one lost map (12-26 fell). Batch 3 plays more seeds of the two arms at the
+band's edges rather than a new variant.
+
+## 2026-12-11 05:1xZ: the Trunk's tell, batch 3 (lab): more maps
+
+Step 3 x 8 new seeds (7-14) x 300 s: now, a10 (amber 0.1, join 0.5),
+a10q4 (0.1, join 0.4). Read over all 16 maps (batches 1-3).
+
+1. a10 over 16 maps: fell 0.8-1.0x now's.
+2. a10q4 over 16 maps: fell 1.05-1.3x now's.
+3. Maps lost: both within two of now's over 16.
+
+Land line over 16 maps: fell within 0.8-1.25x now's and maps lost within
+two of now's (one per 8 maps, as before); the contrast as before (at least
+2 at 0.5 three seconds before on seeds 1-3, or at 0.7 if Look draws the top
+of the range). Of two that pass, the better contrast (a10).
