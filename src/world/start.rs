@@ -1419,6 +1419,17 @@ impl StartMenu {
         if let Some(k) = self.slot_rects.iter().position(|r| r.contains(p)) {
             return (from != Some(k)).then_some(StartEvent::Move(i, k));
         }
+        // A near miss on the gun's own row (between two slots, just past
+        // one) is no drop: only off the gun takes a card out.
+        let row = self.slot_rects.iter().fold(None, |u: Option<Rect>, r| {
+            Some(u.map_or(*r, |u| {
+                let (x, y) = (u.x.min(r.x), u.y.min(r.y));
+                Rect::new(x, y, u.right().max(r.right()) - x, u.bottom().max(r.bottom()) - y)
+            }))
+        });
+        if row.is_some_and(|u| u.inset(-12.0).contains(p)) {
+            return None;
+        }
         from.is_some().then_some(StartEvent::Buy(i))
     }
 
@@ -3972,7 +3983,12 @@ mod tests {
         let bag = m.bag.unwrap();
         assert_eq!(drag(&mut m, &mut c, Hit::Buy(first), (bag.right() - 4.0, bag.y + 4.0)), vec![StartEvent::Buy(first)], "onto the bag: out");
         assert!(drag(&mut m, &mut c, Hit::Buy(26), centre(bag)).is_empty(), "a bag card onto the bag");
-        assert!(drag(&mut m, &mut c, Hit::Buy(first), (5.0, 5.0)).is_empty(), "let go nowhere");
+        // Since 12-11 a gun card let go anywhere off the gun comes out
+        // (the owner: "it should be easy to take test cards/bullet out of
+        // you gun"); a near miss between two slots does nothing.
+        assert_eq!(drag(&mut m, &mut c, Hit::Buy(first), (5.0, 5.0)), vec![StartEvent::Buy(first)], "let go off the gun: out");
+        let between = ((m.slot_rects[0].right() + m.slot_rects[1].x) / 2.0, centre(m.slot_rects[0]).1);
+        assert!(drag(&mut m, &mut c, Hit::Buy(first), between).is_empty(), "between two slots");
         m.open_shop_tab(1);
         assert!(drag(&mut m, &mut c, Hit::Buy(21), slot[0]).is_empty(), "guns do not drag");
         // A wobble under `DRAG_FROM` is a click: it picks the card.
