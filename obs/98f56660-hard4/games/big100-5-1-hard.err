@@ -1,0 +1,26 @@
+head start: the slime grew 40 s alone in 5.5 s
+STRAT t 0 build mould 136959 soldiers 4 hp 1.00 bank 300 killed 0 turret 0 pumps 1 buildings 1
+STRAT t 10 build mould 137672 soldiers 5 hp 1.00 bank 384 killed 841 turret 0 pumps 1 buildings 1
+STRAT t 20 build mould 138911 soldiers 7 hp 0.79 bank 41 killed 1605 turret 0 pumps 1 buildings 1
+STRAT t 30 out mould 139141 soldiers 8 hp 0.82 bank 293 killed 2228 turret 0 pumps 1 buildings 1
+STRAT t 40 home mould 139779 soldiers 8 hp 0.82 bank 106 killed 2480 turret 0 pumps 1 buildings 1
+STRAT t 50 home mould 94746 soldiers 9 hp 0.84 bank 315 killed 2480 turret 0 pumps 1 buildings 1
+STRAT t 60 build mould 80525 soldiers 9 hp 0.83 bank 24 killed 2577 turret 0 pumps 2 buildings 2
+STRAT t 70 back mould 77533 soldiers 9 hp 0.57 bank 234 killed 3323 turret 0 pumps 2 buildings 2
+STRAT t 80 build mould 76593 soldiers 9 hp 0.49 bank 43 killed 4149 turret 0 pumps 2 buildings 2
+STRAT t 90 back mould 78654 soldiers 10 hp 0.51 bank 351 killed 4866 turret 0 pumps 1 buildings 1
+STRAT t 100 back mould 81215 soldiers 12 hp 0.55 bank 161 killed 5543 turret 0 pumps 1 buildings 1
+STRAT t 110 back mould 83410 soldiers 12 hp 0.54 bank 363 killed 6452 turret 0 pumps 1 buildings 1
+STRAT t 120 out mould 84581 soldiers 13 hp 0.57 bank 167 killed 8322 turret 0 pumps 1 buildings 1
+STRAT t 130 out mould 85998 soldiers 13 hp 0.53 bank 376 killed 10109 turret 0 pumps 1 buildings 1
+STRAT t 140 out mould 88241 soldiers 14 hp 0.56 bank 185 killed 11749 turret 0 pumps 1 buildings 1
+STRAT t 150 out mould 89914 soldiers 14 hp 0.55 bank 395 killed 13936 turret 0 pumps 1 buildings 1
+STRAT t 160 out mould 90194 soldiers 15 hp 0.58 bank 204 killed 17360 turret 0 pumps 1 buildings 1
+STRAT t 170 out mould 96715 soldiers 15 hp 0.54 bank 13 killed 18517 turret 0 pumps 1 buildings 1
+STRAT t 180 out mould 97313 soldiers 16 hp 0.56 bank 222 killed 21741 turret 0 pumps 1 buildings 1
+STRAT t 190 out mould 98697 soldiers 16 hp 0.56 bank 269 killed 23308 turret 0 pumps 1 buildings 1
+STRAT t 200 out mould 101300 soldiers 17 hp 0.58 bank 154 killed 23498 turret 0 pumps 1 buildings 1
+STRAT t 210 build mould 103467 soldiers 18 hp 0.62 bank 181 killed 24436 turret 0 pumps 2 buildings 2
+STRAT t 220 build mould 104323 soldiers 19 hp 0.62 bank 390 killed 26693 turret 0 pumps 2 buildings 2
+STRAT t 230 out mould 105571 soldiers 20 hp 0.62 bank 257 killed 27998 turret 0 pumps 2 buildings 2
+STRAT t 240 build mould 107167 soldiers 17 hp 0.59 bank 62 killed 29109 turret 0 pumps 3 buildings 3
