@@ -992,6 +992,10 @@ pub struct Rules {
     pub front_corner_mass: f32,
     #[serde(default)]
     pub front_corner_mass_floor: f32,
+    /// LAB batch 2: the share counts only under this (share / onset, at
+    /// most 1), so the cornering starts late; 0 or 1 = from the peak on.
+    #[serde(default)]
+    pub front_corner_onset: f32,
     /// The run planet this is, 1 the landing world (`Run::rules`); 0
     /// outside a run (free play, the gun range, the censuses).
     #[serde(default)]
@@ -1851,6 +1855,7 @@ impl Rules {
             "front_corner_floor" => &mut self.front_corner_floor,
             "front_corner_mass" => &mut self.front_corner_mass,
             "front_corner_mass_floor" => &mut self.front_corner_mass_floor,
+            "front_corner_onset" => &mut self.front_corner_onset,
             "late_margin" => &mut self.late_margin,
             "late_haste" => &mut self.late_haste,
             "surge_food" => &mut self.surge_food,
@@ -2024,6 +2029,7 @@ impl Default for Rules {
             front_corner_floor: 0.1,
             front_corner_mass: 0.0,
             front_corner_mass_floor: 0.2,
+            front_corner_onset: 0.0,
             planet: 0,
             late_margin: 25.0,
             late_haste: 3.0,

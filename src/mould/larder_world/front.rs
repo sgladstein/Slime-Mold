@@ -75,7 +75,9 @@ impl<W: World> Game<W> {
         // one nobody shoots, keeps its share (the owner, 12-11 20:12Z).
         let share = if self.peak > 0 {
             let p = self.peak as f32;
-            (self.mould as f32 / p).max(1.0 - self.killed as f32 / p).clamp(0.0, 1.0)
+            let left = (self.mould as f32 / p).max(1.0 - self.killed as f32 / p).clamp(0.0, 1.0);
+            let onset = self.rules.front_corner_onset;
+            if onset > 0.0 && onset < 1.0 { (left / onset).min(1.0) } else { left }
         } else {
             1.0
         };

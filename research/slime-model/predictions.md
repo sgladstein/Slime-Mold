@@ -2174,3 +2174,58 @@ slime starved by the end within 1.25x now's (or within 100); the tail
 (quarter to win) median not over now's + 30 s. Idle control (local,
 `look` with `hand=idle`, steps 1-2 seeds 1-2, 300 s): mass and starved
 within 5% of now's.
+
+Scored 21:3xZ (Arms run 48867727785, all 96 games; reader
+`/home/claude/work/peakarms/peak_read.py`, PEAK lines every 5 s):
+
+| step | arm | soldiers fell (paired more/fewer) | maps won/lost | maps reaching a quarter: waves after on / fell after on | tail median | starved by the end |
+|---|---|---|---|---|---|---|
+| 1 | now | 49 | 7/1 | 7: 1 / 1 | 45 s | 4,317 |
+| 1 | c1 | 181 (8/0) | 1/3 | 5: 4 / 4 | 164 s | 3,648 |
+| 1 | c2 | 177 (8/0) | 2/4 | 5: 3 / 5 | 150 s | 4,029 |
+| 1 | c2t | 172 (8/0) | 2/4 | 6: 3 / 5 | 43 s | 3,417 |
+| 2 | now | 86 | 4/3 | 4: 1 / 3 | 42 s | 8,595 |
+| 2 | c1 | 84 (3/4) | 4/3 | 4: 0 / 3 | 33 s | 3,785 |
+| 2 | c2 | 109 (7/1) | 3/4 | 4: 1 / 4 | 57 s | 4,006 |
+| 2 | c2t | 55 (1/3) | 4/4 | 5: 2 / 4 | 39 s | 3,765 |
+| 3 | now | 100 | 5/2 | 6: 3 / 4 | 86 s | 39,730 |
+| 3 | c1 | 57 (1/6) | 6/1 | 7: 2 / 5 | 150 s | 44,518 |
+| 3 | c2 | 66 (2/5) | 6/1 | 7: 2 / 4 | 94 s | 38,333 |
+| 3 | c2t | 90 (5/3) | 5/2 | 6: 1 / 3 | 161 s | 39,722 |
+
+1. `now` waves after the quarter on at most 2 maps: right on steps 1-2,
+   WRONG on step 3 (3, the Trunk's amber springs); fell after it 0 on
+   most: right on step 1 only.
+2. `c2`: waves after on half: right on step 1 only; fell after on half:
+   right; all fell 1.0-1.5x: WRONG (3.6x, 1.27x, 0.66x); starved: right.
+3. `c1` fells more than `c2` before the quarter: WRONG on steps 2-3.
+4. `c2t` changes little: WRONG (3.5x on step 1).
+
+Nothing lands: step 1 is out on every arm (3-4 maps lost of 8 against 1,
+fell 3.5x). Why: the share moves the whole game, not the end. On step 1
+the squad's kills pass the slime's peak by about 3:00 (it regrows), so
+the kill guard stops holding and the share is the mass's: 0.9 at 2:30,
+0.6-0.75 by 3:30-5:00; tau x0.8 down to x0.4 then, and the fells in
+minutes 3-6 went from 28 to 98-119. Waves shot down shrink the slime,
+which quickens the next: a loop. The idle check (local, planets 1-2) was
+the same as today's, as built.
+
+## Planets end on a peak, batch 2 (12-11)
+
+Lab key `front_corner_onset`: the share counts only under the onset
+(share / onset, at most 1), so nothing changes until the squad has cut
+the slime under it. Arms: `now`; `o40` (k 2, go line k2 2, onset 0.4);
+`o25` (the same, onset 0.25); `o40t` (k 2, go line as is, onset 0.4).
+Steps 1-3 x the same 8 seeds x 600 s.
+
+Predictions, written before the batch:
+1. `o25`: step 1 fell 0.75-1.5x now's and maps lost within 1; waves after
+   the quarter on half the maps reaching it on step 1, fewer on step 2
+   (its tails are about 40 s).
+2. `o40` fells more than `o25` on step 1 but under 2x now's.
+3. `o40t` has fewer maps with waves after the quarter than `o40` on steps
+   1-2 (the go line is the tail's limit).
+4. Starved by the end within 1.25x now's on every arm and step.
+
+Land line: as batch 1's. Second and last batch on this mechanism (the
+lane's research rule): if no arm passes, a dead-ends line and the card.
