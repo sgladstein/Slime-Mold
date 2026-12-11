@@ -667,6 +667,12 @@ impl<W: World> Game<W> {
     pub(super) fn check_broken(&mut self) {
         let r = self.rules;
         self.peak = self.peak.max(self.mould);
+        // LAB (12-11, the landing census for Direction): the slime's life
+        // a game second.
+        if std::env::var_os("LABLIFE").is_some() {
+            let l = self.world.slime_life().unwrap_or_default();
+            eprintln!("LABLIFE t={:.0} mould={} peak={} killed={} born={} starved={} withered={}", self.at_secs(self.world.ticks()), self.mould, self.peak, self.killed, l.born, l.starved, l.withered);
+        }
         self.curve.push((self.mould as u32, self.alive() as u32));
         self.ledger_second();
         if r.broken <= 0.0 {
