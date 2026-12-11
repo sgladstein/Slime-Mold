@@ -3636,6 +3636,62 @@ fn a_held_move_builds_its_route_while_held() {
     assert!(app.sq.as_ref().unwrap().route.is_none(), "the preview goes with the button");
 }
 
+/// **A move's route shows at once, paused too** (owner 2026-12-11 23:13Z:
+/// "When you first click to move, it shows the path as the birds fly and
+/// then when the squad actually starts to move then it shows the
+/// pathfinding path. It should immediately find the pathfinding path and
+/// show that even while paused"). A click past rock, the button down and
+/// up in one frame, and no game step after: the window's map is kept
+/// (`SquadInput::sent`) and built on each frame, and the route read down
+/// it walks round the rock, while the game built no map of its own.
+#[test]
+fn a_sent_move_shows_its_route_at_once_while_paused() {
+    let Some((device, queue)) = gpu() else { return };
+    let mut app = offscreen(squad_args(true), (640, 400), &device, &queue).unwrap();
+    let dt = 1.0 / 60.0;
+    app.squad_frame(dt);
+    let (m, at, maps) = {
+        let g = app.game.as_ref().unwrap();
+        let q = g.active.unwrap();
+        let m = g.middle(q).unwrap();
+        let sc = g.world.scale();
+        // The nearest standable point round the squad that it can't walk
+        // straight to.
+        let mut best = None;
+        for r in (20..120).step_by(4) {
+            for k in 0..32 {
+                let a = k as f32 / 32.0 * std::f32::consts::TAU;
+                let p = (m.0 + a.cos() * r as f32 * sc, m.1 + a.sin() * r as f32 * sc);
+                let blocked = (1..64).any(|i| {
+                    let f = i as f32 / 64.0;
+                    !g.standable(m.0 + (p.0 - m.0) * f, m.1 + (p.1 - m.1) * f)
+                });
+                if best.is_none() && g.standable(p.0, p.1) && blocked {
+                    best = Some(p);
+                }
+            }
+        }
+        (m, best.expect("a point past rock"), g.paths_built())
+    };
+    let c = app.camera.to_screen(at);
+    app.controls.cursor = Some(c);
+    app.hud.moved(Some(c));
+    assert!(app.squad_button(Button::Right, true));
+    app.squad_button(Button::Right, false);
+    let mut frames = 0;
+    while app.sq.as_ref().unwrap().sent.as_ref().is_none_or(|r| r.map.is_empty()) && frames < 60 {
+        app.squad_frame(dt);
+        frames += 1;
+    }
+    assert!(frames <= 12, "built within a few frames: {frames}");
+    let g = app.game.as_ref().unwrap();
+    assert_eq!(g.paths_built(), maps, "the game built no map: it is paused");
+    let r = app.sq.as_ref().unwrap().sent.as_ref().unwrap();
+    let pts = g.route_on(&r.map, r.goal, m, at);
+    assert!(pts.len() > 2, "the route goes round the rock, not straight: {pts:?}");
+    assert!(g.route(g.active.unwrap(), m, at, true).len() == 2, "the game's own route is still the straight line");
+}
+
 /// A run's planet is named by its step, as the landing and mission cards
 /// count (the roadmap review, 12-10: a step-6 planet's end card read
 /// "(PLANET 4)", its map's place on the curve); outside a run, by the
