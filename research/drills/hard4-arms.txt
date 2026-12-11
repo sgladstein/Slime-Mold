@@ -1,0 +1,15 @@
+# hard4 (the bot thread, 12-11; Scott kept the bot on Hard 5-6): a storm
+# on army size. The 1070 film of hard2's 6:3 Hard (obs/films-hard-endgame/)
+# stood 200 soldiers (the cap) with 15,700 in the bank and nothing to buy
+# at 3,300 s, the slime above its landing size and the origin at its most
+# all game. stormbig=N storms first (the origin before starving crystals,
+# pushes or pumps) once N soldiers stand, whatever the clock and the slime
+# (#1297). low50+big150 pairs it with hard3's stormlow=0.5 (#1268), queued
+# before hard3's result.
+# Planets as hard3: steps 5-6, seeds 1-6, Fair and Hard, -Secs 3600, exact
+# pairs on the 1070. Deciding measure: the pair's better game against
+# main (won sooner > open with more alive > lost later), sign test, Hard
+# first, and no Fair harm. Read with research/drills/arm_pairs.py.
+big150 stormbig=150
+big100 stormbig=100
+low50big150 stormlow=0.5,stormbig=150
