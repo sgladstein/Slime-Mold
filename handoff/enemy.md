@@ -13,15 +13,18 @@ fights fun", with the Lab folded in. Its brief is
 `Reports/roadmap-2026-12-10/README.md`. The lane is never renamed to an ask
 and never resolves itself. It pulls work from the top of this list:
 
-1. **Fire burns the Sprawler's muster** (week 1). `muster_fire` did not land
-   with #1267 (shots lay alarm too). Lab draft #1277: `fire_muster` R spends
-   the muster, mass and calls within R cells of a burning cell; batch 1
-   (planet 2 x 8 seeds, now / torch / burn1 / burn2) ran 12-10 22:00Z, its
-   land line is in `research/slime-model/predictions.md`.
-2. **A tell for each front** (Drifter, Sprawler, Trunk), with Look, sound and
-   frames: asked 12-10. The fields are already bound to `view.wgsl` (germ
-   blocks 6 muster, 7 call, 8 mass, 9 go call); this lane changes only the
-   fields, Look owns the pass.
+1. **Level seams** (Look's ask 12-10, steps where crystals carry levels):
+   two levels' bodies meet on straight borders. Lab key `level_mix` (a
+   walker off a levelled crystal takes a neighbour cell's level with this
+   chance a step; `breed` marks each cell's level in `gdep` block 5), on
+   branch `claude/level-mix-lab-*`; needs bot numbers on steps 1-3 and a
+   still for Look.
+2. **A tell for each front** (Drifter, Sprawler, Trunk): Look's #1282 draws
+   the muster's 0.80-0.90 core (germ block 6) and blocks 7-9 (calls, mass,
+   go call) as heat and glow, read as 0..1. Tell Look before changing
+   `muster_q` (0.9) or those ranges. The field dumps it was tuned on:
+   `/mnt/project-files/look-lane/front-dumps-2026-12-10/` (lab
+   `LAB_GERMDUMP`).
 3. **The Swarmer's front** (week 2, steps 5-6), from its own fields.
 4. **Planets end on a peak** (week 2): the cornered remnant fights back
    (his 12-06 note: "most of the game having the same feeling clearing out
@@ -32,6 +35,10 @@ and never resolves itself. It pulls work from the top of this list:
    (their maps are too big for GitHub's 60-minute lab job).
 
 Steps 7-12 get soft-lock and landing fixes only until their fronts land.
+
+Not the Sprawler's counter from the slime's side (12-10, two lab batches,
+`Reports/dead-ends.md`): fire spending its muster, or running along its
+threads. Its counter is Squad and arsenal's (their #1274).
 
 **A front lands with:** a tell he can see at zoom 6-12 or hear off-screen;
 a counter he can buy (Squad and arsenal); a lab test with a two-sided band
