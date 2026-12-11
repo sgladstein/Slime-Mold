@@ -15,6 +15,9 @@ this one are the older Look and interface lane's record.
 planet's end card and title count by step (#1280); the front's tell
 (#1282, `front_at`/`front_mat` in prep: the muster's 0.80-0.90 core round
 home as heat and gloss, blocks 7-9 as glow; `Reports/front-tell-2026-12-10/`).
+A snarl and rasp as the front's holders gather, about 1 s before the
+lunge (#1291, `hold_cue` in `sound/world.rs`; holders appear only that
+late: planet 2, 0 at 2:56, 3,418 at 2:57, lunge 2:58).
 Level seams: Slime fights lands `level_mix` 0.01 (a vote of each walker
 with a neighbour's level; both lanes agreed).
 
@@ -22,9 +25,9 @@ with a neighbour's level; both lanes agreed).
 
 1. Check the 1070 night's Auto numbers (Engine): seconds at detail=40 in
    a 4K window, before and after #1279.
-2. A voice cue before a front strikes. A Swell groan already plays at
-   the lunge (`sound/world.rs`, `fronts_seen`). A warning needs the
-   front's readout (the go call or the core's size) in `sound::world`.
+2. A minute-long murmur as the muster builds (optional): needs a muster
+   readout from `engine.wgsl` (Slime fights; wstat's 24 words are full),
+   e.g. fed walkers on cells over 0.8, then a level-following texture.
 3. Front tell checks: the 1-2 s edge glow at zoom 6, the Sprawler's
    threads, the Trunk's amber at zoom 12 (film through a league game:
    `LARDER_FILM=DIR LARDER_FILM_AT=.. LARDER_FILM_ZOOM=12 larder-world
