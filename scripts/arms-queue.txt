@@ -5,58 +5,47 @@
 # or a whole run from planet 1 to N when DEPTH is `runN`. Line i goes to
 # shard i mod 8. (SECS may carry the pip: `600:hard`.)
 #
-# 2026-12-11, Squad and arsenal, batch 4 (planet 2, the Sprawler, 300 s, 12
-# maps, 400 points added, Split, Rate, Tinder, Torch). Batch 3 (run
-# 48676994820): fire cut front bites 29 to 12 but burned 65 of the squad
-# (own_fire_margin 3; 96 at 0), against 1 without fire. How far must our
-# own fire stay off? m6, m10: own_fire_margin 6, 10. gap12: Tinder's brush
-# 12 cells off the squad (trail_fuel_gap, 6 today). m10gap12: both.
-# Measure: burned and won/lost, paired by seed against batch 3's fireplus.
-m6 2 1 300 dials=points=400,want=split/rate/tinder/torch set=own_fire_margin=6
-m10 2 1 300 dials=points=400,want=split/rate/tinder/torch set=own_fire_margin=10
-gap12 2 1 300 dials=points=400,want=split/rate/tinder/torch set=trail_fuel_gap=12
-m10gap12 2 1 300 dials=points=400,want=split/rate/tinder/torch set=own_fire_margin=10 set=trail_fuel_gap=12
-m6 2 2 300 dials=points=400,want=split/rate/tinder/torch set=own_fire_margin=6
-m10 2 2 300 dials=points=400,want=split/rate/tinder/torch set=own_fire_margin=10
-gap12 2 2 300 dials=points=400,want=split/rate/tinder/torch set=trail_fuel_gap=12
-m10gap12 2 2 300 dials=points=400,want=split/rate/tinder/torch set=own_fire_margin=10 set=trail_fuel_gap=12
-m6 2 3 300 dials=points=400,want=split/rate/tinder/torch set=own_fire_margin=6
-m10 2 3 300 dials=points=400,want=split/rate/tinder/torch set=own_fire_margin=10
-gap12 2 3 300 dials=points=400,want=split/rate/tinder/torch set=trail_fuel_gap=12
-m10gap12 2 3 300 dials=points=400,want=split/rate/tinder/torch set=own_fire_margin=10 set=trail_fuel_gap=12
-m6 2 4 300 dials=points=400,want=split/rate/tinder/torch set=own_fire_margin=6
-m10 2 4 300 dials=points=400,want=split/rate/tinder/torch set=own_fire_margin=10
-gap12 2 4 300 dials=points=400,want=split/rate/tinder/torch set=trail_fuel_gap=12
-m10gap12 2 4 300 dials=points=400,want=split/rate/tinder/torch set=own_fire_margin=10 set=trail_fuel_gap=12
-m6 2 5 300 dials=points=400,want=split/rate/tinder/torch set=own_fire_margin=6
-m10 2 5 300 dials=points=400,want=split/rate/tinder/torch set=own_fire_margin=10
-gap12 2 5 300 dials=points=400,want=split/rate/tinder/torch set=trail_fuel_gap=12
-m10gap12 2 5 300 dials=points=400,want=split/rate/tinder/torch set=own_fire_margin=10 set=trail_fuel_gap=12
-m6 2 6 300 dials=points=400,want=split/rate/tinder/torch set=own_fire_margin=6
-m10 2 6 300 dials=points=400,want=split/rate/tinder/torch set=own_fire_margin=10
-gap12 2 6 300 dials=points=400,want=split/rate/tinder/torch set=trail_fuel_gap=12
-m10gap12 2 6 300 dials=points=400,want=split/rate/tinder/torch set=own_fire_margin=10 set=trail_fuel_gap=12
-m6 2 7 300 dials=points=400,want=split/rate/tinder/torch set=own_fire_margin=6
-m10 2 7 300 dials=points=400,want=split/rate/tinder/torch set=own_fire_margin=10
-gap12 2 7 300 dials=points=400,want=split/rate/tinder/torch set=trail_fuel_gap=12
-m10gap12 2 7 300 dials=points=400,want=split/rate/tinder/torch set=own_fire_margin=10 set=trail_fuel_gap=12
-m6 2 8 300 dials=points=400,want=split/rate/tinder/torch set=own_fire_margin=6
-m10 2 8 300 dials=points=400,want=split/rate/tinder/torch set=own_fire_margin=10
-gap12 2 8 300 dials=points=400,want=split/rate/tinder/torch set=trail_fuel_gap=12
-m10gap12 2 8 300 dials=points=400,want=split/rate/tinder/torch set=own_fire_margin=10 set=trail_fuel_gap=12
-m6 2 9 300 dials=points=400,want=split/rate/tinder/torch set=own_fire_margin=6
-m10 2 9 300 dials=points=400,want=split/rate/tinder/torch set=own_fire_margin=10
-gap12 2 9 300 dials=points=400,want=split/rate/tinder/torch set=trail_fuel_gap=12
-m10gap12 2 9 300 dials=points=400,want=split/rate/tinder/torch set=own_fire_margin=10 set=trail_fuel_gap=12
-m6 2 10 300 dials=points=400,want=split/rate/tinder/torch set=own_fire_margin=6
-m10 2 10 300 dials=points=400,want=split/rate/tinder/torch set=own_fire_margin=10
-gap12 2 10 300 dials=points=400,want=split/rate/tinder/torch set=trail_fuel_gap=12
-m10gap12 2 10 300 dials=points=400,want=split/rate/tinder/torch set=own_fire_margin=10 set=trail_fuel_gap=12
-m6 2 1796057728 300 dials=points=400,want=split/rate/tinder/torch set=own_fire_margin=6
-m10 2 1796057728 300 dials=points=400,want=split/rate/tinder/torch set=own_fire_margin=10
-gap12 2 1796057728 300 dials=points=400,want=split/rate/tinder/torch set=trail_fuel_gap=12
-m10gap12 2 1796057728 300 dials=points=400,want=split/rate/tinder/torch set=own_fire_margin=10 set=trail_fuel_gap=12
-m6 2 1796057729 300 dials=points=400,want=split/rate/tinder/torch set=own_fire_margin=6
-m10 2 1796057729 300 dials=points=400,want=split/rate/tinder/torch set=own_fire_margin=10
-gap12 2 1796057729 300 dials=points=400,want=split/rate/tinder/torch set=trail_fuel_gap=12
-m10gap12 2 1796057729 300 dials=points=400,want=split/rate/tinder/torch set=own_fire_margin=10 set=trail_fuel_gap=12
+# 2026-12-11, Squad and arsenal, batch 5 (planet 2, the Sprawler, 300 s, 12
+# maps, 700 points added). Batch 4 (run 48695824264): a wider own-fire
+# margin (6, 10) did not cut burns (93, 73 against 65); Tinder's brush 12
+# cells off cut them to 41 but the bites rose 12 to 26. Fire spreads to the
+# squad whatever lit it. Does Fireproof (half the harm a level, none at 3)
+# make Tinder and a Torch a counter? plus: Split, Rate, extra health.
+# fire: Split, Rate, Tinder, Torch, extra health. fireproof: the same with
+# Fireproof first. Measure: won/lost, burned, front bites, paired by seed.
+plus 2 1 300 dials=points=700,want=split/rate,shop=hp
+fire 2 1 300 dials=points=700,want=split/rate/tinder/torch,shop=hp
+fireproof 2 1 300 dials=points=700,want=split/rate/tinder/torch,shop=fireproof/hp
+plus 2 2 300 dials=points=700,want=split/rate,shop=hp
+fire 2 2 300 dials=points=700,want=split/rate/tinder/torch,shop=hp
+fireproof 2 2 300 dials=points=700,want=split/rate/tinder/torch,shop=fireproof/hp
+plus 2 3 300 dials=points=700,want=split/rate,shop=hp
+fire 2 3 300 dials=points=700,want=split/rate/tinder/torch,shop=hp
+fireproof 2 3 300 dials=points=700,want=split/rate/tinder/torch,shop=fireproof/hp
+plus 2 4 300 dials=points=700,want=split/rate,shop=hp
+fire 2 4 300 dials=points=700,want=split/rate/tinder/torch,shop=hp
+fireproof 2 4 300 dials=points=700,want=split/rate/tinder/torch,shop=fireproof/hp
+plus 2 5 300 dials=points=700,want=split/rate,shop=hp
+fire 2 5 300 dials=points=700,want=split/rate/tinder/torch,shop=hp
+fireproof 2 5 300 dials=points=700,want=split/rate/tinder/torch,shop=fireproof/hp
+plus 2 6 300 dials=points=700,want=split/rate,shop=hp
+fire 2 6 300 dials=points=700,want=split/rate/tinder/torch,shop=hp
+fireproof 2 6 300 dials=points=700,want=split/rate/tinder/torch,shop=fireproof/hp
+plus 2 7 300 dials=points=700,want=split/rate,shop=hp
+fire 2 7 300 dials=points=700,want=split/rate/tinder/torch,shop=hp
+fireproof 2 7 300 dials=points=700,want=split/rate/tinder/torch,shop=fireproof/hp
+plus 2 8 300 dials=points=700,want=split/rate,shop=hp
+fire 2 8 300 dials=points=700,want=split/rate/tinder/torch,shop=hp
+fireproof 2 8 300 dials=points=700,want=split/rate/tinder/torch,shop=fireproof/hp
+plus 2 9 300 dials=points=700,want=split/rate,shop=hp
+fire 2 9 300 dials=points=700,want=split/rate/tinder/torch,shop=hp
+fireproof 2 9 300 dials=points=700,want=split/rate/tinder/torch,shop=fireproof/hp
+plus 2 10 300 dials=points=700,want=split/rate,shop=hp
+fire 2 10 300 dials=points=700,want=split/rate/tinder/torch,shop=hp
+fireproof 2 10 300 dials=points=700,want=split/rate/tinder/torch,shop=fireproof/hp
+plus 2 1796057728 300 dials=points=700,want=split/rate,shop=hp
+fire 2 1796057728 300 dials=points=700,want=split/rate/tinder/torch,shop=hp
+fireproof 2 1796057728 300 dials=points=700,want=split/rate/tinder/torch,shop=fireproof/hp
+plus 2 1796057729 300 dials=points=700,want=split/rate,shop=hp
+fire 2 1796057729 300 dials=points=700,want=split/rate/tinder/torch,shop=hp
+fireproof 2 1796057729 300 dials=points=700,want=split/rate/tinder/torch,shop=fireproof/hp
