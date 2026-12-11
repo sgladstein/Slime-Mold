@@ -2,7 +2,7 @@
 title: Squad mode
 kind: design
 status: open
-updated: 2026-12-05
+updated: 2026-12-11
 sources:
   - Reports/auto-fire-2026-11-18/README.md
   - Reports/bug-sweep-2026-11-14.md
@@ -23,6 +23,7 @@ sources:
   - Reports/map-sharing-2026-11-16/README.md
   - Reports/narrow-squads-2026-11-15/README.md
   - Reports/pathfinding-2026-11-20/README.md
+  - Reports/pathfinding-playtest-2026-12-11/README.md
   - Reports/soldier-cap-2026-11-16/README.md
   - Reports/squad-mode-2026-11-14/README.md
   - Reports/squad-movement-2026-11-16/README.md
@@ -48,6 +49,7 @@ code:
   - Game::squeeze_turn
   - Game::steer_face_turn
   - Game::steer_point
+  - Game::steer_slide
   - Game::volley_range
   - GunHeat
   - MAP_NEAR
@@ -363,6 +365,12 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   wheel spreads the squad out or closes it in, 15% a notch from tight to
   5x (`squadmode::SHAPE`, `App::shape_wheel`; film steps `keyc`,
   `cwheelN`, `aim@DEG`). On the Formation page C is still Line.
+  Steered slantwise into rock with nothing open on the line, a squad
+  slides along the rock down the open way turned least from the key
+  (`Game::steer_slide`, 15 to 75 degrees); square into a flat wall it
+  stands. Before (to 2026-12-11) it aimed inside the rock and waited on
+  walking maps, at about a third of its pace
+  ([review](../../Reports/pathfinding-playtest-2026-12-11/README.md)).
   What a shape does in a fight (owner 23:23Z, "Start planning/exploring
   those changes"): today nothing but the touch bite cares about shape, so
   the tight blob wins every gun range fight. Line of fire plus shoulder
