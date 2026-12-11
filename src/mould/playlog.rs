@@ -581,7 +581,7 @@ impl Playlog {
         // LAB (12-11, the slime's spread): every 10 s, the crystals with any
         // slime on them, with 20 cells or more, and with half their cells.
         let tt = g.time().round() as u32;
-        if tt % 10 == 0 && (g.time() - tt as f32).abs() < 0.5 {
+        if tt.is_multiple_of(10) && (g.time() - tt as f32).abs() < 0.5 {
             let cov = g.world.crystal_covered_each();
             let cells = g.world.crystal_cells_each();
             let n1 = cov.iter().filter(|&&c| c >= 1).count();
