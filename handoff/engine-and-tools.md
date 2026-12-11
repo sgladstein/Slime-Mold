@@ -784,12 +784,30 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   (`Reports/dead-ends.md`): won main 10 of 22, big150 9, big100 9 of 21,
   low50big150 11; pairs 12:9, 10:10, 12:8. On Hard the army reached 100
   only in 6:3 (9-78 at most elsewhere), and there the storm never harmed
-  the origin (a STRAT_DBG film would tell why). main moved between hard3
+  the origin (the film, obs/films-63-storm/, 12-11: big100 reached 100
+  at 2,695 s and THINK stormed 34 times, the hunt ordered the siege
+  (`Clear` on the home crystal c0, 500 away, where the origin sits) but
+  the edge walk (`Plan::edge`, `strat/edge.rs`) re-ordered a short
+  `Move` each second, "to the slime's edge" / "out of the slime's
+  reach", so the squad moved 30 units in 100 s at the edge of 20,000-
+  35,000-walker crystals and fell back at 2,865 s; the film parted from
+  hard4's game at 90 s, the 1070 drift back). main moved between hard3
   and hard4 (70 commits, among them scavenging and no own fire at the
   squad's feet): 5:4 Hard lost at 445 s where hard3's stood open. So
   steps 5-6 Hard are decided in the opening, not the endgame: next is
   **ahead4** (main against `ahead600`, the look-ahead over the first 10
-  minutes, seeds 1-6, Fair and Hard, 3600 s), running from 12-11 07:40Z. The look-ahead's Hard picks
+  minutes, seeds 1-6, Fair and Hard, 3600 s; rows
+  curve-91a7a975-ahead4.txt, logs obs/91a7a975-ahead4/): ahead600 better
+  in 15 pairs, worse in 3 (p 0.008); Fair won 12 of 12 against the
+  plan's 8 (the plan lost 5:5, 5:6 and 6:2 at 76-89 s), Hard won 2 of 6 (5:3 at 1,390 s, 5:4 at 3,406 s), 5:1 open with 142;
+  worse only 6:2 Hard (595 s against 1,709 s), and 5:2, 6:1 Fair won
+  later. Four ahead600 Hard games (5:5, 6:3, 6:4, 6:5) ran out of the
+  PC's memory (about 496 MB a look-ahead save, 4 games side by side on
+  8 GB) and are rerun at -Parallel 1. **The plan dial `ahead`** (12-11,
+  `Plan::ahead`): the same key as a plan stage's dial, so the run plan
+  can carry it on steps 5-6 (a stage is a planet); the command line's
+  `ahead=` wins, `ahead=0` takes it off, and only a league game plays it
+  (the window's run bot ignores it). The look-ahead's Hard picks
   (hard2, 9 games, 351 choices, `ahead_read.py`): a chooser on the
   commander's features, held out by game, is worse than the plan (91
   better, 117 worse), as on obs1; the look-ahead's own gain is in a few

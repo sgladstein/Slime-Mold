@@ -345,7 +345,7 @@ const AHEAD_INCOME_SECS: f32 = 60.0;
 
 /// `ahead=`'s seconds a branch, seconds between choices, alternatives and
 /// the game second it stops choosing.
-type AheadKey = (f32, f32, Vec<String>, Option<f32>);
+pub(in super::super) type AheadKey = (f32, f32, Vec<String>, Option<f32>);
 
 thread_local! {
     /// `ahead=`'s setting (None: off).
@@ -354,6 +354,13 @@ thread_local! {
 
 /// `ahead=SECS[:EVERY[:ALTS[:UNTIL]]]` (see the module's docs).
 pub(in super::super) fn set_ahead(v: &str) -> Result<(), String> {
+    AHEAD.set(Some(parse_ahead(v)?));
+    Ok(())
+}
+
+/// `ahead=`'s setting read, as the command line's key and the plan's
+/// dial (`Plan::ahead`) give it.
+pub(in super::super) fn parse_ahead(v: &str) -> Result<AheadKey, String> {
     let bad = || format!("ahead={v}: SECS[:EVERY[:ALT/ALT/...[:UNTIL]]], SECS, EVERY and UNTIL game seconds over 0, each ALT - or a posture (none: all)");
     let mut w = v.split(':');
     let secs: f32 = w.next().and_then(|s| s.parse().ok()).filter(|&s: &f32| s > 0.0).ok_or_else(bad)?;
@@ -375,8 +382,7 @@ pub(in super::super) fn set_ahead(v: &str) -> Result<(), String> {
     if w.next().is_some() {
         return Err(bad());
     }
-    AHEAD.set(Some((secs, every, alts, until)));
-    Ok(())
+    Ok((secs, every, alts, until))
 }
 
 /// A game's worth to the look-ahead: the log of the squad's strength over
@@ -427,9 +433,18 @@ impl Ahead {
 
     /// The look-ahead `ahead=` asked for, if any.
     pub(super) fn new() -> Option<Ahead> {
-        let (secs, every, names, until) = AHEAD.with_borrow(|a| a.clone())?;
+        AHEAD.with_borrow(|a| a.clone()).map(Ahead::of)
+    }
+
+    /// The look-ahead the planet's plan asks for (`Plan::ahead`, read when
+    /// the plan was), when the command line asked for none.
+    pub(super) fn of_plan(v: &str) -> Option<Ahead> {
+        parse_ahead(v).ok().map(Ahead::of)
+    }
+
+    fn of((secs, every, names, until): AheadKey) -> Ahead {
         let alts: Vec<Alt> = names.iter().map(|n| Alt { name: n.clone(), dials: Vec::new(), force: (n != "-").then(|| (n.clone(), secs)), mv: None }).collect();
-        Some(Ahead { secs, every, picks: vec![0; alts.len()], alts, next: AHEAD_FIRST, until })
+        Ahead { secs, every, picks: vec![0; alts.len()], alts, next: AHEAD_FIRST, until }
     }
 
     /// Each frame before the moves: at a choice, play every alternative

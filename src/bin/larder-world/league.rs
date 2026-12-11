@@ -566,8 +566,9 @@ pub(super) fn play(base: &Args, r: &Run, spec: &str, secs: f32, device: &wgpu::D
     let mut save_at = saves::wanted();
     // The rolling saves for disaster rewinds (`rewind=`, `saves.rs`).
     let mut rewind = saves::Rewind::new();
-    // The look-ahead bot (`ahead=`, `saves.rs`).
-    let mut ahead = saves::Ahead::new();
+    // The look-ahead bot (`ahead=`, `saves.rs`): the command line's, else
+    // the planet's plan stage's (`Plan::ahead`).
+    let mut ahead = saves::Ahead::new().or_else(|| shop_plan(spec).ok().filter(|p| !p.ahead.is_empty()).and_then(|p| saves::Ahead::of_plan(&p.ahead)));
     // **A league game filmed** (11-28, the bot thread: the bare look= start
     // lands with none of a run's upgrades, so it shows nothing of the game
     // a league job plays): `LARDER_FILM=DIR` with `LARDER_FILM_AT=5,30,60`
