@@ -21,6 +21,8 @@ Thread: "Shape the run and set direction". Never renamed or resolved by itself.
 7. Holiday notes Dec 22 with films of every slime; weekly films page.
 8. Standing: twice a week list cards older than 72 h; daily check the thread list for lanes resolved and commits from threads outside the five lanes; Experiments rows with his usage counts so he can strike any; keep the scorecard rows dated within a week.
 
+Done 12-11: ledger on main (#1285); planet 2's landing card reworded on Squad's numbers (fire alone lost 11 of 12).
+
 Gaps found: his "Keep at Hard" pick (12-10 03:57Z, bot thread) is not yet in `wiki/decisions-game.md`.
 
 ## State (2026-11-28 03:30Z), read this first
