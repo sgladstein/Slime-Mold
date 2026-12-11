@@ -2035,3 +2035,37 @@ Swarmer comes at step 5. Every "planet 4" above (batches 1-6) is the
 Trunk's second step, not the Swarmer. Tier keys cover both of the Trunk's
 steps, and step 3 has no row in band, so the Trunk keeps today's pace;
 planet 2 lands (`SPRAWLER_KEYS`, a's keys). The Swarmer was not tried.
+
+## 2026-12-11 17:5xZ: the Swarmer's front, batch 1 (lab)
+
+Roadmap phase 3, the fourth slime (lane backlog item 3). The Swarmer plays
+the run's steps 5 and 6. Its card: "Its surges charge you from far off.
+Cut it to a quarter and all of it comes." The roadmap's line for its
+front: "the call carries far, so holders fire from far off". Today it has
+no front: raids on a timer (they took 2-4 pumps a game), surges and
+cut-off pieces that charge from 25 cells past the guns, and the last stand.
+
+Local look (main a94400ba4, step 5, seeds 1-2, the run bot without the
+opening look-ahead, 300 s): 2 and 1 soldiers fell, the squad grew to 22-24,
+both maps open at 5:00, the slime 54-61k. The Drifter's front as it is
+(`set=front=60`, seed 1): one wave of 5.5-6.6k walkers at 2:43, a thin
+pink jet from the far side of the map that the squad shot down; nobody
+fell; with the hold 35 cells out and the charge at x6, the same.
+
+Arms, step 5 x 8 seeds (1, 2, 3, 1796057728, 4, 5, 6, 1796057729) x
+300 s, the plan without its look-ahead on every arm: now; f60 (the
+Drifter's front as it is); f30h6 (`front` 30, `lunge_haste` 6: fills
+twice as fast and charges faster); f30h6q6 (and `muster_q` 0.6: more
+cells ripe, bigger waves).
+
+1. now: soldiers fell 5-20 over the 8 maps, maps lost 0-1.
+2. f60: 1-2 waves a map from 2:30, fell at most now's (the raids stop
+   taking pumps, so the squad is richer).
+3. f30h6: 2-4 waves a map from 1:15, fell 1-2x now's, maps lost within one.
+4. f30h6q6: waves 1.5x f30h6's size, fell 2-4x now's, a map lost more.
+
+Land line, the brief's two-sided band: waves on 6 or more maps, the first
+at 0:45 or later; soldiers fell 0.75-1.5x now's, or within 8 of it if
+that is wider; maps lost within one of now's; the slime at 2:00 0.8x
+now's or more on paired maps. No arm in band: batch 2 changes one dial
+toward the band.
