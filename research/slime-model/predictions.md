@@ -2036,7 +2036,7 @@ Trunk's second step, not the Swarmer. Tier keys cover both of the Trunk's
 steps, and step 3 has no row in band, so the Trunk keeps today's pace;
 planet 2 lands (`SPRAWLER_KEYS`, a's keys). The Swarmer was not tried.
 
-## 2026-12-11 17:5xZ: the Swarmer's front, batch 1 (lab)
+## 2026-12-11 17:4xZ: the Swarmer's front, batch 1 (lab)
 
 Roadmap phase 3, the fourth slime (lane backlog item 3). The Swarmer plays
 the run's steps 5 and 6. Its card: "Its surges charge you from far off.
@@ -2069,3 +2069,27 @@ at 0:45 or later; soldiers fell 0.75-1.5x now's, or within 8 of it if
 that is wider; maps lost within one of now's; the slime at 2:00 0.8x
 now's or more on paired maps. No arm in band: batch 2 changes one dial
 toward the band.
+
+Scored 18:2xZ (Arms run 48838994179; `research/slime-model/swarm_read.py`):
+
+| arm | soldiers fell (paired more/fewer/tie) | maps lost | waves (maps) | first wave | median wave | pumps lost | slime 2:00 |
+|---|---|---|---|---|---|---|---|
+| now | 25 | 0 | 0 (23 raids) | - | - | 10 | 1 |
+| f60 | 20 (3/2/3) | 0 | 17 (8) | 1:03, then 2:31-2:49 | 3,871 | 17 | 1.00x |
+| f30h6 | 110 (7/1/0) | 5 | 22 (7) | 0:47-1:15 | 4,243 | 8 | 1.01x |
+| f30h6q6 | 106 (6/0/2) | 6 | 21 (8) | 0:35-1:35 | 241 | 13 | 1.18x |
+
+No map won by 5:00 on any arm.
+
+1. now 5-20 fell: WRONG (25); maps lost 0-1 right.
+2. f60: right (about 2 waves a map from 2:30; fell 0.8x now's).
+3. f30h6: waves right (about 3 a map from 0:47-1:15); fell 1-2x WRONG
+   (4.4x), maps lost within one WRONG (5).
+4. f30h6q6: WRONG on all three (median wave 241: many small waves, not
+   bigger ones; fell 4.2x; 6 maps lost).
+
+Land line: f60 is in band (waves on 8 maps, the first at 1:03; fell 0.80x,
+paired 3 more, 2 fewer, 3 ties; maps lost 0 against 0; the slime at 2:00
+1.00x). The faster fill is far out of it: a wave every minute from about
+1:15 wipes squads that the raid timer leaves alone.
+
