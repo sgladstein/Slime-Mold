@@ -3,7 +3,7 @@
 # this file; other lanes ask Direction for a line. One thing a line, in
 # plain words, the most important first. Lines starting with # are notes.
 Planet 1's slime no longer raids on a timer: once it is well fed with nowhere to grow, it gathers just past your guns' reach and lunges at your nearest soldiers for about ten seconds. Did you see the wave building before it hit, and could you hold the line?
-Beat a slime wave on planet 1 and the next comes back sooner, fed by the slime you killed (often in a minute instead of two and a half). Does that make the fight feel like it builds, or just faster?
+Reach step 5 and watch the Swarmer's body around 2:30: where it is fed with no room to grow it gathers, then charges your squad in waves that stream across the map, glowing as they come. Could you see a wave coming in time to meet it?
 Planet 2's Sprawler strikes from its threads instead of on a timer: threads that have smelled your soldiers for a while gather and bite in small groups, often from two or three sides. Could you tell where the next strike would come from?
 Slime you kill takes its births with it, and slime you leave alone grows faster: clear one crystal, then leave the slime on the others alone for a while. Does a cleared crystal stay clear, and does the untouched slime get ahead of you?
 Rate each planet on its end card: press 1 (too easy) to 5 (too hard). It goes into your play log, so every change to difficulty can be checked against how the game felt to you.

@@ -79,9 +79,9 @@ that remember you and the slime spreading between planets; the plumbing network.
 
 At most five, offers, not requests: [`news/things-to-try.txt`](news/things-to-try.txt),
 shown beside "What is new" ([`news/whats-new.txt`](news/whats-new.txt)).
-Today (12-10): the four slime rules he has not met (planet 1's biting waves,
-comeback waves, the Sprawler's strikes, births paid by the slime alive) and
-the end card's 1-5 difficulty rating.
+Today (12-11): the Swarmer's new waves at step 5, planet 1's biting waves,
+the Sprawler's strikes, births paid by the slime alive, and the end card's
+1-5 difficulty rating.
 
 ## Where things are
 
