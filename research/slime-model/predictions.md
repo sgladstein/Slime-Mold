@@ -1491,3 +1491,31 @@ Land line: not met (bites 0.89x, not 0.7x; dryburn lost 7). Two batches on
 the mechanism: fire is not the Sprawler's counter from the slime's side.
 dry's maps paired against torch: 2 better (seed 3 won, seed 1796057729
 open), 1 worse (seed 4 open where torch won), 5 the same; sign p 1.0.
+
+## 2026-12-11 03:3xZ: the Trunk's tell, a slower amber charge, batch 1 (lab)
+
+Slime fights lane, after Look's 12-11 check (filmed `league=3:1` at zoom 10):
+the amber reads one even gold up to each spring, and a test skin on the
+muster (germ block 6) lit only in the second a patch sprang, so no view
+tell can lead the Trunk's spring. Lab field dumps (planet 3 seed 1, 75 s,
+a dump every 5 ticks): today (amber 0.4 a blow, join at 0.3) a quarter of
+the cells that spring do so within 0.4 s of charging past 0.15, median 3.3
+s, and 100-350 cells sit at 0.5-0.9 at a time. amber 0.1 with join 0.5:
+1,200-1,300 cells sit at 0.5-0.9 for about 15 s before the spring at 0:49,
+median lead 16.7 s, 92% of springing cells over 4 s; amber 0.05: 50
+springing cells, median 14 s (a lead, but few springs).
+
+Arms, step 3 x 8 seeds x 300 s: now (= #1271's game: 69 fell, 3 lost),
+a10 (amber 0.1, amber_q2 0.5), a10q3 (amber 0.1), a05 (amber 0.05,
+amber_q2 0.5).
+
+1. now replays #1271's 69 fell, 3 lost exactly (nothing on step 3 changed
+   since).
+2. a10: fewer soldiers fell than now, within 0.8-1.25x (55-86); lost 2-4.
+3. a05: fell under 0.8x now (too soft: too few springs).
+4. a10q3: fell at least a10's (a lower join level springs more cells).
+
+Land line (two-sided band and a tell): an arm whose fell is within
+0.8-1.25x now's and maps lost within one of now's, and whose local dumps on
+seeds 1-3 give a median lead of at least 4 s with at least 75% of springing
+cells over 2 s. Steps 1-2 have no amber (it is the Trunk's key).

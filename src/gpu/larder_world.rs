@@ -836,23 +836,28 @@ impl GpuWorld {
         // game second from A to B, every cell with walkers or a front field
         // (`x y walkers muster call mass go`) for the Look lane's tells.
         if let (Some(spec), Some(dir)) = (std::env::var_os("LAB_GERMDUMP"), std::env::var_os("LAB_GERMDIR")) {
-            let sec = self.ticks() / 15;
+            // LAB_GERMSTEP=N ticks between dumps (15, a second, by default);
+            // `sec` counts dumps, `t=` stays in seconds.
+            let every = std::env::var("LAB_GERMSTEP").ok().and_then(|v| v.parse::<u64>().ok()).unwrap_or(15).max(1);
+            let sec = self.ticks() / every;
             let spec = spec.to_string_lossy().to_string();
             let (a, b) = spec.split_once('-').map(|(a, b)| (a.parse().unwrap_or(0), b.parse().unwrap_or(0))).unwrap_or((0, 0));
-            if sec >= a && sec <= b && sec != self.lab_dumped {
+            if sec * every >= a * 15 && sec * every <= b * 15 && sec != self.lab_dumped {
                 self.lab_dumped = sec;
                 let (w, h) = (self.e.dish.w, self.e.dish.h);
                 let c = w * h;
                 let g = super::floats(&read_back(&self.e.device, &self.e.queue, &self.e.germ[(self.e.done % 2) as usize]));
                 let occ: Vec<u32> = read_back(&self.e.device, &self.e.queue, &self.e.occ).chunks_exact(4).take(c).map(|b| u32::from_le_bytes(b.try_into().unwrap())).collect();
-                let mut out = format!("dump t={sec} w={w} h={h} lunging={n} holding={holding}\n");
+                let mut out = format!("dump t={:.2} w={w} h={h} lunging={n} holding={holding}\n", (sec * every) as f64 / 15.0);
                 for i in 0..c {
                     let (m, k, ma, go) = (g[6 * c + i], g[7 * c + i], g[8 * c + i], g[9 * c + i]);
-                    if occ[i] > 0 || m > 0.0 || k > 0.0 || ma > 0.0 || go > 0.0 {
+                    // With LAB_GERMSTEP set, only cells with a field (the
+                    // Trunk tell lab's lead times; keeps the files small).
+                    if (occ[i] > 0 && std::env::var_os("LAB_GERMSTEP").is_none()) || m > 0.0 || k > 0.0 || ma > 0.0 || go > 0.0 {
                         out += &format!("{} {} {} {:.3} {:.3} {:.3} {:.3}\n", i % w, i / w, occ[i], m, k, ma, go);
                     }
                 }
-                let _ = std::fs::write(std::path::Path::new(&dir).join(format!("germ-{sec:04}.txt")), out);
+                let _ = std::fs::write(std::path::Path::new(&dir).join(format!("germ-{sec:05}.txt")), out);
             }
         }
         self.reached = std::mem::take(&mut r.reached);
