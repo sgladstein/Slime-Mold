@@ -4391,7 +4391,7 @@ mod tests {
                 if g.time() as u32 != sec {
                     g.finish_step();
                     let e = &g.world.e;
-                    let (w, h) = (e.dish.w as usize, e.dish.h as usize);
+                    let (w, h) = (e.dish.w, e.dish.h);
                     let news = u32s(&read_back(&e.device, &e.queue, &e.news));
                     let setc = (e.crust_at / 4) as usize + e.cells as usize + e.n as usize;
                     let m = e.muster_of();
