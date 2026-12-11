@@ -1602,3 +1602,21 @@ Land line over 16 maps: fell within 0.8-1.25x now's and maps lost within
 two of now's (one per 8 maps, as before); the contrast as before (at least
 2 at 0.5 three seconds before on seeds 1-3, or at 0.7 if Look draws the top
 of the range). Of two that pass, the better contrast (a10).
+
+Scored 2026-12-11 05:5xZ (Arms run 48714603758). Seeds 7-14: now 71
+fell, 0 lost; a10 18, 0; a10q4 50, 1. Over all 16 maps: now 114 fell, 2
+lost; a10 52 (0.46x), 0; a10q4 105 (0.92x), 1. Two maps decide much of
+it (now's seeds 13 and 14, 21 and 34 fell); per map a10 against now is 6
+more, 6 fewer, 4 the same.
+
+1. a10 0.8-1.0x over 16: WRONG (0.46x; batch 3 18 against 71).
+2. a10q4 1.05-1.3x over 16: WRONG (0.92x).
+3. Maps lost within two: right (0 and 1 against 2).
+
+Land line: a10q4 meets the band (0.92x, 1 lost against 2) but not the
+contrast as written (at 0.5: 1.9 / 1.5 / 1.7 on seeds 1-3; at 0.7: 2.2 /
+1.8 / 1.7; today 1.1-1.2 and 1.3-1.5); a10 has the contrast (2.5 / 1.9 /
+1.8; at 0.7, 3.3 / 2.4 / 2.1) and fails the band (0.46x). The 2x bar was
+this lane's guess at what reads; the test of a tell is a film, so a10q4
+goes to Look to film on main (the keys exist there) before it lands or is
+written off.
