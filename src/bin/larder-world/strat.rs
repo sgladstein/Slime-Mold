@@ -422,7 +422,8 @@ pub(super) struct Plan {
     /// dial of the plan's stage, so the run plan can play it on the steps
     /// where it was measured (a plan stage is a planet's). The command
     /// line's `ahead=` wins over it. Only a league game plays it (it needs
-    /// the league's saves); the window's run bot reads and ignores it.
+    /// the league's saves): `league=`, and so the run bot (`runbot=` is a
+    /// league run); a `strat:` hand in the window reads and ignores it.
     /// ahead4 (91a7a975, steps 5-6, seeds 1-6, Fair and Hard, 3600 s, on
     /// the 1070): `30:30::600` against the plan, better in 15 pairs and
     /// worse in 3 (p 0.008); won Fair 12 of 12 (the plan 8) and Hard 2 of

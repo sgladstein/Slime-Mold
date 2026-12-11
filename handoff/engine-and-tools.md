@@ -807,7 +807,7 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   `Plan::ahead`): the same key as a plan stage's dial, so the run plan
   can carry it on steps 5-6 (a stage is a planet); the command line's
   `ahead=` wins, `ahead=0` takes it off, and only a league game plays it
-  (the window's run bot ignores it). The look-ahead's Hard picks
+  (`league=` and `runbot=`; a `strat:` hand in the window ignores it). The look-ahead's Hard picks
   (hard2, 9 games, 351 choices, `ahead_read.py`): a chooser on the
   commander's features, held out by game, is worse than the plan (91
   better, 117 worse), as on obs1; the look-ahead's own gain is in a few
