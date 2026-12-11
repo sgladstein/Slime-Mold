@@ -184,7 +184,7 @@ pub(super) fn squad_help() -> Vec<(String, String)> {
         ("Ctrl + 1-9".into(), "Link that squad with yours while they touch (again: unlink); a link is commanded as one".into()),
         ("Camera".to_string(), String::new()),
         ("Wheel, middle drag".into(), "Zoom, pan; Space brings the camera back".into()),
-        ("Space".into(), "Turn the energy shield's bubble on or off (off with slime pressing on it fires its Shield pulse). With no shield: the camera back to your squad; while it follows, to the newest alert (a raid, landing ore), and again back".into()),
+        ("Space".into(), "Turn the energy shield on or off. With no shield: the camera back to your squad; while it follows, to the newest alert (a raid, landing ore), and again back".into()),
         ("Click a building".into(), "With no squad commanded: select it (its health and state; cancel, demolish, upgrade, switch)".into()),
     ]
     .into_iter()
