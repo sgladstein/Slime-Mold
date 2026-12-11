@@ -1644,3 +1644,44 @@ slower slime is bigger).
 
 Land line: an arm at 50% or under at 1:00 with fell 0.8-1.25x, maps lost
 within two, and the slime at 2:00 0.8x or more on paired maps.
+
+Scored 10:5xZ (Arms run 48758157491; now from batch 1; any slime at 1:00;
+soldiers fell; maps lost / won; the slime at 2:00 summed over paired maps
+against now's): s4 84/201 (42%), fell 28 (0.23x), 0 / 6, slime at 2:00
+0.50x (1 of 14 maps at 0.8x or more); s4f 43/201 (21%), fell 25, 0 / 9,
+0.31x; fk25 95/201 (47%), fell 83 (0.67x), 1 / 6, 0.96x (11 of 15 maps
+at 0.8x or more). By step, fell now / fk25: 33 / 7, 21 / 23, 52 / 31,
+17 / 22.
+
+1. s4 40-50%: right (42%); fell 0.5-0.9x: WRONG (0.23x); slime at 2:00
+   0.6-0.9x: WRONG (0.50x). A smaller start stays small: it holds fewer
+   crystals, so it eats less, and it never catches up in 5 minutes.
+2. s4f 30-40%: WRONG (21%, slower than predicted); fell under s4's: right
+   (25 against 28).
+3. fk25 within 5 points of 43%: right (47%); fell 0.5-1.0x: right (0.67x).
+
+Land line: not met (fk25 is closest: spread and size pass, fell 0.67x).
+Why the slower slime kills less with the same size and the same waves: a
+lunging walker bites by the food it carries (`lunge_bite` x its energy,
+engine.wgsl's touch), and a slime on fewer crystals carries less. More
+food (fk25) doubled f05n100's kills (41 to 83). The smaller start gets its
+dead-ends line (after one batch: it is a different slime, half the size
+at 2:00, not a slower one).
+
+## 2026-12-11 10:5xZ: the slime reaching every crystal at once, batch 4 (lab)
+
+The slow front with more food (fk25's keys) and a harder fuel bite, so the
+slime that holds fewer crystals early bites as hard as today's. Planet 2's
+slow front is now scaled to the Sprawler's step 1.5 (its tier key; batches
+1-3 cut its tube step to 1.0). Same 16 maps, now from batch 1. Arms: b6
+(f05n100, `spring_auto` 2.5, `lunge_bite` 6 against 4), b8 (the same, bite
+8), k35 (f05n100, `spring_auto` 3.5, bite 4).
+
+1. b6: any slime at 1:00 within 5 points of fk25's 47%; soldiers fell
+   0.8-1.1x now's.
+2. b8: spread as b6's within 5 points; fell 1.0-1.4x.
+3. k35: 48-56% at 1:00; fell 0.75-1.05x.
+
+Land line (this mechanism's last batch, then a card): an arm at 50% or
+under at 1:00 with fell 0.8-1.25x, maps lost within two, and the slime at
+2:00 0.8x or more on paired maps.
