@@ -6687,7 +6687,10 @@ fn shaded(x: f32, y: f32, e: f32) -> vec3<f32> {
             let seam_g = 1.0 - smoothstep(0.0, 1.0, abs(dpx - GEM_GIRDLE * a * P.zoom));
             let seam_t = 1.0 - smoothstep(0.0, 1.0, abs(dpx - GEM_TABLE * a * P.zoom));
             let seam_s = (1.0 - smoothstep(0.0, 1.0, abs(along) * P.zoom)) * (1.0 - w_bevel) * (1.0 - w_table);
-            let seam = max(max(seam_g, seam_t), seam_s) * smoothstep(3.5, 5.0, P.look_zoom);
+            // To zoom 2 since 12-11 (the slime at map scale; from 3.5-5
+            // before): without the seams a crystal under the film read as
+            // a flat pale hexagon at zoom 2.5-4.
+            let seam = max(max(seam_g, seam_t), seam_s) * smoothstep(2.0, 3.0, P.look_zoom);
             // (Fracture planes inside the glass, `GEM_VEINS` 2, from 11-24
             // to 11-28: two hairlines of light at random angles through
             // each charged stone. The owner, 11-28 03:37Z: "two randomly
