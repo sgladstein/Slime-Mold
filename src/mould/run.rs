@@ -195,6 +195,27 @@ pub fn tier_size(tier: Tier) -> f32 {
     }
 }
 
+/// A star-map pick's factor on the slime's landing (`Run::level`): Hard
+/// 0.5, Safe and Fair 1 (Direction, 2026-12-11). A pick moves the planet's
+/// place on the curve (`Pip::offset`), which raises both the walkers a cell
+/// and the map's size, so a Hard pick landed 2.5 to 3 times the step's Fair
+/// walkers while its species fed no wider. Slime fights' census (lab #1328,
+/// idle squad, run seeds 1-3, 90 s): the Swarmer on a Hard step 5 landed
+/// 137-156k and starved 69-84k (about half) by 1:30, against Fair's
+/// 42-62k and at most 8k; the Sporer on a Hard step 8 landed 122-179k and
+/// starved 68-77%; the Sprawler on a Hard step 2 (23-31k) grew. The owner
+/// (12-11 20:12Z) called the slime killing itself bad, and his own Hard
+/// step 5 (Adis, 136,876 landed) lost 53% by 1:30. A Hard planet stays
+/// harder by everything else its curve place brings (levels, sooner and
+/// bigger attacks, tougher hearts, a twist); at 0.5 it still lands about
+/// 1.3 to 1.5 times the Fair count on a bigger map.
+pub fn pip_size(pip: Pip) -> f32 {
+    match pip {
+        Pip::Hard => 0.5,
+        _ => 1.0,
+    }
+}
+
 /// The planet's area as a share of today's map (`MAP_W` x `MAP_H`): 0.6 on
 /// planet 1, 6 on the core world (`levelgen::AREA`).
 pub fn area_of(p: &Planet) -> f32 {
@@ -2518,7 +2539,7 @@ impl Run {
         // planet 1 by 30 s, and would be a corner of a 6x core world).
         let area = area_of(&planet);
         let heat = if self.leg().heat { HEAT_WALKERS } else { 1.0 };
-        let walkers = (1.0 + WALKERS_PER_DEPTH * (e - 1.0)) * area * size_roll(seed) * tier_size(tier) * heat;
+        let walkers = (1.0 + WALKERS_PER_DEPTH * (e - 1.0)) * area * size_roll(seed) * tier_size(tier) * pip_size(self.pip()) * heat;
         let level = Level { depth: d, seed, ground: Ground::Planet { seed: node.seed, depth: md }, tier, walkers, mission, grow: head_start(area), curve: e };
         if self.endless {
             return self.endless_level(level);
