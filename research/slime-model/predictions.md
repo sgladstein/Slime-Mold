@@ -2110,3 +2110,27 @@ step 6 now, f60, f60far; 8 seeds each, as batch 1.
 
 Land line, each step as batch 1's. f60far lands if in band on both steps
 and its run-up reads on film; else f60 if in band on step 6; else a card.
+
+Scored 19:2xZ (Arms run 48846598758, with batch 1's step 5 now and f60):
+
+| step | arm | soldiers fell (paired more/fewer/tie) | maps lost | waves (maps) | first wave | median wave | slime 2:00 |
+|---|---|---|---|---|---|---|---|
+| 5 | now | 25 | 0 | 0 (23 raids) | - | - | 1 |
+| 5 | f60 | 20 (3/2/3) | 0 | 17 (8) | 1:03, 2:31-2:49 | 3,871 | 1.00x |
+| 5 | f60far | 61 (4/2/2) | 1 | 16 (8) | 1:03, 2:31-2:49 | 3,105 | 1.00x |
+| 6 | now | 15 | 0 | 0 (24 raids) | - | - | 1 |
+| 6 | f60 | 21 (3/2/3) | 0 | 17 (8) | 1:46, 2:37-2:45 | 3,807 | 0.99x |
+| 6 | f60far | 70 (6/1/1) | 1 | 11 (8) | 1:10, 2:36-2:45 | 5,374 | 1.00x |
+
+1. Step 6 now 20-40 fell: WRONG (15); maps lost 0-1 right.
+2. Step 6 f60 0.7-1.1x: WRONG (1.4x, though within 8 of now's); waves on
+   6 or more maps right (8).
+3. f60far 0.8-1.3x f60's: WRONG (3.0x on step 5, 3.3x on step 6): the far
+   charge at x6 lands whole where the x4 one is shot thin. First waves
+   within 10 s of f60's: right.
+
+Land line: f60 is in band on both steps (step 5 0.80x, step 6 1.40x and
+within 8; no map lost; the slime at 2:00 1.00x and 0.99x) and lands as the
+Swarmer's `Rules::front` 60. f60far is out (2.4x and 4.7x now's, a map lost
+on each step): a gentler far charge (x4 from far, or x6 from near) is a
+later lab's question, not this landing.
