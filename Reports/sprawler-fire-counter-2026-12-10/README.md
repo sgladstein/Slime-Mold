@@ -66,3 +66,46 @@ Steps 1-3 (batch 3, whole runs to planet 3, Fair, run seeds 1-8, the bot):
 before (scavenging and the margin off) won 13 planets of 24, after 14;
 runs better after 2 (seeds 3, 6), before 2 (seeds 2, 4), even 4. No
 difficulty change these runs can see.
+
+## Batches 4 and 5 (2026-12-11): how far fire must stay off, and Fireproof
+
+On main with #1274, planet 2, the same 12 maps, 300 s.
+
+**Batch 4** (run 48695824264; 400 points added, Split, Rate, Tinder, Torch):
+
+| Arm | Won / lost / open | Fell | Burned | Bitten |
+|---|---|---|---|---|
+| `own_fire_margin` 6 | 7 / 3 / 2 | 104 | 93 | 11 |
+| `own_fire_margin` 10 | 7 / 2 / 3 | 85 | 73 | 12 |
+| `trail_fuel_gap` 12 (Tinder's brush 12 cells off) | 9 / 2 / 1 | 67 | 41 | 26 |
+| both | 9 / 2 / 1 | 89 | 49 | 40 |
+
+A wider margin does not cut the burns (batch 3's margin 3: 65): fire
+spreads to the squad whatever lit it. Brush laid farther off burns fewer
+soldiers but the bites come back. Neither landed.
+
+**Batch 5** (run 48701499864; 700 points added; the bot bought a carbine and
+health with the rest):
+
+| Arm | Won / lost / open | Fell | Burned | Bitten |
+|---|---|---|---|---|
+| plus (Split, Rate) | 10 / 0 / 2 | 1 | 0 | 1 |
+| fire (Split, Rate, Tinder, Torch, its leftover on Fireproof 1) | 8 / 0 / 4 | 19 | 13 | 6 |
+| fireproof (the same, Fireproof bought first) | the same games exactly | | | |
+
+Both fire arms ended with Fireproof 1, so this is fire with Fireproof
+against no fire (a missing control: fire without Fireproof at 700 points).
+Fireproof 1 halves fire's harm, and the burns fell from 65 at 400 points to
+13. But with a carbine, Split and Rate the bot loses one soldier on the
+whole planet: the Sprawler's strikes are no threat to a squad that hits
+hard, so fire has nothing to answer, and it still costs 7 of 12 games
+(more time, 18 more soldiers). Worse in 7 pairs, better in none.
+
+**Where this leaves the counter.** Against the bot, the Sprawler is
+dangerous only to a squad without damage cards, and fire is never a net
+gain in any form tried (alone, on top, margins, brush gap, Fireproof).
+Fire does cut the strikes (bites 29 to 12 at 400 points). Direction
+rewords the landing card ("add a Torch to a gun that already hits hard").
+Next for this lane: Fireproof sold beside fire before planet 2, or a fire
+card that runs out along slime away from the squad (Slime fights would then
+port `fire_muster`).

@@ -46,11 +46,15 @@ Direction's difficulty ledger (his card 3, 12-10).
    Batch 3 (run 48676994820, 400 points, fire on top of Split+Rate):
    plus 11 won / 0 lost, burned 1; fireplus (margin 3) 8 / 2, burned 65,
    front bites 29 to 12; fireplus0 (margin 0) 6 / 3, burned 96. Landed:
-   `own_fire_margin` 3 and scavenging (PR on this branch, 12-11). Batch 4
-   on the same branch: margin 6 / 10, `trail_fuel_gap` 12. Fire still
-   burns more soldiers than the strikes bite; next idea if the margin
-   can't fix it: a fire card that runs out along slime on purpose, then
-   ask Slime fights to port `fire_muster`. Full table:
+   `own_fire_margin` 3 and scavenging (#1274, 12-11). Batches 4-5 (draft
+   PR #1293): margin 6 / 10 did not cut burns (93 / 73); Tinder's brush 12
+   off cut burns to 41 but bites rose to 26. At 700 points (carbine) no
+   fire lost 1 soldier on the planet; fire with Fireproof 1 burned 13,
+   worse in 7 of 12 pairs. The strikes don't threaten a squad that hits
+   hard; fire never nets a gain in any form tried. Direction rewords the
+   card. Next: Fireproof sold beside fire before planet 2, or a fire card
+   that runs out along slime (then Slime fights ports `fire_muster`). Full
+   table:
    `Reports/sprawler-fire-counter-2026-12-10/README.md`.
 2. **The Hard economy trap**: once a Hard planet's pumps fall the bank sat
    under a soldier's 400 with no income for minutes (bot thread hard1:
@@ -64,7 +68,11 @@ Direction's difficulty ledger (his card 3, 12-10).
    over `SCAVENGE_WINDOW` 30 s must not buy a soldier a minute): without
    the gate the bot bought twice the soldiers on Hard (a bounty). Steps
    1-3 (run3.fair seeds 1-8): 13 planets won before, 14 after. Landed
-   12-11; Hard 5-6 pairs (`scav1`) queued by Engine on Scott's PC.
+   12-11 (#1274). `scav1` on the 1070 (Hard 5-6, seeds 1-6, 600 s): no
+   signal, better 3 worse 5 tied 2 (p 1), both arms 0 won; kept on as a
+   person's safety net. The first full soft-lock sweep (before #1274)
+   found traps on 1 Fair and 8 Fair/Hard; re-run on main with
+   scavenging: softlock-sweep run 48702518297.
 3. **The Trunk's counter**, as its front lands (Slime fights' phase 3).
 4. Swarmer, Sporer, Sleeper counters as each front lands.
 5. Walls and turrets get their job on Hold planets (built in January).
