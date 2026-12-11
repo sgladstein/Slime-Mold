@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The slime's spread</title>
+<meta name="claude:search" content="A lab report on slowing how fast the slime in a squad game reaches every crystal on the map. It shows a side-by-side film of today's slime against a slower one, map pictures of the 1 December build against today's, and a table of bot games per lab arm with crystals reached, soldiers lost and slime size.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a lab report for the game's owner: the finding first, numbers he can check, then what is next.
+   IDEA: the game's own map at night: dark ground, the slime's amber, the crystals' cyan.
+   PICTURE: the side-by-side film of planet 3, today against the lab, carrying the first screen.
+   COLOUR and TYPE: ground #0f1511, slime amber #f4a52a, crystal cyan #46c9e4, home red #e2502f; Barlow Semi Condensed + Barlow.
+   LAYOUT: title band, three key figures, film full width, then the pictures, the table and what is next. */
+:root{color-scheme:dark;--bg:#0f1511;--panel:#161e18;--line:#2a352d;--ink:#e9eee7;--mute:#a4b0a6;--amber:#f4a52a;--cyan:#46c9e4;--red:#e2502f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(18px,3vw,40px) max(5vw,16px);max-width:1340px;margin:0 auto}
+h1,h2{font-family:"Barlow Semi Condensed",Barlow,sans-serif;font-weight:700;line-height:1.08;text-wrap:balance;margin:0 0 .4em}
+h1{font-size:clamp(30px,4.4vw,48px)}
+h2{font-size:clamp(24px,2.8vw,32px);margin-top:.2em}
+p{max-width:70ch;margin:.5em 0 1em}
+.lede{font-size:18px;color:var(--ink)}
+.mute{color:var(--mute)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px;margin:22px 0 6px}
+.fig1{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.fig1 .big{font-family:"Barlow Semi Condensed",sans-serif;font-weight:700;font-size:clamp(30px,4vw,42px);line-height:1;white-space:nowrap}
+.fig1 .big .was{color:var(--mute);font-size:.6em;font-weight:600}
+.fig1 .lab{font-size:14px;color:var(--mute);margin-top:6px}
+.a{color:var(--amber)}.c{color:var(--cyan)}.r{color:var(--red)}
+video,img{display:block;width:100%;height:auto;border-radius:8px;border:1px solid var(--line);background:#000}
+.cap{font-size:14px;color:var(--mute);margin:8px 0 0}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{text-align:right;font-weight:600;color:var(--mute);font-size:13px}
+th:first-child,td:first-child{text-align:left}
+td small{display:block;color:var(--mute);font-size:13px}
+td.n{text-align:right;white-space:nowrap}
+td.n small{display:inline;margin-left:4px}
+tr.best td{background:rgba(244,165,42,.09)}
+tr.best td:first-child{box-shadow:inset 3px 0 0 var(--amber)}
+.note{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 18px;max-width:80ch}
+ul{padding-left:1.2em;max-width:72ch}li{margin:.3em 0}
+code{font-size:14px;color:var(--cyan)}
+@media(max-width:600px){table{font-size:13px}}
+</style>
+</head>
+<body>
+<section class="band">
+<h1>Planet 1&rsquo;s slime now creeps out to its crystals; planets 2-4 need more tuning</h1>
+<p class="lede">The Dec 1 slime was no slower than today&rsquo;s: nothing ever changed its pace. In the lab, a slow front on fresh ground cuts the crystals the slime touches in the first 10 s by about 40%, with the slime as big. A slime on fewer crystals carries less food and bites softer, so each planet needs its own food and bite to keep its fights as hard. On planet 1 that is in band, and it lands there. On planets 2-4 no tuning was in band yet.</p>
+<div class="figs">
+<div class="fig1"><div class="big a">25 <span class="was">was 46</span></div><div class="lab">of 78 crystals with slime at 0:10 on planet 1 (bot playing, 8 maps)</div></div>
+<div class="fig1"><div class="big a">42 <span class="was">was 48</span></div><div class="lab">of 78 at 1:00</div></div>
+<div class="fig1"><div class="big">36 <span class="was">was 33</span></div><div class="lab">soldiers lost on planet 1, 8 maps; maps lost 1 against 0</div></div>
+<div class="fig1"><div class="big c">0.90x</div><div class="lab">the slime&rsquo;s size at 2:00 against today&rsquo;s, paired maps</div></div>
+</div>
+</section>
+
+<section class="band">
+<video src="film-p3-today-vs-lab.mp4" controls loop muted playsinline autoplay preload="auto"></video>
+<p class="cap">Planet 3 (the Trunk), the greedy bot playing, first minute, a frame every 2 s. Left: today. Right: the lab's slow front with full pace near the squad (<code>f05n100</code>). On the right the slime still follows the squad up the left side at once, but the crystals at the left edge and bottom left stay clear at 1:00.</p>
+</section>
+
+<section class="band">
+<h2>The Dec 1 slime spread just as fast</h2>
+<p>The build just before food-sized slime (main <code>aba40a108</code>, 1 Dec 20:38Z) against today's, planets 1-4, seeds 1 and 2, the squad standing still. Crystals with any slime on them: <b>60 of 102 at 10 s on Dec 1, 57 of 103 today</b>; at 1:00, 75 and 76. The start blob already covers 17-27 of them. Both send threads to most crystals inside 10 s. The maps have changed since (height, cliffs, trees), so the pictures differ in the ground, not in the pace.</p>
+<div class="pair">
+<figure style="margin:0"><img src="dec1-vs-today-p1.jpg" alt="Planet 1 at 1, 10, 30 and 60 seconds: Dec 1 on the left, today on the right" loading="lazy"><figcaption class="cap">Planet 1, seed 1: Dec 1 (left) and today (right) at 1, 10, 30 and 60 s.</figcaption></figure>
+<figure style="margin:0"><img src="dec1-vs-today-p3.jpg" alt="Planet 3 at 1, 10, 30 and 60 seconds: Dec 1 on the left, today on the right" loading="lazy"><figcaption class="cap">Planet 3, seed 1: the same.</figcaption></figure>
+</div>
+</section>
+
+<section class="band">
+<h2>Batches 1-4, 16 maps each</h2>
+<p>The run bot on planets 1-4, seeds 1, 2, 3 and 1796057728, 5 minutes each, on GitHub. The pass line Scott approved: about half the crystals untouched at 1:00, attacks as strong as today's. In numbers: slime on 50% of crystals or fewer at 1:00, soldiers lost 0.8-1.25x today's, maps lost within two, the slime at 2:00 at least 0.8x today's.</p>
+<div class="scroll">
+<table>
+<thead><tr><th>Arm</th><th>Any slime 0:10</th><th>0:30</th><th>1:00 (of 201)</th><th>20+ cells 1:00</th><th>Soldiers lost</th><th>Maps lost / won</th><th>Slime at 2:00</th></tr></thead>
+<tbody>
+<tr><td>Today&#x27;s slime<small>now</small></td><td class=n>109</td><td class=n>117</td><td class=n><b>109</b> <small>54%</small></td><td class=n>72</td><td class=n><b>123</b> <small>1.00x</small></td><td class=n>0 / 5</td><td class=n>1.00x</td></tr>
+<tr><td>Slow front on fresh ground (0.15 of the pace)<small>f15 · batch 1</small></td><td class=n>68</td><td class=n>85</td><td class=n><b>80</b> <small>40%</small></td><td class=n>54</td><td class=n><b>19</b> <small>0.15x</small></td><td class=n>0 / 5</td><td class=n>0.94x</td></tr>
+<tr><td>Slow front (0.05 of the pace)<small>f05 · batch 1</small></td><td class=n>61</td><td class=n>78</td><td class=n><b>75</b> <small>37%</small></td><td class=n>52</td><td class=n><b>21</b> <small>0.17x</small></td><td class=n>0 / 8</td><td class=n>0.87x</td></tr>
+<tr><td>Slow front, full pace within 100 cells of a soldier<small>f05n100 · batch 2</small></td><td class=n>63</td><td class=n>92</td><td class=n><b>86</b> <small>43%</small></td><td class=n>58</td><td class=n><b>41</b> <small>0.33x</small></td><td class=n>0 / 6</td><td class=n>1.01x</td></tr>
+<tr><td>The same within 200 cells<small>f05n200 · batch 2</small></td><td class=n>90</td><td class=n>104</td><td class=n><b>100</b> <small>50%</small></td><td class=n>62</td><td class=n><b>32</b> <small>0.26x</small></td><td class=n>2 / 3</td><td class=n>0.97x</td></tr>
+<tr><td>0.15 of the pace, full within 100 cells<small>f15n100 · batch 2</small></td><td class=n>73</td><td class=n>96</td><td class=n><b>93</b> <small>46%</small></td><td class=n>57</td><td class=n><b>51</b> <small>0.41x</small></td><td class=n>0 / 5</td><td class=n>0.94x</td></tr>
+<tr><td>Smaller start (40% of the walkers)<small>s4 · batch 3</small></td><td class=n>74</td><td class=n>76</td><td class=n><b>84</b> <small>42%</small></td><td class=n>32</td><td class=n><b>28</b> <small>0.23x</small></td><td class=n>0 / 6</td><td class=n>0.50x</td></tr>
+<tr><td>Smaller start and the slow front<small>s4f · batch 3</small></td><td class=n>28</td><td class=n>45</td><td class=n><b>43</b> <small>21%</small></td><td class=n>23</td><td class=n><b>25</b> <small>0.20x</small></td><td class=n>0 / 9</td><td class=n>0.31x</td></tr>
+<tr><td>Slow front, full pace within 100 cells, more food a crystal<small>fk25 · batch 3</small></td><td class=n>69</td><td class=n>93</td><td class=n><b>95</b> <small>47%</small></td><td class=n>61</td><td class=n><b>83</b> <small>0.67x</small></td><td class=n>1 / 6</td><td class=n>0.96x</td></tr>
+<tr><td>Today&#x27;s slime, again on batch 4&#x27;s build<small>now · batch 4</small></td><td class=n>109</td><td class=n>114</td><td class=n><b>108</b> <small>54%</small></td><td class=n>72</td><td class=n><b>128</b> <small>1.00x</small></td><td class=n>1 / 5</td><td class=n>1.00x</td></tr>
+<tr><td>fk25 with a harder bite (6 against 4); planet 2&#x27;s slow front at the Sprawler&#x27;s own pace<small>b6 · batch 4</small></td><td class=n>71</td><td class=n>90</td><td class=n><b>95</b> of 187 <small>51%</small></td><td class=n>62</td><td class=n><b>142</b> <small>1.11x</small></td><td class=n>4 / 6</td><td class=n>0.96x</td></tr>
+<tr><td>The same with bite 8<small>b8 · batch 4</small></td><td class=n>71</td><td class=n>90</td><td class=n><b>91</b> of 180 <small>51%</small></td><td class=n>61</td><td class=n><b>153</b> <small>1.20x</small></td><td class=n>5 / 4</td><td class=n>0.96x</td></tr>
+<tr class="best"><td>Slow front, full pace near the squad, even more food a crystal (3.5 against 1.5)<small>k35 · batch 4</small></td><td class=n>63</td><td class=n>87</td><td class=n><b>93</b> <small>46%</small></td><td class=n>63</td><td class=n><b>102</b> <small>0.80x</small></td><td class=n>3 / 4</td><td class=n>1.04x</td></tr>
+</tbody>
+</table>
+</div>
+<p class="cap">Paired against today's games on the same 16 maps. "Any slime" is at least one covered cell on the crystal, which is what you see as touched.</p>
+</section>
+
+<section class="band">
+<h2>Why a slower slime bites less</h2>
+<div class="note">
+<p>A lunging walker bites by the food it carries (<code>lunge_bite</code> x its energy). The slow front left the slime as big at 1:00 (1.00-1.03x) and its waves came at the same second with the same size (planet 1 seed 1: 5,838 walkers at 2:41 against 5,750), but a slime holding fewer crystals carries less food, so the same wave killed nobody where today's killed 14. More food a crystal (<code>spring_auto</code> 2.5 against 1.5) doubled the kills (41 to 83); a harder bite is the other lever.</p>
+</div>
+</section>
+
+<section class="band">
+<h2>Batch 5: each planet its own food and bite</h2>
+<p>8 maps a planet on today&rsquo;s build (with the Trunk&rsquo;s new warning). Soldiers lost (maps lost) and crystals with slime at 0:10 and 1:00. A planet lands when a row is within 0.75-1.33x of today&rsquo;s soldiers lost with maps lost within one.</p>
+<div class="scroll"><table>
+<thead><tr><th>Planet</th><th>Today</th><th>t1</th><th>t2</th></tr></thead>
+<tbody>
+<tr class="best"><td>1, the Drifter<small>t1: food 2.5, bite 6 · t2: food 2.5, bite 5</small></td><td class=n>33 (0) · 46 / 48 of 78</td><td class=n>54 (1)</td><td class=n><b>36 (1)</b> · 25 / 42 of 78</td></tr>
+<tr><td>2, the Sprawler<small>slow front at its own pace · t1: today&rsquo;s food · t2: food 2.0</small></td><td class=n>48 (1)</td><td class=n><b class="r">76 (4)</b></td><td class=n><b class="r">61 (3)</b></td></tr>
+<tr><td>3, the Trunk<small>t1: food 2.5 · t2: a gentler front (0.15), food 2.5</small></td><td class=n>73 (2)</td><td class=n>37 (0)</td><td class=n>10 (0), 7 maps</td></tr>
+<tr><td>4, the Swarmer<small>t1: food 2.5, bite 8 · t2: food 2.5, bite 6</small></td><td class=n>50 (0)</td><td class=n>26 (0)</td><td class=n>26 (0), 6 maps</td></tr>
+</tbody></table></div>
+<p class="cap">All four planets together: slime on 52% of crystals at 0:10 today, 33% with either row; at 1:00 51% against 42-43%. The software GPU&rsquo;s step time rose about 3% (a rough sign; a GTX 1070 timing comes later).</p>
+<h2>What is next</h2>
+<ul>
+<li><b>Planet 1 lands</b> with t2&rsquo;s keys: the slow front, full pace within 100 cells of a soldier and for attackers, food 2.5 a crystal, bite 5.</li>
+<li><b>Planets 2-4</b> keep today&rsquo;s pace for now. The Sprawler&rsquo;s slow front is deadlier even on today&rsquo;s food; on planets 3 and 4 the squad lost far fewer soldiers with every row tried, and on planet 3 the bite does nothing (its kills are the amber&rsquo;s strikers). Whether to keep tuning them is Scott&rsquo;s card.</li>
+</ul>
+<p class="cap">Lab branch <code>claude/pace-lab-1796974179</code> (draft PR 1313, never merged); batches are Arms runs 48740899189, 48749933406, 48758157491, 48768022701 and 48775498696; predictions and their scores in <code>research/slime-model/predictions.md</code>.</p>
+</section>
+</body>
+</html>

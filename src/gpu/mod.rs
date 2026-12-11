@@ -895,8 +895,14 @@ pub struct Settings {
     /// 0.03 sprinkled specks deep into the next level, which Look read as
     /// noise; the run bot's soldiers fell 0.85x and 0.94x on steps 2-3).
     pub level_mix: f32,
-    /// LAB (12-11): dish cells round a smelling soldier where a forager
-    /// keeps the tube step on fresh ground (0 off).
+    /// **The slow front's reach round the squad** (`fresh_near=R`,
+    /// 2026-12-11, the Slime fights lane): with fast tubes on
+    /// (`trail_scale`, `step_by`), every walker within R dish cells of a
+    /// smelling soldier, and every attacking walker (scared or in a raid
+    /// lump), keeps the tube's step on fresh ground, so a low fresh-ground
+    /// `step` slows the slime's spread over the map and not its fight. 0
+    /// off (shape E's fast tubes, as before). The tiers' keys set it
+    /// (`run::does_to_you`).
     pub fresh_near: f32,
     /// The share of the birth line a walker fires its muster from (0 = the
     /// line itself; the Sprawler's 0.1, as its thread walkers are rarely at

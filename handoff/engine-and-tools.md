@@ -47,6 +47,13 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   line for difficulty (his card 3), a `NOW.md` scorecard check, a save test
   on generated planets, the scorecard measured by Jan 4. Only this lane
   queues PC jobs, by a calendar in `NOW.md`.
+- **12-11, save memory** (the look-ahead's OOM on the PC, ahead4): a
+  step 5-6 planet save is ~170-250 MB (GPU buffers ~133 MB on 5:3 Hard,
+  `news` 39 and `germ` 18 the largest; the dish 37 MB of values). `Later::bytes`
+  grew the save to the world's bytes, then the tail's extend doubled it
+  (the 496 MB block); `from_save` copied the world's bytes out again. Now
+  reserved exactly and read in place. Measure with a scratch
+  `eprintln!` of `stringify!($b)` and `size()` in `snap_fields!`.
 - **12-11, soft-lock sweep first run** (run 48654049926, main of 12-10
   22Z, 2 seeds x 12 steps x 3 pips): no `how=open` anywhere. Real flags:
   step 2 Hard seed 1 lost at 15 s and step 12 Fair seed 2 at 51 s (under
@@ -803,7 +810,17 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   worse only 6:2 Hard (595 s against 1,709 s), and 5:2, 6:1 Fair won
   later. Four ahead600 Hard games (5:5, 6:3, 6:4, 6:5) ran out of the
   PC's memory (about 496 MB a look-ahead save, 4 games side by side on
-  8 GB) and are rerun at -Parallel 1. **The plan dial `ahead`** (12-11,
+  8 GB); rerun at -Parallel 1 (5:5 and 6:3 open, 6:4 lost later, 6:5
+  lost where main stood open): 18 better, 4 worse (p 0.004; Fair 10:2,
+  Hard 8:2). **In the run plan from 12-11** on steps 5 and 6 only (seven
+  stages; steps 1-4 and 7 on as before, so the ledger's steps 1-3 do not
+  move); Engine runs steps 5-6 curves at -Parallel 2 for the memory
+  (#1316). **`stormwalk=1`** (12-11, off): while `storm_first` holds the
+  edge walk is skipped, so the siege's order is walked straight (the
+  6:3 film above). Next: **storm5** (`research/drills/storm5-arms.txt`:
+  the plan against `stormbig=100` and `=50` with `stormwalk=1`, Hard
+  steps 5-6, seeds 1-6, 3600 s, -Parallel 2), for ahead4's three Hard
+  games open at the hour. **The plan dial `ahead`** (12-11,
   `Plan::ahead`): the same key as a plan stage's dial, so the run plan
   can carry it on steps 5-6 (a stage is a planet); the command line's
   `ahead=` wins, `ahead=0` takes it off, and only a league game plays it

@@ -13,6 +13,22 @@ fights fun", with the Lab folded in. Its brief is
 `Reports/roadmap-2026-12-10/README.md`. The lane is never renamed to an ask
 and never resolves itself. It pulls work from the top of this list:
 
+0. **The slime's spread** (Scott 12-11 07:28Z, top priority: "the slime still gets
+   to every crystal almost immediately"; pass line about half the crystals
+   untouched at 1:00 with attacks as strong). The slow front is on the
+   Drifter since 12-11 (`DRIFTER_KEYS`: fresh-ground `step` 0.05 with
+   `step_by` 0.95:1 and `trail_scale` 0.02; `fresh_near` 100 keeps the
+   tube's pace near the squad and for attackers, engine.wgsl's `sense`;
+   `spring_auto` 2.5 and `lunge_bite` 5 because a slower slime carries less
+   food and bites softer). Planets 2-4 keep today's pace: no tuning came in
+   band (`Reports/slime-spread-2026-12-11/`). His card (11:4xZ) asks whether
+   to keep tuning them; if yes, next rows: the Sprawler's slow front at a
+   gentler fresh step (it was deadlier at its own pace), and a lever for the
+   Trunk's strikers (the bite does not reach them). The lab branch
+   `claude/pace-lab-1796974179` (#1313, draft) has the `cover` play-log
+   line and `LAB_START`; dispatch Arms on the branch when the PR conflicts
+   with main. The near-squad test loops over the units per walker: ask
+   Engine for a GTX 1070 timing (the software GPU showed +3%).
 1. **Level seams**: on since 12-11 (`level_mix` 0.01, `Settings`; a
    walker off a levelled crystal takes a random neighbour cell's level,
    marked by `breed` in `gdep`'s sixth block, index 5, and cleared in `trail`). Lab #1284
