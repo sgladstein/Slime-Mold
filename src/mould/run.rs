@@ -489,7 +489,10 @@ pub const SOLDIER_HP: f32 = 70.0;
 /// 11-28 step 3 one wall of 1,672 food laid at 0:04 held four soldiers
 /// safe through six raids for three minutes while the slime grew 28k to
 /// 55k. The rescue's rings keep 400 (`rescue::RING_HP`).
-const WALL_HP: [f32; 8] = [100.0, 85.0, 72.0, 62.0, 52.0, 45.0, 38.0, 33.0];
+/// **A quarter stronger** (2026-12-11, the owner: "and walls slightly
+/// stronger", with sturdier, cheaper pumps, so a base is worth holding next
+/// to draining); 100, 85, 72, 62, 52, 45, 38, 33 before.
+const WALL_HP: [f32; 8] = [125.0, 106.0, 90.0, 78.0, 65.0, 56.0, 48.0, 41.0];
 const RAID_ARMOUR: [u32; 8] = [0, 2, 3, 4, 5, 6, 7, 8];
 const SURGE_DASH: [u32; 8] = [30, 30, 30, 36, 42, 45, 45, 54];
 /// **Specks: the slime sends pieces of itself off to fresh crystals,

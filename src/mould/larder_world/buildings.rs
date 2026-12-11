@@ -575,8 +575,12 @@ impl Default for BuildRules {
             lure_hp: 150.0,
             lure_smell: 8.0,
             lure_r: 6.0,
-            pump_cost: 500.0,
-            pump_hp: 200.0,
+            // 500 and 200 until 2026-12-11 (the owner's card "Sturdier or
+            // cheaper pumps", after his Dec 10-11 play logs: 38 of 45 pumps
+            // lost, a median 57 s alive against a 50 s payback, so draining
+            // and buying soldiers netted about 5x what pumps did by 2:00).
+            pump_cost: 400.0,
+            pump_hp: 400.0,
             pump_rate: 5.0,
             pump_root: 0.22,
             pump_share: 0.0,

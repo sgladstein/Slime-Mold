@@ -104,6 +104,15 @@ memory).
   `old_shield` (`set=shield_battery=0`). Open: Scott's play notes on the
   numbers (8 s / 30 s at level 1).
 
+- 2026-12-11 (lane thread): Scott 21:15Z, taking tried cards out of the
+  gun was hard. A tried card's gun copy now has Put back (its button),
+  and a gun card dropped anywhere off the slots comes out (`drop_at`
+  in `start.rs`; tried ones go back to the shelf via `trial_event` /
+  `App::tried_card` in the window's `menu.rs`). Test
+  `a_tried_card_comes_out_of_the_gun_back_to_the_shelf`. Headless
+  `menu=shop@Cards@A@B@gun:A` picks A's gun copy. Gotcha: `drag=` on
+  `menu=shop-mid` jumps to the star map after a trial move (that shop has
+  a route pick pending), so film trials with `@` picks on `menu=shop`.
 - 2026-12-04 (thread "Make hills slow soldiers and extend sight"): Scott's
   card 07:00Z, height changes play. `larder_world/hills.rs` (`HillRules`
   as `Rules::hill`, keys `hill_climb`, `hill_descend`, `hill_sight`, ...;
