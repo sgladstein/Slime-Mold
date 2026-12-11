@@ -292,6 +292,13 @@ pub const WIN_SHARE: f32 = 0.0;
 /// seconds per soldier. Of course you can queue multiple at once").
 pub const RECRUIT_TIME: f32 = 6.0;
 
+/// **Scavenging** on every planet (`Rules::scavenge`, 2026-12-10, Squad
+/// and arsenal): food a walker your soldiers kill pays while the bank is
+/// under a soldier's price. A squad of 13 kills some 60 walkers a second
+/// in a fight, so at 0.1 a soldier's 400 comes back in about a minute of
+/// fighting.
+pub const SCAVENGE: f32 = 0.1;
+
 /// The slime's surges by planet, 1 to 8 (past the end the last): the food
 /// it eats to build one, as a share of the sandbox's (`SURGE_FOOD`, 150,
 /// times the level's walkers), the longest wait between them
@@ -2494,6 +2501,7 @@ impl Run {
             r.strikers.army_most = at(&STRIKER_ARMY);
             r.soldier_step = at(&SOLDIER_STEP);
             r.recruit_time = RECRUIT_TIME;
+            r.scavenge = SCAVENGE;
             let d = crate::mould::larder_world::RaidRules::default();
             let (hf, he) = if self.leg().heat { (HEAT_RAID_FIRST, HEAT_RAID_EVERY) } else { (1.0, 1.0) };
             let (first, every) = (at(&RAID_FIRST) * STRETCH * hf, at(&RAID_EVERY) * STRETCH * he);

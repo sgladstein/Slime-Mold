@@ -4514,6 +4514,30 @@ fn a_rendering_turret_pays_for_kills_in_its_range() {
     assert_eq!(g.income(), income + paid);
 }
 
+/// Scavenging (`Rules::scavenge`, 2026-12-10): kills pay only while the
+/// bank is under a soldier's price, and never past it; off at 0.
+#[test]
+fn kills_pay_while_broke_up_to_a_soldier() {
+    let mut g = small(1);
+    let price = g.rules.soldier_cost;
+    g.bank = price - 30.0;
+    assert_eq!(g.scavenge_pay(100), 0.0, "off by default");
+    g.rules.scavenge = 0.1;
+    let income = g.income();
+    assert_eq!(g.scavenge_pay(100), 10.0);
+    assert_eq!(g.bank, price - 20.0);
+    assert_eq!(g.scavenge_pay(1000), 20.0, "up to the price, no further");
+    assert_eq!(g.bank, price);
+    assert_eq!(g.scavenge_pay(1000), 0.0, "nothing once a soldier is affordable");
+    assert_eq!(g.income(), income + 30.0);
+    // Not while other food comes in fast enough to buy a soldier a minute.
+    g.bank = price - 30.0;
+    let mut row = super::ledger::Row::default();
+    row.got[super::ledger::Got::Drain as usize] = price / 60.0;
+    g.ledger.rows.extend(std::iter::repeat_n(row, super::SCAVENGE_WINDOW));
+    assert_eq!(g.scavenge_pay(100), 0.0, "income coming in: no scavenging");
+}
+
 /// **Mini-bosses** (2026-11-16, `bosses.rs`): the chance rises through a
 /// run (owner 04:58Z, "Chance increases with progression into the run").
 #[test]

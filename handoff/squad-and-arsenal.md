@@ -1,50 +1,87 @@
-# Lane brief: Squad and arsenal
+# Squad and arsenal lane
 
-Model and effort: Fable, high. Read `00-all-lanes.md` in this folder first.
+Standing lane since 2026-12-10 (Scott's roadmap card "Yes, five lanes as
+written", 21:32Z; brief `/mnt/project-files/lane-briefs/2026-12-10/squad-and-arsenal.md`,
+plan `Reports/roadmap-2026-12-10/README.md`). Thread: "Grow the squad and
+arsenal". Model Opus 5.5. The lane never renames or resolves itself; when
+its context is spent it writes this file and asks the coordinator for a
+successor.
 
-## Your job
+**Goal by early January:** every slime's front has a counter he can buy
+and choose, and the base half (walls, turrets) has a job in the run.
 
-Everything the player's side does: how the squad moves and obeys, and how
-its guns, cards, turrets and buildings work. You own
-`larder_world/{squads,steer,paths,funnel,cover,cmd,shots,buildings,doors,raising}.rs`,
-the window's `input.rs` and `squadmode.rs`,
-`src/mould/{rounds,guns,bullets,kit}.rs`, and the gun sound. For Milestone 1
-your target is exit test 5: the starting rifle feels good, and one shop
-visit changes how the gun plays.
+**Owns:** `larder_world/{squads,steer,paths,funnel,cover,cmd,shots,buildings,doors,raising}.rs`,
+`rounds.rs`, `guns.rs`, `bullets.rs`, `kit.rs`, the window's `input.rs`
+and `squadmode.rs`, the gun sound, the Endless files (`endless*.rs`).
 
-Start from `handoff/gun-cards.md` and `handoff/turrets.md` as history.
+Rules: guns never recharge; shots stop at the first slime; bullets do not
+pass door grates. A counter's PR that changes difficulty carries the bot's
+numbers on steps 1-3 (before and after, same seeds) and a line in
+Direction's difficulty ledger (his card 3, 12-10).
 
-## First jobs, in order
+## Backlog (pull from the top)
 
-1. **Finish Provoke and Still.** The work is on the unmerged branch
-   `claude/project-thread-vx9t3p-wip` (commit 9294ed83); the steps to
-   resume are in `handoff/gun-cards.md`, "Open branch". Rebase, film,
-   merge. Then **stop adding card families**: gun steps E and F and the
-   next turret body are parked until Milestone 1 passes.
-2. **Control that gets in the way.** Read Scott's play notes of 11-14 to
-   11-17 in `wiki/decisions-game.md` for anything about controlling the
-   squad that is still open, and fix those first. He plays squad mode with
-   the mouse as the aim.
-3. **The rifle's feel, with Look and interface.** You own what the gun
-   does (rate, spread, recoil timing, hit-stop and camera shake as
-   rules, the sound); they own how it is drawn. Camera shake and hit-stop
-   (D6) are built and off: make them one Experiments toggle, not two
-   keys. Scott, 11-15: the guns "should really be one of the draws of the
-   game. They need to be really satisfying."
-4. **Shop offers that give planets 1 to 3 distinct builds**: what is
-   offered after planets 1 and 2 should make the second and third planet
-   play differently from the first.
-5. **Small pending picks that are now yours**: merge Heave and Corral into
-   one card (the plan's recommendation); drop the Mind bullets quiz.
+1. **The Sprawler's counter** (planet 2's card: "It fears fire: bring
+   Tinder and a Torch"). Both are sold before planet 2 (`run::bring`,
+   `run::bring_shell`, tests `the_shop_before_the_sprawler_offers_tinder`,
+   `the_first_shops_sell_the_planets_bullet_and_no_doubles`); Tinder 100 and a Torch at
+   most 100 fit the least a won planet 1 pays. But the run bot never
+   carried fire to planet 2 (its plan buys Split and Rate first and runs
+   out of points), so the phase 3 games that landed the strikes (#1267)
+   measured no counter. 12-10: arms batch, draft PR #1274 (this lane's
+   branch `claude/project-thread-8uelb3`), planet 2 x 12 maps x 300 s,
+   arms plain / torch / fire. Deciding measure: soldiers bitten by the
+   front and strikes of 50+ walkers, paired by seed, fire against plain.
+   Read with `python3 research/fun/arms_phase3.py plain,torch,fire LOGS`.
+   **Batch 1 (run 48655897795, games in
+   `Reports/sprawler-fire-counter-2026-12-10/batch1-games.txt`):** plain
+   (Split+Rate) won 9 lost 2 open 1, 21 strikes, 64 front bites; torch
+   (Rate+Torch) won 2 lost 9; fire (Tinder+Torch, no damage card) lost 11
+   open 1, 6 strikes, 34 front bites. Fire cuts strikes ~70% but the
+   squad kills half as much (~5k vs ~10k) and burns 1-18 of its own a
+   game. Told Scott; Slime fights builds `fire_muster` (lab PR #1277,
+   fire spends a thread's muster). Built here: `RoundRules::own_fire_margin`
+   3 (a soldier's own Torch on auto-fire lights no fire within 3 cells of
+   the squad; test `an_auto_torch_lights_no_fire_at_the_squads_feet`).
+   Batch 3 (run 48676994820, 400 points, fire on top of Split+Rate):
+   plus 11 won / 0 lost, burned 1; fireplus (margin 3) 8 / 2, burned 65,
+   front bites 29 to 12; fireplus0 (margin 0) 6 / 3, burned 96. Landed:
+   `own_fire_margin` 3 and scavenging (PR on this branch, 12-11). Batch 4
+   on the same branch: margin 6 / 10, `trail_fuel_gap` 12. Fire still
+   burns more soldiers than the strikes bite; next idea if the margin
+   can't fix it: a fire card that runs out along slime on purpose, then
+   ask Slime fights to port `fire_muster`. Full table:
+   `Reports/sprawler-fire-counter-2026-12-10/README.md`.
+2. **The Hard economy trap**: once a Hard planet's pumps fall the bank sat
+   under a soldier's 400 with no income for minutes (bot thread hard1:
+   5:5 at 163 from 150 s to its loss at 372 s; 5:3 at 360 with 13
+   soldiers). 12-10: **scavenging** built, `Rules::scavenge` (key
+   `scavenge`), `run::SCAVENGE` 0.1: each walker the soldiers kill pays
+   0.1 while the bank is under a soldier's price, never past it
+   (`Game::scavenge_pay` in `cmd.rs`, called in `turn.rs` after
+   `render_pay`; booked as `Got::KillBox`, whose row now reads "Kills";
+   league line `scavenged=`). 12-11: gated on income too (other income
+   over `SCAVENGE_WINDOW` 30 s must not buy a soldier a minute): without
+   the gate the bot bought twice the soldiers on Hard (a bounty). Steps
+   1-3 (run3.fair seeds 1-8): 13 planets won before, 14 after. Landed
+   12-11; Hard 5-6 pairs (`scav1`) queued by Engine on Scott's PC.
+3. **The Trunk's counter**, as its front lands (Slime fights' phase 3).
+4. Swarmer, Sporer, Sleeper counters as each front lands.
+5. Walls and turrets get their job on Hold planets (built in January).
+6. **Formation rules** (Scott's card 12-10 21:55Z, "Yes, after the
+   first two counters"): line of fire (with re-aim) and shoulder to
+   shoulder (10% a neighbour), on by default, the slime's bite retuned to
+   match, built after the Sprawler and Trunk counters. Start from
+   `Reports/formations-in-a-fight-2026-12-03/raw/formfight.patch`. The
+   shield look card was withdrawn: he picked Film on 12-04 (#1168).
 
-## Rules particular to this lane
+## Since 12-04, from other threads, in this lane's files
 
-- Guns never recharge and shots stop at the first slime (Scott's
-  rulings). Bullets do not pass door grates (11-17).
-- The run's state, the gun cards (`Rounds`) and the tools (`Kit`) live in
-  the window program today, outside the game's rules. Engine and tools is
-  moving them into the library. Expect that change in your files and
-  agree its timing with that lane through the coordinator.
+12-05: repair mode on the HUD (wrench, I); a standing member held off the
+point walks round to its place (`steer.rs`); `focus_strike` 0.5 to 0.3;
+healing's light. 12-07: the end card asks how hard it was. Shields
+(#1160, #1163), shop try-on and Buy all (#1216) also landed (see project
+memory).
 
 ## State (kept current; newest first)
 

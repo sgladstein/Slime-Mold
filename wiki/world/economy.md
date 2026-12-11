@@ -2,10 +2,11 @@
 title: The squad economy
 kind: design
 status: open
-updated: 2026-11-30
+updated: 2026-12-11
 sources:
   - Reports/economy-tab-2026-11-30/README.md
   - Reports/pump-economy-2026-11-15/README.md
+  - Reports/sprawler-fire-counter-2026-12-10/README.md
   - Reports/squad-mode-2026-11-14/README.md
 code:
   - BuildRules::pump_share
@@ -13,6 +14,7 @@ code:
   - Game::ledger_second
   - Game::pump_draw
   - Game::pump_flows
+  - Game::scavenge_pay
   - Game::upgrade
   - Ledger
   - Rules::hand
@@ -65,10 +67,18 @@ buildings at their price), and every pump's account (placed, how long it
 stood, drew, net, when it paid itself back). The Summary's food tile
 counts all food in and opens it. Stills: [report](../../Reports/economy-tab-2026-11-30/README.md).
 
+**Scavenging** (2026-12-11, `Rules::scavenge`, `run::SCAVENGE` 0.1,
+`Game::scavenge_pay`): while the bank is under a soldier's price and the
+other income over the last 30 s could not buy a soldier a minute, each
+walker your soldiers kill pays 0.1 food, never past the price. It is the way
+back from the Hard economy trap (pumps lost, bank under 400, no income).
+Booked with the kill box under "Kills" (the row read "Kill box" before).
+Numbers: [report](../../Reports/sprawler-fire-counter-2026-12-10/README.md).
+
 **The Food panel and the pause page** (2026-11-30, `FoodPanel`,
 `draw::food_panel`): a click on the food pill or F4 opens a panel under it
 (Esc closes it): food a second over the last 3 closed game seconds by
-source (Pumps, Draining, and Guarding, Kill box or Leeches paid back while
+source (Pumps, Draining, and Guarding, Kills or Leeches paid back while
 they pay; until 12-05 the last three were one "Other"), the same number as
 the top bar's rate (`Game::income_rate`; until 12-05 the bar read 10 s and
 the panel counted the open second too, so they differed), the last two
