@@ -942,7 +942,9 @@ impl<W: World> Game<W> {
         let mould = world.living();
         let (w, h) = world.size();
         let open = (0..w * h).filter(|&i| world.open((i % w) as f32 + 0.5, (i / w) as f32 + 0.5)).count();
-        let density = mould as f32 / open.max(1) as f32;
+        // LAB (12-11): a smaller start (`LAB_START`) keeps the full start's density.
+        let lab = std::env::var("LAB_START").ok().and_then(|v| v.parse::<f32>().ok()).unwrap_or(1.0).clamp(0.01, 1.0);
+        let density = mould as f32 / lab / open.max(1) as f32;
         let start_charge: Vec<f32> = world.crystals().iter().map(|c| c.1).collect();
         let taken = vec![0.0; start_charge.len()];
         let world_ticks = world.ticks();

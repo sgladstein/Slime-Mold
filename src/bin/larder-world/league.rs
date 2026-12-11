@@ -490,7 +490,12 @@ fn planet_args(base: &Args, r: &Run) -> Args {
     let l = r.level();
     let mut args = base.clone();
     args.seed = l.seed;
-    args.walkers = run_walkers(l.walkers * base.size());
+    // LAB (12-11, the slime's spread): `LAB_START=F` lands the slime with F
+    // of its walkers (its blob F^0.5 as wide); `Game::new` keeps the
+    // density of the full start, so the food springs and every walker-count
+    // threshold stay as today's.
+    let lab = std::env::var("LAB_START").ok().and_then(|v| v.parse::<f32>().ok()).unwrap_or(1.0).clamp(0.01, 1.0);
+    args.walkers = run_walkers(l.walkers * base.size() * lab);
     args.run = Some(r.clone());
     args.squads = true;
     args.map = None;

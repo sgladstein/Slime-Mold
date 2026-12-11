@@ -65,8 +65,10 @@ jobs:
             # strategy dials to every planet's part of the plan.
             plan="$PLAN"
             args=""
+            labenv=""
             for w in $extra; do
               case "$w" in
+                LAB_*=*) labenv="$labenv $w" ;;
                 dials=*) d="${w#dials=}"; plan="$(echo "$plan" | sed "s/|/,$d|/g"),$d" ;;
                 *) args="$args $w" ;;
               esac
@@ -79,7 +81,7 @@ jobs:
               run*) game="league=run:$seed:${depth#run}:$secs" ;;
               *) game="league=$depth:$seed:$secs" ;;
             esac
-            LARDER_PLAYLOG="plogs/$arm-$depth-$seed" ./target/release/larder-world "$game" "plan=$plan" $extra > out.txt 2>> trace.txt < /dev/null \
+            env $labenv LARDER_PLAYLOG="plogs/$arm-$depth-$seed" ./target/release/larder-world "$game" "plan=$plan" $extra > out.txt 2>> trace.txt < /dev/null \
               || echo "ARMS failed $arm $depth $seed"
             wall=$(( $(date +%s) - t0 ))
             grep '^league ' out.txt | sed "s/^/ARMS arm=$arm wall=$wall /" | tee -a rows.txt || true
