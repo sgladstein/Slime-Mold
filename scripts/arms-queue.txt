@@ -5,52 +5,52 @@
 # Line i goes to shard i mod 8.
 #
 # LAB ONLY (12-11, Slime fights lane, the Trunk's tell): a charge that
-# spreads through the amber (`amber_spread`). Step 3 x 16 seeds x 300 s.
-now 3 1 300
-now 3 2 300
-now 3 3 300
-now 3 4 300
-now 3 5 300
-now 3 6 300
-now 3 7 300
-now 3 8 300
-now 3 9 300
-now 3 10 300
-now 3 11 300
-now 3 12 300
-now 3 13 300
-now 3 14 300
-now 3 1796057728 300
-now 3 1796057729 300
-s5 3 1 300 amber=0.1 amber_q2=0.4 amber_spread=0.5
-s5 3 2 300 amber=0.1 amber_q2=0.4 amber_spread=0.5
-s5 3 3 300 amber=0.1 amber_q2=0.4 amber_spread=0.5
-s5 3 4 300 amber=0.1 amber_q2=0.4 amber_spread=0.5
-s5 3 5 300 amber=0.1 amber_q2=0.4 amber_spread=0.5
-s5 3 6 300 amber=0.1 amber_q2=0.4 amber_spread=0.5
-s5 3 7 300 amber=0.1 amber_q2=0.4 amber_spread=0.5
-s5 3 8 300 amber=0.1 amber_q2=0.4 amber_spread=0.5
-s5 3 9 300 amber=0.1 amber_q2=0.4 amber_spread=0.5
-s5 3 10 300 amber=0.1 amber_q2=0.4 amber_spread=0.5
-s5 3 11 300 amber=0.1 amber_q2=0.4 amber_spread=0.5
-s5 3 12 300 amber=0.1 amber_q2=0.4 amber_spread=0.5
-s5 3 13 300 amber=0.1 amber_q2=0.4 amber_spread=0.5
-s5 3 14 300 amber=0.1 amber_q2=0.4 amber_spread=0.5
-s5 3 1796057728 300 amber=0.1 amber_q2=0.4 amber_spread=0.5
-s5 3 1796057729 300 amber=0.1 amber_q2=0.4 amber_spread=0.5
-s3 3 1 300 amber=0.1 amber_q2=0.4 amber_spread=0.3
-s3 3 2 300 amber=0.1 amber_q2=0.4 amber_spread=0.3
-s3 3 3 300 amber=0.1 amber_q2=0.4 amber_spread=0.3
-s3 3 4 300 amber=0.1 amber_q2=0.4 amber_spread=0.3
-s3 3 5 300 amber=0.1 amber_q2=0.4 amber_spread=0.3
-s3 3 6 300 amber=0.1 amber_q2=0.4 amber_spread=0.3
-s3 3 7 300 amber=0.1 amber_q2=0.4 amber_spread=0.3
-s3 3 8 300 amber=0.1 amber_q2=0.4 amber_spread=0.3
-s3 3 9 300 amber=0.1 amber_q2=0.4 amber_spread=0.3
-s3 3 10 300 amber=0.1 amber_q2=0.4 amber_spread=0.3
-s3 3 11 300 amber=0.1 amber_q2=0.4 amber_spread=0.3
-s3 3 12 300 amber=0.1 amber_q2=0.4 amber_spread=0.3
-s3 3 13 300 amber=0.1 amber_q2=0.4 amber_spread=0.3
-s3 3 14 300 amber=0.1 amber_q2=0.4 amber_spread=0.3
-s3 3 1796057728 300 amber=0.1 amber_q2=0.4 amber_spread=0.3
-s3 3 1796057729 300 amber=0.1 amber_q2=0.4 amber_spread=0.3
+# spreads through the amber (`amber_spread`). Batch 2: step 3 x 16 seeds x 300 s.
+h5 3 1 300 amber=0.05 amber_q2=0.5 amber_spread=0.5
+h5 3 2 300 amber=0.05 amber_q2=0.5 amber_spread=0.5
+h5 3 3 300 amber=0.05 amber_q2=0.5 amber_spread=0.5
+h5 3 4 300 amber=0.05 amber_q2=0.5 amber_spread=0.5
+h5 3 5 300 amber=0.05 amber_q2=0.5 amber_spread=0.5
+h5 3 6 300 amber=0.05 amber_q2=0.5 amber_spread=0.5
+h5 3 7 300 amber=0.05 amber_q2=0.5 amber_spread=0.5
+h5 3 8 300 amber=0.05 amber_q2=0.5 amber_spread=0.5
+h5 3 9 300 amber=0.05 amber_q2=0.5 amber_spread=0.5
+h5 3 10 300 amber=0.05 amber_q2=0.5 amber_spread=0.5
+h5 3 11 300 amber=0.05 amber_q2=0.5 amber_spread=0.5
+h5 3 12 300 amber=0.05 amber_q2=0.5 amber_spread=0.5
+h5 3 13 300 amber=0.05 amber_q2=0.5 amber_spread=0.5
+h5 3 14 300 amber=0.05 amber_q2=0.5 amber_spread=0.5
+h5 3 1796057728 300 amber=0.05 amber_q2=0.5 amber_spread=0.5
+h5 3 1796057729 300 amber=0.05 amber_q2=0.5 amber_spread=0.5
+q6 3 1 300 amber=0.1 amber_q2=0.6 amber_spread=0.5
+q6 3 2 300 amber=0.1 amber_q2=0.6 amber_spread=0.5
+q6 3 3 300 amber=0.1 amber_q2=0.6 amber_spread=0.5
+q6 3 4 300 amber=0.1 amber_q2=0.6 amber_spread=0.5
+q6 3 5 300 amber=0.1 amber_q2=0.6 amber_spread=0.5
+q6 3 6 300 amber=0.1 amber_q2=0.6 amber_spread=0.5
+q6 3 7 300 amber=0.1 amber_q2=0.6 amber_spread=0.5
+q6 3 8 300 amber=0.1 amber_q2=0.6 amber_spread=0.5
+q6 3 9 300 amber=0.1 amber_q2=0.6 amber_spread=0.5
+q6 3 10 300 amber=0.1 amber_q2=0.6 amber_spread=0.5
+q6 3 11 300 amber=0.1 amber_q2=0.6 amber_spread=0.5
+q6 3 12 300 amber=0.1 amber_q2=0.6 amber_spread=0.5
+q6 3 13 300 amber=0.1 amber_q2=0.6 amber_spread=0.5
+q6 3 14 300 amber=0.1 amber_q2=0.6 amber_spread=0.5
+q6 3 1796057728 300 amber=0.1 amber_q2=0.6 amber_spread=0.5
+q6 3 1796057729 300 amber=0.1 amber_q2=0.6 amber_spread=0.5
+c6 3 1 300 amber=0.1 amber_q2=0.4 call_keep=0.6 amber_spread=0.5
+c6 3 2 300 amber=0.1 amber_q2=0.4 call_keep=0.6 amber_spread=0.5
+c6 3 3 300 amber=0.1 amber_q2=0.4 call_keep=0.6 amber_spread=0.5
+c6 3 4 300 amber=0.1 amber_q2=0.4 call_keep=0.6 amber_spread=0.5
+c6 3 5 300 amber=0.1 amber_q2=0.4 call_keep=0.6 amber_spread=0.5
+c6 3 6 300 amber=0.1 amber_q2=0.4 call_keep=0.6 amber_spread=0.5
+c6 3 7 300 amber=0.1 amber_q2=0.4 call_keep=0.6 amber_spread=0.5
+c6 3 8 300 amber=0.1 amber_q2=0.4 call_keep=0.6 amber_spread=0.5
+c6 3 9 300 amber=0.1 amber_q2=0.4 call_keep=0.6 amber_spread=0.5
+c6 3 10 300 amber=0.1 amber_q2=0.4 call_keep=0.6 amber_spread=0.5
+c6 3 11 300 amber=0.1 amber_q2=0.4 call_keep=0.6 amber_spread=0.5
+c6 3 12 300 amber=0.1 amber_q2=0.4 call_keep=0.6 amber_spread=0.5
+c6 3 13 300 amber=0.1 amber_q2=0.4 call_keep=0.6 amber_spread=0.5
+c6 3 14 300 amber=0.1 amber_q2=0.4 call_keep=0.6 amber_spread=0.5
+c6 3 1796057728 300 amber=0.1 amber_q2=0.4 call_keep=0.6 amber_spread=0.5
+c6 3 1796057729 300 amber=0.1 amber_q2=0.4 call_keep=0.6 amber_spread=0.5

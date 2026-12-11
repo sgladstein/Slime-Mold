@@ -1669,7 +1669,7 @@ this lane's guess at what reads; the test of a tell is a film, so a10q4
 goes to Look to film on main (the keys exist there) before it lands or is
 written off.
 
-## 2026-12-11 06:0xZ: the Trunk's tell, a charge that spreads through the amber, batch 1 (lab)
+## 2026-12-11 05:4xZ: the Trunk's tell, a charge that spreads through the amber, batch 1 (lab)
 
 Look filmed the slower charge (amber 0.1, join 0.4; PR #1303, closed): a
 thin haze on a few dozen edge cells and specks, never a patch, so it is
@@ -1697,3 +1697,40 @@ s5 (amber 0.1, join 0.4, spread 0.5), s3 (amber 0.1, join 0.4, spread
 
 Land line: fell within 0.8-1.25x and lost within two of now's over 16
 maps, and Look's film says the heat reads before the big springs.
+
+Scored 06:3xZ (Arms run 48722603226, 16 maps each; fell / lost / won):
+now 100 / 2 / 2, s5 139 / 3 / 4 (1.39x), s3 135 / 2 / 0 (1.35x).
+
+1. s5 within 0.8-1.25x: WRONG (1.39x, too hard); lost within two: right.
+2. s3 between s5 and 0.92x: right on the letter (1.35x), but the spread
+   itself, not its size, makes it harder.
+3. Heat rise before each big spring: PARTLY. Seed 1's big spring (0:43)
+   and the first big springs on seeds 2 and 3 follow a rise of 0.4 or
+   more; after them the amber stays warm (0.5-0.7) and walkers leave it at
+   100-300 a second with no rise before (springs on the call at join 0.4,
+   or set walkers shot, which the dump can't tell apart); the first small
+   springs (0:25-0:29) come before any heat.
+
+Land line: not met (band). The warm amber left after a spring keeps
+feeding the front, so the planet gets harder.
+
+## 2026-12-11 06:3xZ: the Trunk's tell, a charge that spreads through the amber, batch 2 (lab)
+
+Batch 1's spread (0.5) heats the amber as a whole before the big spring
+(Look's film with the skin at 0.3-0.75: about 6-8 s of glowing amber
+reads), but leaves it warm afterwards, so it is 1.35-1.39x harder. Three
+ways to make the warm plateau spring less, all with spread 0.5, on the
+same base and 16 seeds (now is batch 1's, replayed exactly, not run again):
+q6 (amber 0.1, join 0.6: the call takes only hot amber), c6 (amber 0.1,
+join 0.4, call_keep 0.6: the call reaches fewer cells), h5 (amber 0.05,
+join 0.5: half the charge a hit, so the heat climbs slower).
+
+1. h5: fell within 0.8-1.25x of now's (100), lost within two.
+2. q6: 1.0-1.3x.
+3. c6: harder than q6 (the warm amber still joins at 0.4).
+
+Land line (the last batch for this mechanism, by the lane's two-batch
+rule): an arm within 0.8-1.25x and lost within two of now's over 16 maps,
+whose local seed 1 dump still shows the heat rise before the big spring;
+else the spreading charge gets its dead-ends line with the slower charge's
+and the Trunk's tell goes to Scott as a card.
