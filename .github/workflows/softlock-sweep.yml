@@ -42,9 +42,11 @@ on:
   schedule:
     - cron: "41 3 * * 0"
 
-concurrency:
-  group: softlock-sweep
-  cancel-in-progress: false
+# No concurrency group: GitHub keeps one pending run per group and
+# cancels the older pending one when another arrives, so on 12-11 a
+# branch's difficulty run and main's cancelled each other. Every
+# difficulty PR needs a main run and a branch run, so runs stay
+# independent; max-parallel keeps each one's share of runners.
 
 permissions:
   contents: read
