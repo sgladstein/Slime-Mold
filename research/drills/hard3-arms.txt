@@ -1,9 +1,11 @@
 # hard3 (the bot thread, 12-10; Scott kept the bot on Hard 5-6): a late
 # storm. hard2 (e94ba27a, Hard steps 5-6, seeds 1-6, 3600 s) left the
-# plan's two Hard survivors open at the hour with 116 and 200 soldiers,
-# the slime worn to 27% and (6:3 at 2,700 s) 5% of its landing, and the
-# origin never touched, while the look-ahead broke 6:3's origin 8 times
-# and won. stormlow=F storms first (the origin before starving crystals,
+# plan's two Hard survivors open at the hour with 116 and 200 soldiers
+# and the origin at its most: 5:4's slime worn to 27% of its landing,
+# 6:3's at 82% (12-11 correction: an earlier "5% at 2,700 s" was the
+# look-ahead's game, whose obs file overwrote the plan's), while the
+# look-ahead broke 6:3's origin 8 times and won. stormlow can answer
+# 5:4, not 6:3. stormlow=F storms first (the origin before starving crystals,
 # pushes or pumps) once the slime is at most F of its landing size with
 # stormarmy (40) alive, whatever the clock; stormfirst=1 stormed on the
 # clock and died (dead end, 12-04).

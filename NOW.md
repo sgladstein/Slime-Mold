@@ -40,7 +40,7 @@ week is re-measured or marked stale.
 
 | Lane | Thread | Top jobs, in order |
 |---|---|---|
-| Direction and run | "Shape the run and set direction" | The difficulty ledger with Engine's check; ease the landing and Hard's step-2 lift (his card, open); Hold and finale design pages by Dec 23; holiday notes with films Dec 22 |
+| Direction and run | "Shape the run and set direction" | The difficulty ledger with Engine's check; Hold and finale cards (design written 12-11); holiday notes with films Dec 22 |
 | Slime fights | "Find what makes slime fights fun" (Lab folded in) | The Trunk's front; fire that burns the Sprawler's muster; the Swarmer's front |
 | Squad and arsenal | new | The Sprawler's counter as a shop card or tool; the Hard economy trap; the Trunk's counter |
 | Look, sound and frames | new | Fix Auto's step-up; level seams and the end-card number; the Drifter's and Sprawler's tells with a voice cue |
@@ -64,9 +64,10 @@ recommendation; twice a week Direction lists any card older than 72 hours.
 
 | What | Lane | State |
 |---|---|---|
-| Ease the landing and grow Hard's offset with the step (+1 at step 2, not +2.5)? | Direction | To ask after the first review |
 | Formation rules (line of fire, shoulder to shoulder) | Squad and arsenal | Re-asked in its thread 12-10 (the 12-04 shield look was answered 12-04 06:48Z, #1168) |
 | Keep or drop the cliffs; which planet-variety idea first | Look, sound and frames | Re-asked in its thread 12-10 |
+| Hold planets and the finale: where Holds go, how a Hold is won, what the home-world heart's break does ([design](Reports/hold-finale-design-2026-12-11/README.md)) | Direction | Three cards, 12-11 |
+| Ease the landing; Hard's step-2 lift | Direction | Card, 12-10 |
 | "Automatically delete head branches" in the repository settings | none | His switch |
 
 **Paused until about Jan 7** (his asks; strike any to keep it going): new world

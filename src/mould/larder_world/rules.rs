@@ -362,6 +362,17 @@ pub struct Rules {
     /// is off (the default; a run sets it from planet 2, `run::Run::rules`).
     pub soldier_from: f32,
     pub soldier_step: f32,
+    /// **Scavenging** (2026-12-10, Squad and arsenal; the roadmap's "Hard
+    /// economy trap"): food each walker your soldiers kill pays while the
+    /// bank is under a soldier's price (`Game::scavenge_pay`), never past
+    /// that price. Once a Hard planet's pumps fell the bank could sit under
+    /// 400 with no income for minutes (the bot thread's hard1 games: step 5
+    /// seed 5 at 163 from 150 s to its loss at 372 s; seed 3 at 360 with 13
+    /// soldiers). A squad that still fights can always earn its next
+    /// soldier. Booked as kills (`Got::KillBox`). 0 is off (the default
+    /// here; a run sets it, `run::SCAVENGE`).
+    #[serde(default)]
+    pub scavenge: f32,
     /// **A bought soldier's training time**, game seconds (owner,
     /// 2026-11-28 17:07Z: "recruiting new soldiers should have a build
     /// time. Let's start with 6 seconds per soldier. Of course you can
@@ -1833,6 +1844,7 @@ impl Rules {
             "soldier_cost" => &mut self.soldier_cost,
             "soldier_from" => &mut self.soldier_from,
             "soldier_step" => &mut self.soldier_step,
+            "scavenge" => &mut self.scavenge,
             "recruit_time" => &mut self.recruit_time,
             "recruit_share" => &mut self.recruit_share,
             // Walls (the walls thread, 11-16): thickness films and tries.
@@ -1924,6 +1936,7 @@ impl Default for Rules {
             soldier_cost: 400.0,
             soldier_from: 30.0,
             soldier_step: 0.0,
+            scavenge: 0.0,
             recruit_time: 0.0,
             recruit_share: recruit_share_default(),
             max_squad: 400,

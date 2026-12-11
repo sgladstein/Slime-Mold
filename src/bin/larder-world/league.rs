@@ -826,7 +826,7 @@ pub(super) fn play(base: &Args, r: &Run, spec: &str, secs: f32, device: &wgpu::D
     // and the walkers the hunters' shells killed.
     let bodies = format!("{}/{}/{}/{}", count(|k| *k == Kind::Mortar), count(|k| *k == Kind::Sprayer), count(|k| *k == Kind::Hunter), g.hunter_killed);
     let line = format!(
-        "depth={} seed={} planet_seed={} tier={} pip={} how={how} ended={ended} won={} stars={stars} secs={end:.1} stall={stall:.0} origin={origin} killed={} turret_killed={} mortar_killed={} mould={} start_mould={start_mould} peak_mould={peak_mould} alive={} peak_alive={peak_alive} min_alive={} bought={bought} bank={:.0} income={:.0} pumped={:.0} harvested={:.0} lost_buildings={} pumps={} turrets={} walls={} lures={} bodies={} t_home={} t_out={} t_build={} t_back={} t_rush={} t_regroup={} t_burnt={} t_cool={} tools={tools} drops={drops} at150={} at300={} at600={} wall={:.0} marks={} fell={} fell_end={} bitten_end={} burned_end={} starfall_end={} blasted_end={} late={} stand={}:{}:{}:{}:{} rest={} waves={}/{} heap={} peak_heap={}",
+        "depth={} seed={} planet_seed={} tier={} pip={} how={how} ended={ended} won={} stars={stars} secs={end:.1} stall={stall:.0} origin={origin} killed={} turret_killed={} mortar_killed={} mould={} start_mould={start_mould} peak_mould={peak_mould} alive={} peak_alive={peak_alive} min_alive={} bought={bought} bank={:.0} income={:.0} pumped={:.0} harvested={:.0} scavenged={:.0} lost_buildings={} pumps={} turrets={} walls={} lures={} bodies={} t_home={} t_out={} t_build={} t_back={} t_rush={} t_regroup={} t_burnt={} t_cool={} tools={tools} drops={drops} at150={} at300={} at600={} wall={:.0} marks={} fell={} fell_end={} bitten_end={} burned_end={} starfall_end={} blasted_end={} late={} stand={}:{}:{}:{}:{} rest={} waves={}/{} heap={} peak_heap={}",
         r.depth,
         r.seed,
         l.seed,
@@ -843,6 +843,7 @@ pub(super) fn play(base: &Args, r: &Run, spec: &str, secs: f32, device: &wgpu::D
         g.income(),
         g.pumped,
         g.harvested,
+        g.scavenged,
         g.lost_buildings,
         count(|k| *k == Kind::Pump),
         count(|k| *k == Kind::Turret),
@@ -907,6 +908,14 @@ pub(super) fn play(base: &Args, r: &Run, spec: &str, secs: f32, device: &wgpu::D
     let line = match &ahead {
         Some(a) => format!("{line} ahead={}", a.picks()),
         None => line,
+    };
+    // The files' key: the plan, and the look-ahead when on. hard2 (12-09)
+    // ran the plan and `ahead=30` on the same plan text, so each look-ahead
+    // game's files overwrote the plan's (one name for both); a game without
+    // the look-ahead keeps the name it always had.
+    let spec = &match &ahead {
+        Some(a) => format!("{spec},{}", a.key()),
+        None => spec.to_string(),
     };
     // The commander's observations with this game's outcome (`LARDER_OBS`,
     // `strat/think.rs`), one file a game, for the danger net.

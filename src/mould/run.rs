@@ -292,6 +292,13 @@ pub const WIN_SHARE: f32 = 0.0;
 /// seconds per soldier. Of course you can queue multiple at once").
 pub const RECRUIT_TIME: f32 = 6.0;
 
+/// **Scavenging** on every planet (`Rules::scavenge`, 2026-12-10, Squad
+/// and arsenal): food a walker your soldiers kill pays while the bank is
+/// under a soldier's price. A squad of 13 kills some 60 walkers a second
+/// in a fight, so at 0.1 a soldier's 400 comes back in about a minute of
+/// fighting.
+pub const SCAVENGE: f32 = 0.1;
+
 /// The slime's surges by planet, 1 to 8 (past the end the last): the food
 /// it eats to build one, as a share of the sandbox's (`SURGE_FOOD`, 150,
 /// times the level's walkers), the longest wait between them
@@ -955,7 +962,7 @@ pub fn does_to_you(tier: Tier) -> DoesToYou {
         // 60 s muster), in place of the raid timer: fed slime masses just
         // past your guns and lunges together, biting by the food it carries.
         Tier::Drifter => DoesToYou { says: "It smells your pumps. Every pump you build calls it to come and eat. Well fed, it masses past your guns and lunges all at once, and the more of it you kill, the sooner it comes back.", rules: &[("pump_smell", 20.0), ("lure_r", 15.0), ("front", 60.0)], keys: &[] },
-        Tier::Sprawler => DoesToYou { says: "It reaches out in threads that find your soldiers. It fears fire: bring Tinder and a Torch.", rules: SPRAWLER_RULES, keys: SPRAWLER_KEYS },
+        Tier::Sprawler => DoesToYou { says: "It reaches out in threads that find your soldiers. It fears fire: add a Torch to a gun that already hits hard.", rules: SPRAWLER_RULES, keys: SPRAWLER_KEYS },
         // Until 2026-11-17 the Trunk had the Drifter's row (the same pump
         // smell: the first two pumps at 185 and 167 hp at 2:30 without it,
         // 160 and 160 with it; modest, as its cords are slow to turn), so
@@ -2494,6 +2501,7 @@ impl Run {
             r.strikers.army_most = at(&STRIKER_ARMY);
             r.soldier_step = at(&SOLDIER_STEP);
             r.recruit_time = RECRUIT_TIME;
+            r.scavenge = SCAVENGE;
             let d = crate::mould::larder_world::RaidRules::default();
             let (hf, he) = if self.leg().heat { (HEAT_RAID_FIRST, HEAT_RAID_EVERY) } else { (1.0, 1.0) };
             let (first, every) = (at(&RAID_FIRST) * STRETCH * hf, at(&RAID_EVERY) * STRETCH * he);

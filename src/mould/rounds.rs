@@ -576,6 +576,10 @@ pub fn name(round: &[Card]) -> String {
     round.iter().map(|c| c.word()).collect::<Vec<_>>().join("+")
 }
 
+fn own_fire_margin_default() -> f32 {
+    3.0
+}
+
 #[derive(Clone, Copy, Debug)]
 #[derive(serde::Serialize, serde::Deserialize)]
 pub struct RoundRules {
@@ -673,6 +677,19 @@ pub struct RoundRules {
     /// feet was planet 3's Tinder complaint again. Soldiers' and turrets'
     /// own Torch bullets are not held. `set=` key.
     pub spray_fire_margin: f32,
+    /// **A soldier's own Torch on auto-fire lights no closer than this to
+    /// the squad** (2026-12-10, Squad and arsenal, the Sprawler's counter):
+    /// a light (a Torch's, `flare_light` or more) whose disc comes within
+    /// this many dish cells of a living soldier is laid without its fire;
+    /// the bullet still kills. Fire that spreads to the squad later still
+    /// burns (the owner's 11-14 "It should hurt the player too"), and a
+    /// held trigger lights anywhere. Why: planet 2's card says "bring
+    /// Tinder and a Torch", and on 12 maps the run bot carrying them lost
+    /// 11 (Split and Rate lost 2), burning 1-18 of its own soldiers a game,
+    /// most lit at its feet as the slime closed (draft PR #1274). As
+    /// `spray_fire_margin` does for sprayers. 0 is off.
+    #[serde(default = "own_fire_margin_default")]
+    pub own_fire_margin: f32,
     pub bomb_ring: f32,
     pub bomb_secs: f32,
     pub fling_speed: f32,
@@ -864,6 +881,7 @@ impl Default for RoundRules {
             blast_margin: 1.0,
             gas_margin: 8.0,
             spray_fire_margin: 3.0,
+            own_fire_margin: own_fire_margin_default(),
             bomb_ring: 4.0,
             bomb_secs: 0.7,
             fling_speed: 1.5,
@@ -968,6 +986,7 @@ impl RoundRules {
             "blast_margin" => &mut self.blast_margin,
             "gas_margin" => &mut self.gas_margin,
             "spray_fire_margin" => &mut self.spray_fire_margin,
+            "own_fire_margin" => &mut self.own_fire_margin,
             "spin_curl" => &mut self.spin_curl,
             "provoke_secs" => &mut self.kit.provoke_secs,
             "still_secs" => &mut self.kit.still_secs,
@@ -1586,6 +1605,10 @@ pub struct Rounds {
     /// Payloads held because they would have reached the squad
     /// (`RoundRules::blast_margin`).
     pub held_own: u32,
+    /// Torch lights laid without fire, too near the squad
+    /// (`RoundRules::own_fire_margin`).
+    #[serde(default)]
+    pub unlit_own: u32,
     /// The cast going off now was fired on its own (not a squad's aimed
     /// volley), so `fire` keeps its dangers off the squad.
     auto: bool,
@@ -2578,6 +2601,18 @@ impl Rounds {
             self.held_own += 1;
             return;
         }
+        // A soldier's own Torch on auto-fire: no fresh light at the squad's
+        // feet (`RoundRules::own_fire_margin`).
+        if self.auto && !self.spraying && !self.by_turret && self.rules.own_fire_margin > 0.0 {
+            let (m, fl) = (self.rules.own_fire_margin, self.rules.flare_light);
+            for b in bs.iter_mut().filter(|b| b.light > fl) {
+                if g.soldiers.iter().any(|x| x.alive && (x.x / s - b.at.0).hypot(x.y / s - b.at.1) <= b.r + m) {
+                    b.light = 0.0;
+                    b.fuel = 0.0;
+                    self.unlit_own += 1;
+                }
+            }
+        }
         for b in bs {
             let (burst, throw) = match dir.filter(|_| b.fling > b.r) {
                 Some(d) => {
@@ -3379,6 +3414,29 @@ mod tests {
             rd.cast_at(&mut g, far);
             assert!(rd.held_own == 1 && !rd.pops.is_empty(), "{round}: cast clear of the squad");
         }
+    }
+
+    /// A soldier's own Torch on auto-fire (`RoundRules::own_fire_margin`,
+    /// 2026-12-10): at the squad's feet it still goes off, without its
+    /// fire; well clear it lights; aimed (not auto) it lights anywhere.
+    #[test]
+    fn an_auto_torch_lights_no_fire_at_the_squads_feet() {
+        use crate::mould::larder_world::race_world;
+        let lit = |auto: bool, far: bool| {
+            let mut g = Game::new(race_world(1, 2, 5_000), Rules::default(), 1);
+            let mut at = (g.soldiers[0].x, g.soldiers[0].y);
+            if far {
+                at.0 += 60.0 * g.world.scale();
+            }
+            let mut rd = Rounds::new(parse("torch").unwrap(), RoundRules::default());
+            rd.auto = auto;
+            rd.cast_at(&mut g, at);
+            assert_eq!(rd.pops.len(), 1, "the cast goes off");
+            (rd.pops[0].burst.light > 0.0, rd.unlit_own)
+        };
+        assert_eq!(lit(true, false), (false, 1), "auto, at the feet: no fire");
+        assert_eq!(lit(true, true), (true, 0), "auto, well clear: fire");
+        assert_eq!(lit(false, false), (true, 0), "aimed: fire anywhere");
     }
 
     /// Scorch burns (owner, 2026-11-14 08:41Z): the slime on a scorch

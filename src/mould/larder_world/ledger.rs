@@ -45,7 +45,9 @@ pub enum Got {
     Drain,
     /// Soldiers guarding a crystal (`Rules::guard`).
     Guard,
-    /// The kill box: level 2 turrets' kills (`BuildRules::render_food`).
+    /// Kills that pay: the kill box (level 2 turrets' kills,
+    /// `BuildRules::render_food`) and scavenging while broke
+    /// (`Rules::scavenge`). Shown as "Kills" (was "Kill box" before 12-10).
     KillBox,
     /// A broken leech paying back what it took from a pump.
     Returned,
@@ -63,7 +65,7 @@ impl Got {
             Got::Pump => "Pumps",
             Got::Drain => "Draining",
             Got::Guard => "Guarding",
-            Got::KillBox => "Kill box",
+            Got::KillBox => "Kills",
             Got::Returned => "Leech paid back",
             Got::Granted => "Given",
         }

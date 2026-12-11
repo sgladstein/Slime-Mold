@@ -396,6 +396,12 @@ pub(super) struct Ahead {
 }
 
 impl Ahead {
+    /// Its setting as `ahead=SECS:EVERY:ALTS` names it, for file names.
+    pub(super) fn key(&self) -> String {
+        let names: Vec<&str> = self.alts.iter().map(|a| a.name.as_str()).collect();
+        format!("ahead={}:{}:{}", self.secs, self.every, names.join("/"))
+    }
+
     /// The look-ahead `ahead=` asked for, if any.
     pub(super) fn new() -> Option<Ahead> {
         let (secs, every, names) = AHEAD.with_borrow(|a| a.clone())?;

@@ -120,6 +120,29 @@ const COIN_GAP: f32 = 0.15;
 /// The least level of a where-to-look sound off screen (the larder robbed,
 /// a crystal run dry), against 1 on screen.
 const ALERT_FLOOR: f32 = 0.7;
+
+/// The front's held breath (`hold_cue`): it sounds once its holders reach
+/// `HOLD_CUE` and arms again under `HOLD_REARM`, so the stragglers that
+/// trickle to the ring after a lunge (16-29 on planet 2) stay quiet.
+const HOLD_CUE: u32 = 40;
+const HOLD_REARM: u32 = 12;
+
+/// The gain of the front's held breath this frame, if it sounds: once as
+/// its holders pass `HOLD_CUE`, 0.3 for a Sprawler's thread to 0.55 for a
+/// Drifter's whole wave (~3,400), then not again till they fall under
+/// `HOLD_REARM`.
+fn hold_cue(armed: &mut bool, holding: u32) -> Option<f32> {
+    if holding < HOLD_REARM {
+        *armed = true;
+        return None;
+    }
+    if !*armed || holding < HOLD_CUE {
+        return None;
+    }
+    *armed = false;
+    let size = ((holding as f32).ln() - (HOLD_CUE as f32).ln()) / (3400.0f32.ln() - (HOLD_CUE as f32).ln());
+    Some(0.3 + 0.25 * size.clamp(0.0, 1.0))
+}
 /// **The base alarm** (2026-12-03, the owner after a playtest: "There
 /// should also be different sound for my base getting attacked that would
 /// actually be informative"). Until then a building under the slime made
@@ -432,6 +455,9 @@ pub struct WorldListener {
     raids_seen: usize,
     /// The biting front's waves already heard (`Game::front`, 12-09).
     fronts_seen: usize,
+    /// The front's held breath (12-11, `hold_cue`): armed while too few of
+    /// its walkers are holding at their ring to sound.
+    hold_armed: bool,
     surges_seen: u32,
     boss_born: u64,
     boss_ended: usize,
@@ -520,6 +546,7 @@ impl WorldListener {
             pops_new: Vec::new(),
             raids_seen: 0,
             fronts_seen: 0,
+            hold_armed: true,
             surges_seen: 0,
             boss_born: 0,
             boss_ended: 0,
@@ -574,6 +601,7 @@ impl WorldListener {
         self.pops_new.clear();
         self.raids_seen = g.raids.sent.len();
         self.fronts_seen = g.front.waves.len();
+        self.hold_armed = g.world.front_now().is_none_or(|f| f.holding < HOLD_REARM);
         self.surges_seen = g.surges;
         self.boss_born = g.bosses.live.iter().map(|b| b.born).max().unwrap_or(0).max(self.ticks);
         self.boss_ended = g.bosses.ended.len();
@@ -1407,6 +1435,21 @@ impl WorldListener {
             self.attack_kick = 1.0;
         }
         self.fronts_seen = g.front.waves.len();
+        // The front's held breath (12-11, the Look lane's voice cue before
+        // a strike): its fired walkers gather at their hold ring about a
+        // second before they lunge (a planet 2 greedy run: none holding at
+        // 2:56, 3,418 at 2:57, the lunge at 2:58), so a snarl as they
+        // gather, louder the more there are, and the groan above at the
+        // lunge. The holders' sums carry no centre, and they hold just
+        // past the nearest soldier's sight, so it sounds from the squad
+        // (the middle). The muster's minute-long build has no readout on
+        // the CPU yet; the view's front tell shows it.
+        if let Some(gain) = g.world.front_now().and_then(|f| hold_cue(&mut self.hold_armed, f.holding)) {
+            if alive {
+                out.push(SoundCmd::Grain { kind: GrainKind::Snarl, pan: 0.0, gain, delay: 0.0 });
+                out.push(SoundCmd::Burst { kind: GrainKind::Grit, rate: 10.0, secs: 0.8, pan: 0.0, spread: 0.6, gain: 0.5 * gain });
+            }
+        }
         // A surge: the whole body gathers, at its home.
         if g.surges > self.surges_seen && alive {
             let (pan, _) = ear.place(g.core);
@@ -2069,6 +2112,19 @@ mod tests {
         assert_eq!(swells(&l.hear(&g, ear, 1.0 / 60.0, false)), 2);
         assert_eq!(swells(&l.hear(&g, ear, 1.0 / 60.0, false)), 0);
         assert_eq!((l.stats.raids, l.stats.surges), (1, 1));
+    }
+
+    #[test]
+    fn the_front_snarls_once_as_its_holders_gather() {
+        let mut armed = true;
+        // The planet 2 run's seconds: none, the gather, the lunge, the
+        // stragglers, the ring empty, a Sprawler thread's few.
+        let heard: Vec<Option<f32>> = [0, 3418, 1405, 222, 29, 16, 3, 0, 60].iter().map(|&h| hold_cue(&mut armed, h)).collect();
+        assert_eq!(heard.iter().filter(|h| h.is_some()).count(), 2, "{heard:?}");
+        let (big, small) = (heard[1].unwrap(), heard[8].unwrap());
+        assert!(big > small && (0.3..=0.55).contains(&big) && (0.3..=0.55).contains(&small), "{big} {small}");
+        let mut quiet = true;
+        assert!([0, 20, 30, 39, 25].iter().all(|&h| hold_cue(&mut quiet, h).is_none()), "a trickle under the line is quiet");
     }
 
     #[test]

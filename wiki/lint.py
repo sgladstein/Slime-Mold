@@ -119,6 +119,17 @@ BIG_MEDIA = "Big-media:"
 # so, so the threads after them had to rebuild the state from commits).
 HANDOFF_DIR = "handoff/"
 NO_HANDOFF = "No-handoff:"
+# The difficulty ledger (Scott's card 3, 2026-12-10 21:32Z, "Land as they
+# pass, with numbers"): a change to one of these files can move how hard
+# the run is, so its pull request adds a ledger row whose bot column reads
+# "before -> after" with numbers on both sides, or a commit says why not.
+# engine.wgsl counts whole: a script cannot tell an Enemy pass from a look
+# pass, so a look-only shader change writes its `No-difficulty:` line.
+DIFFICULTY_FILES = ("src/mould/run.rs", "src/mould/route.rs", "src/mould/tiers.rs",
+                    "src/mould/guns.rs", "src/mould/turrets.rs", "src/gpu/engine.wgsl")
+LEDGER = "news/difficulty-ledger.md"
+NO_DIFFICULTY = "No-difficulty:"
+LEDGER_BOT = re.compile(r"\d.*->.*\d")
 INDEX_LINE_CAP = 200   # one index line is one sentence (warning)
 STATUSES = {"current", "open", "decided", "paused", "retired"}
 
@@ -280,6 +291,40 @@ def handoff_kept(base):
                       + f") and no {HANDOFF_DIR}*.md file. Say in your lane's handoff what changed, "
                       f"the open branch and the next step, or say why not in a commit message line: "
                       f"`{NO_HANDOFF} <why>`")
+    return errors
+
+
+def ledger_kept(base):
+    """The difficulty-ledger rule (`DIFFICULTY_FILES`): a pull request that
+    changes one of those files adds a row to news/difficulty-ledger.md whose
+    sixth column (`bot 1-3 before -> after`) has "->" with a number on each
+    side, or one of its commit messages says why not in a line
+    `No-difficulty: <why>` (a refactor, a look-only shader pass, a fix that
+    changes no outcome). One pull request at a time, as `whats_new`."""
+    errors = []
+    for what, lo, hi, span in units_of(base):
+        files = [f for f in git("diff", "--name-only", span).split("\n") if f]
+        hit = [f for f in files if f in DIFFICULTY_FILES]
+        if not hit:
+            continue
+        rows = [l[1:].strip() for l in git("diff", "-U0", span, "--", LEDGER).splitlines()
+                if l.startswith("+|") and not l.startswith("+++")]
+        cells = [[c.strip() for c in r.strip("|").split("|")] for r in rows]
+        good = [c for c in cells if len(c) >= 6 and LEDGER_BOT.search(c[5])]
+        if good:
+            continue
+        why = [l.strip() for l in git("log", "--format=%B", f"{lo}..{hi}").splitlines()
+               if l.strip().startswith(NO_DIFFICULTY) and len(l.strip()) > len(NO_DIFFICULTY) + 8]
+        if why:
+            print(f"note: {what} changes a difficulty file and adds no ledger row: {why[0]}")
+            continue
+        bad = f" (its row's bot column, `{cells[0][5] if cells and len(cells[0]) >= 6 else ''}`, "\
+              "needs `before -> after` with numbers on both sides)" if cells else ""
+        errors.append(f"{what} changes {hit[0]}"
+                      + (f" and {len(hit) - 1} more difficulty file(s)" if len(hit) > 1 else "")
+                      + f" and adds no complete row to {LEDGER}{bad}. Add a row with the run bot's steps 1-3 "
+                      "numbers before and after (the ledger's header says how), or, if no outcome "
+                      f"changes, say why in a commit message line: `{NO_DIFFICULTY} <why>`")
     return errors
 
 
@@ -550,6 +595,7 @@ def main():
         errors += whats_new(base)
         errors += media_cap(base)
         errors += handoff_kept(base)
+        errors += ledger_kept(base)
 
     for w in warnings:
         print("warning:", w)

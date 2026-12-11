@@ -47,6 +47,13 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   line for difficulty (his card 3), a `NOW.md` scorecard check, a save test
   on generated planets, the scorecard measured by Jan 4. Only this lane
   queues PC jobs, by a calendar in `NOW.md`.
+- **12-11, difficulty-ledger check** (his card 3): `wiki/lint.py`
+  `ledger_kept` fails a PR that changes `run.rs`, `route.rs`, `tiers.rs`,
+  `guns.rs`, `turrets.rs` or `engine.wgsl` (whole file: a script cannot
+  tell an Enemy pass from a look pass) unless it adds a row to
+  `news/difficulty-ledger.md` (Direction's, #1285) whose bot column has
+  `->` with a number on each side, or a commit carries `No-difficulty:
+  <why>`. Per PR in the merge queue's batch, as the news rule.
 - **12-09, fight readout** (the slime-fight thread's roadmap, phase 0, in
   this lane's files): `beaten t= n=` play-log line (`Cores::raids_beaten`
   rising), `LARDER_PLAYLOG=DIR` writes a league game's play log
@@ -729,11 +736,21 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   seeds 1-6, -Secs 3600, main against ahead=30; logs obs/e94ba27a-hard2/):
   the look-ahead won 2 of 10 (5:3 at 1,371 s, 6:3 at 2,779 s, breaking
   6:3's origin 8 times), the plan none, but the plan's 5:4 and 6:3 were
-  open at the hour with 116 and 200 soldiers, the slime at 27% and (6:3
-  at 2,700 s, bank 2,647, 13 pumps) 5% of its landing, and the origin at
-  its most all game (`origin=1855/1855:1:0`), so the slime grew back.
-  Per game second the look-ahead costs about 7 times the plan's wall
-  time. **`stormlow=F`** (12-10, off): `storm_first` also once the slime
+  open at the hour. The STRAT_DBG films (curve-out
+  obs/films-hard-endgame/, 12-10, the same games): 5:4, 116 soldiers,
+  the slime worn from 137,000 to 39,000 by 3,300 s (27% of its landing
+  at the end) and the origin at its most, never stormed; 6:3, 200
+  soldiers (the cap) with 12 pumps and a bank of 15,700 at 3,300 s
+  (37,000 at the end) unspent, the slime at 145,000-220,000 (landing
+  132,000), the squad harvesting and attacking far from the core, the
+  origin at its most all game (`origin=1855/1855:1:0`). Per game second
+  the look-ahead costs about 7 times the plan's wall time. hard2's obs
+  CSVs are the look-ahead's games only: both arms had the same plan
+  text, so the look-ahead's files overwrote the plan's (fixed 12-11: the
+  file key adds `ahead=`). **`stormbig=N`** (12-11, off): `storm_first`
+  also once N soldiers stand, whatever the clock and the slime, for
+  6:3's stalemate (`stormlow` answers 5:4's worn slime, not 6:3's). Next
+  after hard3: hard4 with hard3's better arm, `stormbig=150` and both. **`stormlow=F`** (12-10, off): `storm_first` also once the slime
   is at most F of its landing with `stormarmy` alive, whatever the clock.
   Next: **hard3** (`research/drills/hard3-arms.txt`: main, stormlow 0.5
   and 0.25; steps 5-6, seeds 1-6, Fair and Hard, -Secs 3600) and STRAT_DBG

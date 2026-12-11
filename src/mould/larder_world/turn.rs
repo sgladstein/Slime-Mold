@@ -402,6 +402,9 @@ impl<W: World> Game<W> {
         self.hunter_killed += out.shots.iter().zip(&by).filter(|(_, b)| b.3.and_then(|k| self.buildings.get(k)).is_some_and(|bd| bd.kind == Kind::Hunter)).map(|(o, _)| o.killed).sum::<u32>();
         let hits: Vec<(Option<(f32, f32)>, u32)> = out.shots.iter().map(|o| (o.hit, o.killed)).collect();
         self.render_pay(&hits);
+        // Kills pay while broke (`Rules::scavenge`): the soldiers' alone.
+        let by_soldiers = out.shots.iter().zip(&by).filter(|(_, b)| b.0.is_some()).map(|(o, _)| o.killed).sum::<u32>();
+        self.scavenge_pay(by_soldiers);
         self.raid_hits(&hits);
         // The plants' fire's kills, every frame on both worlds (bug check
         // 11-15: they were counted only on a Scorch trail's frames, so a
