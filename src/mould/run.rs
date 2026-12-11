@@ -1004,10 +1004,12 @@ const SPRAWLER_RULES: &[(&str, f32)] = &[("smell", 4.0), ("smell_r", 4.0), ("fro
 /// against 4). Lab #1313, the run bot, planet 1 x 8 seeds x 300 s (Arms
 /// 48775498696): crystals with slime at 0:10 25 of 78 against 46, at 1:00
 /// 42 against 48; soldiers lost 36 against 33, maps lost 1 against 0, the
-/// slime at 2:00 0.90x. Tried on planets 2-4 and not in band yet: the
-/// Sprawler's slow front at its own step was deadlier even on today's food
-/// (76 lost against 48, 4 maps lost against 1), planets 3 and 4 0.16-0.69x
-/// (the Trunk's kills are its strikers, which the bite does not reach).
+/// slime at 2:00 0.90x. The Sprawler has its own (`SPRAWLER_KEYS`). Not the
+/// Trunk (steps 3 and 4): on step 3 the squad lost 0.16-0.51x today's in
+/// three batches, as the slow front starves its amber springs, its kills
+/// (the bite does not reach its strikers), so it keeps today's pace though
+/// step 4 came in band with food 3.5 (31 lost against 32). The Swarmer and
+/// later slimes (step 5 on) were not tried.
 /// The Dec 1 slime (before #1052) spread as fast as today's.
 const DRIFTER_KEYS: &[(&str, &str)] = &[("step", "0.05"), ("step_by", "0.95:1"), ("trail_scale", "0.02"), ("fresh_near", "100"), ("spring_auto", "2.5"), ("lunge_bite", "5")];
 /// The slow front's keys that the GPU engine alone takes (the CPU's tier
@@ -1054,7 +1056,16 @@ pub const SPREAD_KEYS: [&str; 5] = ["step_by", "trail_scale", "fresh_near", "spr
 // 0.1): bitten on 4 of the 8 maps, 1 squad wiped, strikes of 60-1,300
 // walkers from 2-3 places. Faster forms (a 40 s muster spread 0.02) struck
 // at 0:20 and wiped 5 of 8.
-const SPRAWLER_KEYS: &[(&str, &str)] = &[("fire_alarm", "50"), ("keep", "0.92"), ("sensor_offset", "6"), ("thread_lanes", "3"), ("thread_trail", "1.0"), ("thread_shuttle", "3"), ("thread_fed", "0.9"), ("barren_upkeep", "1"), ("muster_smell", "20"), ("muster_smell_r", "150"), ("muster_spread", "0"), ("muster_fed", "0.1"), ("mass_spread", "0.1"), ("mass_go", "0.5"), ("call_keep", "0.8")];
+//
+// **Its slow front** (2026-12-11, `DRIFTER_KEYS` above says why): on fresh
+// ground 0.05 of the pace and on its own tubes 1.0, not the tier's 1.5
+// (`step`, `step_by` over `Tier::settings`), with food 2.5 a crystal. At its
+// own 1.5 the slow front was deadlier even on today's food (76 soldiers lost
+// against 48, 4 maps against 1) and at a gentler fresh step 0.3 too (78
+// against 48). Lab #1313 batch 6 (Arms 48799533222), planet 2 x 8 seeds x
+// 300 s: crystals with slime at 0:10 12 of 92 against 29; soldiers lost 54
+// against 48, maps lost 2 against 1; the slime at 2:00 1.32x.
+const SPRAWLER_KEYS: &[(&str, &str)] = &[("fire_alarm", "50"), ("keep", "0.92"), ("sensor_offset", "6"), ("thread_lanes", "3"), ("thread_trail", "1.0"), ("thread_shuttle", "3"), ("thread_fed", "0.9"), ("barren_upkeep", "1"), ("muster_smell", "20"), ("muster_smell_r", "150"), ("muster_spread", "0"), ("muster_fed", "0.1"), ("mass_spread", "0.1"), ("mass_go", "0.5"), ("call_keep", "0.8"), ("step", "0.05"), ("step_by", "0.95:1"), ("trail_scale", "0.02"), ("fresh_near", "100"), ("spring_auto", "2.5")];
 
 /// The Sprawler's thread keys, the GPU engine's alone (no CPU twin).
 pub const THREAD_KEYS: [&str; 4] = ["thread_lanes", "thread_trail", "thread_shuttle", "thread_fed"];
