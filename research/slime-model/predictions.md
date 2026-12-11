@@ -1519,3 +1519,47 @@ Land line (two-sided band and a tell): an arm whose fell is within
 0.8-1.25x now's and maps lost within one of now's, and whose local dumps on
 seeds 1-3 give a median lead of at least 4 s with at least 75% of springing
 cells over 2 s. Steps 1-2 have no amber (it is the Trunk's key).
+
+Scored 2026-12-11 04:3xZ (Arms run 48704852012, job logs). Soldiers
+fell, maps lost, won, of 8 on step 3:
+
+| arm | fell | lost | won |
+|---|---|---|---|
+| now | 43 | 2 | 1 |
+| a10 (0.1, join 0.5) | 34 (0.79x) | 0 | 2 |
+| a10q3 (0.1, join 0.3) | 70 (1.63x) | 2 | 1 |
+| a05 (0.05, join 0.5) | 21 (0.49x) | 0 | 4 |
+
+1. now replays #1271's 69 / 3: WRONG (43 / 2). Main moved since: most
+   likely Squad's #1274 (the squad's own fire no longer burns its
+   soldiers; the run bot buys a Torch on step 3).
+2. a10 within 0.8-1.25x, lost 2-4: WRONG, just under (0.79x, 0 lost).
+3. a05 under 0.8x: right (0.49x).
+4. a10q3 at least a10's fell: right (70 against 34).
+
+The tell measure in the land line was ill-posed: "lead from 0.15" counts
+amber's own fill (`amber_self`), which lifts the whole amber to 0.15-0.3
+evenly; today scores 8.3 s on it (seed 1, amber cells only) though Look
+saw no tell. The measure that matches what Look saw is contrast: among
+amber cells that spring, the share whose muster was at least 0.5 three
+seconds before, over the share of all amber cells at 0.5 then (lift; 1 =
+no tell). Seed 1: today 1.1 (no tell); a10 2.5 (at 0.7, 3.3; 5 s before,
+2.0). No arm meets the land line (a10's band fails by a hair).
+
+## 2026-12-11 04:3xZ: the Trunk's tell, batch 2 (lab)
+
+Between a10 (0.79x) and a10q3 (1.63x): the join level sets the springs'
+reach, the amber a blow the tell. Step 3 x the same 8 seeds x 300 s, on the
+same base as batch 1 (now = 43 fell, 2 lost, not played again): a10q4
+(amber 0.1, join 0.4), a10q45 (0.1, 0.45), a12 (0.12, 0.5).
+
+1. a10q4: fell 45-65 (within 1.05-1.5x now); maps lost 1-3.
+2. a10q45: fell between a10's 34 and a10q4's.
+3. a12: fell 34-50.
+4. Contrast (local dumps, seeds 1-3, 3 s before, at 0.5): every arm at
+   least 2.
+
+Land line (restated before this batch): fell within 0.8-1.25x now's
+(35-53) and maps lost within one of now's (1-3), and contrast at least 2 on
+seeds 1-3 (3 s before, muster 0.5). If two arms pass, the one nearer now's
+fell.

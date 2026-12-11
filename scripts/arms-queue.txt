@@ -9,35 +9,29 @@
 # it. A slower charge: less amber a blow (`amber`, today 0.4) and a higher
 # level to join a spring when the call passes (`amber_q2`, today 0.3).
 # Step 3 x 8 seeds x 300 s.
-now 3 1 300
-now 3 2 300
-now 3 3 300
-now 3 4 300
-now 3 5 300
-now 3 6 300
-now 3 1796057728 300
-now 3 1796057729 300
-a10 3 1 300 amber=0.1 amber_q2=0.5
-a10 3 2 300 amber=0.1 amber_q2=0.5
-a10 3 3 300 amber=0.1 amber_q2=0.5
-a10 3 4 300 amber=0.1 amber_q2=0.5
-a10 3 5 300 amber=0.1 amber_q2=0.5
-a10 3 6 300 amber=0.1 amber_q2=0.5
-a10 3 1796057728 300 amber=0.1 amber_q2=0.5
-a10 3 1796057729 300 amber=0.1 amber_q2=0.5
-a10q3 3 1 300 amber=0.1
-a10q3 3 2 300 amber=0.1
-a10q3 3 3 300 amber=0.1
-a10q3 3 4 300 amber=0.1
-a10q3 3 5 300 amber=0.1
-a10q3 3 6 300 amber=0.1
-a10q3 3 1796057728 300 amber=0.1
-a10q3 3 1796057729 300 amber=0.1
-a05 3 1 300 amber=0.05 amber_q2=0.5
-a05 3 2 300 amber=0.05 amber_q2=0.5
-a05 3 3 300 amber=0.05 amber_q2=0.5
-a05 3 4 300 amber=0.05 amber_q2=0.5
-a05 3 5 300 amber=0.05 amber_q2=0.5
-a05 3 6 300 amber=0.05 amber_q2=0.5
-a05 3 1796057728 300 amber=0.05 amber_q2=0.5
-a05 3 1796057729 300 amber=0.05 amber_q2=0.5
+#
+# Batch 2 (12-11 04:3xZ): between a10 (0.79x) and a10q3 (1.63x).
+a10q4 3 1 300 amber=0.1 amber_q2=0.4
+a10q4 3 2 300 amber=0.1 amber_q2=0.4
+a10q4 3 3 300 amber=0.1 amber_q2=0.4
+a10q4 3 4 300 amber=0.1 amber_q2=0.4
+a10q4 3 5 300 amber=0.1 amber_q2=0.4
+a10q4 3 6 300 amber=0.1 amber_q2=0.4
+a10q4 3 1796057728 300 amber=0.1 amber_q2=0.4
+a10q4 3 1796057729 300 amber=0.1 amber_q2=0.4
+a10q45 3 1 300 amber=0.1 amber_q2=0.45
+a10q45 3 2 300 amber=0.1 amber_q2=0.45
+a10q45 3 3 300 amber=0.1 amber_q2=0.45
+a10q45 3 4 300 amber=0.1 amber_q2=0.45
+a10q45 3 5 300 amber=0.1 amber_q2=0.45
+a10q45 3 6 300 amber=0.1 amber_q2=0.45
+a10q45 3 1796057728 300 amber=0.1 amber_q2=0.45
+a10q45 3 1796057729 300 amber=0.1 amber_q2=0.45
+a12 3 1 300 amber=0.12 amber_q2=0.5
+a12 3 2 300 amber=0.12 amber_q2=0.5
+a12 3 3 300 amber=0.12 amber_q2=0.5
+a12 3 4 300 amber=0.12 amber_q2=0.5
+a12 3 5 300 amber=0.12 amber_q2=0.5
+a12 3 6 300 amber=0.12 amber_q2=0.5
+a12 3 1796057728 300 amber=0.12 amber_q2=0.5
+a12 3 1796057729 300 amber=0.12 amber_q2=0.5

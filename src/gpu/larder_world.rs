@@ -848,13 +848,17 @@ impl GpuWorld {
                 let c = w * h;
                 let g = super::floats(&read_back(&self.e.device, &self.e.queue, &self.e.germ[(self.e.done % 2) as usize]));
                 let occ: Vec<u32> = read_back(&self.e.device, &self.e.queue, &self.e.occ).chunks_exact(4).take(c).map(|b| u32::from_le_bytes(b.try_into().unwrap())).collect();
+                // The set (amber) walkers a cell, last column (the Trunk
+                // tell lab: which cells are amber, and when they spring).
+                let set = self.e.set_cells_of();
+                let set_of = |i: usize| set.get(i).copied().unwrap_or(0);
                 let mut out = format!("dump t={:.2} w={w} h={h} lunging={n} holding={holding}\n", (sec * every) as f64 / 15.0);
                 for i in 0..c {
                     let (m, k, ma, go) = (g[6 * c + i], g[7 * c + i], g[8 * c + i], g[9 * c + i]);
                     // With LAB_GERMSTEP set, only cells with a field (the
                     // Trunk tell lab's lead times; keeps the files small).
-                    if (occ[i] > 0 && std::env::var_os("LAB_GERMSTEP").is_none()) || m > 0.0 || k > 0.0 || ma > 0.0 || go > 0.0 {
-                        out += &format!("{} {} {} {:.3} {:.3} {:.3} {:.3}\n", i % w, i / w, occ[i], m, k, ma, go);
+                    if (occ[i] > 0 && std::env::var_os("LAB_GERMSTEP").is_none()) || m > 0.0 || k > 0.0 || ma > 0.0 || go > 0.0 || set_of(i) > 0 {
+                        out += &format!("{} {} {} {:.3} {:.3} {:.3} {:.3} {}\n", i % w, i / w, occ[i], m, k, ma, go, set_of(i));
                     }
                 }
                 let _ = std::fs::write(std::path::Path::new(&dir).join(format!("germ-{sec:05}.txt")), out);
