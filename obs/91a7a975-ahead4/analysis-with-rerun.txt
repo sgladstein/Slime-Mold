@@ -1,0 +1,27 @@
+== won/decided per arm by step and pip (how=decided by won=)
+main | total 8/21 of 22 (decided rows 0) | s5 fair 4/6 of 6 | s5 hard 0/5 of 5 | s6 fair 4/6 of 6 | s6 hard 0/4 of 5
+ahead600 | total 14/19 of 22 (decided rows 4) | s5 fair 6/6 of 6 | s5 hard 2/3 of 5 | s6 fair 6/6 of 6 | s6 hard 0/4 of 5
+== pairs ahead600 vs main (better/worse/tie for ahead600); identical = same how, secs, alive, killed, mould
+  fair 5:1 main W@902s a104 | ahead600 W@438s a65 -> better
+  fair 5:2 main W@942s a93 | ahead600 W@993s a97 -> worse
+  fair 5:3 main W@2214s a93 | ahead600 W@602s a54 -> better
+  fair 5:4 main W@310s a50 | ahead600 W@270s a41 -> better
+  fair 5:5 main L@76s a0 | ahead600 W@595s a77 -> better
+  fair 5:6 main L@89s a0 | ahead600 W@643s a43 -> better
+  fair 6:1 main W@1064s a102 | ahead600 W@1438s a103 -> worse
+  fair 6:2 main L@82s a0 | ahead600 W@576s a44 -> better
+  fair 6:3 main W@1552s a63 | ahead600 W@852s a88 -> better
+  fair 6:4 main W@628s a55 | ahead600 W@305s a48 -> better
+  fair 6:5 main W@1417s a140 | ahead600 W@521s a65 -> better
+  fair 6:6 main L@270s a0 | ahead600 W@473s a42 -> better
+  hard 5:1 main L@1169s a0 | ahead600 O@3600s a142 -> better
+  hard 5:3 main L@1036s a0 | ahead600 W@1390s a79 -> better
+  hard 5:4 main L@335s a0 | ahead600 W@3406s a124 -> better
+  hard 5:5 main L@527s a0 | ahead600 O@3600s a48 -> better
+  hard 5:6 main L@144s a0 | ahead600 L@340s a0 -> better
+  hard 6:2 main L@1709s a0 | ahead600 L@595s a0 -> worse
+  hard 6:3 main L@436s a0 | ahead600 O@3600s a200 -> better
+  hard 6:4 main L@250s a0 | ahead600 L@898s a0 -> better
+  hard 6:5 main O@3600s a200 | ahead600 L@1141s a0 -> worse
+  hard 6:6 main L@159s a0 | ahead600 L@622s a0 -> better
+ahead600 vs main: better 18, worse 4, tie 0 of 22 pairs; identical games 0 of 22; sign test p = 0
