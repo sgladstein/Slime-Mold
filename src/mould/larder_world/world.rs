@@ -407,6 +407,10 @@ pub trait World {
     /// constant in seconds (0 off). Whether this world can play it: one
     /// that cannot (the CPU engine) keeps the raid timer.
     fn set_front(&mut self, _tau: f32) {}
+    /// The holders' go line as a share of the tier's own
+    /// (`Settings::mass_go`), for the cornered slime
+    /// (`Rules::front_corner_mass`).
+    fn set_front_mass(&mut self, _share: f32) {}
     fn can_front(&self) -> bool {
         false
     }

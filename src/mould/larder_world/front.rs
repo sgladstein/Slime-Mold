@@ -57,6 +57,25 @@ pub struct FrontWave {
     pub at: (f32, f32),
 }
 
+/// The cornered front's time constant never under this share of its own
+/// (`Rules::front_corner`): at 0.1 a 60 s muster still takes 6 s.
+const CORNER_FLOOR: f32 = 0.1;
+/// Nor its go line under this share of the tier's (`front_corner_mass`).
+const CORNER_MASS_FLOOR: f32 = 0.2;
+
+/// The slime's share left for the cornered front (`Rules::front_corner`):
+/// max(mass / peak, 1 - killed / peak), so only the squad's cut counts,
+/// and under `onset` (0 or 1: from the peak on) that over the onset, at
+/// most 1.
+pub(super) fn corner_share(mould: usize, peak: usize, killed: u32, onset: f32) -> f32 {
+    if peak == 0 {
+        return 1.0;
+    }
+    let p = peak as f32;
+    let left = (mould as f32 / p).max(1.0 - killed as f32 / p).clamp(0.0, 1.0);
+    if onset > 0.0 && onset < 1.0 { (left / onset).min(1.0) } else { left }
+}
+
 impl<W: World> Game<W> {
     /// Whether this game's slime attacks by its front (`Rules::front`), not
     /// the raid timer: only on a world that can play it.
@@ -67,7 +86,18 @@ impl<W: World> Game<W> {
     /// Once a game second, before `time_raids`: the front's dial to the
     /// engine, and its waves read.
     pub(super) fn time_front(&mut self) {
-        let tau = if self.front_on() { self.rules.front } else { 0.0 };
+        let mut tau = if self.front_on() { self.rules.front } else { 0.0 };
+        // The cornered slime gathers faster (`Rules::front_corner`).
+        let r = &self.rules;
+        if tau > 0.0 && (r.front_corner > 0.0 || r.front_corner_mass > 0.0) {
+            let share = corner_share(self.mould, self.peak, self.killed, r.front_corner_onset);
+            if r.front_corner > 0.0 {
+                tau *= share.powf(r.front_corner).max(CORNER_FLOOR);
+            }
+            if r.front_corner_mass > 0.0 {
+                self.world.set_front_mass(share.powf(r.front_corner_mass).max(CORNER_MASS_FLOOR));
+            }
+        }
         self.world.set_front(tau);
         let Some(f) = self.world.front_now() else {
             self.front.live = false;
@@ -119,6 +149,20 @@ impl<W: World> Game<W> {
 #[cfg(test)]
 mod tests {
     use super::super::front_centre;
+    use super::corner_share;
+
+    /// The cornered share counts only the squad's cut, and only under the
+    /// onset: a slime at a fifth of its peak that the squad cut (kills 80%
+    /// of the peak) is at 0.8 of a 0.25 onset; one that starved to a fifth
+    /// with no kills is whole; above the onset nothing changes.
+    #[test]
+    fn the_cornered_share_counts_only_the_squads_cut() {
+        assert!((corner_share(20_000, 100_000, 80_000, 0.25) - 0.8).abs() < 1e-6);
+        assert_eq!(corner_share(20_000, 100_000, 0, 0.25), 1.0, "starved, not cut");
+        assert_eq!(corner_share(30_000, 100_000, 70_000, 0.25), 1.0, "over the onset");
+        assert!((corner_share(30_000, 100_000, 70_000, 0.0) - 0.3).abs() < 1e-6, "no onset: from the peak on");
+        assert_eq!(corner_share(5, 0, 0, 0.25), 1.0);
+    }
 
     /// The front's centre is the mean of its walkers' dish cells, in the
     /// cells the soldiers stand in: walkers on cells (10, 4) and (11, 5)

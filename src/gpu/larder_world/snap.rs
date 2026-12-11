@@ -166,7 +166,7 @@ snap_fields!(GpuWorld {
     // front's counts are the next frame's readout (`front`).
     skip: [e, shared, ro, setc, walls, walls_new, tree_read, stamps, laps, profile, later, snaps, waits, wait_ms, grid_id, shield_press, front],
     values: [
-        s, sub, crystals, living, ate, ate_mark, covered, dread, cells, garden, sort, own, asleep, step_base, scarred, shrug, lumps, broken, want, grid, spread, struck,
+        s, go_base, sub, crystals, living, ate, ate_mark, covered, dread, cells, garden, sort, own, asleep, step_base, scarred, shrug, lumps, broken, want, grid, spread, struck,
         fire_new, burn_dirty, bites_mark, bites, life_mark, life, specks, ready, reached, walls_owed, tree_bare, tree_got, tree_sec,
     ],
 });

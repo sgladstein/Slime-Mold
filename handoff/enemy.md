@@ -55,7 +55,16 @@ and never resolves itself. It pulls work from the top of this list:
    opening look-ahead (#1316): it costs minutes a game second on runners.
 4. **Planets end on a peak** (week 2): the cornered remnant fights back
    (his 12-06 note: "most of the game having the same feeling clearing out
-   area after area").
+   area after area"). Scott, 12-11 20:12Z: the slime must not kill itself
+   by starving, nor throw itself at a squad that is not attacking. Lab
+   #1324, two batches: `Rules::front_corner` (the front's muster and go
+   line quicken with the share the squad cut away). From the peak on it
+   moved the whole game (planet 1 lost 3-4 maps of 8); from a quarter
+   (`front_corner_onset` 0.25) planet 1's last stretch sends waves on 7
+   of 7 maps (1 today), 55 vs 49 soldiers fell over 8 maps, planets 2-3
+   as today. It missed the land line by one map (fell after the quarter
+   on 3 of 7, asked 4). On planets 1-4 (Drifter, Sprawler, Trunk) since
+   12-11, his card open; not the Swarmer (its own last stand), untried.
 5. The Sporer's front (week 3); the Sleeper's front and the retire-list card
    with each scripted attack's share of bites (week 4).
 6. The Grudge's and Dozer's fronts, mid-January, on his PC through Engine
