@@ -58,6 +58,16 @@ with a neighbour's level; both lanes agreed).
    first (recommended: roll each planet's biome). Record his picks in
    `wiki/decisions-game.md`. Planet variety waits for the frame budget
    (about Dec 21).
+5b. Done 12-11: the water calmed (Scott 07:13Z, "water seems to be too
+   shimmery or waving too fast"): `FLOW_SHOW` 0.5 (drawn current), wind
+   halved, `FLOW_CYCLE` 6 s (was 2.4: its layer swap pulsed), glints and
+   crests about half, wakes bob 1.5/s. Frame-to-frame change over a lake
+   at zoom 10 3.4 -> 1.6 grey levels; clips in
+   `/mnt/project-files/look-lane/water-calm-2026-12-11/`. Also 12-11: the
+   level seams on step 10 (Grudge) marble with crimson patches (the mean
+   level through `level_rgb`), judged fine; stills in
+   `/mnt/project-files/look-lane/level-seams-2026-12-11/`. The Sprawler
+   gains the map-scale crinkle with #1306 too.
 6. Week 2: the Swarmer's tell once Slime fights lands its front. The
    Trunk's amber heat-up (12-11, the old thread's film: amber goes pale
    and glowing 6-8 s before it springs): once Slime fights lands the
