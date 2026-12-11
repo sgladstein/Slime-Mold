@@ -24,7 +24,11 @@ and never resolves itself. It pulls work from the top of this list:
    go call) as heat and glow, read as 0..1. Tell Look before changing
    `muster_q` (0.9) or those ranges. The field dumps it was tuned on:
    `/mnt/project-files/look-lane/front-dumps-2026-12-10/` (lab
-   `LAB_GERMDUMP`).
+   `LAB_GERMDUMP`). The Trunk's (12-11): its amber's charge now spreads
+   through the amber (`amber_spread` 0.5, below), so the shot amber heats as
+   a body for some seconds before it springs; Look draws that heat on the
+   set cells (its amber skin, from about 0.3 to 0.75 of the muster), landing
+   after this. Not a tell: the slower charge alone (#1303, dead ends).
 3. **The Swarmer's front** (week 2, steps 5-6), from its own fields.
 4. **Planets end on a peak** (week 2): the cornered remnant fights back
    (his 12-06 note: "most of the game having the same feeling clearing out
@@ -126,6 +130,18 @@ batch 1 planet 3, 8 maps, 5 min: lost 3 maps and 69 soldiers against 5 and
 107 with the 8 s hold. The port's test found that a cell a shot cut that
 step kept its muster without the charge (`gone` in the field pass); fixed
 (`amber_charge` in both branches) and measured again in batch 2.
+
+**The amber charges as a body** (12-11, the Trunk's tell, item 2): the keys
+are now `amber` 0.1, `amber_q2` 0.4, `amber_spread` 0.5 (in `trail`, a set
+cell's muster goes half the way a step to the mean of the set cells beside
+it; the amber row's spare word) and `call_keep` 0.6. On seed 1 the share of
+amber at 0.5 or more climbs from 0.14 to 0.93 in the 14 s before the big
+spring. Lab #1300 and #1305 (never merged), planet 3, 16 maps, 5 min, the
+run bot: 115 soldiers lost and 2 maps against 100 and 2 before; with the
+call at 0.8, 139 and 3 (the heat stays after a spring and the warm amber
+kept joining it); half the amber a blow 0.58x, join 0.6 1.30x. Readers:
+`research/slime-model/ttlift.py`, `ttamber.py`, `ttseries.py` and
+the lab's `LAB_GERMSTEP` dump. Test `the_amber_charges_as_a_body`.
 
 ## The budding allowance (2026-12-08, the thread "Find what makes slime fights fun")
 
