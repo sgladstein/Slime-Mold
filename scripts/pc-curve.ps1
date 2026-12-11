@@ -188,6 +188,10 @@ $ArmDials = @{
     # the plan does not, better choices can win them; if it loses too, the
     # limit is the planet's balance or the bot's micro, not its choices.
     "ahead"     = ""
+    # The look-ahead for the first 600 s only (#1308, `ahead=...:UNTIL`);
+    # its key is in $ArmKeys. Every game-key arm needs a row here too, as
+    # the arm check reads this table (12-11: ahead4 stopped on "no arm").
+    "ahead600"  = ""
     # The springs lab (12-02): is the food-sized slime (#1052, K 1.5 in
     # #1055) why the bot got weaker between e871c8d3 and 8b88a6d6? The run
     # plan without the mover (as `main` from #1079 on), on the counted size

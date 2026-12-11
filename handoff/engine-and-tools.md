@@ -778,8 +778,18 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   level, the same wins (Fair 9 of 12, Hard 0 of 10). At 0.5, 5:4 Hard
   fell under half its landing at 2,870 s and the squad lost no one for
   600 s without breaking the origin (1,301 members at the end), then
-  lost 33 in 40 s at 3,500 s. hard4 (`research/drills/hard4-arms.txt`)
-  started 12-11 05:37Z at 98f56660. The look-ahead's Hard picks
+  lost 33 in 40 s at 3,500 s. **hard4** (98f56660,
+  `research/drills/hard4-arms.txt`; rows curve-98f56660-hard4.txt, logs
+  and `storm.txt` in obs/98f56660-hard4/): stormbig flat, a dead end
+  (`Reports/dead-ends.md`): won main 10 of 22, big150 9, big100 9 of 21,
+  low50big150 11; pairs 12:9, 10:10, 12:8. On Hard the army reached 100
+  only in 6:3 (9-78 at most elsewhere), and there the storm never harmed
+  the origin (a STRAT_DBG film would tell why). main moved between hard3
+  and hard4 (70 commits, among them scavenging and no own fire at the
+  squad's feet): 5:4 Hard lost at 445 s where hard3's stood open. So
+  steps 5-6 Hard are decided in the opening, not the endgame: next is
+  **ahead4** (main against `ahead600`, the look-ahead over the first 10
+  minutes, seeds 1-6, Fair and Hard, 3600 s), running from 12-11 07:40Z. The look-ahead's Hard picks
   (hard2, 9 games, 351 choices, `ahead_read.py`): a chooser on the
   commander's features, held out by game, is worse than the plan (91
   better, 117 worse), as on obs1; the look-ahead's own gain is in a few
