@@ -36,7 +36,7 @@ if True:  # one row a game
     for (a, mp), r in sorted(R.items()):
         print(f"{a:6} {mp:14} 5:00 x{r['x300']:.2f} held {r['h300']:.0%} ready {r['ready']:.0%} back {('%ds' % r['back']) if r['back'] else 'never'} 10:00 x{r['x600']:.2f} (t {r['tmax']}, exit {r['exit']})")
 print()
-arms = sorted({a for a, _ in R}, key=lambda a: ['stick', 'fs075', 'fs05', 'fs03'].index(a) if a in ['stick', 'fs075', 'fs05', 'fs03'] else 9)
+arms = sorted({a for a, _ in R}, key=lambda a: ['stick', 'fs075', 'fs05', 'fs03', 'al60', 'al120', 'al60p', 'pm5x2', 'pm5x4', 'pm20x2'].index(a) if a in ['stick', 'fs075', 'fs05', 'fs03', 'al60', 'al120', 'al60p', 'pm5x2', 'pm5x4', 'pm20x2'] else 9)
 for a in arms:
     rs = {mp: r for (x, mp), r in R.items() if x == a}
     backs = [r['back'] or 9999 for r in rs.values()]
