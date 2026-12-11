@@ -2035,3 +2035,102 @@ Swarmer comes at step 5. Every "planet 4" above (batches 1-6) is the
 Trunk's second step, not the Swarmer. Tier keys cover both of the Trunk's
 steps, and step 3 has no row in band, so the Trunk keeps today's pace;
 planet 2 lands (`SPRAWLER_KEYS`, a's keys). The Swarmer was not tried.
+
+## 2026-12-11 17:4xZ: the Swarmer's front, batch 1 (lab)
+
+Roadmap phase 3, the fourth slime (lane backlog item 3). The Swarmer plays
+the run's steps 5 and 6. Its card: "Its surges charge you from far off.
+Cut it to a quarter and all of it comes." The roadmap's line for its
+front: "the call carries far, so holders fire from far off". Today it has
+no front: raids on a timer (they took 2-4 pumps a game), surges and
+cut-off pieces that charge from 25 cells past the guns, and the last stand.
+
+Local look (main a94400ba4, step 5, seeds 1-2, the run bot without the
+opening look-ahead, 300 s): 2 and 1 soldiers fell, the squad grew to 22-24,
+both maps open at 5:00, the slime 54-61k. The Drifter's front as it is
+(`set=front=60`, seed 1): one wave of 5.5-6.6k walkers at 2:43, a thin
+pink jet from the far side of the map that the squad shot down; nobody
+fell; with the hold 35 cells out and the charge at x6, the same.
+
+Arms, step 5 x 8 seeds (1, 2, 3, 1796057728, 4, 5, 6, 1796057729) x
+300 s, the plan without its look-ahead on every arm: now; f60 (the
+Drifter's front as it is); f30h6 (`front` 30, `lunge_haste` 6: fills
+twice as fast and charges faster); f30h6q6 (and `muster_q` 0.6: more
+cells ripe, bigger waves).
+
+1. now: soldiers fell 5-20 over the 8 maps, maps lost 0-1.
+2. f60: 1-2 waves a map from 2:30, fell at most now's (the raids stop
+   taking pumps, so the squad is richer).
+3. f30h6: 2-4 waves a map from 1:15, fell 1-2x now's, maps lost within one.
+4. f30h6q6: waves 1.5x f30h6's size, fell 2-4x now's, a map lost more.
+
+Land line, the brief's two-sided band: waves on 6 or more maps, the first
+at 0:45 or later; soldiers fell 0.75-1.5x now's, or within 8 of it if
+that is wider; maps lost within one of now's; the slime at 2:00 0.8x
+now's or more on paired maps. No arm in band: batch 2 changes one dial
+toward the band.
+
+Scored 18:2xZ (Arms run 48838994179; `research/slime-model/swarm_read.py`):
+
+| arm | soldiers fell (paired more/fewer/tie) | maps lost | waves (maps) | first wave | median wave | pumps lost | slime 2:00 |
+|---|---|---|---|---|---|---|---|
+| now | 25 | 0 | 0 (23 raids) | - | - | 10 | 1 |
+| f60 | 20 (3/2/3) | 0 | 17 (8) | 1:03, then 2:31-2:49 | 3,871 | 17 | 1.00x |
+| f30h6 | 110 (7/1/0) | 5 | 22 (7) | 0:47-1:15 | 4,243 | 8 | 1.01x |
+| f30h6q6 | 106 (6/0/2) | 6 | 21 (8) | 0:35-1:35 | 241 | 13 | 1.18x |
+
+No map won by 5:00 on any arm.
+
+1. now 5-20 fell: WRONG (25); maps lost 0-1 right.
+2. f60: right (about 2 waves a map from 2:30; fell 0.8x now's).
+3. f30h6: waves right (about 3 a map from 0:47-1:15); fell 1-2x WRONG
+   (4.4x), maps lost within one WRONG (5).
+4. f30h6q6: WRONG on all three (median wave 241: many small waves, not
+   bigger ones; fell 4.2x; 6 maps lost).
+
+Land line: f60 is in band (waves on 8 maps, the first at 1:03; fell 0.80x,
+paired 3 more, 2 fewer, 3 ties; maps lost 0 against 0; the slime at 2:00
+1.00x). The faster fill is far out of it: a wave every minute from about
+1:15 wipes squads that the raid timer leaves alone.
+
+
+## 2026-12-11 18:3xZ: the Swarmer's front, batch 2 (lab)
+
+The Swarmer's tier keys cover steps 5 and 6, so f60 needs step 6 too. And
+f60 is the Drifter's front as it is; the Swarmer's own line is "holders
+fire from far off". f60far holds 35 cells past the squad's sight, not 10
+(`hold_margin`), and charges at x6, not x4 (`lunge_haste`). Arms: step 5
+f60far (now and f60 not rerun: GitHub's games repeat batch to batch);
+step 6 now, f60, f60far; 8 seeds each, as batch 1.
+
+1. Step 6 now: soldiers fell 20-40, maps lost 0-1.
+2. Step 6 f60: fell 0.7-1.1x now's, waves on 6 or more maps.
+3. f60far: fell 0.8-1.3x f60's on both steps (a longer run under fire,
+   but faster), first waves within 10 s of f60's.
+
+Land line, each step as batch 1's. f60far lands if in band on both steps
+and its run-up reads on film; else f60 if in band on step 6; else a card.
+
+Scored 19:2xZ (Arms run 48846598758, with batch 1's step 5 now and f60):
+
+| step | arm | soldiers fell (paired more/fewer/tie) | maps lost | waves (maps) | first wave | median wave | slime 2:00 |
+|---|---|---|---|---|---|---|---|
+| 5 | now | 25 | 0 | 0 (23 raids) | - | - | 1 |
+| 5 | f60 | 20 (3/2/3) | 0 | 17 (8) | 1:03, 2:31-2:49 | 3,871 | 1.00x |
+| 5 | f60far | 61 (4/2/2) | 1 | 16 (8) | 1:03, 2:31-2:49 | 3,105 | 1.00x |
+| 6 | now | 15 | 0 | 0 (24 raids) | - | - | 1 |
+| 6 | f60 | 21 (3/2/3) | 0 | 17 (8) | 1:46, 2:37-2:45 | 3,807 | 0.99x |
+| 6 | f60far | 70 (6/1/1) | 1 | 11 (8) | 1:10, 2:36-2:45 | 5,374 | 1.00x |
+
+1. Step 6 now 20-40 fell: WRONG (15); maps lost 0-1 right.
+2. Step 6 f60 0.7-1.1x: WRONG (1.4x, though within 8 of now's); waves on
+   6 or more maps right (8).
+3. f60far 0.8-1.3x f60's: WRONG (3.0x on step 5, 3.3x on step 6): the far
+   charge at x6 lands whole where the x4 one is shot thin. First waves
+   within 10 s of f60's: right.
+
+Land line: f60 is in band on both steps (step 5 0.80x, step 6 1.40x and
+within 8; no map lost; the slime at 2:00 1.00x and 0.99x) and lands as the
+Swarmer's `Rules::front` 60. f60far is out (2.4x and 4.7x now's, a map lost
+on each step): a gentler far charge (x4 from far, or x6 from near) is a
+later lab's question, not this landing.

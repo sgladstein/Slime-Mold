@@ -976,7 +976,7 @@ pub fn does_to_you(tier: Tier) -> DoesToYou {
         Tier::Sporer => DoesToYou { says: "Struck, it scatters spores that grow new slime. Kill it fast, or fight its seedlings.", rules: &[], keys: SPORER_KEYS },
         Tier::Sleeper => DoesToYou { says: "It grows while it sleeps. Every minute you farm, there is more to wake.", rules: &[], keys: SLEEPER_KEYS },
         Tier::Grudge => DoesToYou { says: "Where you hurt it, it grows back tough. Don't fight on old ground.", rules: &[], keys: GRUDGE_KEYS },
-        Tier::Dozer => DoesToYou { says: "It sleeps off every charge. Each shot wakes it, and awake it charges.", rules: SWARMER_RULES, keys: DOZER_KEYS },
+        Tier::Dozer => DoesToYou { says: "It sleeps off every charge. Each shot wakes it, and awake it charges.", rules: DOZER_RULES, keys: DOZER_KEYS },
     }
 }
 
@@ -1181,8 +1181,27 @@ const TRUNK_KEYS: &[(&str, &str)] = &[
 // 21:15Z: "a slime that is losing might rush you will everything it has.
 // Not sure if this is a good idea or not"); it is the charging slime's
 // way to lose, so it is this tier's and no other's.
-const SWARMER_RULES: &[(&str, f32)] = &[("panic_margin", 25.0), ("last_stand", 1.0)];
+//
+// **Its front** (2026-12-11, the Slime fights lane, roadmap phase 3, the
+// fourth slime): it attacks from its own body (`Rules::front` 60, the
+// Drifter's muster) in place of the raid timer; the last stand stays.
+// Lab #1321 batch 1 (Arms 48838994179), step 5 x 8 seeds x 300 s, the run
+// bot without its opening look-ahead: waves on all 8 maps (17, a median
+// 3,871 walkers, the first at 1:03 and the rest 2:31-2:49), soldiers fell
+// 20 against the raids' 25 (paired 3 more, 2 fewer, 3 ties), no map lost
+// on either, the slime at 2:00 1.00x; batch 2 (Arms 48846598758), step 6:
+// waves on all 8 maps (the first at 1:46, the rest 2:37-2:45), 21 fell
+// against 15, no map lost, the slime 0.99x. Rejected: a 30 s fill with a
+// x6 charge (110 fell, 5 maps lost; with cells ripe at 0.6, 106 and 6);
+// holding 35 cells past the squad's sight and charging at x6
+// (`hold_margin`, `lunge_haste`), its card's "from far off" taken
+// literally: 61 and 70 fell, a map lost on each step, as the faster charge
+// lands whole where the x4 one is shot thin.
+const SWARMER_RULES: &[(&str, f32)] = &[("panic_margin", 25.0), ("last_stand", 1.0), ("front", 60.0)];
 const SWARMER_KEYS: &[(&str, &str)] = &[("surge_haste", "3")];
+/// The Dozer's charge and last stand, the Swarmer's before its front
+/// (12-11): its raids stay on the timer until its own front is built.
+const DOZER_RULES: &[(&str, f32)] = &[("panic_margin", 25.0), ("last_stand", 1.0)];
 // Sporer, planet 5, attack-move: bursts at an alarm of 0.3, not the
 // tier's 1, at 0.2 a step, not 0.05: 4 soldiers at 27 health -> none.
 // Tried: burst 0.2 alone (health 20, 3 soldiers: weak); burst 0.5 with
@@ -1201,7 +1220,7 @@ const SPORER_KEYS: &[(&str, &str)] = &[("spore_burst", "0.2"), ("spore_alarm", "
 const SLEEPER_KEYS: &[(&str, &str)] = &[("wake_alarm", "0.3"), ("dream", "0.003")];
 // The Dozer, planet 8 (2026-11-24, Direction's card: "It sleeps off every
 // charge. Each shot wakes it, and awake it charges"): the Swarmer's lunge
-// and last stand (`SWARMER_RULES`) on a body that sleeps away from its
+// and last stand (`DOZER_RULES`, the Swarmer's before its front) on a body that sleeps away from its
 // crystals, woken at the Sleeper's planet 6 bar (wake_alarm 0.3).
 //
 // **Its sleeping field buds slowly at its edge** (`dream` 0.0003, a tenth
@@ -5125,9 +5144,9 @@ mod tests {
             if *t == Tier::Drifter {
                 assert_eq!((r.build.pump_smell, r.build.lure_r), (20.0, 15.0));
             }
-            // The biting front is the Drifter's (12-09) and the Sprawler's
-            // (12-10).
-            assert_eq!(r.front > 0.0, matches!(*t, Tier::Drifter | Tier::Sprawler | Tier::Trunk), "{}", t.name());
+            // The biting front is the Drifter's (12-09), the Sprawler's and
+            // the Trunk's (12-10) and the Swarmer's (12-11).
+            assert_eq!(r.front > 0.0, matches!(*t, Tier::Drifter | Tier::Sprawler | Tier::Trunk | Tier::Swarmer), "{}", t.name());
             // The fire-shy Sprawler, on both engines; no other rung is.
             // The CPU setter takes the keys it has: the Trunk's are the GPU
             // engine's alone (`TRUNK_KEYS`).
