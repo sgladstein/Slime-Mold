@@ -22,6 +22,19 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
 
 ## State, 2026-11-28
 
+- **12-10, the soft-lock sweep** (`.github/workflows/softlock-sweep.yml`,
+  `scripts/softlock_sweep.py`): every step on its own (`league=STEP:SEED:0:PIP`,
+  the planet's clock and a minute), the run bot's plan, with STRAT_DBG; the
+  reader fails on `how=open`, a game under a minute or no league line, and
+  lists the Hard economy trap (bank under 400, no pump, bank not rising,
+  soldiers standing; 120 s or more) without failing. Weekly (Sunday 03:41Z)
+  and by hand; inputs steps, pips, seeds. It is also the difficulty
+  ledger's bot command (`news/difficulty-ledger.md`, Direction): steps 1-3,
+  Fair, seeds 1-3, on main and on the PR's branch. First full run 12-10
+  (run 48654049926, 72 planets; a runner's apt failing to find
+  mesa-vulkan-drivers is the runner's, rerun the job). PC queue while it
+  was offline 12-10/11: bot endgame films, scav1 (Squad's scavenging,
+  00b2016), the 1070 frame night (with #1279 before/after), hard3.
 - **12-10, lane renamed Engine and measurement** (Scott's 21:32Z pick of the
   five-lane plan; brief `/mnt/project-files/lane-briefs/2026-12-10/engine-and-measurement.md`).
   Backlog, in order: (1) one 1070 night on all twelve steps, frame cost by
