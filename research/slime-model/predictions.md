@@ -2230,28 +2230,29 @@ Predictions, written before the batch:
 Land line: as batch 1's. Second and last batch on this mechanism (the
 lane's research rule): if no arm passes, a dead-ends line and the card.
 
-Scored 22:2xZ (Arms run 48879192784, 11 of 12 shards: every `now`, `o25`
-and `o40` game, 16 of 24 `o40t`; reader `peak_read.py`):
+Scored 22:2xZ (Arms run 48879192784, all 96 games; reader `peak_read.py`):
 
 | step | arm | soldiers fell (paired more/fewer) | maps won/lost | maps reaching a quarter: waves after on / fell after on | tail median | starved by the end |
 |---|---|---|---|---|---|---|
 | 1 | now | 49 | 7/1 | 7: 1 / 1 | 45 s | 4,317 |
 | 1 | o25 | 55 (3/0) | 6/1 (1 open at 10:00) | 7: 7 / 3 | 52 s | 4,370 |
 | 1 | o40 | 85 (4/0) | 6/2 | 7: 6 / 4 | 39 s | 4,131 |
-| 1 | o40t (6) | 79 (2/0) | 4/2 | 5: 2 / 2 | 33 s | 3,387 |
+| 1 | o40t | 82 (2/0) | 6/2 | 7: 3 / 2 | 55 s | 4,198 |
 | 2 | now | 86 | 4/3 | 4: 1 / 3 | 42 s | 8,595 |
 | 2 | o25 | 91 (3/0) | 4/3 | 4: 1 / 4 | 47 s | 8,736 |
 | 2 | o40 | 105 (4/0) | 3/4 | 4: 1 / 4 | 64 s | 8,646 |
+| 2 | o40t | 90 (2/1) | 4/3 | 4: 1 / 3 | 41 s | 8,691 |
 | 3 | now | 76 | 6/1 | 7: 3 / 5 | 75 s | 35,472 |
 | 3 | o25 | 74 (3/3) | 4/2 | 6: 2 / 4 | 81 s | 40,417 |
 | 3 | o40 | 59 (3/3) | 6/2 | 6: 1 / 4 | 112 s | 38,512 |
+| 3 | o40t | 102 (4/1) | 6/2 | 6: 2 / 4 | 134 s | 39,328 |
 
 1. `o25` step 1 fell 0.75-1.5x (1.12x) and lost within 1: RIGHT; waves
    after the quarter on half the maps on step 1 (7 of 7), fewer on step 2
    (1 of 4): RIGHT.
 2. `o40` fells more than `o25` on step 1 but under 2x now's (1.73x): RIGHT.
 3. `o40t` fewer maps with waves after than `o40` on steps 1-2: step 1
-   right (2 of 5 against 6 of 7), step 2 equal (1 each): HALF.
+   right (3 of 7 against 6 of 7), step 2 equal (1 each): HALF.
 4. Starved within 1.25x now's: RIGHT on every full arm (step 3 `o25`
    1.14x).
 
@@ -2262,5 +2263,5 @@ has as many: the Sprawler's last stretch lasts about 45 s and the Trunk's
 amber springs already fight there. `o40` is out on step 1 (1.73x fell).
 `now`'s step 3 differs from batch 1 (fell 76 against 100): the Trunk
 games repeat on GitHub no better than on lavapipe. Second batch on the
-mechanism: card to the owner (land `o25` on the fronted tiers, or drop
-it with a dead-ends line).
+mechanism: card to the owner 22:3xZ (land `o25` on planets 1-4, rec.;
+drop it with a dead-ends line; planet 1 only). Port draft #1329.
