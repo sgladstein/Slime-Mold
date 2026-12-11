@@ -54,6 +54,12 @@ impl Later {
     pub fn bytes(self) -> Result<Vec<u8>, String> {
         let Later { mut head, world, tail } = self;
         let state = world.bytes()?;
+        // Room for all of it at once: `put` grows `head` to the world's
+        // bytes exactly, and the tail's few bytes after them then doubled
+        // the whole save (12-11: a step 5-6 save is ~250 MB, and the
+        // look-ahead's 496 MB block failed on the PC's 8 GB with four
+        // games side by side).
+        head.reserve_exact(8 + state.len() + tail.len());
         put(&mut head, &state)?;
         head.extend_from_slice(&tail);
         Ok(head)
@@ -117,8 +123,14 @@ impl<W: World + 'static> Game<W> {
         if saved != tag {
             return Err(format!("load: the save is of {saved:?}, not {tag:?}"));
         }
-        let state: Vec<u8> = get(&mut r)?;
-        world.load_state(&state)?;
+        // The world's bytes read in place, not copied out (bincode writes a
+        // `Vec<u8>` as its u64 length and the bytes): a copy was another
+        // ~250 MB a load on step 5-6 planets.
+        let n: u64 = get(&mut r)?;
+        let n = usize::try_from(n).ok().filter(|&n| n <= r.len()).ok_or("load: the world's bytes run past the save")?;
+        let (state, rest) = r.split_at(n);
+        r = rest;
+        world.load_state(state)?;
         PARKED.with(|p| *p.borrow_mut() = Some(Box::new(world)));
         let g: Result<Game<W>, String> = get(&mut r);
         // A read that failed before the world field leaves it parked.

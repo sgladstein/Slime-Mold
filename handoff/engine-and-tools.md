@@ -47,6 +47,13 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   line for difficulty (his card 3), a `NOW.md` scorecard check, a save test
   on generated planets, the scorecard measured by Jan 4. Only this lane
   queues PC jobs, by a calendar in `NOW.md`.
+- **12-11, save memory** (the look-ahead's OOM on the PC, ahead4): a
+  step 5-6 planet save is ~170-250 MB (GPU buffers ~133 MB on 5:3 Hard,
+  `news` 39 and `germ` 18 the largest; the dish 37 MB of values). `Later::bytes`
+  grew the save to the world's bytes, then the tail's extend doubled it
+  (the 496 MB block); `from_save` copied the world's bytes out again. Now
+  reserved exactly and read in place. Measure with a scratch
+  `eprintln!` of `stringify!($b)` and `size()` in `snap_fields!`.
 - **12-11, soft-lock sweep first run** (run 48654049926, main of 12-10
   22Z, 2 seeds x 12 steps x 3 pips): no `how=open` anywhere. Real flags:
   step 2 Hard seed 1 lost at 15 s and step 12 Fair seed 2 at 51 s (under
