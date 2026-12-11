@@ -33,6 +33,8 @@ def league(path):
     for line in open(path, errors="replace"):
         if line.startswith("wall="):
             wall = int(line.split("=", 1)[1])
+        elif line.startswith("skip="):
+            kv["skip"] = line.strip()[5:]
         elif line.startswith("exit "):
             exit_line = line.strip()
         elif "how=" in line and "depth=" in line:
@@ -79,6 +81,8 @@ def rows(folder):
 
 def problems(r):
     kv = r["kv"]
+    if kv.get("skip"):
+        return []
     if not kv:
         return [f"no league line ({r['err'] or 'the game did not finish'})"]
     bad = []
@@ -95,10 +99,12 @@ def table(rs):
     for r in rs:
         kv = r["kv"]
         trap_cell = f"{r['trap']:.0f}" + (f" ({r['trap_at']})" if r["trap_at"] is not None and r["trap"] > 0 else "")
-        flag = "; ".join(problems(r)) or ("trap" if r["trap"] >= TRAP_FAIL else "")
+        flag = "skip: no planet of that pip" if kv.get("skip") else "; ".join(problems(r)) or ("trap" if r["trap"] >= TRAP_FAIL else "")
         lines.append(
             f"| {r['step']} | {r['pip']} | {r['seed']} | {kv.get('how', '-')} | {kv.get('ended', '-')} | {kv.get('secs', '-')} | {kv.get('alive', '-')} | {kv.get('bank', '-')} | {kv.get('pumps', '-')} | {trap_cell} | {r['wall'] if r['wall'] is not None else '-'} | {flag} |"
         )
+    skipped = [r for r in rs if r["kv"].get("skip")]
+    rs = [r for r in rs if not r["kv"].get("skip")]
     n = len(rs)
     locks = [r for r in rs if problems(r)]
     traps = [r for r in rs if r["trap"] >= TRAP_FAIL]
@@ -106,7 +112,7 @@ def table(rs):
     lost = sum(1 for r in rs if r["kv"].get("how") == "lost")
     alive = sum(int(r["kv"].get("alive", "0")) for r in rs if r["kv"])
     lines += ["", f"Won {won}, lost {lost}, of {n}; soldiers alive at the end {alive} (the difficulty ledger's bot column: won/played and alive, before -> after)."]
-    lines += ["", f"{n} planets; {len(locks)} soft lock(s) or errors; {len(traps)} with an economy trap of {TRAP_FAIL:.0f} s or more (bank under {TRAP_BANK:.0f}, no pump, bank not rising, soldiers standing)."]
+    lines += ["", f"{n} planets ({len(skipped)} skipped: no planet of that pip at that step); {len(locks)} soft lock(s) or errors; {len(traps)} with an economy trap of {TRAP_FAIL:.0f} s or more (bank under {TRAP_BANK:.0f}, no pump, bank not rising, soldiers standing)."]
     return "\n".join(lines)
 
 
