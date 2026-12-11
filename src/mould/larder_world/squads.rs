@@ -54,6 +54,9 @@ pub const SQUADS_MAX: usize = 16;
 /// Dish cells ahead of its anchor a steered squad heads for
 /// (`Game::steer_point`).
 pub const STEER_AHEAD: f32 = 40.0;
+/// Dish cells of open ground a steered squad pressed against rock needs
+/// along a way to slide down it (`Game::steer_slide`).
+pub const SLIDE_MIN: f32 = 3.0;
 /// How far ahead of its middle a steered or sent squad's anchor goes, dish
 /// cells.
 pub const LEAD: f32 = 4.0;
@@ -1770,6 +1773,18 @@ impl<W: World> Game<W> {
     /// for good with the way round in sight (pathfinding thread: planet 2,
     /// run seed 1795038793, a squad of 15 steered south-east from the
     /// landing stood at a bar's tip from 5 s to the end, 175 s).
+    ///
+    /// Pressed against rock with none of the line open (`steer_slide`), the
+    /// way along the rock nearest the key, so a squad steered slantwise
+    /// into rock slides along it. Before (to 2026-12-11) the point was then
+    /// 40 cells inside the rock: no straight walk reached it and no built
+    /// walking map served a goal that moved each step (`map_for` takes a
+    /// near map only with a straight line between the goals, never true
+    /// in rock), so the anchor asked for a new map every few steps and
+    /// stood while each was built. Steered north-west along a wall it went
+    /// at 0.25 of its open pace (`probe_steer_review`), and in the owner's
+    /// play a squad of 26 steered into rock on planet 3 went at about a
+    /// third of its pace for 4 s (playtest pathfinding review, 2026-12-11).
     pub(super) fn steer_point(&self, a: (f32, f32), dir: (f32, f32)) -> (f32, f32) {
         let sc = self.s();
         let at = |d: f32| (a.0 + dir.0 * d * sc, a.1 + dir.1 * d * sc);
@@ -1781,7 +1796,44 @@ impl<W: World> Game<W> {
             }
             d -= 1.0;
         }
-        at(STEER_AHEAD)
+        self.steer_slide(a, dir).unwrap_or(at(STEER_AHEAD))
+    }
+
+    /// Where a squad at `a`, steered `dir` straight into rock, heads along
+    /// it: down the open ray turned least from `dir` (15 to 75 degrees
+    /// either way) that runs at least `SLIDE_MIN` dish cells from `a`, as
+    /// far as it stays open (at most `STEER_AHEAD`). None when nothing is
+    /// open that way, or when both sides open at the same turn about as far
+    /// (steered square into a flat wall: it stands, as it did, rather than
+    /// pick a side for the player).
+    fn steer_slide(&self, a: (f32, f32), dir: (f32, f32)) -> Option<(f32, f32)> {
+        let sc = self.s();
+        let reach = |d2: (f32, f32)| {
+            let mut d = 0.0;
+            while d < STEER_AHEAD {
+                let p = (a.0 + d2.0 * (d + 1.0) * sc, a.1 + d2.1 * (d + 1.0) * sc);
+                if !self.standable(p.0, p.1) {
+                    break;
+                }
+                d += 1.0;
+            }
+            d
+        };
+        for deg in [15.0f32, 30.0, 45.0, 60.0, 75.0] {
+            let (s, c) = deg.to_radians().sin_cos();
+            let turn = |sgn: f32| (dir.0 * c - sgn * dir.1 * s, sgn * dir.0 * s + dir.1 * c);
+            let (l, r) = (turn(1.0), turn(-1.0));
+            let (dl, dr) = (reach(l), reach(r));
+            if dl.max(dr) < SLIDE_MIN {
+                continue;
+            }
+            if (dl - dr).abs() < SLIDE_MIN {
+                return None;
+            }
+            let (d2, d) = if dl > dr { (l, dl) } else { (r, dr) };
+            return Some((a.0 + d2.0 * d * sc, a.1 + d2.1 * d * sc));
+        }
+        None
     }
 
     /// `to` if a soldier can stand there, else as far as it can go along

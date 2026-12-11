@@ -1,0 +1,23 @@
+diff --git a/src/bin/larder-world/main.rs b/src/bin/larder-world/main.rs
+index 616c57f..d36154c 100644
+--- a/src/bin/larder-world/main.rs
++++ b/src/bin/larder-world/main.rs
+@@ -4110,7 +4110,18 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
+             (l, bank, Vec::<f32>::new())
+         });
+         let step_secs = g.rules.frame_ticks as f32 / g.rules.tps as f32;
++        let mut plog = std::env::var("LARDER_PATHLOG").ok().map(|p| {
++            let (w, h) = g.world.size();
++            let ok = g.standable_cells();
++            let mut pg = format!("P5 {w} {h} 255\n").into_bytes();
++            pg.extend(ok.iter().map(|&o| if o { 255u8 } else { 60 }));
++            std::fs::write(format!("{p}.pgm"), pg).expect("pgm");
++            std::io::BufWriter::new(std::fs::File::create(&p).expect("pathlog"))
++        });
+         while g.world.ticks() < end && g.end.is_none() {
++            if let Some(f) = plog.as_mut() {
++                let _ = g.path_rows(f);
++            }
+             while next < cmds.len() && cmds[next].0 <= g.world.ticks() {
+                 g.apply(cmds[next].1);
+                 next += 1;
