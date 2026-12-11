@@ -227,6 +227,9 @@ $ArmKeys = @{
     "hunger"  = "spring_hunger=1"
     "hunger1" = "spring_hunger=1 spring_auto=1"
     "ahead"   = "ahead=30"
+    # The bot thread (12-11): the look-ahead over the first 10 minutes
+    # only, the plan alone after (`league/saves.rs`, `ahead=`'s UNTIL).
+    "ahead600" = "ahead=30:30::600"
 }
 # Arms that add dials only from one step on: STEP, then the dials. The
 # plan's stages are one a planet (`league::stage`, the last for every

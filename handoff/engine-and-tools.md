@@ -553,10 +553,19 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   lost one under. The game goes on from the save, never from a branch's
   end, so on the 1070 it does not keep its luckiest draw. A
   `league-ahead` line a choice; `ahead=NAME:N/...` on the league line.
-  About 7 times a game's wall time at `ahead=30`. Arm `ahead` in
-  `pc-curve.ps1`. If it wins steps 7-8 where main does not, better
-  choices can win them (then learn them: the choices are training rows);
-  if not, the limit is the planet's balance or the micro.
+  About 7 times a game's wall time at `ahead=30` by the branch count;
+  on the 1070 in hard2, 1.4 to 2.7 wall seconds a game second against
+  0.13 for the plan. Arm `ahead` in `pc-curve.ps1`. If it wins steps 7-8
+  where main does not, better choices can win them (then learn them: the
+  choices are training rows); if not, the limit is the planet's balance
+  or the micro. **UNTIL** (12-11, `ahead=SECS:EVERY:ALTS:UNTIL`, empty
+  ALTS for all; arm `ahead600` = `ahead=30:30::600`): stops choosing at
+  that game second and the plan plays on. For Hard: in hard2 the
+  look-ahead's gain over the plan was biggest in the first 4 minutes,
+  and the plan's Hard losses mostly come in the first 10, at a cost of
+  up to 27 wall minutes for those 10. Lavapipe check (5:1 Fair,
+  `ahead=10:10:-/attack:40`, 70 s): choices at 10, 20 and 30 s, none
+  after.
 - **Steps 7-8 are not a limit of the bot's choices** (12-04 results).
   macro1 (a1a20cbc, `origin/curve-out` curve-a1a20cbc-macro1.txt, 486
   games, steps 7-8, 18 cells): 1 win (t05, step 7), main 0; no dial level
