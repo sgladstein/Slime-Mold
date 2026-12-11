@@ -1,0 +1,2 @@
+﻿big100-6-3-hard : exit 0, wall 552.9 s, 8 stills; film: how=open ended=open won=0 secs=3600.1 alive=99 killed=538039 mould=247929 origin=1825/1825:1:0 | curve row: how=open ended=open won=0 secs=3600.1 alive=118 killed=663234 mould=115045 origin=1851/1851:1:0 | DOES NOT REPEAT
+dbg lines 1400-1800: 740
