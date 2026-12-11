@@ -2206,7 +2206,7 @@ const FEN_SHALLOW: vec3<f32> = vec3<f32>(36.0, 50.0, 38.0);
 // a ripple's crest takes of it.
 const WATER_BED: vec3<f32> = vec3<f32>(24.0, 46.0, 50.0);
 const WATER_SKY: vec3<f32> = vec3<f32>(0.6, 0.75, 1.1);
-const WATER_RIPPLE: f32 = 20.0;
+const WATER_RIPPLE: f32 = 15.0;
 fn wet_rgb() -> vec3<f32> { return select(WET_RGB, FEN_WET_RGB, P.flora == 2u); }
 fn deep_rgb() -> vec3<f32> { return select(DEEP_RGB, FEN_DEEP_RGB, P.flora == 2u); }
 // Weathered grey-brown, its value between rock and soft rock: gold is
@@ -5882,7 +5882,7 @@ const RIPPLE_SLIME: f32 = 0.6;
 const RIPPLE_SLIME_GRIP: f32 = 0.35;
 const RIPPLE_WADE: f32 = 1.0;
 const RIPPLE_WADE_GRIP: f32 = 0.5;
-const RIPPLE_BOB: f32 = 2.5;
+const RIPPLE_BOB: f32 = 1.5;
 const RIPPLE_BOB_DEPTH: f32 = 0.45;
 const RIPPLE_RIM: i32 = 12;
 fn ripple_cells() -> u32 { return P.ww * P.wh; }
@@ -5967,7 +5967,7 @@ fn ripple_at(x: f32, y: f32) -> vec3<f32> {
 // The ripples' light on the water: the slope toward the key light lit by
 // the sky, the slope away darker, and the sun on the steepest lit faces.
 const RIPPLE_SHADE: f32 = 220.0;
-const RIPPLE_GLINT: f32 = 55.0;
+const RIPPLE_GLINT: f32 = 40.0;
 fn ripple_light(r: vec3<f32>, sky: vec3<f32>, sun: vec3<f32>) -> vec3<f32> {
     let s = dot(-r.xy, normalize(LIGHT.xy));
     let lit = clamp(s, -0.2, 0.2);
@@ -6001,11 +6001,18 @@ fn flow_at(x: f32, y: f32) -> vec2<f32> {
 // holds a whole number of them: `water_t` wraps there).
 // The sun's glint on the ripples' crests and the bank's foam (its
 // strength and colour), `soil_detail`'s water.
-const WATER_GLINT: f32 = 30.0;
+const WATER_GLINT: f32 = 15.0;
 const WATER_FOAM: f32 = 0.7;
 const WATER_FOAM_RGB: vec3<f32> = vec3<f32>(78.0, 92.0, 94.0);
-const WATER_WIND: vec2<f32> = vec2<f32>(0.22, -0.12);
-const FLOW_CYCLE: f32 = 2.4;
+const WATER_WIND: vec2<f32> = vec2<f32>(0.11, -0.06);
+const FLOW_CYCLE: f32 = 6.0;
+// The drawn current's share of `flow_cell`'s speed. Calmed 12-11 (Scott,
+// 07:13Z: "water seems to be too shimmery or waving too fast"): at the
+// full speed, the wind at (0.22, -0.12) and a cycle of 2.4 s the surface
+// raced and its two layers swapped every 1.2 s, a pulse you could see;
+// the wind, the cycle and the speed went to a half, 6 s and a half, and the
+// glints to about half. The fish still drift at the game's own speed.
+const FLOW_SHOW: f32 = 0.5;
 // The surface at a point, carried by current `v` (cells a second) and the
 // wind: the slow swell (0-1) and, with `ripples`, the wind ripples' crests
 // (0-1). The flow-map way of moving a picture along a current that bends:
@@ -6033,7 +6040,7 @@ fn water_layer(q: vec2<f32>, ripples: bool, bank: bool) -> vec4<f32> {
 // The surface: x the swell, y the ripples' crests, z the bank's foam noise
 // (with `bank`), w the sun's glints on the crests.
 fn water_surface(p: vec2<f32>, flow: vec2<f32>, ripples: bool, bank: bool) -> vec4<f32> {
-    let v = flow + WATER_WIND;
+    let v = flow * FLOW_SHOW + WATER_WIND;
     let ph = fract(P.water_t / FLOW_CYCLE);
     let ph1 = fract(ph + 0.5);
     let w0 = 1.0 - abs(2.0 * ph - 1.0);
