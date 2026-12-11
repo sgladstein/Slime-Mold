@@ -2003,3 +2003,28 @@ Land line, per planet as batch 5's: a row with fell 0.75-1.33x now's and
 maps lost within one, any slime at 0:10 under now's, the slime at 2:00
 0.8x or more on paired maps. A planet with no row in band keeps today's
 pace, and the slow front's tuning there ends with this batch.
+
+Scored 15:0xZ (Arms run 48799533222; soldiers fell (maps lost); any slime
+at 0:10 of the planet's crystals; the slime at 2:00 against now's on paired
+maps):
+
+| planet | now | a | b |
+|---|---|---|---|
+| 2 (92 crystals) | 48 (1), 29 | 54 (2), 12, 1.32x | 78 (3), 19, 0.76x |
+| 3 (110) | 89 (3), 64 | 30 (0), 46, 0.95x | 24 (0), 49, 0.92x |
+| 4 (116) | 32 (0), 66 | 31 (0), 40, 1.06x | 23 (0), 44, 0.97x |
+
+The software GPU's step time 1.01-1.02x now's.
+
+1. a: planet 2 0.8-1.3x within one map: right (1.13x, 2 lost against 1);
+   planet 3 0.6-1.0x WRONG (0.34x); planet 4 0.6-0.9x WRONG (0.97x, more).
+2. b: planet 2 1.0-1.5x WRONG (1.63x); planet 3 0.4-0.8x WRONG (0.27x);
+   planet 4 0.7-1.1x right (0.72x... WRONG by a hair: 0.72 < 0.75 is out
+   of the land band though inside the predicted 0.7-1.1).
+
+Land line: planet 2 lands with a's keys (the Sprawler's tube at 1.0 with
+fresh step 0.05, food 2.5: 1.13x, maps lost 2 against 1, 0:10 12 against
+29, slime at 2:00 1.32x); planet 4 lands with a's keys (food 3.5: 0.97x,
+no maps lost, 0:10 40 against 66, 1.06x). Planet 3 has no row in band in
+three batches (0.16-0.51x: the slow front starves the Trunk's springs, its
+kills) and keeps today's pace; its tuning ends here.
