@@ -17,7 +17,7 @@ Thread: "Shape the run and set direction". Never renamed or resolved by itself.
 3. ~~Sweep the six stranded cards: withdraw retake pace (12-06) and planet 2 options A-D (12-03) with a note; formation rules and shield look (12-04) to Squad and arsenal; cliffs (12-05) and planet variety (12-03/04) to Look, sound and frames.~~ Done 12-10: the two overtaken threads asked to withdraw; Squad and Look re-asked theirs; the shield look was already answered (12-04 06:48Z).
 4. ~~Start the difficulty ledger (one line per merged difficulty change: PR, step, bot numbers steps 1-3 before/after); CI check with Engine.~~ `news/difficulty-ledger.md` from 12-11; Engine builds the lint check and the `softlock-sweep.yml` steps 1-3 command named in its header.
 5. Ask him after the first review: ease the landing and grow Hard's offset with the step (+1 at step 2 instead of +2.5)?
-6. Hold and finale design pages by Dec 23 (waves from the slime's own muster, never a clock: his 12-04 19:02Z ruling).
+6. ~~Hold and finale design pages by Dec 23 (waves from the slime's own muster, never a clock: his 12-04 19:02Z ruling).~~ Doc 12-11 https://claude.ai/artifact/4R4G2zYwTqc5kG7iKMzib7, repo `Reports/hold-finale-design-2026-12-11/`; three cards open (where, how won, heart break), plus the landing/Hard card.
 7. Holiday notes Dec 22 with films of every slime; weekly films page.
 8. Standing: twice a week list cards older than 72 h; daily check the thread list for lanes resolved and commits from threads outside the five lanes; Experiments rows with his usage counts so he can strike any; keep the scorecard rows dated within a week.
 
