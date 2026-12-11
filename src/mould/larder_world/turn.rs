@@ -666,7 +666,21 @@ impl<W: World> Game<W> {
     /// Once a game second, at the count: the broken mould (`Rules::broken`).
     pub(super) fn check_broken(&mut self) {
         let r = self.rules;
-        self.peak = self.peak.max(self.mould);
+        // **The peak forgets what the slime starved** (2026-12-11, the
+        // owner's Adis losses): planet 5 of his run landed 136,876 walkers
+        // on a map that fed about 64,000 and starved the rest by 1:30 with
+        // 1,200 killed, so the peak stayed at the landing and every late
+        // threat measured from it woke early: the strikers (under 0.6 of
+        // the peak) from about 0:50, the last stand (a quarter) at 3:11
+        // with the squad having cut it from 64,000 to 35,000; 21 soldiers
+        // fell in 3 s, and on the retry 16 in 7 s. Its own hunger is not
+        // the squad's cut (the owner, 12-11 20:12Z: the slime must not
+        // kill itself and call that the player's doing). His drain rounds
+        // starved none, so their peak is as before.
+        let starved = self.world.slime_life().map_or(0, |l| l.starved);
+        let lost = starved.saturating_sub(self.starved_seen);
+        self.starved_seen = starved;
+        self.peak = self.peak.saturating_sub(usize::try_from(lost).unwrap_or(usize::MAX)).max(self.mould);
         self.curve.push((self.mould as u32, self.alive() as u32));
         self.ledger_second();
         if r.broken <= 0.0 {

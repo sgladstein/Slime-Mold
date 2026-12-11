@@ -647,8 +647,15 @@ pub struct Game<W: World> {
     pub releases: u32,
     /// Walkers alive at the last count (once a game second).
     pub mould: usize,
-    /// The most walkers the mould has had at a count (`Rules::broken`).
+    /// The most walkers the mould has had at a count (`Rules::broken`),
+    /// less every walker it has starved since (`check_broken`): the late
+    /// threats (strikers, fruit, the late wave, the last stand, the stand)
+    /// count only what the squad cut from it.
     pub peak: usize,
+    /// The slime's starved walkers at the last count (`World::slime_life`),
+    /// for `peak`.
+    #[serde(default)]
+    pub starved_seen: u64,
     /// **The match's curve** (2026-11-21, the owner after a planet 1 he
     /// beat down several times: "I would be curious to see slime
     /// population overtime after each match"): the walkers and the
@@ -1023,6 +1030,7 @@ impl<W: World> Game<W> {
             releases: 0,
             mould,
             peak: mould,
+            starved_seen: 0,
             curve: Vec::new(),
             broken: None,
             ceiling: Default::default(),
