@@ -1,0 +1,72 @@
+== won/decided per arm by step and pip (how=decided by won=)
+main | total 10/21 of 22 (decided rows 2) | s5 fair 4/6 of 6 | s5 hard 0/5 of 5 | s6 fair 6/6 of 6 | s6 hard 0/4 of 5
+big150 | total 9/21 of 22 (decided rows 1) | s5 fair 4/6 of 6 | s5 hard 0/5 of 5 | s6 fair 5/6 of 6 | s6 hard 0/4 of 5
+big100 | total 9/20 of 21 (decided rows 0) | s5 fair 4/6 of 6 | s5 hard 0/5 of 5 | s6 fair 5/6 of 6 | s6 hard 0/3 of 4
+low50big150 | total 11/22 of 22 (decided rows 1) | s5 fair 4/6 of 6 | s5 hard 0/5 of 5 | s6 fair 6/6 of 6 | s6 hard 1/5 of 5
+== pairs big150 vs main (better/worse/tie for big150); identical = same how, secs, alive, killed, mould
+  fair 5:1 main W@1173s a83 | big150 W@1028s a80 -> better
+  fair 5:2 main W@1526s a129 | big150 W@1445s a106 -> better
+  fair 5:3 main W@739s a57 | big150 W@823s a62 -> worse
+  fair 5:4 main W@401s a44 | big150 W@315s a50 -> better
+  fair 5:5 main L@76s a0 | big150 L@82s a0 -> better
+  fair 6:1 main W@989s a97 | big150 W@852s a90 -> better
+  fair 6:2 main W@1011s a50 | big150 L@508s a0 -> worse
+  fair 6:3 main W@1019s a76 | big150 W@1253s a98 -> worse
+  fair 6:4 main W@548s a64 | big150 W@444s a65 -> better
+  fair 6:5 main W@2520s a180 | big150 W@766s a88 -> better
+  fair 6:6 main W@1201s a70 | big150 W@1692s a17 -> worse
+  hard 5:1 main L@485s a0 | big150 L@350s a0 -> worse
+  hard 5:3 main L@437s a0 | big150 L@755s a0 -> better
+  hard 5:4 main L@445s a0 | big150 L@356s a0 -> worse
+  hard 5:5 main L@552s a0 | big150 L@1731s a0 -> better
+  hard 5:6 main L@152s a0 | big150 L@292s a0 -> better
+  hard 6:2 main L@1680s a0 | big150 L@573s a0 -> worse
+  hard 6:3 main O@3600s a177 | big150 O@3600s a152 -> worse
+  hard 6:4 main L@242s a0 | big150 L@410s a0 -> better
+  hard 6:5 main L@2766s a0 | big150 L@1401s a0 -> worse
+  hard 6:6 main L@436s a0 | big150 L@772s a0 -> better
+big150 vs main: better 12, worse 9, tie 1 of 22 pairs; identical games 1 of 22; sign test p = 1
+== pairs big100 vs main (better/worse/tie for big100); identical = same how, secs, alive, killed, mould
+  fair 5:1 main W@1173s a83 | big100 W@945s a93 -> better
+  fair 5:2 main W@1526s a129 | big100 W@961s a114 -> better
+  fair 5:3 main W@739s a57 | big100 W@792s a51 -> worse
+  fair 5:4 main W@401s a44 | big100 W@445s a49 -> worse
+  fair 5:5 main L@76s a0 | big100 L@82s a0 -> better
+  fair 6:1 main W@989s a97 | big100 W@742s a91 -> better
+  fair 6:2 main W@1011s a50 | big100 W@562s a41 -> better
+  fair 6:3 main W@1019s a76 | big100 L@1518s a0 -> worse
+  fair 6:4 main W@548s a64 | big100 W@1176s a92 -> worse
+  fair 6:5 main W@2520s a180 | big100 W@839s a101 -> better
+  fair 6:6 main W@1201s a70 | big100 W@1010s a95 -> better
+  hard 5:1 main L@485s a0 | big100 L@242s a0 -> worse
+  hard 5:3 main L@437s a0 | big100 L@310s a0 -> worse
+  hard 5:4 main L@445s a0 | big100 L@386s a0 -> worse
+  hard 5:5 main L@552s a0 | big100 L@1127s a0 -> better
+  hard 5:6 main L@152s a0 | big100 L@146s a0 -> worse
+  hard 6:2 main L@1680s a0 | big100 L@966s a0 -> worse
+  hard 6:3 main O@3600s a177 | big100 O@3600s a118 -> worse
+  hard 6:4 main L@242s a0 | big100 L@535s a0 -> better
+  hard 6:6 main L@436s a0 | big100 L@1413s a0 -> better
+big100 vs main: better 10, worse 10, tie 1 of 21 pairs; identical games 1 of 21; sign test p = 1
+== pairs low50big150 vs main (better/worse/tie for low50big150); identical = same how, secs, alive, killed, mould
+  fair 5:1 main W@1173s a83 | low50big150 W@859s a84 -> better
+  fair 5:2 main W@1526s a129 | low50big150 W@1414s a108 -> better
+  fair 5:3 main W@739s a57 | low50big150 W@1391s a44 -> worse
+  fair 5:4 main W@401s a44 | low50big150 W@342s a43 -> better
+  fair 6:1 main W@989s a97 | low50big150 W@1643s a143 -> worse
+  fair 6:2 main W@1011s a50 | low50big150 W@775s a45 -> better
+  fair 6:3 main W@1019s a76 | low50big150 W@1139s a83 -> worse
+  fair 6:4 main W@548s a64 | low50big150 W@459s a58 -> better
+  fair 6:5 main W@2520s a180 | low50big150 W@1125s a120 -> better
+  fair 6:6 main W@1201s a70 | low50big150 W@1360s a42 -> worse
+  hard 5:1 main L@485s a0 | low50big150 L@144s a0 -> worse
+  hard 5:3 main L@437s a0 | low50big150 L@587s a0 -> better
+  hard 5:4 main L@445s a0 | low50big150 L@669s a0 -> better
+  hard 5:5 main L@552s a0 | low50big150 L@1089s a0 -> better
+  hard 5:6 main L@152s a0 | low50big150 L@255s a0 -> better
+  hard 6:2 main L@1680s a0 | low50big150 L@613s a0 -> worse
+  hard 6:3 main O@3600s a177 | low50big150 L@844s a0 -> worse
+  hard 6:4 main L@242s a0 | low50big150 L@245s a0 -> better
+  hard 6:5 main L@2766s a0 | low50big150 W@3286s a61 -> better
+  hard 6:6 main L@436s a0 | low50big150 L@280s a0 -> worse
+low50big150 vs main: better 12, worse 8, tie 2 of 22 pairs; identical games 2 of 22; sign test p = 1
