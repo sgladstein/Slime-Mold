@@ -1406,8 +1406,11 @@ impl StartMenu {
     }
 
     /// Where a card dragged from shop row `i` and let go at `p` goes: a
-    /// slot moves it there (a bag card goes in at that slot), the bag
-    /// takes a gun card out; anywhere else, or its own slot, nothing.
+    /// slot moves it there (a bag card goes in at that slot); a gun card
+    /// let go anywhere off the gun's slots comes out (a tried one back to
+    /// the shelf: the owner, 12-11, "it should be easy to take test
+    /// cards/bullet out of you gun"; until then only a drop on the bag
+    /// took one out); its own slot, or a bag card off the gun, nothing.
     fn drop_at(&self, i: usize, p: (f32, f32)) -> Option<StartEvent> {
         let (from, _) = self.slot_of(i);
         // (The slots keep their places in the list, so `k` is the slot's
@@ -1416,7 +1419,7 @@ impl StartMenu {
         if let Some(k) = self.slot_rects.iter().position(|r| r.contains(p)) {
             return (from != Some(k)).then_some(StartEvent::Move(i, k));
         }
-        (from.is_some() && self.bag.is_some_and(|b| b.contains(p))).then_some(StartEvent::Buy(i))
+        from.is_some().then_some(StartEvent::Buy(i))
     }
 
     /// The rows the keyboard walks on this page, top to bottom.
