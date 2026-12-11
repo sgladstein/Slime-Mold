@@ -76,7 +76,8 @@ with a neighbour's level; both lanes agreed).
    3:1:80, seed 1, centre 195,195 zoom 7 / 205,190 zoom 12, 30-45 s):
    brown at 0:33, orange 0:36, pale by 0:39-0:42. The round white discs
    in those frames are there without the skin (not the amber). Clips in
-   `/mnt/project-files/look-lane/amber-heat-2026-12-11/`.
+   `/mnt/project-files/look-lane/amber-heat-2026-12-11/`; stills in
+   `Reports/trunk-amber-heat-2026-12-11/`.
 
 ## Wildlife in the game (2026-12-08)
 
