@@ -28,22 +28,41 @@ with a neighbour's level; both lanes agreed).
 2. A minute-long murmur as the muster builds (optional): needs a muster
    readout from `engine.wgsl` (Slime fights; wstat's 24 words are full),
    e.g. fed walkers on cells over 0.8, then a level-following texture.
-3. Front tell checks: the 1-2 s edge glow at zoom 6, the Sprawler's
-   threads, the Trunk's amber at zoom 12 (film through a league game:
-   `LARDER_FILM=DIR LARDER_FILM_AT=.. LARDER_FILM_ZOOM=12 larder-world
-   "league=3:1:80" "plan=$PLAN"`, with PLAN the first line of
-   `scripts/run-bot-plan.txt`; a bare `run=S:3` landing has no shop and
-   wipes the squad in 14-18 s). Slime fights' field dumps are in
-   `/mnt/project-files/look-lane/front-dumps-2026-12-10/`.
-4. Once `level_mix` is on main: if the mixed fringe reads as dither at
-   zoom 6-12, widen prep's level mean only where levels mix.
+3. The slime at map scale (his look order B; started 12-11): the next big
+   look, with a before-and-after page. Baseline stills: `run=2:1
+   mode=squads hand=greedy centre=80,118,Z at=150` (the Drifter's home at
+   2:30, Z 2.5 and 4). At zoom 4 and below the home body is one flat
+   saturated orange with a bevelled rim: the walkers' crinkle that gives
+   zoom 6 its glossy texture is gone, the packed body's data is flat
+   (count and trail saturate), and the sheen's sample spacing (`so`,
+   clamped to 2.5 cells) smooths what is left. What does vary there: the
+   fed swell (`fed_mat`, energy as a hill over each crystal), the edge,
+   and the veins (`vein_mat`, only with the stream Experiment). Ideas to
+   mock in the game's own view, data only: the fed swell's rise and
+   shading scaled up as zoom falls (a dome over home), the body's cast
+   shadow on the ground at its rim, and the crystal kept faceted at low
+   zoom (bevel and gem rays fade with `ray_px`; it reads as a flat hexagon
+   with a halo). Show typical frames picked by rule, not the best.
+4. Front tells, done 12-11 (stills in
+   `/mnt/project-files/look-lane/front-tell-checks-2026-12-11/`): the
+   Drifter's at zoom 6 and the Sprawler's at zoom 12 read. The Trunk's
+   amber has no lead to draw: the set amber is the dark brown
+   (`SET_AMBER`), the bright gold is the unset body, and its charge comes
+   from shots within a second; a test skin (`amber-skin.diff` there,
+   after `set_mat`) showed only a thin haze even with Slime fights'
+   slower charge (`amber=0.1 amber_q2=0.4`). Slime fights is building a
+   charge that spreads through set cells; film it the same way when they
+   send keys (the league film's near view follows the squad: hold it on
+   the amber with a local `film_frame` centre hack).
+   Level seams (`level_mix` 0.01, #1290): no dither on planet 2 at zoom 12
+   (the pink dots there are the cold snap's beads); recheck where two
+   levels meet in a longer game.
 5. Cards waiting on Scott (asked 12-10 ~22:15Z): keep the few cliffs
    (recommended), drop them, or go back to many; which planet-variety idea
    first (recommended: roll each planet's biome). Record his picks in
    `wiki/decisions-game.md`. Planet variety waits for the frame budget
    (about Dec 21).
-6. Week 2: Trunk and Swarmer tells; slime at map scale (Drifter's flat
-   orange lake, big flat crystal hexagons).
+6. Week 2: the Swarmer's tell once Slime fights lands its front.
 
 ## Wildlife in the game (2026-12-08)
 
