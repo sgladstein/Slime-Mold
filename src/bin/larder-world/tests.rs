@@ -3251,6 +3251,52 @@ fn several_cards_ride_on_trial_and_only_buy_spends() {
     assert_eq!(r.cards.len(), 4);
 }
 
+/// **A tried card comes out of the gun easily** (the owner, 2026-12-11
+/// 21:15Z: "in the shop it should be easy to take test cards/bullet out
+/// of you gun. It isn't now"): its gun copy's button (or a drag off the
+/// gun) puts it back on the shelf, off the trial, nothing paid; Put back
+/// works on the gun copy too.
+#[test]
+fn a_tried_card_comes_out_of_the_gun_back_to_the_shelf() {
+    use slime_mould::mould::run::Pick;
+    use slime_mould::world::start::StartEvent;
+    let mut app = App::new(run_base());
+    app.menu = Some(start_menu(&run_base()));
+    let mut r = Run::new(9);
+    r.points = 10_000;
+    r.cards = vec![(rounds::Card::Rate, true)];
+    r.offers = vec![rounds::Card::Pierce, rounds::Card::Wide];
+    app.run = Some(r);
+    app.show_shop();
+    let before = app.run.clone().unwrap();
+    let offer_row = |app: &App, k: usize| app.trial_run().map_or(app.run.as_ref().unwrap(), |t| t).shop().iter().position(|r| r.pick == Pick::Offer(k)).unwrap();
+    // The gun copy of tried card `c`: its row in the copy's shop.
+    let gun_row = |app: &App, c: rounds::Card| {
+        let t = app.trial_run().unwrap();
+        let ci = t.cards.iter().rposition(|o| o.0 == c && o.1).unwrap();
+        t.shop().iter().position(|r| r.pick == Pick::Card(ci)).unwrap()
+    };
+    // Both dragged onto the gun: on trial.
+    app.menu_event(StartEvent::Move(offer_row(&app, 0), 0)).unwrap();
+    app.menu_event(StartEvent::Move(offer_row(&app, 1), 0)).unwrap();
+    assert_eq!(app.trial.as_ref().unwrap().offers(), [0, 1]);
+    // Pierce's gun copy taken out (its button, or dragged off the gun):
+    // off the trial and out of the gun, Wide still on.
+    let at = gun_row(&app, rounds::Card::Pierce);
+    app.menu_event(StartEvent::Buy(at)).unwrap();
+    app.sync_trial();
+    assert_eq!(app.trial.as_ref().unwrap().offers(), [1]);
+    assert!(!app.trial_run().unwrap().cards.iter().any(|o| o.0 == rounds::Card::Pierce));
+    assert_eq!(app.run.as_ref(), Some(&before), "taking it out pays nothing");
+    // Wide's gun copy Put back: the trial ends, the run as it was.
+    let at = gun_row(&app, rounds::Card::Wide);
+    app.menu_event(StartEvent::PutBack(at)).unwrap();
+    app.sync_trial();
+    assert!(app.trial.is_none());
+    assert_eq!(app.run.as_ref(), Some(&before));
+    assert_eq!(app.run.as_ref().unwrap().offers, before.offers, "both still on the shelf");
+}
+
 /// **A card tried on over a full gun** (2026-11-28): it waits in the bag,
 /// dropped on a slot it takes that slot and the card there goes to the
 /// bag; when the trial ends that card is back in its slot, and bought
