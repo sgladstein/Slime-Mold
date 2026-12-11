@@ -1,0 +1,64 @@
+== won/decided per arm by step (Hard; how=decided by won=)
+off | s5 0/4 of 5 | s6 0/2 of 5 | total 0/6 of 10 (how=decided rows 0, open 4)
+on | s5 0/4 of 5 | s6 0/2 of 5 | total 0/6 of 10 (how=decided rows 0, open 4)
+== per game: arm step:seed | how ended (won) | secs | alive | past 1800 s | wall s
+off 5:1 | lost (squad, won=0) | 258.7 | 0 | no | 50
+off 5:2 | skipped ("league: step 5 of run 2 has no Hard planet")
+off 5:3 | lost (squad, won=0) | 226.3 | 0 | no | 38
+off 5:4 | open (open, won=0) | 600.1 | 32 | no | 89
+off 5:5 | lost (squad, won=0) | 420.5 | 0 | no | 57
+off 5:6 | lost (squad, won=0) | 188.3 | 0 | no | 29
+off 6:1 | skipped ("league: step 6 of run 1 has no Hard planet")
+off 6:2 | lost (squad, won=0) | 153.3 | 0 | no | 34
+off 6:3 | open (open, won=0) | 600.1 | 51 | no | 87
+off 6:4 | lost (squad, won=0) | 376.3 | 0 | no | 59
+off 6:5 | open (open, won=0) | 600.1 | 39 | no | 84
+off 6:6 | open (open, won=0) | 600.1 | 27 | no | 69
+on 5:1 | lost (squad, won=0) | 161.2 | 0 | no | 28
+on 5:2 | skipped ("league: step 5 of run 2 has no Hard planet")
+on 5:3 | lost (squad, won=0) | 278.4 | 0 | no | 47
+on 5:4 | open (open, won=0) | 600.1 | 6 | no | 89
+on 5:5 | lost (squad, won=0) | 252.9 | 0 | no | 36
+on 5:6 | lost (squad, won=0) | 196.9 | 0 | no | 29
+on 6:1 | skipped ("league: step 6 of run 1 has no Hard planet")
+on 6:2 | lost (squad, won=0) | 153.3 | 0 | no | 30
+on 6:3 | open (open, won=0) | 600.1 | 78 | no | 93
+on 6:4 | lost (squad, won=0) | 88 | 0 | no | 19
+on 6:5 | open (open, won=0) | 600.1 | 39 | no | 82
+on 6:6 | open (open, won=0) | 600.1 | 24 | no | 65
+== pairs on vs off (better/worse/tie for on)
+  5:1 off L@259s a0 | on L@161s a0 -> on worse
+  5:3 off L@226s a0 | on L@278s a0 -> on better
+  5:4 off O@600s a32 | on O@600s a6 -> on worse
+  5:5 off L@420s a0 | on L@253s a0 -> on worse
+  5:6 off L@188s a0 | on L@197s a0 -> on better
+  6:2 off L@153s a0 | on L@153s a0 -> tie
+  6:3 off O@600s a51 | on O@600s a78 -> on better
+  6:4 off L@376s a0 | on L@88s a0 -> on worse
+  6:5 off O@600s a39 | on O@600s a39 -> tie
+  6:6 off O@600s a27 | on O@600s a24 -> on worse
+on vs off: better 3, worse 5, tie 2
+sign test (two-sided, ties dropped): 3 vs 5 of 8, p = 1
+== scavenged= and bought= per game and per arm
+  off 5:1 scavenged=0 bought=11
+  off 6:2 scavenged=0 bought=17
+  off 5:3 scavenged=0 bought=25
+  off 6:3 scavenged=0 bought=62
+  off 5:4 scavenged=0 bought=37
+  off 6:4 scavenged=0 bought=23
+  off 5:5 scavenged=0 bought=25
+  off 6:5 scavenged=0 bought=45
+  off 5:6 scavenged=0 bought=12
+  off 6:6 scavenged=0 bought=33
+off total: scavenged=0 bought=290 over 10 games
+  on 5:1 scavenged=301 bought=12
+  on 6:2 scavenged=0 bought=17
+  on 5:3 scavenged=25 bought=23
+  on 6:3 scavenged=8 bought=78
+  on 5:4 scavenged=40 bought=59
+  on 6:4 scavenged=99 bought=15
+  on 5:5 scavenged=718 bought=22
+  on 6:5 scavenged=0 bought=45
+  on 5:6 scavenged=31 bought=15
+  on 6:6 scavenged=321 bought=32
+on total: scavenged=1543 bought=318 over 10 games
