@@ -3894,6 +3894,23 @@ fn trail(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) 
     if (mus) {
         let own = trail_m[(y - y0 + 1u) * TRAIL_RIM + x - x0 + 1u];
         var nm = mix(own, msum / n, P.muster_spread) * P.muster_keep;
+        // LAB ONLY (`amber_spread`, on the amber row's pad, 12-11, the Trunk's
+        // tell): on a set cell the charge also evens out over the set cells
+        // beside it, so a hit patch of amber heats as a whole (Look: a
+        // slower charge alone showed a thin haze on a few edge cells).
+        if (P.amber_pad > 0.0 && atomicLoad(&news[setc_at() + i]) > 0u) {
+            var ams = 0.0; var amn = 0.0;
+            for (var dy = 0u; dy < 3u; dy++) {
+                for (var dx = 0u; dx < 3u; dx++) {
+                    let gx = x + dx; let gy = y + dy;
+                    if (gx < 1u || gy < 1u || gx > P.w || gy > P.h) { continue; }
+                    if (atomicLoad(&news[setc_at() + (gy - 1u) * P.w + gx - 1u]) == 0u) { continue; }
+                    ams += trail_m[(y - y0 + dy) * TRAIL_RIM + x - x0 + dx];
+                    amn += 1.0;
+                }
+            }
+            nm = mix(nm, ams / max(amn, 1.0) * P.muster_keep, P.amber_pad);
+        }
         let mk = atomicLoad(&gdep[4u * c + i]);
         // (Not on the Trunk's amber: its walkers' fed marks would fill the
         // amber on a clock.)

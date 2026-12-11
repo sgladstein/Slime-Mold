@@ -1668,3 +1668,32 @@ contrast as written (at 0.5: 1.9 / 1.5 / 1.7 on seeds 1-3; at 0.7: 2.2 /
 this lane's guess at what reads; the test of a tell is a film, so a10q4
 goes to Look to film on main (the keys exist there) before it lands or is
 written off.
+
+## 2026-12-11 06:0xZ: the Trunk's tell, a charge that spreads through the amber, batch 1 (lab)
+
+Look filmed the slower charge (amber 0.1, join 0.4; PR #1303, closed): a
+thin haze on a few dozen edge cells and specks, never a patch, so it is
+not a tell. Lab key `amber_spread` s: on a set cell, the muster goes s of
+the way a step to the mean of the set cells beside it, so a hit patch of
+amber heats as a whole. Pilot (planet 3 seed 1, 75 s, amber 0.1, join 0.4,
+s 0.5): no local hot spot (the amber is one connected body, so the whole
+of it charges): the share of amber at muster 0.5 or more climbs from 0.14
+at 0:28 to 0.93 at 0:42, and the big spring comes at 0:43-0:47 (1,650 of
+2,600 amber walkers), like the Drifter's core heating before its wave; the
+first small springs (0:25-0:29, about 670 walkers) come before any heat.
+s 1.0 dilutes the charge (hot share 0.34-0.59, contrast under 1). Filmed
+with Look's amber skin (0.5-0.9 smoothstep): the amber sits at 0.5-0.8, so
+the skin tints it only faintly; Look's range would move down.
+
+Arms, step 3 x 16 seeds (1-6, 7-14, 1796057728, 1796057729) x 300 s, on
+this branch's main (with #1290's level mix, so now is played again): now,
+s5 (amber 0.1, join 0.4, spread 0.5), s3 (amber 0.1, join 0.4, spread
+0.3).
+
+1. s5: fell within 0.8-1.25x now's; maps lost within two of now's.
+2. s3: between s5 and #1303's slower charge alone (0.92x of its now).
+3. Local dumps, seeds 1-3, s5: the share of amber at 0.5 or more rises by
+   at least 0.4 in the 10 s before each spring of 500 walkers or more.
+
+Land line: fell within 0.8-1.25x and lost within two of now's over 16
+maps, and Look's film says the heat reads before the big springs.
