@@ -1,38 +1,38 @@
 # LAB (12-11): the landing census for Direction: steps 1-12, Fair, run seeds 1-3,
-# an idle squad, 90 s. `ARM STEPPIP SEED SECS`; line i to shard i mod 18.
-land 1f 1 90
-land 2f 1 90
-land 3f 1 90
-land 4f 1 90
-land 5f 1 90
-land 6f 1 90
-land 7f 1 90
-land 8f 1 90
-land 9f 1 90
-land 10f 1 90
-land 11f 1 90
-land 12f 1 90
-land 1f 2 90
-land 2f 2 90
-land 3f 2 90
-land 4f 2 90
-land 5f 2 90
-land 6f 2 90
-land 7f 2 90
-land 8f 2 90
-land 9f 2 90
-land 10f 2 90
-land 11f 2 90
-land 12f 2 90
-land 1f 3 90
-land 2f 3 90
-land 3f 3 90
-land 4f 3 90
-land 5f 3 90
-land 6f 3 90
-land 7f 3 90
-land 8f 3 90
-land 9f 3 90
-land 10f 3 90
-land 11f 3 90
-land 12f 3 90
+# an idle squad, 90 s; a wiped squad does not end the game (wipe_ends 0, soldier_cost 0). `ARM STEPPIP SEED SECS`; line i to shard i mod 18.
+land 1f 1 90 set=wipe_ends=0 set=soldier_cost=0
+land 2f 1 90 set=wipe_ends=0 set=soldier_cost=0
+land 3f 1 90 set=wipe_ends=0 set=soldier_cost=0
+land 4f 1 90 set=wipe_ends=0 set=soldier_cost=0
+land 5f 1 90 set=wipe_ends=0 set=soldier_cost=0
+land 6f 1 90 set=wipe_ends=0 set=soldier_cost=0
+land 7f 1 90 set=wipe_ends=0 set=soldier_cost=0
+land 8f 1 90 set=wipe_ends=0 set=soldier_cost=0
+land 9f 1 90 set=wipe_ends=0 set=soldier_cost=0
+land 10f 1 90 set=wipe_ends=0 set=soldier_cost=0
+land 11f 1 90 set=wipe_ends=0 set=soldier_cost=0
+land 12f 1 90 set=wipe_ends=0 set=soldier_cost=0
+land 1f 2 90 set=wipe_ends=0 set=soldier_cost=0
+land 2f 2 90 set=wipe_ends=0 set=soldier_cost=0
+land 3f 2 90 set=wipe_ends=0 set=soldier_cost=0
+land 4f 2 90 set=wipe_ends=0 set=soldier_cost=0
+land 5f 2 90 set=wipe_ends=0 set=soldier_cost=0
+land 6f 2 90 set=wipe_ends=0 set=soldier_cost=0
+land 7f 2 90 set=wipe_ends=0 set=soldier_cost=0
+land 8f 2 90 set=wipe_ends=0 set=soldier_cost=0
+land 9f 2 90 set=wipe_ends=0 set=soldier_cost=0
+land 10f 2 90 set=wipe_ends=0 set=soldier_cost=0
+land 11f 2 90 set=wipe_ends=0 set=soldier_cost=0
+land 12f 2 90 set=wipe_ends=0 set=soldier_cost=0
+land 1f 3 90 set=wipe_ends=0 set=soldier_cost=0
+land 2f 3 90 set=wipe_ends=0 set=soldier_cost=0
+land 3f 3 90 set=wipe_ends=0 set=soldier_cost=0
+land 4f 3 90 set=wipe_ends=0 set=soldier_cost=0
+land 5f 3 90 set=wipe_ends=0 set=soldier_cost=0
+land 6f 3 90 set=wipe_ends=0 set=soldier_cost=0
+land 7f 3 90 set=wipe_ends=0 set=soldier_cost=0
+land 8f 3 90 set=wipe_ends=0 set=soldier_cost=0
+land 9f 3 90 set=wipe_ends=0 set=soldier_cost=0
+land 10f 3 90 set=wipe_ends=0 set=soldier_cost=0
+land 11f 3 90 set=wipe_ends=0 set=soldier_cost=0
+land 12f 3 90 set=wipe_ends=0 set=soldier_cost=0
