@@ -803,7 +803,11 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   worse only 6:2 Hard (595 s against 1,709 s), and 5:2, 6:1 Fair won
   later. Four ahead600 Hard games (5:5, 6:3, 6:4, 6:5) ran out of the
   PC's memory (about 496 MB a look-ahead save, 4 games side by side on
-  8 GB) and are rerun at -Parallel 1. **The plan dial `ahead`** (12-11,
+  8 GB); rerun at -Parallel 1 (5:5 and 6:3 open, 6:4 lost later, 6:5
+  lost where main stood open): 18 better, 4 worse (p 0.004; Fair 10:2,
+  Hard 8:2). **In the run plan from 12-11** on steps 5 and 6 only (seven
+  stages; steps 1-4 and 7 on as before, so the ledger's steps 1-3 do not
+  move); Engine runs steps 5-6 curves at -Parallel 2 for the memory. **The plan dial `ahead`** (12-11,
   `Plan::ahead`): the same key as a plan stage's dial, so the run plan
   can carry it on steps 5-6 (a stage is a planet); the command line's
   `ahead=` wins, `ahead=0` takes it off, and only a league game plays it
