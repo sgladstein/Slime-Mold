@@ -1,0 +1,4 @@
+﻿CURVE arm=ahead600 step=6 seed=3 pip=hard wall=115 par=4 failed note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+CURVE arm=ahead600 step=5 seed=5 pip=hard wall=342 par=4 failed note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+CURVE arm=ahead600 step=6 seed=4 pip=hard wall=744 par=4 failed note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+CURVE arm=ahead600 step=6 seed=5 pip=hard wall=308 par=4 failed note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
