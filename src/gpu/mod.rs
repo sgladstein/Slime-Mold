@@ -2435,6 +2435,9 @@ pub struct Engine {
     pub shield_live: bool,
     pub plants: bool,
     pub fire_on: bool,
+    /// The flora's plant words 36-40 (`set_flora`; all 0 off, as the CPU
+    /// twin tests run), kept so a re-upload of the plants keeps them.
+    pub flora: [u32; 5],
     /// The dish has trees (`BigDish::tree`; `treeburn` runs, fire or not).
     pub trees: bool,
     /// Setting runs (`set_scar` over 0 with the crust and the scar), so the
@@ -2801,6 +2804,7 @@ impl Engine {
             sorter: None,
             plants: !d.plant.is_empty(),
             fire_on: !d.fire.is_empty(),
+            flora: [0; 5],
             trees: d.tree.iter().any(|&t| t & 0xFF != 0),
             setting: false,
             plant_every: d.p.plant_every.max(1) as u64,
@@ -2990,7 +2994,9 @@ impl Engine {
         self.dish.food_field = d.food_field.clone();
         assert_eq!(d.plant.is_empty(), !self.plants, "a dish with this engine's plants");
         if self.plants {
-            self.queue.write_buffer(&self.news, self.plant_at, &u32_bytes(&plant_words(d)));
+            let mut w = plant_words(d);
+            w[36..41].copy_from_slice(&self.flora);
+            self.queue.write_buffer(&self.news, self.plant_at, &u32_bytes(&w));
         }
         assert_eq!(d.crust.is_empty(), self.crust_at == 0, "a dish with this engine's crust");
         if self.crust_at > 0 {
@@ -3814,6 +3820,26 @@ impl Engine {
             return;
         }
         self.discs(shared, discs, 1);
+    }
+
+    /// **Flora that answers the fight** (2026-12-11, the thread "Make flora
+    /// a living ecosystem"): plant words 36-40 for engine.wgsl's `plant`.
+    /// `regrow` the chance a plant step that a burnt cell grown back as
+    /// pioneer grass takes back its old kind beside it (0: burns grow back
+    /// as before), `bloom` the nutrient a unit of the kills' dread lays
+    /// (0 off) and `fade` the chance a plant step it loses a 255th. GPU
+    /// only (the owner's card 11-17 19:21Z); off unless the game asks, so
+    /// the CPU twin tests run the old rule. Written only when it changes.
+    pub fn set_flora(&mut self, regrow: f32, bloom: f32, fade: f32) {
+        if !self.plants {
+            return;
+        }
+        let w = [regrow.max(0.0).to_bits(), bloom.max(0.0).to_bits(), fade.clamp(0.0, 1.0).to_bits(), FLORA_FED_CAP.to_bits(), FLORA_FED_PACE.to_bits()];
+        if w == self.flora {
+            return;
+        }
+        self.flora = w;
+        self.queue.write_buffer(&self.news, self.plant_at + 4 * 36, &u32_bytes(&w));
     }
 
     /// Treads the plants within `r` dish cells of (`x`, `y`) (dish cells)
@@ -5183,6 +5209,12 @@ pub fn plant_words(d: &BigDish) -> Vec<u32> {
     w[35] = TREE_LIGHT.to_bits();
     w
 }
+
+/// How much fed ground (`Engine::set_flora`'s bloom, full nutrient) lifts
+/// a plant's ceiling (to at most 1) and its pace: meadow at 0.8 grows to
+/// 1.0 and half again as quick.
+pub const FLORA_FED_CAP: f32 = 0.35;
+pub const FLORA_FED_PACE: f32 = 1.5;
 
 /// A burning tree holds its trunk's cell at this heat (fire's 0-1), so a
 /// grove burns as a line of torches and lights the plants round it.

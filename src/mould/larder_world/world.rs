@@ -448,6 +448,10 @@ pub trait World {
     /// the ground fades over `life` seconds (0 off), and no child is born
     /// where it is over `salt` (0 off). `Settings::dread`, `dread_salt`.
     fn set_dread(&mut self, _life: f32, _salt: f32) {}
+    /// The flora's rules (`Rules::flora_regrow`, `flora_bloom`,
+    /// `flora_bloom_fade`; `Engine::set_flora`); a world without plants on
+    /// the GPU does nothing.
+    fn set_flora(&mut self, _regrow: f32, _bloom: f32, _fade: f32) {}
     /// The dread on each crystal's cells, the dead the squad left there
     /// and fading (`Pile::dread`); empty where the world has none.
     fn crystal_dread_each(&self) -> Vec<f32> {
