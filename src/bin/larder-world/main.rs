@@ -2801,10 +2801,13 @@ impl App {
     /// like now, to an ear on `ear` (the camera's view). The listener only
     /// reads the game (`sound::world`), so this cannot change it.
     fn hear(&mut self, dt: f32, ear: Ear) {
+        // The wildlife's flushes (12-11), taken every frame so none pile up.
+        let wings = self.wildlife.as_mut().map(|w| std::mem::take(&mut w.wings)).unwrap_or_default();
         let (Some(g), Some(l)) = (self.game.as_ref(), self.listener.as_mut()) else { return };
         if self.speaker.is_none() && self.tape.is_none() {
             return;
         }
+        l.wings(&wings);
         let t0 = Instant::now();
         // The kit's blasts (mines, thrown charges), heard where they went off.
         l.bangs(&g.kit.bangs);

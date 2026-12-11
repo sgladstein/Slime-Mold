@@ -14,6 +14,14 @@
 //! crop) is gone: animals are placed by the ground alone over the whole
 //! map, away from the landing.
 //!
+//! **Tier A** (Scott 2026-12-11 21:42Z: "All tier A ideas", from the
+//! exploration `Reports/wildlife-tier-a-2026-12-11/`): the animals also
+//! read the slime's biting front (its launch, its holders at their ring,
+//! its lunge), the fires burning on the planet and the plants as they
+//! are now, the land's height and its water to drink, the squad's quiet
+//! walls, and a roost put up by slime hidden under its own crown circles
+//! it before it leaves. Still a picture: the game reads none of it.
+//!
 //! Nothing here touches the game: no rule reads an animal, and the
 //! animals draw from their own random numbers, so a game plays the same
 //! with them as without. The slime frightens them and never eats them (a
@@ -57,6 +65,9 @@ pub struct Ground<'a> {
     /// Trees: crown centre and radius, fine cells (`BigDish::trunks`).
     pub trees: &'a [((f32, f32), f32)],
     pub landing: Option<(f32, f32)>,
+    /// The land's height a fine cell (`BigDish::elev`: 0-65535 for 0 to
+    /// `ELEV`), empty when flat.
+    pub elev: &'a [u16],
     /// Where the slime starts (its nests), fine cells: animals are not
     /// put where it will be in the first seconds.
     pub nests: &'a [(f32, f32)],
@@ -100,6 +111,107 @@ pub struct Now<'a> {
     pub slime: Option<SlimeGrid<'a>>,
     /// Walls, when they changed.
     pub wall: Option<&'a [bool]>,
+    /// The biting front this frame (`World::front_now`), on a planet that
+    /// has one.
+    pub front: Option<FrontSeen>,
+    /// Built turrets standing (world = fine cells): birds keep off walls
+    /// near them.
+    pub turrets: &'a [(f32, f32)],
+}
+
+/// The biting front as the game reads it each frame (`World::front_now`):
+/// its walkers lunging and their centre (world = fine cells), and those
+/// holding at their ring.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct FrontSeen {
+    pub lunging: u32,
+    pub at: (f32, f32),
+    pub holding: u32,
+}
+
+/// The land's full height in fine cells (`look::ELEV_FULL`).
+const ELEV: f32 = 64.0;
+
+/// How far the front's stirring reaches an animal, animal cells (the
+/// review, 12-11: the holders' ring sits about 58 cells from the nearest
+/// soldier, so a reach of 70 drove the animals between it and the squad
+/// into the squad). Full strength within half of it.
+const STIR_R: f32 = 28.0;
+/// A square of the front's fields, animal cells each way.
+const STIR_SQ: f32 = 8.0;
+/// The call's level that says the body fired (launch): it is 1 where a
+/// walker fired and spreads through the ripe patch, losing `call_keep` a
+/// hop (engine.wgsl, "The call").
+const LAUNCH_CALL: f32 = 0.05;
+/// Holders summed in a square that make it a hold (the mass settles at
+/// about the holders a cell, so 25 is a real knot, not stragglers).
+const HOLD_SUM: f32 = 25.0;
+/// Walkers lunging that make the lunge's centre a stir.
+const LUNGE_MIN: u32 = 30;
+/// How long a launch seen stays a fright, game seconds (the call lasts
+/// 0.5-3 s; the look comes once a second).
+const LAUNCH_KEEP: f32 = 2.5;
+/// A ripening muster that turns heads: the square's top at least this,
+/// risen `RIPE_RISE` over the last `RIPE_SPAN` seconds (the review: the
+/// Drifter's muster sits over its whole home for a minute, so a level
+/// alone is true half the game).
+const RIPE_AT: f32 = 0.8;
+const RIPE_RISE: f32 = 0.03;
+const RIPE_SPAN: f32 = 10.0;
+/// Heads stay up this long after a ripening is seen.
+const RIPE_HOLD: f32 = 5.0;
+/// A cell burning (`plants::Fire` heat, 0-1) that frightens animals.
+const HEAT_BURN: f32 = 0.25;
+/// Burning ground this near puts a herd to flight, animal cells.
+const HEAT_R: f32 = 12.0;
+/// A square of the heat look, animal cells each way.
+const HEAT_SQ: f32 = 3.0;
+/// Banks a thirsty herd walks to, at most this far by passable ground.
+const DRINK_R: f32 = 40.0;
+/// The wing clatter: at most one this often, game seconds.
+const CLATTER_EVERY: f32 = 3.0;
+
+/// A place the front stirs (animal cells): how strongly, and its nearest
+/// soldier then (an animal nearer the squad than it is is not driven).
+#[derive(Clone, Copy, Debug)]
+struct Stir {
+    x: f32,
+    y: f32,
+    w: f32,
+    sd: f32,
+}
+
+/// What a look at the front's muster and call found (`Fauna::front_look`).
+pub struct FrontLook {
+    launch: Vec<(f32, f32)>,
+    /// Each square's top muster, and the squares across and down.
+    top: Vec<f32>,
+    sq: (usize, usize),
+}
+
+/// The holders' knots (`Fauna::hold_look`): centre and holders.
+#[derive(Default)]
+pub struct HoldLook(Vec<(f32, f32, f32)>);
+
+/// Burning squares' centres (`Fauna::heat_look`).
+pub struct HeatLook(Vec<(f32, f32)>);
+
+/// The plants now, smoothed, an animal cell (`Fauna::plant_look`).
+pub struct PlantLook(Vec<f32>);
+
+/// The square of `sq` animal cells each fine cell of a `w` x `h` field
+/// falls in, for a map of `cells` (`Fauna::cells`); and the squares across
+/// and down.
+fn squares(w: usize, h: usize, cells: (usize, usize, f32), sq: f32) -> (Vec<u32>, usize, usize) {
+    let u = cells.2.max(0.25);
+    let (sw, sh) = (((cells.0 as f32 / sq).ceil() as usize).max(1), ((cells.1 as f32 / sq).ceil() as usize).max(1));
+    let col: Vec<usize> = (0..w).map(|x| ((((x as f32 + 0.5) / u) / sq) as usize).min(sw - 1)).collect();
+    let mut of = Vec::with_capacity(w * h);
+    for y in 0..h {
+        let r = ((((y as f32 + 0.5) / u) / sq) as usize).min(sh - 1) * sw;
+        of.extend(col.iter().map(|&c| (r + c) as u32));
+    }
+    (of, sw, sh)
 }
 
 /// One animal as the window draws it (world = fine cells): see
@@ -242,6 +354,58 @@ fn edt(w: usize, h: usize, feature: impl Fn(usize) -> bool) -> Vec<f32> {
 
 /// A box blur `r` cells each side, along rows then columns, `passes`
 /// times (three of radius 2 come near the mock-up's Gaussian of 3).
+/// How far each dry, open cell is from the water's edge walking round
+/// rock (8 ways, a diagonal 1.41), out to `most`; infinite past it or with
+/// no water. Dijkstra from every dry cell beside the water (the review,
+/// 12-11: a straight-line distance pinned herds against cliffs with the
+/// river behind them).
+fn walk_to_water(w: usize, h: usize, wet: &[bool], rock: &[bool], most: f32) -> Vec<f32> {
+    use std::cmp::Reverse;
+    use std::collections::BinaryHeap;
+    let mut d = vec![f32::INFINITY; w * h];
+    if !wet.iter().any(|&x| x) {
+        return d;
+    }
+    let mut heap = BinaryHeap::new();
+    let open = |i: usize| !wet[i] && !rock[i];
+    for y in 0..h {
+        for x in 0..w {
+            let i = y * w + x;
+            if !open(i) {
+                continue;
+            }
+            let by = (x > 0 && wet[i - 1]) || (x + 1 < w && wet[i + 1]) || (y > 0 && wet[i - w]) || (y + 1 < h && wet[i + w]);
+            if by {
+                d[i] = 0.0;
+                heap.push(Reverse((0u32, i as u32)));
+            }
+        }
+    }
+    const STEPS: [(i32, i32, f32); 8] = [(1, 0, 1.0), (-1, 0, 1.0), (0, 1, 1.0), (0, -1, 1.0), (1, 1, 1.414), (1, -1, 1.414), (-1, 1, 1.414), (-1, -1, 1.414)];
+    while let Some(Reverse((dq, i))) = heap.pop() {
+        let i = i as usize;
+        let di = dq as f32 / 64.0;
+        if di > d[i] {
+            continue;
+        }
+        let (x, y) = ((i % w) as i32, (i / w) as i32);
+        for &(ox, oy, c) in &STEPS {
+            let (nx, ny) = (x + ox, y + oy);
+            if nx < 0 || ny < 0 || nx >= w as i32 || ny >= h as i32 {
+                continue;
+            }
+            let j = ny as usize * w + nx as usize;
+            let nd = di + c;
+            if nd > most || !open(j) || nd >= d[j] {
+                continue;
+            }
+            d[j] = nd;
+            heap.push(Reverse(((nd * 64.0) as u32, j as u32)));
+        }
+    }
+    d
+}
+
 fn blur(w: usize, h: usize, v: &[f32], r: usize, passes: usize) -> Vec<f32> {
     let mut a = v.to_vec();
     let mut b = vec![0.0f32; v.len()];
@@ -287,6 +451,11 @@ struct Land {
     stone: Vec<bool>,
     /// The plants a cell, until the fish's water is worked out.
     plant: Vec<f32>,
+    /// The land's height an animal cell, in fine cells (empty: flat).
+    elev: Vec<f32>,
+    /// How far to the water's edge by dry, open ground, animal cells, out
+    /// to `DRINK_R` + 10 (beyond: infinite); empty without water.
+    d_drink: Vec<f32>,
 }
 
 impl Land {
@@ -362,7 +531,27 @@ impl Land {
         let d_out = edt(w, h, |i| wet[i]);
         let d_rock = edt(w, h, |i| rock[i]);
         let d_crys = edt(w, h, |i| crys[i]);
-        Land { w, h, wet, rock, d_in, d_out, d_rock, d_crys, plant_s, cur, stone, plant }
+        let elev: Vec<f32> = if g.elev.is_empty() { Vec::new() } else { (0..w * h).map(|i| g.elev.get(fine[i]).copied().unwrap_or(0) as f32 / 65535.0 * ELEV).collect() };
+        let d_drink = walk_to_water(w, h, &wet, &rock, DRINK_R + 10.0);
+        Land { w, h, wet, rock, d_in, d_out, d_rock, d_crys, plant_s, cur, stone, plant, elev, d_drink }
+    }
+
+    /// The land's height at (x, y), fine cells (0 when flat).
+    fn elev(&self, x: f32, y: f32) -> f32 {
+        if self.elev.is_empty() {
+            0.0
+        } else {
+            self.elev[self.idx(x, y)]
+        }
+    }
+
+    /// The rise a fine cell along the unit way (dx, dy) at (x, y): the
+    /// height gained over two animal cells, per fine cell walked.
+    fn rise(&self, x: f32, y: f32, dx: f32, dy: f32, u: f32) -> f32 {
+        if self.elev.is_empty() {
+            return 0.0;
+        }
+        (self.elev(x + dx, y + dy) - self.elev(x - dx, y - dy)) / (2.0 * u)
     }
 
     /// The fish's water: open water, out of the reed beds and the crowns
@@ -749,6 +938,13 @@ struct Bird {
     go_calm: Option<(f32, usize)>,
     /// Next look for a crown to drop into (a game second on).
     look_t: f32,
+    /// What frightens it most is the slime, its front or a fire (not the
+    /// squad): such a flush is heard (`CLATTER_EVERY`), and one from slime
+    /// under its own crown circles it first (`Circle`).
+    slimed: bool,
+    /// Sat on one of the squad's walls (`calm_flights`): until when, and
+    /// the crown it came from and goes back to.
+    on_wall: Option<(f32, usize)>,
 }
 
 impl Bird {
@@ -787,6 +983,8 @@ impl Bird {
             bound: 0.0,
             go_calm: None,
             look_t: 0.0,
+            slimed: false,
+            on_wall: None,
         }
     }
     fn sitting(&self) -> bool {
@@ -806,6 +1004,41 @@ struct Flock {
     /// A flock that feeds on the ground: put up into a crown, it comes
     /// down to open grass again once calm (`drop_to_grass`).
     forage: bool,
+    /// Put up by slime hidden under its crown, it circles the crown first.
+    circle: Option<Circle>,
+}
+
+/// A flushed roost's passes over the crown that hid the slime (idea 4;
+/// the review, 12-11: round 1's flocks tethered to where they rose wheeled
+/// over the fight, so loose passes, none near soldiers, broken off by one
+/// or a shot): its middle, radius, way round (1 or -1) and until when.
+#[derive(Clone, Copy, Debug)]
+struct Circle {
+    x: f32,
+    y: f32,
+    r: f32,
+    way: f32,
+    until: f32,
+}
+/// A circling bird's pace, animal cells a second (a flushed one cruises
+/// at 40-48 and banks at most 3.2 radians a second).
+const CIRCLE_PACE: f32 = 27.0;
+
+/// A herd's thirst (idea 2): when it next goes to drink, and the trip.
+#[derive(Clone, Copy, Debug)]
+struct Herd {
+    thirst_at: f32,
+    drink: Option<Drink>,
+}
+
+#[derive(Clone, Copy, Debug)]
+struct Drink {
+    /// When it set off, and the nearest to the water it has got (and when).
+    from: f32,
+    best: f32,
+    best_t: f32,
+    /// Once the first is at the water: until when they drink.
+    until: Option<f32>,
 }
 
 // ------------------------------------------------------------------- fish
@@ -863,6 +1096,15 @@ struct Grazer {
     fh: Option<f32>,
     alarm: f32,
     alarmed: bool,
+    /// Its fright is the slime's, its front's or a fire's: it runs uphill
+    /// (the slime runs down since 12-04).
+    slimed: bool,
+    /// Driven by the front: its line out keeps clear of the soldiers.
+    stirred: bool,
+    /// A ripening muster it has its head up to, and until when.
+    watch: Option<(f32, f32, f32)>,
+    /// At the water's edge, drinking.
+    drinking: bool,
 }
 
 // ------------------------------------------------------------- the whole
@@ -909,6 +1151,34 @@ pub struct Fauna {
     rng: Rng,
     nests: Vec<(f32, f32)>,
     pub t: f32,
+    // ---- tier A (12-11)
+    /// The front: its launch as last seen (and when), its holders' knots,
+    /// this frame's lunge, and all of them as stirs.
+    launch: Vec<(f32, f32)>,
+    launch_t: f32,
+    holds: Vec<(f32, f32, f32)>,
+    lunge: Option<(f32, f32)>,
+    stirs: Vec<Stir>,
+    /// Each look's square tops (the ripening's past), and the ripening
+    /// squares seen (centre, until).
+    tops: Vec<(f32, Vec<f32>)>,
+    ripe: Vec<(f32, f32, f32)>,
+    /// Ground burning now (squares' centres), and whether any.
+    heat: Pts,
+    /// Each herd's thirst.
+    herds: Vec<Herd>,
+    /// Turrets standing, animal cells.
+    turrets: Vec<(f32, f32)>,
+    /// Where shots were fired or landed lately (animal cells, when), for
+    /// a quiet wall.
+    shot_log: Vec<(f32, f32, f32)>,
+    /// The squad's wall cells (animal cells) and walls birds left lately.
+    wall_cells: Vec<(f32, f32)>,
+    wall_ban: Vec<(f32, f32, f32)>,
+    /// Flushes heard: where (world cells) and how many birds; and when the
+    /// last was.
+    flushes: Vec<((f32, f32), u32)>,
+    clatter_t: f32,
 }
 
 impl Fauna {
@@ -952,7 +1222,23 @@ impl Fauna {
             rng: Rng::new(g.seed),
             nests: Vec::new(),
             t: now.t,
+            launch: Vec::new(),
+            launch_t: f32::NEG_INFINITY,
+            holds: Vec::new(),
+            lunge: None,
+            stirs: Vec::new(),
+            tops: Vec::new(),
+            ripe: Vec::new(),
+            heat: Pts::new(w, h),
+            herds: Vec::new(),
+            turrets: Vec::new(),
+            shot_log: Vec::new(),
+            wall_cells: Vec::new(),
+            wall_ban: Vec::new(),
+            flushes: Vec::new(),
+            clatter_t: f32::NEG_INFINITY,
         };
+        f.wall_cells = f.walls_of();
         if let Some(bare) = now.bare {
             f.bare(bare);
         }
@@ -973,6 +1259,11 @@ impl Fauna {
         f.place_birds(&away);
         f.place_fish(&away);
         f.place_grazers(&away);
+        let herds = f.grazers.iter().map(|g| g.herd + 1).max().unwrap_or(0);
+        for _ in 0..herds {
+            let at = now.t + 40.0 + 140.0 * f.rng.f();
+            f.herds.push(Herd { thirst_at: at, drink: None });
+        }
         f
     }
 
@@ -1024,6 +1315,26 @@ impl Fauna {
     }
 
     /// How many of each: grazers, birds, fish.
+    /// Tier A's state for the log: the front's stirs (launch squares,
+    /// holds, lunge), squares ripening, burning squares, herds drinking
+    /// and grazers at the water, flocks circling, birds on walls, heads up.
+    pub fn tier_a(&self) -> String {
+        let launch = if self.t - self.launch_t < LAUNCH_KEEP { self.launch.len() } else { 0 };
+        let drinking = self.herds.iter().filter(|h| h.drink.is_some()).count();
+        let at_water = self.grazers.iter().filter(|g| g.drinking).count();
+        let circling = self.flocks.iter().filter(|f| f.circle.is_some()).count();
+        let walls = self.birds.iter().filter(|b| b.on_wall.is_some()).count();
+        let watching = self.grazers.iter().filter(|g| g.watch.is_some()).count();
+        format!(
+            "tier A: launch {launch}, holds {}, lunge {}, ripe {}, heads up {watching}, burning {}, herds drinking {drinking} ({at_water} at the water), circling {circling}, on walls {walls}, wall cells {}",
+            self.holds.len(),
+            self.lunge.is_some() as u8,
+            self.ripe.len(),
+            self.heat.pts.len(),
+            self.wall_cells.len()
+        )
+    }
+
     pub fn counts(&self) -> (usize, usize, usize) {
         (self.grazers.len(), self.birds.iter().filter(|b| b.state != Wing::Gone).count(), self.fish.len())
     }
@@ -1065,7 +1376,7 @@ impl Fauna {
             }
             used.push((t.x, t.y));
             let fl = self.flocks.len();
-            self.flocks.push(Flock { calm_t: 5.0 + 22.0 * self.rng.f(), back_t: None, tree: true, forage: false });
+            self.flocks.push(Flock { calm_t: 5.0 + 22.0 * self.rng.f(), back_t: None, tree: true, forage: false, circle: None });
             let n = self.rng.int(6, 12);
             for _ in 0..n {
                 let a = self.rng.f() * TAU;
@@ -1108,7 +1419,7 @@ impl Fauna {
             let Some((cx, cy)) = found else { continue };
             gcent.push((cx, cy));
             let fl = self.flocks.len();
-            self.flocks.push(Flock { calm_t: f32::INFINITY, back_t: None, tree: false, forage: true });
+            self.flocks.push(Flock { calm_t: f32::INFINITY, back_t: None, tree: false, forage: true, circle: None });
             let roost = Roost { x: cx, y: cy, r: 5.0, tree: None };
             let mut placed: Vec<(f32, f32)> = Vec::new();
             let n = self.rng.int(8, 14);
@@ -1280,6 +1591,10 @@ impl Fauna {
                     fh: None,
                     alarm: 0.0,
                     alarmed: false,
+                    slimed: false,
+                    stirred: false,
+                    watch: None,
+                    drinking: false,
                 };
                 self.grazers.push(g);
             }
@@ -1311,6 +1626,183 @@ impl Fauna {
         }
     }
 
+    // --------------------------------------------- tier A's looks (12-11)
+    /// The front's muster and call (`w` x `h` fine cells each, the germ
+    /// fields' blocks 6 and 7) in squares of `STIR_SQ` animal cells: where
+    /// the body launched (the call over `LAUNCH_CALL`), and each square's
+    /// top muster. Made on a worker thread, as `look`.
+    pub fn front_look(muster: &[f32], call: &[f32], w: usize, h: usize, cells: (usize, usize, f32)) -> FrontLook {
+        let (of, sw, sh) = squares(w, h, cells, STIR_SQ);
+        let mut top = vec![0.0f32; sw * sh];
+        let mut fired = vec![false; sw * sh];
+        for (i, &q) in of.iter().enumerate() {
+            let q = q as usize;
+            if let Some(&m) = muster.get(i) {
+                if m > top[q] {
+                    top[q] = m;
+                }
+            }
+            if call.get(i).is_some_and(|&c| c > LAUNCH_CALL) {
+                fired[q] = true;
+            }
+        }
+        let centre = |q: usize| (((q % sw) as f32 + 0.5) * STIR_SQ, ((q / sw) as f32 + 0.5) * STIR_SQ);
+        let launch = (0..sw * sh).filter(|&q| fired[q]).map(centre).collect();
+        FrontLook { launch, top, sq: (sw, sh) }
+    }
+
+    /// The front's mass (holders a fine cell, the germ fields' ninth
+    /// block) summed in squares: those holding `HOLD_SUM` or more.
+    pub fn hold_look(mass: &[f32], w: usize, h: usize, cells: (usize, usize, f32)) -> HoldLook {
+        let (of, sw, sh) = squares(w, h, cells, STIR_SQ);
+        let mut sum = vec![0.0f32; sw * sh];
+        for (i, &q) in of.iter().enumerate() {
+            sum[q as usize] += mass.get(i).copied().unwrap_or(0.0).max(0.0);
+        }
+        HoldLook((0..sw * sh).filter(|&q| sum[q] >= HOLD_SUM).map(|q| (((q % sw) as f32 + 0.5) * STIR_SQ, ((q / sw) as f32 + 0.5) * STIR_SQ, sum[q])).collect())
+    }
+
+    /// Fire's heat a fine cell (the plants' fifth block): the squares of
+    /// `HEAT_SQ` animal cells burning.
+    pub fn heat_look(heat: &[f32], w: usize, h: usize, cells: (usize, usize, f32)) -> HeatLook {
+        let (of, sw, sh) = squares(w, h, cells, HEAT_SQ);
+        let mut hot = vec![false; sw * sh];
+        for (i, &q) in of.iter().enumerate() {
+            if heat.get(i).is_some_and(|&v| v > HEAT_BURN) {
+                hot[q as usize] = true;
+            }
+        }
+        HeatLook((0..sw * sh).filter(|&q| hot[q]).map(|q| (((q % sw) as f32 + 0.5) * HEAT_SQ, ((q / sw) as f32 + 0.5) * HEAT_SQ)).collect())
+    }
+
+    /// The plants now (density a fine cell, the plants' third block), as
+    /// the grazers weigh them: the cell under each animal cell's middle,
+    /// smoothed as when they were made.
+    pub fn plant_look(plant: &[f32], w: usize, h: usize, cells: (usize, usize, f32)) -> PlantLook {
+        let (aw, ah, u) = (cells.0, cells.1, cells.2.max(0.25));
+        let v: Vec<f32> = (0..aw * ah)
+            .map(|i| {
+                let fx = ((((i % aw) as f32 + 0.5) * u) as usize).min(w.saturating_sub(1));
+                let fy = ((((i / aw) as f32 + 0.5) * u) as usize).min(h.saturating_sub(1));
+                plant.get(fy * w + fx).copied().unwrap_or(0.0)
+            })
+            .collect();
+        PlantLook(blur(aw, ah, &v, 2, 3))
+    }
+
+    /// A front look taken: its launch, and the squares ripening (their top
+    /// at `RIPE_AT` or more and risen `RIPE_RISE` over `RIPE_SPAN` s).
+    pub fn see_front(&mut self, f: FrontLook) {
+        let t = self.t;
+        if !f.launch.is_empty() {
+            self.launch = f.launch;
+            self.launch_t = t;
+        }
+        // the look from about RIPE_SPAN ago
+        self.tops.retain(|x| x.0 > t - RIPE_SPAN - 3.0);
+        let sq = f.sq;
+        if let Some((_, then)) = self.tops.iter().find(|x| x.0 <= t - RIPE_SPAN + 1.0 && x.1.len() == f.top.len()) {
+            for (q, (&now, &was)) in f.top.iter().zip(then.iter()).enumerate() {
+                if now >= RIPE_AT && now - was >= RIPE_RISE {
+                    let (x, y) = (((q % sq.0) as f32 + 0.5) * STIR_SQ, ((q / sq.0) as f32 + 0.5) * STIR_SQ);
+                    if let Some(r) = self.ripe.iter_mut().find(|r| hyp(r.0 - x, r.1 - y) < 1.0) {
+                        r.2 = t + RIPE_HOLD;
+                    } else if self.ripe.len() < 64 {
+                        self.ripe.push((x, y, t + RIPE_HOLD));
+                    }
+                }
+            }
+        }
+        self.tops.push((t, f.top));
+    }
+
+    pub fn see_holds(&mut self, h: HoldLook) {
+        self.holds = h.0;
+    }
+
+    pub fn see_heat(&mut self, h: HeatLook) {
+        self.heat.set(h.0.into_iter());
+    }
+
+    pub fn see_plants(&mut self, p: PlantLook) {
+        if p.0.len() == self.land.w * self.land.h {
+            self.land.plant_s = p.0;
+        }
+    }
+
+    /// Birds put up by the slime, its front or a fire since the last call
+    /// (world cells, birds): for the wing clatter.
+    pub fn take_flushes(&mut self) -> Vec<((f32, f32), u32)> {
+        std::mem::take(&mut self.flushes)
+    }
+
+    /// The front's stirs now: a launch seen lately (1), knots of holders
+    /// (0.8), the lunge (1), the strongest 64, each with its nearest
+    /// soldier.
+    fn stirs_now(&mut self) {
+        self.stirs.clear();
+        if self.t - self.launch_t < LAUNCH_KEEP {
+            self.stirs.extend(self.launch.iter().map(|&(x, y)| Stir { x, y, w: 1.0, sd: 0.0 }));
+        }
+        self.stirs.extend(self.holds.iter().map(|&(x, y, _)| Stir { x, y, w: 0.8, sd: 0.0 }));
+        if let Some((x, y)) = self.lunge {
+            self.stirs.push(Stir { x, y, w: 1.0, sd: 0.0 });
+        }
+        if self.stirs.len() > 64 {
+            self.stirs.sort_by(|a, b| b.w.total_cmp(&a.w));
+            self.stirs.truncate(64);
+        }
+        for s in &mut self.stirs {
+            s.sd = self.soldiers.nearest(s.x, s.y, 400.0).map_or(1e9, |p| p.1);
+        }
+    }
+
+    /// The front stirring near (x, y): its pull (0-1, the strongest stir
+    /// within `STIR_R`, full within half of it) and the way away. A stir
+    /// nearer the squad than the animal is passes it by (the review: the
+    /// animals between the holders' ring and the squad, driven away from
+    /// the ring, ran into the squad).
+    fn stirred(&self, x: f32, y: f32) -> (f32, (f32, f32)) {
+        let (mut f, mut ax, mut ay) = (0.0f32, 0.0f32, 0.0f32);
+        let mut me: Option<f32> = None;
+        for s in &self.stirs {
+            let d = hyp(x - s.x, y - s.y);
+            if d >= STIR_R {
+                continue;
+            }
+            let sd = *me.get_or_insert_with(|| self.soldiers.nearest(x, y, 400.0).map_or(1e9, |p| p.1));
+            if sd < s.sd {
+                continue;
+            }
+            let k = s.w * ((STIR_R - d) / (STIR_R * 0.5)).min(1.0);
+            f = f.max(k);
+            ax += (x - s.x) / d.max(1.0) * k;
+            ay += (y - s.y) / d.max(1.0) * k;
+        }
+        (f, (ax, ay))
+    }
+
+    /// Burning ground within `r`: the nearest's distance and the way away
+    /// from the burning there.
+    fn heat_near(&self, x: f32, y: f32, r: f32) -> Option<(f32, (f32, f32))> {
+        let (mut dmin, mut ax, mut ay) = (f32::INFINITY, 0.0f32, 0.0f32);
+        self.heat.within(x, y, r, |(qx, qy), d| {
+            dmin = dmin.min(d);
+            ax += (x - qx) / d.max(0.5);
+            ay += (y - qy) / d.max(0.5);
+        });
+        dmin.is_finite().then(|| {
+            let n = hyp(ax, ay).max(1e-6);
+            (dmin, (ax / n, ay / n))
+        })
+    }
+
+    /// The squad's wall cells, animal cells (rock that is not stone).
+    fn walls_of(&self) -> Vec<(f32, f32)> {
+        let w = self.land.w;
+        (0..self.land.rock.len()).filter(|&i| self.land.rock[i] && !self.land.stone[i]).map(|i| ((i % w) as f32 + 0.5, (i / w) as f32 + 0.5)).collect()
+    }
+
     pub fn step(&mut self, now: &Now) {
         let u = self.u;
         if let Some(bare) = now.bare {
@@ -1322,6 +1814,13 @@ impl Fauna {
         if let Some(wall) = now.wall {
             let (fw, fh) = self.fine;
             self.land.walls(wall, fw, fh, u);
+            self.wall_cells = self.walls_of();
+            // a bird on a wall broken under it goes up
+            for b in &mut self.birds {
+                if b.on_wall.is_some() && b.sitting() && !self.land.rock(b.x, b.y) {
+                    b.fear = b.fear.max(1.5);
+                }
+            }
         }
         self.soldiers.set(now.soldiers.iter().filter(|s| s.2).map(|s| (s.0 / u, s.1 / u)));
         // Who splashes along: soldiers that moved over 2 cells a second
@@ -1340,6 +1839,12 @@ impl Fauna {
             self.prev_t = now.t;
             self.hear(now);
         }
+        self.lunge = now.front.filter(|f| f.lunging >= LUNGE_MIN).map(|f| (f.at.0 / u, f.at.1 / u));
+        self.turrets.clear();
+        self.turrets.extend(now.turrets.iter().map(|&(x, y)| (x / u, y / u)));
+        self.ripe.retain(|r| r.2 > now.t);
+        self.wall_ban.retain(|b| b.2 > now.t);
+        self.stirs_now();
         self.wading.clear();
         for (k, s) in now.soldiers.iter().enumerate() {
             let p = (s.0 / u, s.1 / u);
@@ -1375,10 +1880,20 @@ impl Fauna {
     fn hear(&mut self, now: &Now) {
         let u = self.u;
         let t = now.t;
+        self.shot_log.retain(|q| q.2 > t - 10.0);
+        if self.shot_log.len() > 512 {
+            let cut = self.shot_log.len() - 512;
+            self.shot_log.drain(..cut);
+        }
         for &(from, to, fired, by) in now.shots {
             let (a, b) = ((from.0 / u, from.1 / u), (to.0 / u, to.1 / u));
             self.burn(a, b, t + 0.8);
             if fired {
+                for p in [a, b] {
+                    if !self.shot_log.iter().any(|q| q.2 > t - 1.0 && hyp(q.0 - p.0, q.1 - p.1) < 6.0) {
+                        self.shot_log.push((p.0, p.1, t));
+                    }
+                }
                 self.shooters.push((a.0, a.1, t));
                 let (dx, dy) = (b.0 - a.0, b.1 - a.1);
                 let l = hyp(dx, dy);
@@ -1441,9 +1956,28 @@ impl Fauna {
     // ---------------------------------------------------------------- birds
     /// What frightens a bird at (x, y): slime near it, soldiers within 18
     /// cells, a volley within 60; and the way away (`Birds.threat`).
-    fn threat(&self, x: f32, y: f32, alt: f32, ground: bool) -> (f32, (f32, f32)) {
+    /// The third value: the share of it that is the slime's, its front's
+    /// or a fire's (tier A, 12-11), for the clatter and the circling.
+    fn threat(&self, x: f32, y: f32, alt: f32, ground: bool) -> (f32, (f32, f32), f32) {
         let low = (1.0 - alt) * (1.0 - alt);
         let (mut f, mut sx, mut sy) = (0.0f32, 0.0f32, 0.0f32);
+        // The front stirring near: a launch or a knot of holders within
+        // `STIR_R` flushes a roost (over 1.0 within about 19 cells).
+        let (sf, (sax, say)) = self.stirred(x, y);
+        if sf > 0.0 {
+            let w = 1.6 * sf * low;
+            let n = hyp(sax, say).max(1e-6);
+            f += w;
+            sx += sax / n * 10.0 * w;
+            sy += say / n * 10.0 * w;
+        }
+        // Burning ground under it or near: up and away.
+        if let Some((d, (hx, hy))) = self.heat_near(x, y, 10.0) {
+            let w = (1.2 + 0.6 * (1.0 - d / 10.0)) * low;
+            f += w;
+            sx += hx * 10.0 * w;
+            sy += hy * 10.0 * w;
+        }
         let (n, (cx, cy)) = self.slime.near(x, y, 14.0);
         if n > 90.0 {
             let w = (n / 200.0).min(3.0) * low;
@@ -1461,6 +1995,7 @@ impl Fauna {
             sx += (x - c2x) * w;
             sy += (y - c2y) * w;
         }
+        let slimy = f;
         self.soldiers.within(x, y, 18.0, |(qx, qy), d| {
             let w = (1.6 * (1.0 - d / 18.0) + 0.4) * low;
             f += w;
@@ -1475,7 +2010,7 @@ impl Fauna {
             sx += (x - qx) / d.max(1.0) * 10.0 * w;
             sy += (y - qy) / d.max(1.0) * 10.0 * w;
         }
-        (f, (sx, sy))
+        (f, (sx, sy), if f > 1e-6 { slimy / f } else { 0.0 })
     }
 
     fn step_birds(&mut self, dt: f32) {
@@ -1487,10 +2022,13 @@ impl Fauna {
                 continue;
             }
             let alt = if b.flying() { b.alt } else { 0.0 };
-            let (f, away) = self.threat(b.x, b.y, alt, b.ground && b.sitting());
+            let (f, away, slimy) = self.threat(b.x, b.y, alt, b.ground && b.sitting());
             // A roost that burns lifts its birds.
             let burnt = b.sitting() && b.roost.and_then(|r| r.tree).is_some_and(|k| self.crowns.trees[k].bare);
             let b = &mut self.birds[i];
+            if f > 1.0 && f >= b.fear * (-dt / 2.5).exp() {
+                b.slimed = slimy > 0.5;
+            }
             b.fear = (b.fear * (-dt / 2.5).exp()).max(f);
             if burnt {
                 b.fear = b.fear.max(1.5);
@@ -1504,6 +2042,7 @@ impl Fauna {
             }
             if self.birds[i].fear > 1.0 && self.birds[i].go_at.is_none() {
                 self.birds[i].go_at = Some(t);
+                self.flushed(i);
             }
             if self.birds[i].go_at.is_some_and(|g| t >= g) {
                 self.take_off(i);
@@ -1522,6 +2061,7 @@ impl Fauna {
                 }
             }
         }
+        self.circles_end();
         self.calm_flights(dt);
         for i in 0..n {
             if let Some((at, tree)) = self.birds[i].go_calm {
@@ -1541,6 +2081,105 @@ impl Fauna {
             }
         }
         self.come_back();
+    }
+
+    /// A bird frightened up first of its flock: if the slime, its front
+    /// or a fire did it, the clatter is heard (`CLATTER_EVERY`), and a
+    /// roost put up by slime hidden under its own crown circles the crown
+    /// first, unless soldiers, shots, the front or a fire are near it.
+    fn flushed(&mut self, i: usize) {
+        let t = self.t;
+        let b = &self.birds[i];
+        if !b.slimed {
+            return;
+        }
+        let (bx, by, fl) = (b.x, b.y, b.flock);
+        if t - self.clatter_t >= CLATTER_EVERY {
+            let n = self.birds.iter().filter(|o| o.flock == fl && o.sitting() && hyp(o.x - bx, o.y - by) < 16.0).count() as u32;
+            if n >= 3 {
+                self.flushes.push(((bx * self.u, by * self.u), n));
+                self.clatter_t = t;
+            }
+        }
+        let Some(k) = b.roost.and_then(|r| r.tree) else { return };
+        if b.ground || self.flocks[fl].circle.is_some() {
+            return;
+        }
+        let tr = self.crowns.trees[k];
+        // slime under the crown, hidden by it
+        if self.slime.near(tr.x, tr.y, tr.r * 0.8).0 < 12.0 {
+            return;
+        }
+        let r = 18.0 + 7.0 * self.rng.f();
+        if self.soldiers.any_within(tr.x, tr.y, 45.0 + r) || self.shooter_pts.any_within(tr.x, tr.y, 60.0) || self.stirred(tr.x, tr.y).0 > 0.0 || self.heat_near(tr.x, tr.y, r).is_some() {
+            return;
+        }
+        let passes = 1.0 + 0.6 * self.rng.f();
+        let way = if self.rng.f() < 0.5 { 1.0 } else { -1.0 };
+        let until = t + 1.5 + passes * TAU * r / CIRCLE_PACE;
+        self.flocks[fl].circle = Some(Circle { x: tr.x, y: tr.y, r, way, until });
+    }
+
+    /// Circles end on time, or at once when a soldier comes within 45 of
+    /// a circling bird or a shot is fired within 60 of it: the flock flies
+    /// on out from the crown and drops into a quiet one as any other.
+    fn circles_end(&mut self) {
+        let t = self.t;
+        for fl in 0..self.flocks.len() {
+            let Some(c) = self.flocks[fl].circle else { continue };
+            let mut done = t >= c.until;
+            if !done {
+                done = self.birds.iter().any(|b| b.flock == fl && b.state == Wing::Fly && (self.soldiers.any_within(b.x, b.y, 45.0) || self.shooter_pts.any_within(b.x, b.y, 60.0)));
+            }
+            if !done {
+                continue;
+            }
+            self.flocks[fl].circle = None;
+            for b in self.birds.iter_mut().filter(|b| b.flock == fl && b.state == Wing::Fly) {
+                let (dx, dy) = (b.x - c.x, b.y - c.y);
+                let n = hyp(dx, dy).max(1e-3);
+                // out, on its way round
+                let (ox, oy) = (dx / n * 0.6 - dy / n * c.way * 0.8, dy / n * 0.6 + dx / n * c.way * 0.8);
+                let m = hyp(ox, oy).max(1e-6);
+                b.fdir = Some((ox / m, oy / m));
+                b.up_t = t - 1.0;
+                b.home = (c.x, c.y);
+            }
+        }
+    }
+
+    /// A quiet stretch of the squad's wall 15-80 cells from (hx, hy) for
+    /// a few birds of a calm roost (idea 3; the review, 12-11: specks on
+    /// the defences burst over every assault, so only far from soldiers,
+    /// turrets, shots and slime, and not one left in the last minute).
+    fn quiet_wall(&mut self, hx: f32, hy: f32) -> Option<(f32, f32)> {
+        if self.wall_cells.is_empty() {
+            return None;
+        }
+        for _ in 0..16 {
+            let p = self.wall_cells[self.rng.int(0, self.wall_cells.len())];
+            let d = hyp(p.0 - hx, p.1 - hy);
+            if !(15.0 < d && d < 80.0)
+                || self.soldiers.any_within(p.0, p.1, 60.0)
+                || self.turrets.iter().any(|q| hyp(q.0 - p.0, q.1 - p.1) < 45.0)
+                || self.shot_log.iter().any(|q| hyp(q.0 - p.0, q.1 - p.1) < 60.0)
+                || self.wall_ban.iter().any(|q| hyp(q.0 - p.0, q.1 - p.1) < 30.0)
+                || self.slime.near(p.0, p.1, 15.0).0 > 0.0
+                || self.stirred(p.0, p.1).0 > 0.0
+                || self.heat_near(p.0, p.1, 20.0).is_some()
+                || !self.line_clear((hx, hy), p, 30.0)
+            {
+                continue;
+            }
+            return Some(p);
+        }
+        None
+    }
+
+    /// Wall cells within `r` of (x, y), 1.6 apart from `taken`.
+    fn wall_spot(&mut self, x: f32, y: f32, r: f32, taken: &[(f32, f32)]) -> Option<(f32, f32)> {
+        let near: Vec<(f32, f32)> = self.wall_cells.iter().copied().filter(|q| hyp(q.0 - x, q.1 - y) < r && taken.iter().all(|t| hyp(q.0 - t.0, q.1 - t.1) > 1.6)).collect();
+        (!near.is_empty()).then(|| near[self.rng.int(0, near.len())])
     }
 
     /// Calm flights: birds do not sit in one tree for long; now and then
@@ -1565,6 +2204,20 @@ impl Fauna {
             for (fl, f) in self.flocks.iter_mut().enumerate() {
                 if f.forage && f.calm_t.is_infinite() && up[fl].0 > 0 && up[fl].0 == up[fl].1 {
                     f.calm_t = 15.0 + 20.0 * self.rng.f();
+                }
+            }
+        }
+        // Birds on a wall go back to their crown after a while.
+        for i in 0..self.birds.len() {
+            let b = &self.birds[i];
+            if let Some((until, k)) = b.on_wall {
+                if b.state == Wing::Perch && t >= until && b.fear < 0.3 && b.go_calm.is_none() {
+                    self.birds[i].on_wall = None;
+                    if self.crowns.trees[k].bare {
+                        self.birds[i].fear = 1.1;
+                    } else {
+                        self.calm_flight(i, k);
+                    }
                 }
             }
         }
@@ -1594,6 +2247,43 @@ impl Fauna {
             let k = mem.len() as f32;
             let hx = mem.iter().map(|&i| self.birds[i].x).sum::<f32>() / k;
             let hy = mem.iter().map(|&i| self.birds[i].y).sum::<f32>() / k;
+            // Now and then a few go and sit on a quiet stretch of the
+            // squad's wall instead, for half a minute or so.
+            if self.rng.f() < 0.3 {
+                if let Some(p) = self.quiet_wall(hx, hy) {
+                    let go = self.rng.int(2, mem.len().min(4) + 1);
+                    let mut pick = mem.clone();
+                    let mut taken: Vec<(f32, f32)> = Vec::new();
+                    let stay = 25.0 + 20.0 * self.rng.f();
+                    for j in 0..go {
+                        let r = self.rng.int(j, pick.len());
+                        pick.swap(j, r);
+                        let Some(spot) = self.wall_spot(p.0, p.1, 5.0, &taken) else { break };
+                        taken.push(spot);
+                        let i = pick[j];
+                        let home = self.birds[i].roost.and_then(|r| r.tree);
+                        let Some(home) = home else { continue };
+                        let cruise = 24.0 + 6.0 * self.rng.f();
+                        let b = &mut self.birds[i];
+                        b.tx = spot.0;
+                        b.ty = spot.1;
+                        let h = (spot.1 - b.y).atan2(spot.0 - b.x);
+                        b.vx = 8.0 * h.cos();
+                        b.vy = 8.0 * h.sin();
+                        b.state = Wing::Land;
+                        b.roost = Some(Roost { x: p.0, y: p.1, r: 5.0, tree: None });
+                        b.ground = true;
+                        b.up_t = t;
+                        b.home = (b.x, b.y);
+                        b.calm = 0.0;
+                        b.cruise = cruise;
+                        b.go_at = None;
+                        b.fdir = None;
+                        b.on_wall = Some((t + stay + 0.2 * j as f32, home));
+                    }
+                    continue;
+                }
+            }
             let mut best: Option<(usize, f32)> = None;
             for &tk in &self.roost_trees {
                 let tr = self.crowns.trees[tk];
@@ -1775,22 +2465,36 @@ impl Fauna {
             let (bx, by) = (b.x, b.y);
             let mut near: Vec<(f32, f32)> = Vec::new();
             self.soldiers.within(bx, by, 56.0, |p, _| near.push(p));
+            // Put up by the slime or its front (tier A), it keeps well
+            // clear of the squad: the front's frights sit near the fight.
+            let keeps: &[f32] = if b.slimed { &[30.0, 15.0] } else { &[15.0] };
+            self.soldiers.within(bx, by, if b.slimed { 72.0 } else { 56.0 }, |p, _| {
+                if !near.contains(&p) {
+                    near.push(p);
+                }
+            });
             let mut best = None;
-            for k in 0..24 {
-                let da = if k == 0 { 0.0 } else { (k / 2 + 1) as f32 * 0.13 * if k % 2 == 1 { 1.0 } else { -1.0 } };
-                let a = a0 + da;
-                let clear = (1..=8).all(|s| {
-                    let r = 5.0 * s as f32;
-                    let (px, py) = (bx + a.cos() * r, by + a.sin() * r);
-                    near.iter().all(|&(qx, qy)| hyp(px - qx, py - qy) > 15.0)
-                });
-                if clear {
-                    best = Some(a);
-                    break;
+            'keep: for &keep in keeps {
+                for k in 0..24 {
+                    let da = if k == 0 { 0.0 } else { (k / 2 + 1) as f32 * 0.13 * if k % 2 == 1 { 1.0 } else { -1.0 } };
+                    let a = a0 + da;
+                    let clear = (1..=8).all(|s| {
+                        let r = 5.0 * s as f32;
+                        let (px, py) = (bx + a.cos() * r, by + a.sin() * r);
+                        near.iter().all(|&(qx, qy)| hyp(px - qx, py - qy) > keep)
+                    });
+                    if clear {
+                        best = Some(a);
+                        break 'keep;
+                    }
                 }
             }
             let a = best.unwrap_or(a0);
             self.birds[i].fdir = Some((a.cos(), a.sin()));
+        }
+        if self.birds[i].on_wall.take().is_some() {
+            let b = &self.birds[i];
+            self.wall_ban.push((b.x, b.y, t + 60.0));
         }
         let (fx, fy) = self.birds[i].fdir.unwrap();
         let ang = fy.atan2(fx) + (self.rng.f() - 0.5) * 0.7;
@@ -1847,7 +2551,12 @@ impl Fauna {
                     let free = self.birds.iter().enumerate().all(|(j, o)| {
                         j == i || o.flock != b.flock || !o.sitting() || (hyp(o.x - tx, o.y - ty) > 1.6 && (o.state != Wing::Hop || hyp(o.tx - tx, o.ty - ty) > 1.6))
                     });
-                    let dry = !b.ground || (!self.land.wet(tx, ty) && !self.land.rock(tx, ty));
+                    let dry = if b.on_wall.is_some() {
+                        let i = self.land.idx(tx, ty);
+                        self.land.rock[i] && !self.land.stone[i]
+                    } else {
+                        !b.ground || (!self.land.wet(tx, ty) && !self.land.rock(tx, ty))
+                    };
                     if free && dry && self.land.at(&self.land.d_crys, tx, ty) > 3.0 {
                         target = Some((tx, ty));
                         break;
@@ -1927,7 +2636,21 @@ impl Fauna {
             let b = &mut self.birds[i];
             b.calm = if b.fear < 0.6 { b.calm + dt } else { 0.0 };
         }
-        if self.birds[i].state == Wing::Fly {
+        let circle = self.flocks[self.birds[i].flock].circle.filter(|c| t < c.until);
+        if let (Some(c), Wing::Fly) = (circle, self.birds[i].state) {
+            // round the crown that hid the slime: along the circle, eased
+            // back onto it from inside or out, at a slower pace
+            let b = &mut self.birds[i];
+            let (dx, dy) = (b.x - c.x, b.y - c.y);
+            let d = hyp(dx, dy).max(1.0);
+            let k = ((c.r - d) / c.r).clamp(-1.0, 1.0) * 1.2;
+            let (fx, fy) = (-dy / d * c.way + dx / d * k, dx / d * c.way + dy / d * k);
+            let n = hyp(fx, fy).max(1e-6);
+            b.fdir = Some((fx / n, fy / n));
+            ax += (fx / n * CIRCLE_PACE - b.vx) * 1.6;
+            ay += (fy / n * CIRCLE_PACE - b.vy) * 1.6;
+            b.calm = 0.0;
+        } else if self.birds[i].state == Wing::Fly {
             let b = &mut self.birds[i];
             // on along the flight's line, which drifts slowly
             let (mut fx, mut fy) = b.fdir.unwrap_or_else(|| {
@@ -2065,6 +2788,10 @@ impl Fauna {
             }
             let (n_s, _) = self.slime.near(tr.x, tr.y, 22.0);
             if n_s > 25.0 {
+                continue;
+            }
+            // nor by the front stirring, nor a fire (tier A)
+            if self.stirs.iter().any(|s| hyp(s.x - tr.x, s.y - tr.y) < STIR_R * 1.5) || self.heat_near(tr.x, tr.y, 20.0).is_some() {
                 continue;
             }
             let sc = n_s + d * 0.4 + self.rng.f() * 10.0 + 25.0 * self.used[tk] as f32;
@@ -2504,12 +3231,74 @@ impl Fauna {
             && self.crowns.out(x, y) > pad
     }
 
+    /// Each herd's thirst (idea 2; the review's numbers, 12-11): when its
+    /// clock is up and it is calm, with a bank within `DRINK_R` by open
+    /// ground and no soldier, slime, front or fire near, it walks down to
+    /// drink for 8-15 s, then grazes on for 3-5 minutes. A herd that is
+    /// frightened, or gets no nearer for 30 s, gives up for a minute.
+    fn thirst(&mut self) {
+        let t = self.t;
+        for hk in 0..self.herds.len() {
+            let mem: Vec<usize> = (0..self.grazers.len()).filter(|&i| self.grazers[i].herd == hk).collect();
+            if mem.is_empty() {
+                continue;
+            }
+            let k = mem.len() as f32;
+            let (mx, my) = (mem.iter().map(|&i| self.grazers[i].x).sum::<f32>() / k, mem.iter().map(|&i| self.grazers[i].y).sum::<f32>() / k);
+            let scared = mem.iter().any(|&i| self.grazers[i].fear > 0.7);
+            let calm = mem.iter().all(|&i| self.grazers[i].fear < 0.3);
+            let dmean = mem.iter().map(|&i| self.land.at(&self.land.d_drink, self.grazers[i].x, self.grazers[i].y)).sum::<f32>() / k;
+            let near_squad = self.soldiers.any_within(mx, my, 60.0);
+            match self.herds[hk].drink {
+                None => {
+                    if t < self.herds[hk].thirst_at {
+                        continue;
+                    }
+                    let ok = calm
+                        && dmean.is_finite()
+                        && dmean <= DRINK_R
+                        && !near_squad
+                        && self.slime.near(mx, my, 20.0).0 <= 0.0
+                        && self.stirred(mx, my).0 <= 0.0
+                        && self.heat_near(mx, my, 30.0).is_none();
+                    if ok {
+                        self.herds[hk].drink = Some(Drink { from: t, best: dmean, best_t: t, until: None });
+                    } else {
+                        self.herds[hk].thirst_at = t + 20.0;
+                    }
+                }
+                Some(mut d) => {
+                    if dmean < d.best - 1.0 {
+                        d.best = dmean;
+                        d.best_t = t;
+                    }
+                    if d.until.is_none() && mem.iter().any(|&i| self.grazers[i].drinking) {
+                        d.until = Some(t + 8.0 + 7.0 * self.rng.f());
+                    }
+                    let done = d.until.is_some_and(|u| t >= u);
+                    let quit = scared || near_squad || (d.until.is_none() && t - d.best_t > 30.0) || t - d.from > 120.0;
+                    if done || quit {
+                        self.herds[hk].drink = None;
+                        self.herds[hk].thirst_at = t + if done { 180.0 + 120.0 * self.rng.f() } else { 60.0 };
+                        for &i in &mem {
+                            self.grazers[i].drinking = false;
+                            self.grazers[i].wt = 0.0;
+                        }
+                    } else {
+                        self.herds[hk].drink = Some(d);
+                    }
+                }
+            }
+        }
+    }
+
     fn step_grazers(&mut self, dt: f32) {
         let t = self.t;
         let n = self.grazers.len();
         if n == 0 {
             return;
         }
+        self.thirst();
         // The lines of fire near each herd, their mean way and where they
         // come from: a herd breaks to its own side of them, not half each
         // way.
@@ -2555,6 +3344,7 @@ impl Fauna {
                 tx += (gx - qx) / d.max(0.5) * w;
                 ty += (gy - qy) / d.max(0.5) * w;
             });
+            let squad_part = fear;
             // slime: a slow thing; within a dozen cells the herd grazes its
             // way off from it, only slime within six makes it run
             let (ns, (sx, sy)) = self.slime.near(gx, gy, 12.0);
@@ -2584,6 +3374,27 @@ impl Fauna {
                 tx += gx_ * w * 2.0;
                 ty += gy_ * w * 2.0;
             }
+            // The front stirring near (tier A): a launch or a knot of
+            // holders within `STIR_R` puts the herd to flight (over 0.7
+            // within about 20 cells), away from it.
+            let (sf, (sax, say)) = self.stirred(gx, gy);
+            if sf > 0.0 {
+                let w = 1.2 * sf;
+                let k = hyp(sax, say).max(1e-6);
+                fear += w;
+                tx += sax / k * w * 4.0;
+                ty += say / k * w * 4.0;
+            }
+            // Burning ground within `HEAT_R`: run from it.
+            if let Some((d, (hx, hy))) = self.heat_near(gx, gy, HEAT_R) {
+                let w = 1.0 + 0.8 * (1.0 - d / HEAT_R);
+                fear += w;
+                tx += hx * w * 4.0;
+                ty += hy * w * 4.0;
+            }
+            let slime_part = fear - squad_part;
+            // A muster ripening fast within 50 cells: heads up, facing it.
+            let watch = self.ripe.iter().map(|r| (r, hyp(r.0 - gx, r.1 - gy))).filter(|x| x.1 < 50.0).min_by(|a, b| a.1.total_cmp(&b.1)).map(|(r, _)| *r);
             // gunfire within 45: away from the shooters
             let (mut shx, mut shy_, mut shn) = (0.0f32, 0.0f32, 0.0f32);
             self.shooter_pts.within(gx, gy, 45.0, |(qx, qy), _| {
@@ -2614,6 +3425,15 @@ impl Fauna {
             let (fd, fway) = self.fire_d(gx, gy);
             let g = &mut self.grazers[i];
             g.shy = shy;
+            if fear > 0.5 {
+                g.slimed = slime_part > fear - slime_part;
+                g.stirred = sf > 0.0;
+            }
+            if let Some(w) = watch {
+                g.watch = Some(w);
+            } else if g.watch.is_some_and(|w| t >= w.2) {
+                g.watch = None;
+            }
             if fd < 8.0 {
                 // sidestep the bolt seen and its path ahead
                 tx += fway.0 * (8.0 - fd);
@@ -2715,7 +3535,9 @@ impl Fauna {
             ax += sepx * 10.0;
             ay += sepy * 10.0;
             let mut top;
+            let mut face: Option<f32> = None;
             if alarmed {
+                g.drinking = false;
                 // a line out, chosen twice a second: away from the fright,
                 // clear of the lines of fire, water, rock, crystals and
                 // slime
@@ -2753,6 +3575,20 @@ impl Fauna {
                             if self.fire_d(qx, qy).0 < 5.0 {
                                 sc -= 3.0;
                             }
+                            // not into a fire (tier A)
+                            if self.heat.any_within(qx, qy, 4.0) {
+                                sc -= 3.0;
+                            }
+                        }
+                        // From the slime, its front or a fire, uphill
+                        // (the slime runs down since 12-04); driven by
+                        // the front, not toward the squad (the review).
+                        if g.slimed {
+                            let climb = self.land.elev(g.x + ca * 10.0, g.y + sa * 10.0) - self.land.elev(g.x, g.y);
+                            sc += 0.5 * (climb / 3.0).clamp(-1.0, 1.0);
+                        }
+                        if g.stirred && self.soldiers.any_within(g.x + ca * 15.0, g.y + sa * 15.0, 45.0) {
+                            sc -= 1.5;
                         }
                         if sc > best.1 {
                             best = (a, sc);
@@ -2767,7 +3603,42 @@ impl Fauna {
                 ay += h.sin() * 40.0;
                 // its own pace, surging with its stride
                 top = g.run * (1.0 + 0.08 * (g.gait * 2.0).sin());
+            } else if self.herds.get(g.herd).is_some_and(|h| h.drink.is_some()) && g.fear < 0.5 {
+                // thirsty: down to the water by open ground, at a walk;
+                // at its edge, stand and drink facing it
+                g.watch = None;
+                if self.land.at(&self.land.d_drink, g.x, g.y) <= 1.0 {
+                    g.drinking = true;
+                    ax -= g.vx * 4.0;
+                    ay -= g.vy * 4.0;
+                    let (wx, wy) = self.land.grad(&self.land.d_out, g.x, g.y);
+                    if hyp(wx, wy) > 1e-6 {
+                        face = Some((-wy).atan2(-wx));
+                    }
+                    top = 0.3;
+                } else {
+                    g.drinking = false;
+                    let here = self.land.at(&self.land.d_drink, g.x, g.y);
+                    let mut best = (0.0f32, 0.0f32, here);
+                    for k2 in 0..8 {
+                        let a = k2 as f32 * PI / 4.0;
+                        let d = self.land.at(&self.land.d_drink, g.x + 2.0 * a.cos(), g.y + 2.0 * a.sin());
+                        if d < best.2 {
+                            best = (a.cos(), a.sin(), d);
+                        }
+                    }
+                    ax += best.0 * 6.0;
+                    ay += best.1 * 6.0;
+                    top = 3.0;
+                }
+            } else if let Some(w) = g.watch.filter(|_| g.fear < 0.5) {
+                // a muster ripening: stop and face it, head up
+                ax -= g.vx * 2.0;
+                ay -= g.vy * 2.0;
+                face = Some((w.1 - g.y).atan2(w.0 - g.x));
+                top = 0.3;
             } else {
+                g.drinking = false;
                 // graze: amble to a better patch now and then
                 g.wt -= dt;
                 if g.wt <= 0.0 {
@@ -2798,7 +3669,8 @@ impl Fauna {
                 top = 1.6;
             }
             // keep out of water and rock, off crystals
-            for (arr, pad) in [(&self.land.d_out, 2.5f32), (&self.land.d_rock, 2.5), (&self.land.d_crys, 4.0)] {
+            let wet_pad = if self.herds.get(g.herd).is_some_and(|h| h.drink.is_some()) { 1.2 } else { 2.5 };
+            for (arr, pad) in [(&self.land.d_out, wet_pad), (&self.land.d_rock, 2.5), (&self.land.d_crys, 4.0)] {
                 if self.land.at(arr, g.x, g.y) < pad {
                     let (gx, gy) = self.land.grad(arr, g.x, g.y);
                     ax += gx * 30.0;
@@ -2810,6 +3682,14 @@ impl Fauna {
             g.vx *= (-dt * 2.5).exp();
             g.vy *= (-dt * 2.5).exp();
             let sp = hyp(g.vx, g.vy);
+            // Uphill is slow, as for soldiers (`hills.rs`, climb 2): a herd
+            // strings out up a slope.
+            if sp > 0.3 {
+                let rise = self.land.rise(g.x, g.y, g.vx / sp, g.vy / sp, self.u);
+                if rise > 0.0 {
+                    top /= 1.0 + 2.0 * rise;
+                }
+            }
             top = top.max(0.0);
             if sp > top {
                 g.vx = g.vx / sp * top;
@@ -2839,12 +3719,17 @@ impl Fauna {
                 g.vy *= 0.3;
             }
             let sp = hyp(g.vx, g.vy);
-            if sp > 0.4 {
+            if let Some(a) = face {
+                // turning on the spot to face the water or the muster
+                let dh = wrap(a - g.h);
+                g.h = wrap(g.h + dh.clamp(-2.0 * dt, 2.0 * dt));
+            } else if sp > 0.4 {
                 let dh = wrap(g.vy.atan2(g.vx) - g.h);
                 g.h = wrap(g.h + dh * (dt * if alarmed { 8.0 } else { 2.5 }).min(1.0));
             }
             g.gait = (g.gait + dt * (1.2 * sp + if sp > 0.15 { 0.4 } else { 0.0 })) % (TAU * 64.0);
-            g.head = lerp(g.head, if g.fear > 0.35 || sp > 2.0 { 1.0 } else { 0.0 }, 1.0 - (-dt * 5.0).exp());
+            let up = g.fear > 0.35 || sp > 2.0 || (g.watch.is_some() && !g.drinking);
+            g.head = lerp(g.head, if up { 1.0 } else { 0.0 }, 1.0 - (-dt * 5.0).exp());
             g.alarm = (g.fear - 0.5).clamp(0.0, 1.0);
             self.grazers[i] = g;
         }
@@ -2950,11 +3835,11 @@ mod tests {
     }
 
     fn ground(m: &Map) -> Ground<'_> {
-        Ground { w: m.w, h: m.h, u: 1.0, wet: &m.wet, rock: &m.rock, wall: &m.wall, plant: &m.plant, flow: &m.flow, crystals: &[], trees: &m.trees, landing: Some((5.0, 5.0)), nests: &[], flora: Some(0), seed: 7 }
+        Ground { w: m.w, h: m.h, u: 1.0, wet: &m.wet, rock: &m.rock, wall: &m.wall, plant: &m.plant, flow: &m.flow, crystals: &[], trees: &m.trees, landing: Some((5.0, 5.0)), elev: &[], nests: &[], flora: Some(0), seed: 7 }
     }
 
     fn now(t: f32, soldiers: &[(f32, f32, bool)]) -> Now<'_> {
-        Now { t, soldiers, stepped: true, shots: &[], bullets: &[], bare: None, slime: None, wall: None }
+        Now { t, soldiers, stepped: true, shots: &[], bullets: &[], bare: None, slime: None, wall: None, front: None, turrets: &[] }
     }
 
     fn run(f: &mut Fauna, from: f32, secs: f32, soldiers: &[(f32, f32, bool)]) {
@@ -3052,7 +3937,7 @@ mod tests {
         let soldiers = [(q.0, q.1, true)];
         let shots = [((q.0, q.1), (q.0 + 40.0, q.1), true, 0u32)];
         let mut t = 1.0;
-        f.step(&Now { t: t + 1.0 / 60.0, soldiers: &soldiers, stepped: true, shots: &shots, bullets: &[], bare: None, slime: None, wall: None });
+        f.step(&Now { t: t + 1.0 / 60.0, soldiers: &soldiers, stepped: true, shots: &shots, bullets: &[], bare: None, slime: None, wall: None, front: None, turrets: &[] });
         t += 1.0 / 60.0;
         let mut closest = 1e9f32;
         for _ in 0..120 {
@@ -3110,5 +3995,217 @@ mod tests {
         f.flocks[fl].calm_t = f32::INFINITY;
         run(&mut f, 124.0, 80.0, &[]);
         assert!(down(&f) * 2 >= mem.len(), "{} of {} down from the crown", down(&f), mem.len());
+    }
+
+    // ------------------------------------------------ tier A (2026-12-11)
+    fn herd_mid(f: &Fauna, herd: usize) -> (f32, f32) {
+        let mem: Vec<&Grazer> = f.grazers.iter().filter(|g| g.herd == herd).collect();
+        let k = mem.len() as f32;
+        (mem.iter().map(|g| g.x).sum::<f32>() / k, mem.iter().map(|g| g.y).sum::<f32>() / k)
+    }
+
+    /// The front's launch flushes a roost within reach, not one far off,
+    /// and passes by a roost nearer the squad than the launch is (the
+    /// review: driven away from the front, those ran into the squad).
+    #[test]
+    fn a_launch_flushes_a_near_roost_and_not_one_nearer_the_squad() {
+        let m = map(400, 300, None);
+        let base = Fauna::new(&ground(&m), &now(0.0, &[]));
+        let fl = base.birds.iter().find(|b| !b.ground).map(|b| b.flock).expect("a roost");
+        let roost = base.birds.iter().find(|b| b.flock == fl).unwrap().roost.unwrap();
+        let far = base.birds.iter().filter(|b| !b.ground && b.flock != fl).find(|b| b.roost.is_some_and(|r| hyp(r.x - roost.x, r.y - roost.y) > 100.0)).map(|b| b.flock);
+        let up = |f: &Fauna, fl: usize| {
+            let all = f.birds.iter().filter(|b| b.flock == fl).count();
+            let up = f.birds.iter().filter(|b| b.flock == fl && !b.sitting()).count();
+            (up, all)
+        };
+        // the squad well off beyond the launch
+        let mut f = Fauna::new(&ground(&m), &now(0.0, &[]));
+        let s = [(roost.x + 80.0, roost.y, true)];
+        f.launch = vec![(roost.x + 12.0, roost.y)];
+        f.launch_t = 0.0;
+        run(&mut f, 0.0, 2.0, &s);
+        let (n, all) = up(&f, fl);
+        assert!(n * 10 >= all * 8, "{n} of {all} went up");
+        assert!(f.flushes.len() == 1, "one clatter heard, not {}", f.flushes.len());
+        if let Some(far) = far {
+            assert_eq!(up(&f, far).0, 0, "a roost 100 cells off went up");
+        }
+        // the squad on this side of the roost: the launch passes it by
+        let mut f = Fauna::new(&ground(&m), &now(0.0, &[]));
+        let s = [(roost.x - 22.0, roost.y, true)];
+        f.launch = vec![(roost.x + 12.0, roost.y)];
+        f.launch_t = 0.0;
+        run(&mut f, 0.0, 2.0, &s);
+        assert_eq!(up(&f, fl).0, 0, "a roost nearer the squad than the launch went up");
+    }
+
+    /// A knot of holders puts a herd to flight, away from it.
+    #[test]
+    fn holders_put_a_herd_to_flight() {
+        let m = map(240, 160, None);
+        let mut f = Fauna::new(&ground(&m), &now(0.0, &[]));
+        run(&mut f, 0.0, 1.0, &[]);
+        let herd = f.grazers[0].herd;
+        let mid = herd_mid(&f, herd);
+        let knot = (mid.0 + 10.0, mid.1);
+        f.holds = vec![(knot.0, knot.1, 60.0)];
+        run(&mut f, 1.0, 3.0, &[]);
+        let mid1 = herd_mid(&f, herd);
+        assert!(hyp(mid1.0 - knot.0, mid1.1 - knot.1) > hyp(mid.0 - knot.0, mid.1 - knot.1) + 10.0, "the herd stayed by the holders");
+    }
+
+    /// A muster ripening fast turns heads toward it, and the herd stands:
+    /// no bolt.
+    #[test]
+    fn a_ripening_muster_turns_heads_without_a_bolt() {
+        let m = map(240, 160, None);
+        let mut f = Fauna::new(&ground(&m), &now(0.0, &[]));
+        run(&mut f, 0.0, 1.0, &[]);
+        let herd = f.grazers[0].herd;
+        let mid = herd_mid(&f, herd);
+        let at = (mid.0 + 35.0, mid.1);
+        f.ripe = vec![(at.0, at.1, 100.0)];
+        run(&mut f, 1.0, 3.0, &[]);
+        let mem: Vec<&Grazer> = f.grazers.iter().filter(|g| g.herd == herd).collect();
+        assert!(mem.iter().all(|g| !g.alarmed), "a grazer bolted");
+        let facing = mem.iter().filter(|g| g.head > 0.8 && wrap((at.1 - g.y).atan2(at.0 - g.x) - g.h).abs() < 0.6).count();
+        assert!(facing * 10 >= mem.len() * 7, "{facing} of {} face it, heads up", mem.len());
+        let mid1 = herd_mid(&f, herd);
+        assert!(hyp(mid1.0 - mid.0, mid1.1 - mid.1) < 4.0, "the herd walked off");
+    }
+
+    /// Burning ground near a herd puts it to flight, away from the fire.
+    #[test]
+    fn a_fire_puts_a_herd_to_flight() {
+        let m = map(240, 160, None);
+        let mut f = Fauna::new(&ground(&m), &now(0.0, &[]));
+        run(&mut f, 0.0, 1.0, &[]);
+        let herd = f.grazers[0].herd;
+        let mid = herd_mid(&f, herd);
+        let fire: Vec<(f32, f32)> = (0..8).map(|k| (mid.0 + 9.0, mid.1 - 10.5 + 3.0 * k as f32)).collect();
+        f.heat.set(fire.into_iter());
+        run(&mut f, 1.0, 2.0, &[]);
+        let mid1 = herd_mid(&f, herd);
+        assert!(mid1.0 < mid.0 - 8.0, "the herd went from x {:.1} to {:.1}", mid.0, mid1.0);
+    }
+
+    /// Up a slope a grazer runs slower than down it.
+    #[test]
+    fn grazers_run_slower_uphill() {
+        let m = map(240, 160, None);
+        let dist = |rising_east: bool| {
+            let elev: Vec<u16> = (0..m.w * m.h).map(|i| {
+                let x = (i % m.w) as f32 / m.w as f32;
+                ((if rising_east { x } else { 1.0 - x }) * 40000.0) as u16
+            }).collect();
+            let mut g = ground(&m);
+            g.elev = &elev;
+            let mut f = Fauna::new(&g, &now(0.0, &[]));
+            run(&mut f, 0.0, 1.0, &[]);
+            let herd = f.grazers[0].herd;
+            let mid = herd_mid(&f, herd);
+            // a soldier to the west: the herd runs east
+            run(&mut f, 1.0, 1.5, &[(mid.0 - 24.0, mid.1, true)]);
+            let mid1 = herd_mid(&f, herd);
+            mid1.0 - mid.0
+        };
+        let (up, down) = (dist(true), dist(false));
+        assert!(up > 2.0 && up < down * 0.85, "uphill {up:.1} cells, downhill {down:.1}");
+    }
+
+    /// A thirsty herd walks down to the river, drinks at its edge, and
+    /// goes back to grazing for minutes; none stands in the water.
+    #[test]
+    fn a_thirsty_herd_drinks_and_goes_back_to_grazing() {
+        let m = map(240, 160, Some((100, 112)));
+        let mut f = Fauna::new(&ground(&m), &now(0.0, &[]));
+        let herd = f.grazers[0].herd;
+        // put the herd 25 cells above the bank
+        let mid = herd_mid(&f, herd);
+        for g in f.grazers.iter_mut().filter(|g| g.herd == herd) {
+            g.y += 72.0 - mid.1;
+            g.x += 120.0 - mid.0;
+        }
+        for h in f.herds.iter_mut() {
+            h.thirst_at = f32::INFINITY;
+        }
+        f.herds[herd].thirst_at = 1.0;
+        let mut drank = false;
+        let mut t = 0.0;
+        while t < 90.0 {
+            run(&mut f, t, 1.0, &[]);
+            t += 1.0;
+            drank |= f.grazers.iter().any(|g| g.herd == herd && g.drinking);
+            assert!(f.grazers.iter().all(|g| !f.land.wet(g.x, g.y)), "a grazer in the river at {t}");
+        }
+        assert!(drank, "nobody drank");
+        assert!(f.herds[herd].drink.is_none() && f.herds[herd].thirst_at > t + 60.0, "still at the water");
+    }
+
+    /// Slime under a roost's crown puts it up, and the flock circles the
+    /// crown before it leaves; a soldier coming near breaks the circle.
+    #[test]
+    fn a_roost_put_up_by_hidden_slime_circles_its_crown() {
+        let m = map(400, 300, None);
+        let mut f = Fauna::new(&ground(&m), &now(0.0, &[]));
+        run(&mut f, 0.0, 0.5, &[]);
+        let fl = f.birds.iter().find(|b| !b.ground && b.roost.and_then(|r| r.tree).is_some()).map(|b| b.flock).expect("a roost");
+        let k = f.birds.iter().find(|b| b.flock == fl).unwrap().roost.unwrap().tree.unwrap();
+        let tr = f.crowns.trees[k];
+        let mut counts = vec![0u32; m.w * m.h];
+        for y in 0..m.h {
+            for x in 0..m.w {
+                if hyp(x as f32 + 0.5 - tr.x, y as f32 + 0.5 - tr.y) < tr.r * 0.9 {
+                    counts[y * m.w + x] = 1;
+                }
+            }
+        }
+        let far = [(tr.x + 160.0, tr.y + 120.0, true)];
+        let mut n = now(0.6, &far);
+        n.slime = Some(SlimeGrid { counts: &counts, gw: m.w, bin: 1.0 });
+        f.step(&n);
+        run(&mut f, 0.6, 3.0, &far);
+        let c = f.flocks[fl].circle.expect("the flock circles");
+        let flying: Vec<&Bird> = f.birds.iter().filter(|b| b.flock == fl && b.state == Wing::Fly).collect();
+        assert!(!flying.is_empty(), "nobody flying");
+        assert!(flying.iter().all(|b| hyp(b.x - c.x, b.y - c.y) < c.r + 15.0), "a bird left the circle");
+        // a soldier walks up: the circle breaks
+        let b0 = flying[0];
+        let near = [(b0.x + 20.0, b0.y, true)];
+        run(&mut f, 3.6, 0.5, &near);
+        assert!(f.flocks[fl].circle.is_none(), "still circling by a soldier");
+    }
+
+    /// Now and then a few birds of a calm roost sit on a quiet stretch of
+    /// the squad's wall, on the wall itself; a shot sends them off it.
+    #[test]
+    fn birds_sit_on_a_quiet_wall_and_leave_it_at_a_shot() {
+        let mut m = map(400, 300, None);
+        for x in 40..170 {
+            m.wall[125 * m.w + x] = true;
+            m.wall[126 * m.w + x] = true;
+        }
+        let mut f = Fauna::new(&ground(&m), &now(0.0, &[]));
+        assert!(!f.wall_cells.is_empty());
+        let mut t = 0.0;
+        let mut seen = false;
+        while t < 400.0 && !seen {
+            run(&mut f, t, 1.0, &[]);
+            t += 1.0;
+            seen = f.birds.iter().any(|b| b.on_wall.is_some() && b.state == Wing::Perch);
+        }
+        assert!(seen, "no bird sat on the wall in 400 s");
+        for b in f.birds.iter().filter(|b| b.on_wall.is_some() && b.sitting()) {
+            let i = f.land.idx(b.x, b.y);
+            assert!(f.land.rock[i] && !f.land.stone[i], "a wall bird off the wall at {:.1},{:.1}", b.x, b.y);
+        }
+        let b = f.birds.iter().find(|b| b.on_wall.is_some() && b.sitting()).unwrap();
+        let q = (b.x + 30.0, b.y);
+        let s = [(q.0, q.1, true)];
+        let shots = [((q.0, q.1), (q.0 + 40.0, q.1), true, 0u32)];
+        f.step(&Now { t: t + 1.0 / 60.0, soldiers: &s, stepped: true, shots: &shots, bullets: &[], bare: None, slime: None, wall: None, front: None, turrets: &[] });
+        run(&mut f, t + 1.0 / 60.0, 1.0, &s);
+        assert!(!f.birds.iter().any(|b| b.on_wall.is_some() && b.sitting()), "a bird stayed on the wall at a shot");
     }
 }

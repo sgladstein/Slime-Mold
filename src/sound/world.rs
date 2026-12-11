@@ -437,6 +437,9 @@ pub struct WorldListener {
     sirens: u32,
     bang_tick: u64,
     bangs: Vec<Bang>,
+    /// Flocks the slime, its front or a fire put up (the window's
+    /// wildlife, 12-11): where and how many birds, heard at the next `hear`.
+    wings: Vec<((f32, f32), u32)>,
     /// The kit's guns and gas (2026-11-24): the last shell and sweep tick
     /// heard, and the Canister's puffs waiting for `hear`.
     shell_tick: u64,
@@ -535,6 +538,7 @@ impl WorldListener {
             sirens: 0,
             bang_tick: 0,
             bangs: Vec::new(),
+            wings: Vec::new(),
             shell_tick: 0,
             spray_tick: 0,
             puff_tick: 0,
@@ -773,6 +777,17 @@ impl WorldListener {
             self.rebaseline(g);
         }
         out.push(SoundCmd::Hush(hushed));
+        // A flock going up from the slime (12-11): a short clatter of
+        // wingbeats where it rose, more and louder for more birds, quiet
+        // under the fight (an effect no bigger than what it tells).
+        for (at, n) in std::mem::take(&mut self.wings) {
+            if hushed {
+                continue;
+            }
+            let (pan, gain) = ear.place(at);
+            let n = n as f32;
+            out.push(SoundCmd::Burst { kind: GrainKind::Wing, rate: (16.0 + 2.5 * n).min(42.0), secs: 0.35, pan, spread: 0.25, gain: (0.10 + 0.012 * n).min(0.22) * gain });
+        }
         // A new listener is a new planet: the music starts from bar 1.
         if !self.landed {
             self.landed = true;
@@ -1251,6 +1266,17 @@ fn piece_bin<W: World>(g: &Game<W>) -> usize {
 }
 
 impl WorldListener {
+    /// Flocks put up by the slime, its front or a fire (the window's
+    /// wildlife, `Fauna::take_flushes`): each a clatter of wings where it
+    /// rose, at the next `hear`.
+    pub fn wings(&mut self, w: &[((f32, f32), u32)]) {
+        self.wings.extend_from_slice(w);
+        if self.wings.len() > 8 {
+            let cut = self.wings.len() - 8;
+            self.wings.drain(..cut);
+        }
+    }
+
     /// The kit's blasts (`Kit::bangs`, a mine or a thrown charge), called
     /// with the whole list each frame: the ones newer than the last call
     /// are heard at the next `hear`.

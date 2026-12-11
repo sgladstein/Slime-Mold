@@ -9,8 +9,8 @@ use std::sync::Arc;
 use pixels::wgpu;
 use slime_mould::gpu::larder_world::GpuWorld;
 use slime_mould::gpu::Engine;
-use slime_mould::mould::larder_world::{Game, World};
-use slime_mould::world::fauna::{Bullet, Drawn, Fauna, Ground, Now, Shot, SlimeGrid, SlimeLook};
+use slime_mould::mould::larder_world::{Game, Kind, World};
+use slime_mould::world::fauna::{Bullet, Drawn, Fauna, FrontLook, FrontSeen, Ground, HeatLook, HoldLook, Now, PlantLook, Shot, SlimeGrid, SlimeLook};
 
 /// How often the animals look at the slime again, game seconds.
 const SLIME_EVERY: f32 = 0.5;
@@ -52,19 +52,32 @@ struct SlimeEye {
     /// A copy is out, and frames since it was asked for.
     out: Option<u32>,
     asked: f32,
+    /// When it was last asked for in real time (fast forward runs game
+    /// time quickly: the copies are capped in real time too).
+    asked_real: Option<std::time::Instant>,
+    /// Mapped and handed to a worker, which unmaps it (tier A's eyes).
+    lent: bool,
 }
 
 impl SlimeEye {
     fn new() -> Self {
-        SlimeEye { buf: None, ready: Arc::new(AtomicBool::new(false)), out: None, asked: f32::NEG_INFINITY }
+        SlimeEye { buf: None, ready: Arc::new(AtomicBool::new(false)), out: None, asked: f32::NEG_INFINITY, asked_real: None, lent: false }
     }
 
     /// A fresh copy asked for, once each `SLIME_EVERY` game seconds.
     fn ask(&mut self, e: &Engine, cells: usize, t: f32) {
-        if self.out.is_some() || (t - self.asked < SLIME_EVERY && t >= self.asked) {
+        self.ask_from(e, (&e.occ, 0), cells, t, SLIME_EVERY, 0.0);
+    }
+
+    /// The same for `cells` words of `src` from byte `src.1`, once each
+    /// `every` game seconds and `real` real seconds (tier A's eyes on the
+    /// front's fields and the plants).
+    fn ask_from(&mut self, e: &Engine, src: (&wgpu::Buffer, u64), cells: usize, t: f32, every: f32, real: f32) {
+        if self.out.is_some() || self.lent || (t - self.asked < every && t >= self.asked) || self.asked_real.is_some_and(|r| r.elapsed().as_secs_f32() < real) {
             return;
         }
-        let bytes = ((cells * 4) as u64).min(e.occ.size()) & !3;
+        let (src, at) = src;
+        let bytes = ((cells * 4) as u64).min(src.size().saturating_sub(at)) & !3;
         if bytes == 0 {
             return;
         }
@@ -73,7 +86,7 @@ impl SlimeEye {
         }
         let Some(buf) = self.buf.as_ref() else { return };
         let mut enc = e.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("wildlife slime") });
-        enc.copy_buffer_to_buffer(&e.occ, 0, buf, 0, bytes);
+        enc.copy_buffer_to_buffer(src, at, buf, 0, bytes);
         e.queue.submit([enc.finish()]);
         self.ready.store(false, Ordering::Release);
         let ready = Arc::clone(&self.ready);
@@ -84,19 +97,27 @@ impl SlimeEye {
         });
         self.out = Some(0);
         self.asked = t;
+        self.asked_real = Some(std::time::Instant::now());
+    }
+
+    /// Whether the copy is in (after the frame's `poll`); one that never
+    /// comes (a lost device) is dropped and asked for again.
+    fn arrived(&mut self) -> bool {
+        let Some(n) = self.out else { return false };
+        if self.ready.load(Ordering::Acquire) {
+            return true;
+        }
+        self.out = if n > 240 { None } else { Some(n + 1) };
+        if self.out.is_none() {
+            self.buf = None;
+        }
+        false
     }
 
     /// The copy, once in: each fine cell's walkers, as the engine keeps
     /// them (copied out, so a worker thread can sum them).
-    fn take(&mut self, e: &Engine) -> Option<Vec<u8>> {
-        let n = self.out?;
-        let _ = e.device.poll(wgpu::PollType::Poll);
-        if !self.ready.load(Ordering::Acquire) {
-            // One that never comes (a lost device): drop it, ask again.
-            self.out = if n > 240 { None } else { Some(n + 1) };
-            if self.out.is_none() {
-                self.buf = None;
-            }
+    fn take(&mut self) -> Option<Vec<u8>> {
+        if !self.arrived() {
             return None;
         }
         let buf = self.buf.as_ref()?;
@@ -105,6 +126,135 @@ impl SlimeEye {
         self.out = None;
         Some(bytes)
     }
+
+    /// The mapped buffer, once in, lent to a worker that reads and unmaps
+    /// it (`read_lent`); `give_back` when the worker is done.
+    fn lend(&mut self) -> Option<wgpu::Buffer> {
+        if !self.arrived() {
+            return None;
+        }
+        let buf = self.buf.clone()?;
+        self.out = None;
+        self.lent = true;
+        Some(buf)
+    }
+
+    fn give_back(&mut self) {
+        self.lent = false;
+    }
+}
+
+/// A lent eye's floats, read on the worker, and the buffer unmapped.
+fn read_lent(buf: Option<wgpu::Buffer>) -> Option<Vec<f32>> {
+    let buf = buf?;
+    let v: Vec<f32> = buf.get_mapped_range(..).chunks_exact(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect();
+    buf.unmap();
+    Some(v)
+}
+
+/// Tier A's eyes (2026-12-11; the review's cadence, so a copy is never
+/// big and frequent at once): the front's muster and call once a game
+/// second on a planet with a front, its mass twice a second while it
+/// holds, fire's heat once a second while fire burns, the plants every
+/// ten seconds. Planet 8's map is about a million cells: 4 MB a block.
+struct Senses {
+    front: SlimeEye,
+    mass: SlimeEye,
+    heat: SlimeEye,
+    plants: SlimeEye,
+    /// The worker reading them, and the game time it started.
+    job: Option<(std::thread::JoinHandle<Sensed>, f32)>,
+}
+
+const FRONT_EVERY: f32 = 1.0;
+const MASS_EVERY: f32 = 0.5;
+const HEAT_EVERY: f32 = 1.0;
+const PLANTS_EVERY: f32 = 10.0;
+
+#[derive(Default)]
+struct Sensed {
+    front: Option<FrontLook>,
+    holds: Option<HoldLook>,
+    heat: Option<HeatLook>,
+    plants: Option<PlantLook>,
+}
+
+impl Senses {
+    fn new() -> Self {
+        Senses { front: SlimeEye::new(), mass: SlimeEye::new(), heat: SlimeEye::new(), plants: SlimeEye::new(), job: None }
+    }
+
+    /// Fresh copies asked for, as each is due.
+    fn ask(&mut self, g: &Game<GpuWorld>, t: f32) {
+        let e = &g.world.e;
+        let cells = e.cells as usize;
+        let front = g.world.front_now();
+        if front.is_some() {
+            self.front.ask_from(e, e.germ_block(6), 2 * cells, t, FRONT_EVERY, 0.25);
+        }
+        if front.is_some_and(|f| f.holding > 0) {
+            self.mass.ask_from(e, e.germ_block(8), cells, t, MASS_EVERY, 0.15);
+        }
+        if e.fire_on {
+            if let Some(src) = e.plant_block(4) {
+                self.heat.ask_from(e, src, cells, t, HEAT_EVERY, 0.25);
+            }
+        }
+        if let Some(src) = e.plant_block(2) {
+            self.plants.ask_from(e, src, cells, t, PLANTS_EVERY, 2.0);
+        }
+    }
+
+    /// Those in, read and summed on one worker; what it made, once done.
+    fn work(&mut self, fauna: &mut Fauna, w: usize, h: usize, t: f32) {
+        if let Some((job, at)) = self.job.take() {
+            if !(job.is_finished() || t - at >= WORKER_LAG || t < at) {
+                self.job = Some((job, at));
+                return;
+            }
+            let got = job.join().unwrap_or_default();
+            for eye in [&mut self.front, &mut self.mass, &mut self.heat, &mut self.plants] {
+                eye.give_back();
+            }
+            if let Some(f) = got.front {
+                fauna.see_front(f);
+            }
+            if let Some(hl) = got.holds {
+                fauna.see_holds(hl);
+            }
+            if let Some(hl) = got.heat {
+                fauna.see_heat(hl);
+            }
+            if let Some(p) = got.plants {
+                fauna.see_plants(p);
+            }
+        }
+        let (front, mass, heat, plants) = (self.front.lend(), self.mass.lend(), self.heat.lend(), self.plants.lend());
+        if front.is_none() && mass.is_none() && heat.is_none() && plants.is_none() {
+            return;
+        }
+        let cells = fauna.cells();
+        self.job = Some((
+            std::thread::spawn(move || {
+                let n = w * h;
+                Sensed {
+                    front: read_lent(front).map(|v| {
+                        let (m, c) = v.split_at(n.min(v.len()));
+                        Fauna::front_look(m, c, w, h, cells)
+                    }),
+                    holds: read_lent(mass).map(|v| Fauna::hold_look(&v, w, h, cells)),
+                    heat: read_lent(heat).map(|v| Fauna::heat_look(&v, w, h, cells)),
+                    plants: read_lent(plants).map(|v| Fauna::plant_look(&v, w, h, cells)),
+                }
+            }),
+            t,
+        ));
+    }
+}
+
+/// While the front holds no walkers, the animals hear of no holds.
+fn no_holds(fauna: &mut Fauna) {
+    fauna.see_holds(HoldLook::default());
 }
 
 /// The walkers a fine cell (`SlimeEye::take`) summed in squares of `bin`.
@@ -135,6 +285,7 @@ struct Makings {
     crystals: Vec<((f32, f32), f32)>,
     trees: Vec<((f32, f32), f32)>,
     landing: Option<(f32, f32)>,
+    elev: Vec<u16>,
     nests: Vec<(f32, f32)>,
     flora: Option<u8>,
     seed: u64,
@@ -159,6 +310,7 @@ impl Makings {
             crystals: g.world.crystals().iter().enumerate().map(|(i, c)| (c.0, g.world.crystal_r(i))).collect(),
             trees: d.trunks(),
             landing: g.world.landing(),
+            elev: d.elev.clone(),
             // the slime's starts are dish cells
             nests: d.homes.iter().map(|&(x, y)| (x * scale, y * scale)).collect(),
             flora: d.flora_of,
@@ -186,11 +338,12 @@ impl Makings {
             crystals: &self.crystals,
             trees: &self.trees,
             landing: self.landing,
+            elev: &self.elev,
             nests: &self.nests,
             flora: self.flora,
             seed: self.seed,
         };
-        let now = Now { t, soldiers: &self.soldiers, stepped: true, shots: &[], bullets: &[], bare: (!self.bare.is_empty()).then_some(self.bare.as_slice()), slime, wall: None };
+        let now = Now { t, soldiers: &self.soldiers, stepped: true, shots: &[], bullets: &[], bare: (!self.bare.is_empty()).then_some(self.bare.as_slice()), slime, wall: None, front: None, turrets: &[] };
         let made = std::time::Instant::now();
         let f = Fauna::new(&ground, &now);
         if env().log {
@@ -229,6 +382,12 @@ pub(super) struct Wildlife {
     walls: u32,
     pub(super) ground: Vec<Drawn>,
     pub(super) air: Vec<Drawn>,
+    /// Tier A's eyes (the front, fire, plants) and their worker.
+    senses: Senses,
+    turrets: Vec<(f32, f32)>,
+    /// Flocks put up by the slime, its front or a fire, for the sound:
+    /// where (world cells) and how many birds (`App::hear` takes them).
+    pub(super) wings: Vec<((f32, f32), u32)>,
     /// Shots and bullets as `Now` takes them (kept to save allocating).
     shots: Vec<Shot>,
     bullets: Vec<Bullet>,
@@ -295,6 +454,9 @@ pub(super) fn frame(w: &mut Option<Wildlife>, g: &Game<GpuWorld>, depth: &[u8], 
         walls: g.walls,
         ground: Vec::new(),
         air: Vec::new(),
+        senses: Senses::new(),
+        turrets: Vec::new(),
+        wings: Vec::new(),
         shots: Vec::new(),
         bullets: Vec::new(),
         soldiers: Vec::new(),
@@ -310,6 +472,8 @@ pub(super) fn frame(w: &mut Option<Wildlife>, g: &Game<GpuWorld>, depth: &[u8], 
     }
     let bin = (g.world.scale().max(1.0) as usize).max(1);
     let e = &g.world.e;
+    // One poll a frame for every eye's copy.
+    let _ = e.device.poll(wgpu::PollType::Poll);
     if x.fauna.is_none() {
         match x.making.take() {
             // Made on a worker; taken when done (or waited for in a film).
@@ -331,7 +495,7 @@ pub(super) fn frame(w: &mut Option<Wildlife>, g: &Game<GpuWorld>, depth: &[u8], 
             }
             // Started once the slime is seen, so none is put down on it.
             None => {
-                let bytes = x.eye.take(e);
+                let bytes = x.eye.take();
                 x.eye.ask(e, d.w * d.h, t);
                 if bytes.is_none() && x.waited < WAIT_FRAMES {
                     x.waited += 1;
@@ -360,7 +524,7 @@ pub(super) fn frame(w: &mut Option<Wildlife>, g: &Game<GpuWorld>, depth: &[u8], 
         }
     }
     if x.looking.is_none() {
-        if let Some(bytes) = x.eye.take(e) {
+        if let Some(bytes) = x.eye.take() {
             let (w, h, cells) = (d.w, d.h, fauna.cells());
             x.looking = Some((std::thread::spawn(move || Fauna::look(&SlimeGrid { counts: &sum_grid(&bytes, w, h, bin), gw: w.div_ceil(bin), bin: bin as f32 }, cells)), t));
         }
@@ -389,8 +553,24 @@ pub(super) fn frame(w: &mut Option<Wildlife>, g: &Game<GpuWorld>, depth: &[u8], 
         x.bare_t = t;
     }
     let walls = (g.walls != x.walls).then_some(d.wall.as_slice());
-    let now = Now { t, soldiers: &x.soldiers, stepped, shots: &x.shots, bullets: &x.bullets, bare: bare.as_deref(), slime: None, wall: walls };
+    // Tier A (12-11): the front as the game reads it each frame, the
+    // turrets standing, and the front's fields, fire and plants as the
+    // senses' worker last read them.
+    let front = g.world.front_now().map(|f| FrontSeen { lunging: f.lunging, at: f.at, holding: f.holding });
+    if front.is_none_or(|f| f.holding == 0) {
+        no_holds(fauna);
+    }
+    x.turrets.clear();
+    x.turrets.extend(g.buildings.iter().filter(|b| b.alive && b.built >= 1.0 && matches!(b.kind, Kind::Turret | Kind::Mortar | Kind::Sprayer | Kind::Hunter)).map(|b| b.at));
+    x.senses.work(fauna, d.w, d.h, t);
+    x.senses.ask(g, t);
+    let now = Now { t, soldiers: &x.soldiers, stepped, shots: &x.shots, bullets: &x.bullets, bare: bare.as_deref(), slime: None, wall: walls, front, turrets: &x.turrets };
     fauna.step(&now);
+    x.wings.extend(fauna.take_flushes());
+    if x.wings.len() > 16 {
+        let cut = x.wings.len() - 16;
+        x.wings.drain(..cut);
+    }
     x.walls = g.walls;
     x.last_t = t;
     x.last_game = g.time();
@@ -420,6 +600,9 @@ fn draw(x: &mut Wildlife, t: f32, t0: std::time::Instant) {
     x.ms.0 += ms;
     x.ms.1 = x.ms.1.max(ms);
     x.ms.2 += 1;
+    if x.ms.2.is_multiple_of(30) && env().log {
+        println!("wildlife t {t:.1}: {}", fauna.tier_a());
+    }
     if x.ms.2.is_multiple_of(300) && env().log {
         let (gz, bd, fi) = fauna.counts();
         println!("wildlife t {t:.1}: {:.3} ms a frame mean, {:.2} most (starting the worker that made them: {:.1} ms); {gz} grazers, {bd} birds, {fi} fish; drawn {} + {}", x.ms.0 / x.ms.2 as f64, x.ms.1, x.made_ms, x.ground.len(), x.air.len());
