@@ -44,7 +44,15 @@ and never resolves itself. It pulls work from the top of this list:
    a body for some seconds before it springs; Look draws that heat on the
    set cells (its amber skin, from about 0.3 to 0.75 of the muster), landing
    after this. Not a tell: the slower charge alone (#1303, dead ends).
-3. **The Swarmer's front** (week 2, steps 5-6), from its own fields.
+3. **The Swarmer's front** (steps 5-6): on since 12-11 as the Drifter's
+   muster (`Rules::front` 60 in `SWARMER_RULES`; the Dozer keeps the raids
+   in `DOZER_RULES`). Lab #1321 (closed; `Reports/phase3-swarmer-2026-12-11/`):
+   in band on both steps. Open: its own character ("from far off"): the
+   hold 35 past sight with a x6 charge was 2.4-4.7x as deadly; next try x4
+   from far or x6 from near, one batch. The tell is Look's front glow
+   (lunging walkers stream pink across the map); its counter is a kill
+   zone (turrets, walls), today's buys. Arms on steps 5-6 strip the plan's
+   opening look-ahead (#1316): it costs minutes a game second on runners.
 4. **Planets end on a peak** (week 2): the cornered remnant fights back
    (his 12-06 note: "most of the game having the same feeling clearing out
    area after area").
@@ -70,7 +78,7 @@ lab after three days gets a card, not a third variant.
 
 **Landed so far:** the Drifter's biting front (#1251) and comeback waves
 (#1261), the Sprawler's strikes (#1267), the Trunk's amber springs (#1271,
-merged 12-10 22:03Z).
+merged 12-10 22:03Z), the Swarmer's waves (12-11).
 
 ## The biting front (2026-12-09, the thread "Find what makes slime fights fun")
 
