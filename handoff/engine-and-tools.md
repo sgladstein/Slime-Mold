@@ -747,7 +747,10 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   the look-ahead costs about 7 times the plan's wall time. hard2's obs
   CSVs are the look-ahead's games only: both arms had the same plan
   text, so the look-ahead's files overwrote the plan's (fixed 12-11: the
-  file key adds `ahead=`). **`stormlow=F`** (12-10, off): `storm_first` also once the slime
+  file key adds `ahead=`). **`stormbig=N`** (12-11, off): `storm_first`
+  also once N soldiers stand, whatever the clock and the slime, for
+  6:3's stalemate (`stormlow` answers 5:4's worn slime, not 6:3's). Next
+  after hard3: hard4 with hard3's better arm, `stormbig=150` and both. **`stormlow=F`** (12-10, off): `storm_first` also once the slime
   is at most F of its landing with `stormarmy` alive, whatever the clock.
   Next: **hard3** (`research/drills/hard3-arms.txt`: main, stormlow 0.5
   and 0.25; steps 5-6, seeds 1-6, Fair and Hard, -Secs 3600) and STRAT_DBG
