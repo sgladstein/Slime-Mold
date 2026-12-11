@@ -1,0 +1,4 @@
+2026-12-11T03:31:28.2729296-06:00 waiting for the 6:3 storm film (runner PID 6704) to end
+2026-12-11T03:52:22.6363129-06:00 SHA=73fdfdf6c (main; Merge pull request #1312 from claude/project-thread-8iu6no): build rc 0;     Finished `release` profile [optimized] target(s) in 5m 08s
+2026-12-11T03:52:23.2716572-06:00 STARTED at 73fdfdf6c, PID 13220: league=9:2:0:fair, main's run-bot plan, STRAT_DBG=1
+2026-12-11T04:03:01.2317153-06:00 ended, exit 0; wall 638 s; league: how=won ended=held won=1 secs=3780.0 alive=200 mould=78498 bank=57952 pumps=4; last STRAT: STRAT t 3750 build mould 86107 soldiers 200 hp 0.54 bank 55054 killed 302862 turret 36173 pumps 6 buildings 12 || STRAT t 3760 out mould 90618 soldiers 200 hp 0.54 bank 56189 killed 304212 turret 36173 pumps 5 buildings 11 || STRAT t 3770 out mould 85801 soldiers 200 hp 0.54 bank 57129 killed 304826 turret 36173 pumps 4 buildings 10
