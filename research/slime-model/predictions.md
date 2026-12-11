@@ -1686,3 +1686,28 @@ slow front is now scaled to the Sprawler's step 1.5 (its tier key; batches
 Land line (this mechanism's last batch, then a card): an arm at 50% or
 under at 1:00 with fell 0.8-1.25x, maps lost within two, and the slime at
 2:00 0.8x or more on paired maps.
+
+Scored 11:4xZ (Arms run 48768022701, dispatched on the branch; now again
+in the batch: 108/201 at 1:00, fell 128, 1 / 5; any slime at 1:00 of the
+crystals on maps still running; fell; maps lost / won; the slime at 2:00
+summed over paired maps): b6 95/187 (51%), fell 142 (1.11x), 4 / 6, 0.96x;
+b8 91/180 (51%), fell 153 (1.20x), 5 / 4, 0.96x; k35 93/201 (46%), fell
+102 (0.80x, 0.797), 3 / 4, 1.04x. At 0:10: now 109, b6 and b8 71, k35 63.
+By planet, fell (lost) now / b6 / b8 / k35: planet 1 33 (0) / 34 (1) /
+32 (1) / 21 (1); planet 2 21 (0) / 60 (3) / 67 (4) / 50 (2); planet 3
+49 (1) / 31 (0) / 31 (0) / 18 (0); planet 4 25 (0) / 17 (0) / 23 (0) /
+13 (0). Planet 2 with bite 6 or 8 wiped the squad at 0:52-1:05 on seeds 1
+and 3.
+
+1. b6 spread within 5 points of 47%: right (51%); fell 0.8-1.1x: WRONG
+   (1.11x, and 4 maps lost against 1).
+2. b8 within 5 points of b6: right; fell 1.0-1.4x: right (1.20x).
+3. k35 48-56%: WRONG (46%); fell 0.75-1.05x: right (0.80x).
+
+Land line: not met. b6 and b8 lose 3-4 more maps than now, two of them
+inside 1:05 on planet 2 (the Sprawler's slow front back at its own pace
+1.5, with more food and the harder bite). k35 sits at the line overall
+(0.797x) but by planet it is planet 2 2.4x deadlier and planet 3 0.37x: the
+bite does nothing on planet 3 (b6 and b8 play the same games there), whose
+kills are the amber's strikers. The slow front moves each planet's fights
+differently; landing it is a tuning pass per planet. Card to Scott.
