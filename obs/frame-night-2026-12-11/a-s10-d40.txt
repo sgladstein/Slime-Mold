@@ -1,0 +1,70 @@
+== a-s10-d40 (lw-fn-11ea.exe = 11ea7881d): bench=120 run=1:10 hand=idle screen=3840x2004 centre=larder,6 detail=40 viewpasses=120
+== card before: 1936 MHz, 4006 MHz, 65, 47.64 W, 0 %
+larder-world machine at the start: RAM 2.1 GB free of 8.0; GPU memory 3421 MB in use of 8192, 0% busy; on the GPU too: explorer.exe, TextInputHost.exe, copilotapp.exe, steamwebhelper.exe, ProtonVPN.Client.exe, copilotapphost.exe, SearchApp.exe, ShellExperienceHost.exe, ProtonDrive.exe, steam.exe, msedge.exe, bambu-studio.exe, msedgewebview2.exe, claude.exe
+larder-world: NVIDIA GeForce GTX 1070 (Vulkan)
+head start: the slime grew 60 s alone in 3.2 s
+  view: zoom 6 at 964,444
+larder-world bench: planet:7:10320499185174808772 seed 1107032900784350262, 1024 x 640 cells, 462474 slots, one walker a cell, scale 2 walkers 265235; hand idle, 120 game s at 60 frames a second, screen 3840x2004
+  GPU buffers: 1418.1 MB for 1024 x 640 cells (2164 bytes a cell), the biggest 153.9 MB
+  7198 frames, 1799 game steps; 0.29 read-backs a step, 0.50 waits a step (1.51 ms a step waiting); steps finished once in 1799, when the next was due 0
+  every frame (7198 of them), ms: frame p50 17.67 p95 18.97 max 194.67; step  p50 0.12 p95 0.65 max 175.41; prepare  p50 0.55 p95 0.73 max 4.67; record  p50 0.19 p95 0.24 max 1.63; GPU tail  p50 16.57 p95 17.77 max 19.88
+  frames with a step (1799 of them), ms: frame p50 18.06 p95 19.81 max 21.42; step  p50 0.57 p95 0.82 max 2.38; prepare  p50 0.54 p95 0.65 max 1.19; record  p50 0.18 p95 0.22 max 1.63; GPU tail  p50 16.74 p95 18.24 max 19.88
+  after the first game second (7138 frames), ms: frame max 88.39; step max 70.96; prepare max 4.67
+  longest frames, at game time: 0.00 s: 194.67 (step 175.41, prepare 1.09, record 0.45, tail 17.72); 62.02 s: 88.39 (step 70.96, prepare 1.48, record 0.21, tail 15.74); 110.02 s: 64.87 (step 47.75, prepare 0.77, record 0.19, tail 16.15)
+  world detail (40%): 40% from 0.0 s
+  ground refresh: 238 starts and takes, ms: mean 0.38 max 0.89, of which the read-back at most 0.00; 10960 live cells
+  GPU: no step timestamps, as each step ran in shares (spread=0 for them)
+  t 120 s: mould 105946, soldiers 0, buildings 0, harvested 0, shots 133, killed 86, ended: squad wiped, mission: 0 stars (SquadWiped)
+  CPU a step, by part (ms): total, mean a call, longest, calls
+    finish_step           3695.8    2.054   52.664   1799
+    time_strikers         2623.0   22.042   33.342    119
+    begin_step            1038.3    0.577    2.357   1799
+    frame_start            918.6    0.511    2.292   1799
+    time_bosses            540.6    4.543   18.345    119
+    frame_finish           219.6    0.122    0.756   1799
+    time_hunt              157.6    1.324    1.857    119
+    time_unit_paths        155.0    1.303    2.253    119
+    time_food_paths         86.4    0.726    1.724    119
+    solid                   59.1    0.033    0.209   1799
+    time_waves              52.3    0.440    1.879    119
+    squad_turn              38.9    0.022    0.138   1799
+    time_origin             15.4    0.130    2.805    119
+    time_raids              15.0    0.126   11.037    119
+    time_ceiling            14.0    0.118    0.169    119
+    time_heart              13.3    0.112    2.909    119
+    gear_turn                9.5    0.005    0.056   1799
+    fight_turn               2.3    0.001    0.040   1799
+    shields                  0.8    0.000    0.007   1799
+    pump_maps                0.6    0.000    0.004   1799
+    trample                  0.5    0.000    0.002   1799
+    time_levels              0.4    0.003    0.004    119
+    time_starfall            0.2    0.001    0.007    119
+    count_stuck              0.1    0.001    0.003    119
+    time_lure_paths          0.1    0.001    0.004    119
+    keep_panic_reach         0.1    0.001    0.001    119
+    time_fruit               0.1    0.000    0.005    119
+    check_broken             0.1    0.000    0.003    119
+    mark_bulwark             0.0    0.000    0.006    119
+    time_fort                0.0    0.000    0.002    119
+    time_stand               0.0    0.000    0.004    119
+    time_twist               0.0    0.000    0.002    119
+    time_endless             0.0    0.000    0.003    119
+    time_cores               0.0    0.000    0.001    119
+    time_rescue              0.0    0.000    0.002    119
+    time_front               0.0    0.000    0.002    119
+    guard_pay                0.0    0.000    0.002    119
+    cover_turn               0.0    0.000    0.000    119
+    mass                     0.0    0.000    0.000    119
+  the engine's own submits (bursts, tools): 0.06 a step, 131 workgroups a step; the step's ticks: 46 passes, 69272 workgroups (2 engine ticks a step)
+  the engine's record: 0.238 ms a call, 900 calls
+  the engine's submit: 0.058 ms a call, 900 calls
+  blocking read-backs by caller (ms waited in all, count): 2712.4 ms
+    src\gpu\mod.rs:5008                             2605.9     81
+    src\gpu\larder_world.rs:618                       78.4     64
+    src\gpu\mod.rs:5083                               22.8      1
+    src\gpu\mod.rs:5062                                3.3      1
+    src\gpu\mod.rs:3981                                1.0      1
+    src\gpu\mod.rs:5063                                1.0      1
+  view, every pass timed alone (median of 0 frames): 0.000 ms in all
+  machine at the end: RAM 2.0 GB free of 8.0; GPU memory 3715 MB in use of 8192, 0% busy; on the GPU too: explorer.exe, TextInputHost.exe, copilotapp.exe, steamwebhelper.exe, ProtonVPN.Client.exe, copilotapphost.exe, SearchApp.exe, ShellExperienceHost.exe, ProtonDrive.exe, steam.exe, msedge.exe, bambu-studio.exe, msedgewebview2.exe, claude.exe
+== card after: 1936 MHz, 4006 MHz, 65, 47.87 W, 1 %

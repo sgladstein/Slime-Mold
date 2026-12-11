@@ -1,0 +1,4 @@
+== b-99d4-run1-8 (lw-fn-99d4.exe = 99d4bde7c): window run=1:8, LARDER_SETTINGS detail=Auto; card before: 1936 MHz, 4006 MHz, 63, 46.80 W, 0 %
+== no window: Scott on the PC for 2 h of checks
+== card after: 1936 MHz, 4006 MHz, 63, 47.29 W, 0 %
+== play logs: ; 0 frames lines

@@ -1,0 +1,4 @@
+== b-2e71-run1-8 (lw-fn-2e71.exe = 2e7106971): window run=1:8, LARDER_SETTINGS detail=Auto; card before: 1923 MHz, 4006 MHz, 63, 46.56 W, 0 %
+== no window: Scott on the PC for 2 h of checks
+== card after: 1923 MHz, 4006 MHz, 63, 46.67 W, 0 %
+== play logs: ; 0 frames lines
