@@ -1261,8 +1261,8 @@ fn item_bars(key: &str, level: u8) -> Vec<(String, f32, String)> {
             }
             b
         }
-        // The energy shield (12-03): how long it holds and how hard it is
-        // to break, against its top level.
+        // The energy shield (12-03): how long its battery holds and how fast
+        // it refills, against its top level.
         "shield" => {
             let at = |l: u8| slime_mould::mould::larder_world::ShieldRules { level: l, ..Default::default() };
             let top = at(4);
@@ -1272,8 +1272,9 @@ fn item_bars(key: &str, level: u8) -> Vec<(String, f32, String)> {
                     continue;
                 }
                 let r = at(l);
-                b.push((format!("{name}: holds"), r.up_secs() / top.up_secs(), format!("{:.0} s", r.up_secs())));
-                b.push((format!("{name}: takes"), r.pool_full() / top.pool_full(), format!("{:.0}%", 100.0 * r.pool_full() / at(1).pool_full())));
+                // The battery (12-11): its full seconds and its refill.
+                b.push((format!("{name}: holds"), r.cap_secs() / top.cap_secs(), format!("{:.0} s", r.cap_secs())));
+                b.push((format!("{name}: refills"), top.refill_secs() / r.refill_secs(), format!("{:.0} s", r.refill_secs())));
             }
             b
         }
