@@ -417,6 +417,18 @@ pub(super) struct Plan {
     /// for the last half hour): as `stormfirst`, but only once this many
     /// soldiers stand, whatever the clock and the slime. 0: off.
     pub stormbig: u32,
+    /// **The storm walks straight** (12-11, the bot thread): while
+    /// `storm_first` holds, the edge walk (`Plan::edge`) is skipped, so the
+    /// siege's order (the origin's crystal, or a stand by the origin)
+    /// is walked the game's way, through the slime on it. The 1070 film of
+    /// hard4's 6:3 Hard with `stormbig=100` (obs/films-63-storm/): the
+    /// commander stormed 34 times from 2,700 s and the hunt ordered the
+    /// siege (`Clear` on the home crystal 500 away, where the origin sat),
+    /// but each second the edge walk re-ordered a short `Move` to "the
+    /// slime's edge" or "out of the slime's reach", so the squad of 91-101
+    /// moved 30 units in 100 s beside crystals of 20,000-35,000 walkers,
+    /// fell back at 2,865 s, and the origin was never touched. 0: off.
+    pub stormwalk: u32,
     /// **The look-ahead on this planet** (12-11, the bot thread): the
     /// league's `ahead=SECS[:EVERY[:ALTS[:UNTIL]]]` (`league/saves.rs`) as a
     /// dial of the plan's stage, so the run plan can play it on the steps
@@ -688,6 +700,7 @@ impl Default for Plan {
             stormfirst: 0,
             stormlow: 0.0,
             stormbig: 0,
+            stormwalk: 0,
             ahead: String::new(),
             stormarmy: STORM_ARMY as u32,
             push: 40.0,
@@ -742,7 +755,7 @@ pub(super) const PRESETS: [(&str, &str); 8] = [
 
 impl Plan {
     /// Every dial's key, for the search and the docs.
-    pub const DIALS: [&'static str; 86] = ["pumps", "walk", "up", "guard", "turrets", "walls", "lure", "first", "hold", "go", "cap", "back", "per", "defend", "more", "take", "shop", "cards", "own", "name", "aim", "kite", "split", "group", "want", "mop", "grow", "regroup", "spare", "shelf", "starve", "deep", "points", "fire", "standoff", "mines", "blast", "gun", "arm", "want2", "tcards", "order", "drops", "cool", "broke", "siege", "brace", "storm", "mortars", "sprayers", "hunters", "body", "army", "clock", "push", "wallin", "counter", "think", "explore", "learn", "edge", "front", "bunker", "fallkite", "press", "flee", "bleed", "rebuilt", "lose", "minarmy", "homearmy", "mover", "choke", "jobs", "stance", "spread", "clump", "shield", "stormfirst", "stormarmy", "dodge", "distil", "sidestep", "stormlow", "stormbig", "ahead"];
+    pub const DIALS: [&'static str; 87] = ["pumps", "walk", "up", "guard", "turrets", "walls", "lure", "first", "hold", "go", "cap", "back", "per", "defend", "more", "take", "shop", "cards", "own", "name", "aim", "kite", "split", "group", "want", "mop", "grow", "regroup", "spare", "shelf", "starve", "deep", "points", "fire", "standoff", "mines", "blast", "gun", "arm", "want2", "tcards", "order", "drops", "cool", "broke", "siege", "brace", "storm", "mortars", "sprayers", "hunters", "body", "army", "clock", "push", "wallin", "counter", "think", "explore", "learn", "edge", "front", "bunker", "fallkite", "press", "flee", "bleed", "rebuilt", "lose", "minarmy", "homearmy", "mover", "choke", "jobs", "stance", "spread", "clump", "shield", "stormfirst", "stormarmy", "dodge", "distil", "sidestep", "stormlow", "stormbig", "ahead", "stormwalk"];
 
     /// `PRESET,key=value,...` (either part may be missing).
     pub fn parse(spec: &str) -> Result<Plan, String> {
@@ -851,6 +864,7 @@ impl Plan {
             "stormfirst" => self.stormfirst = whole(v)?,
             "stormlow" => self.stormlow = num(v)?.clamp(0.0, 1.0),
             "stormbig" => self.stormbig = whole(v)?,
+            "stormwalk" => self.stormwalk = whole(v)?.min(1),
             "ahead" => {
                 self.ahead = match v.trim() {
                     "" | "0" | "off" => String::new(),
@@ -1789,7 +1803,9 @@ pub(super) fn strat_hand(g: &mut Game<GpuWorld>, spec: &str) {
     turn(g, spec);
     // Keep distance (`Plan::edge`): the walk the turn left, re-planned
     // round the slime.
-    let edge = MEM.with_borrow(|m| if m.stepping { 0.0 } else { m.plan.edge });
+    // Not while stepping aside (`Plan::sidestep`), nor while storming
+    // with `Plan::stormwalk`.
+    let edge = MEM.with_borrow(|m| if m.stepping || (m.plan.stormwalk > 0 && storm_first(g, &m.plan, m.start)) { 0.0 } else { m.plan.edge });
     if edge > 0.0 {
         let did = edge::turn(g, edge);
         if std::env::var_os("STRAT_DBG").is_some() {
@@ -3095,6 +3111,8 @@ mod tests {
         assert_eq!(Plan::default().stormlow, 0.0);
         assert_eq!(Plan::parse("bot,stormbig=150").unwrap().stormbig, 150);
         assert_eq!(Plan::default().stormbig, 0);
+        assert_eq!(Plan::parse("bot,stormwalk=1").unwrap().stormwalk, 1);
+        assert_eq!(Plan::default().stormwalk, 0);
         // The look-ahead as a dial: checked as the league's key, a later
         // `ahead=0` takes it off.
         assert_eq!(Plan::parse("bot,ahead=30:30::600").unwrap().ahead, "30:30::600");

@@ -807,7 +807,13 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   lost where main stood open): 18 better, 4 worse (p 0.004; Fair 10:2,
   Hard 8:2). **In the run plan from 12-11** on steps 5 and 6 only (seven
   stages; steps 1-4 and 7 on as before, so the ledger's steps 1-3 do not
-  move); Engine runs steps 5-6 curves at -Parallel 2 for the memory. **The plan dial `ahead`** (12-11,
+  move); Engine runs steps 5-6 curves at -Parallel 2 for the memory
+  (#1316). **`stormwalk=1`** (12-11, off): while `storm_first` holds the
+  edge walk is skipped, so the siege's order is walked straight (the
+  6:3 film above). Next: **storm5** (`research/drills/storm5-arms.txt`:
+  the plan against `stormbig=100` and `=50` with `stormwalk=1`, Hard
+  steps 5-6, seeds 1-6, 3600 s, -Parallel 2), for ahead4's three Hard
+  games open at the hour. **The plan dial `ahead`** (12-11,
   `Plan::ahead`): the same key as a plan stage's dial, so the run plan
   can carry it on steps 5-6 (a stage is a planet); the command line's
   `ahead=` wins, `ahead=0` takes it off, and only a league game plays it
