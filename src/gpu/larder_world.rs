@@ -210,6 +210,9 @@ pub struct GpuWorld {
     pub e: Engine,
     pub shared: Shared,
     pub s: Settings,
+    /// LAB (12-11): the tier's own `mass_go`, kept before the cornered
+    /// slime's go line first moves it.
+    fed_base: Option<f32>,
     /// Engine ticks a game tick (the scale).
     sub: u32,
     /// The crystals and the living walkers as of the last frame's readout.
@@ -565,7 +568,7 @@ impl GpuWorld {
         let buf = e.device.create_buffer(&wgpu::BufferDescriptor { label: Some("readout"), size, usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
         let ro = Readout { buf, ready: Arc::new(AtomicBool::new(false)), busy: false, sub: RefCell::new(None) };
         let sort = s.sort;
-        let mut g = GpuWorld { e, shared, s, sub: scale as u32, crystals: Vec::new(), living: 0, ate: 0.0, ate_mark: None, covered: Vec::new(), dread: Vec::new(), cells: Vec::new(), garden: None, sort, own: 0, asleep: 0, step_base: None, scarred: 0, shrug: Shrug::default(), lumps: [(0, 0, 0); crate::mould::big::LUMPS], broken: 0, bites_mark: 0, bites: 0, walls: None, walls_new: false, walls_owed: false, tree_read: None, tree_bare: Vec::new(), tree_got: None, tree_sec: 0, ro, setc: SetCells::default(), want: Cell::new(0), grid: None, grid_id: next_grid_id(), stamps: None, laps: None, profile: None, spread: 0, later: RefCell::new(VecDeque::new()), waits: 0, wait_ms: 0.0, struck: 0, fire_new: 0, life_mark: [0; 3], life: [0; 3], specks: 0, ready: 0, reached: Vec::new(), front: Default::default(), burn_dirty: false, snaps: None, shield_press: [0; crate::gpu::SHIELD_SLOTS] };
+        let mut g = GpuWorld { e, shared, s, fed_base: None, sub: scale as u32, crystals: Vec::new(), living: 0, ate: 0.0, ate_mark: None, covered: Vec::new(), dread: Vec::new(), cells: Vec::new(), garden: None, sort, own: 0, asleep: 0, step_base: None, scarred: 0, shrug: Shrug::default(), lumps: [(0, 0, 0); crate::mould::big::LUMPS], broken: 0, bites_mark: 0, bites: 0, walls: None, walls_new: false, walls_owed: false, tree_read: None, tree_bare: Vec::new(), tree_got: None, tree_sec: 0, ro, setc: SetCells::default(), want: Cell::new(0), grid: None, grid_id: next_grid_id(), stamps: None, laps: None, profile: None, spread: 0, later: RefCell::new(VecDeque::new()), waits: 0, wait_ms: 0.0, struck: 0, fire_new: 0, life_mark: [0; 3], life: [0; 3], specks: 0, ready: 0, reached: Vec::new(), front: Default::default(), burn_dirty: false, snaps: None, shield_press: [0; crate::gpu::SHIELD_SLOTS] };
         g.read_now();
         g
     }
@@ -1707,6 +1710,12 @@ impl World for GpuWorld {
     /// params; its other dials stay the engine's keys.
     fn set_front(&mut self, tau: f32) {
         self.s.muster = tau.max(0.0);
+    }
+
+    /// LAB (12-11): the cornered slime's go line, under its tier's own.
+    fn set_front_mass(&mut self, share: f32) {
+        let base = *self.fed_base.get_or_insert(self.s.mass_go);
+        self.s.mass_go = base * share;
     }
 
     /// Only under the birth ceiling, which the front's fed-but-unable-to-

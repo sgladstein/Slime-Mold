@@ -976,6 +976,22 @@ pub struct Rules {
     /// not feed), so it would have lost its attacks.
     #[serde(default)]
     pub front: f32,
+    /// LAB (planets end on a peak, 12-11): the cornered slime gathers
+    /// faster. Its share left is max(mass / peak, 1 - killed / peak), so
+    /// a slime the squad has not cut (or one that starved itself) stays at
+    /// 1 (the owner, 12-11 20:12Z). With `front_corner` k > 0 the front's
+    /// time constant is tau x max(`front_corner_floor`, share^k), and with
+    /// `front_corner_mass` k2 > 0 the holders' go line (`mass_go`) is
+    /// x max(`front_corner_mass_floor`, share^k2): a smaller body goes
+    /// with fewer holders.
+    #[serde(default)]
+    pub front_corner: f32,
+    #[serde(default)]
+    pub front_corner_floor: f32,
+    #[serde(default)]
+    pub front_corner_mass: f32,
+    #[serde(default)]
+    pub front_corner_mass_floor: f32,
     /// The run planet this is, 1 the landing world (`Run::rules`); 0
     /// outside a run (free play, the gun range, the censuses).
     #[serde(default)]
@@ -1831,6 +1847,10 @@ impl Rules {
             "bud_allowance" => &mut self.bud_allowance,
             "bud_allowance_life" => &mut self.bud_allowance_life,
             "front" => &mut self.front,
+            "front_corner" => &mut self.front_corner,
+            "front_corner_floor" => &mut self.front_corner_floor,
+            "front_corner_mass" => &mut self.front_corner_mass,
+            "front_corner_mass_floor" => &mut self.front_corner_mass_floor,
             "late_margin" => &mut self.late_margin,
             "late_haste" => &mut self.late_haste,
             "surge_food" => &mut self.surge_food,
@@ -2000,6 +2020,10 @@ impl Default for Rules {
             bud_allowance: bud_allowance_default(),
             bud_allowance_life: bud_allowance_life_default(),
             front: 0.0,
+            front_corner: 0.0,
+            front_corner_floor: 0.1,
+            front_corner_mass: 0.0,
+            front_corner_mass_floor: 0.2,
             planet: 0,
             late_margin: 25.0,
             late_haste: 3.0,

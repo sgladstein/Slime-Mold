@@ -1,30 +1,99 @@
-# The arms batch (`.github/workflows/arms.yml`): one game a line,
-# `ARM DEPTH SEED SECS [GAME ARGS...]`, the run bot's plan
-# (scripts/run-bot-plan.txt) on SEED's planet DEPTH (`league=DEPTH:SEED:SECS`,
-# the planets before it taken as won with two stars and shopped by the plan),
-# or a whole run from planet 1 to N when DEPTH is `runN`. Line i goes to
-# shard i mod 8.
-#
-# 2026-11-28, second batch (Engine): `push` is 40 by default now (the first
-# batch, in the commit). Planet 3 on the seeds that still stalled or lost,
-# push=20 against 40, and the first whole runs by pip: planets 1 to 3
-# taking Safe, then Hard, at each fork (run seeds 1 to 3). Deciding measure:
-# `stall=` paired by seed; the pip runs are the first rows for test 3.
-push40 3 2 720
-push20 3 2 720 dials=push=20
-push40 3 3 720
-push20 3 3 720 dials=push=20
-push40 3 4 720
-push20 3 4 720 dials=push=20
-push40 3 5 720
-push20 3 5 720 dials=push=20
-push40 3 7 720
-push20 3 7 720 dials=push=20
-push40 3 8 720
-push20 3 8 720 dials=push=20
-safe run3.safe 1 0
-hard run3.hard 1 0
-safe run3.safe 2 0
-hard run3.hard 2 0
-safe run3.safe 3 0
-hard run3.hard 3 0
+# LAB (12-11, planets end on a peak): today vs the cornered slime, steps 1-3
+# x 8 seeds x 600 s; 12 shards (line i to shard i mod 12). Step 3 lines first
+# so the long games spread over the shards.
+now 3 1 600
+c1 3 1 600 set=front_corner=1 set=front_corner_mass=1
+c2 3 1 600 set=front_corner=2 set=front_corner_mass=2
+c2t 3 1 600 set=front_corner=2
+now 3 2 600
+c1 3 2 600 set=front_corner=1 set=front_corner_mass=1
+c2 3 2 600 set=front_corner=2 set=front_corner_mass=2
+c2t 3 2 600 set=front_corner=2
+now 3 3 600
+c1 3 3 600 set=front_corner=1 set=front_corner_mass=1
+c2 3 3 600 set=front_corner=2 set=front_corner_mass=2
+c2t 3 3 600 set=front_corner=2
+now 3 4 600
+c1 3 4 600 set=front_corner=1 set=front_corner_mass=1
+c2 3 4 600 set=front_corner=2 set=front_corner_mass=2
+c2t 3 4 600 set=front_corner=2
+now 3 5 600
+c1 3 5 600 set=front_corner=1 set=front_corner_mass=1
+c2 3 5 600 set=front_corner=2 set=front_corner_mass=2
+c2t 3 5 600 set=front_corner=2
+now 3 6 600
+c1 3 6 600 set=front_corner=1 set=front_corner_mass=1
+c2 3 6 600 set=front_corner=2 set=front_corner_mass=2
+c2t 3 6 600 set=front_corner=2
+now 3 1796057728 600
+c1 3 1796057728 600 set=front_corner=1 set=front_corner_mass=1
+c2 3 1796057728 600 set=front_corner=2 set=front_corner_mass=2
+c2t 3 1796057728 600 set=front_corner=2
+now 3 1796057729 600
+c1 3 1796057729 600 set=front_corner=1 set=front_corner_mass=1
+c2 3 1796057729 600 set=front_corner=2 set=front_corner_mass=2
+c2t 3 1796057729 600 set=front_corner=2
+now 1 1 600
+c1 1 1 600 set=front_corner=1 set=front_corner_mass=1
+c2 1 1 600 set=front_corner=2 set=front_corner_mass=2
+c2t 1 1 600 set=front_corner=2
+now 1 2 600
+c1 1 2 600 set=front_corner=1 set=front_corner_mass=1
+c2 1 2 600 set=front_corner=2 set=front_corner_mass=2
+c2t 1 2 600 set=front_corner=2
+now 1 3 600
+c1 1 3 600 set=front_corner=1 set=front_corner_mass=1
+c2 1 3 600 set=front_corner=2 set=front_corner_mass=2
+c2t 1 3 600 set=front_corner=2
+now 1 4 600
+c1 1 4 600 set=front_corner=1 set=front_corner_mass=1
+c2 1 4 600 set=front_corner=2 set=front_corner_mass=2
+c2t 1 4 600 set=front_corner=2
+now 1 5 600
+c1 1 5 600 set=front_corner=1 set=front_corner_mass=1
+c2 1 5 600 set=front_corner=2 set=front_corner_mass=2
+c2t 1 5 600 set=front_corner=2
+now 1 6 600
+c1 1 6 600 set=front_corner=1 set=front_corner_mass=1
+c2 1 6 600 set=front_corner=2 set=front_corner_mass=2
+c2t 1 6 600 set=front_corner=2
+now 1 1796057728 600
+c1 1 1796057728 600 set=front_corner=1 set=front_corner_mass=1
+c2 1 1796057728 600 set=front_corner=2 set=front_corner_mass=2
+c2t 1 1796057728 600 set=front_corner=2
+now 1 1796057729 600
+c1 1 1796057729 600 set=front_corner=1 set=front_corner_mass=1
+c2 1 1796057729 600 set=front_corner=2 set=front_corner_mass=2
+c2t 1 1796057729 600 set=front_corner=2
+now 2 1 600
+c1 2 1 600 set=front_corner=1 set=front_corner_mass=1
+c2 2 1 600 set=front_corner=2 set=front_corner_mass=2
+c2t 2 1 600 set=front_corner=2
+now 2 2 600
+c1 2 2 600 set=front_corner=1 set=front_corner_mass=1
+c2 2 2 600 set=front_corner=2 set=front_corner_mass=2
+c2t 2 2 600 set=front_corner=2
+now 2 3 600
+c1 2 3 600 set=front_corner=1 set=front_corner_mass=1
+c2 2 3 600 set=front_corner=2 set=front_corner_mass=2
+c2t 2 3 600 set=front_corner=2
+now 2 4 600
+c1 2 4 600 set=front_corner=1 set=front_corner_mass=1
+c2 2 4 600 set=front_corner=2 set=front_corner_mass=2
+c2t 2 4 600 set=front_corner=2
+now 2 5 600
+c1 2 5 600 set=front_corner=1 set=front_corner_mass=1
+c2 2 5 600 set=front_corner=2 set=front_corner_mass=2
+c2t 2 5 600 set=front_corner=2
+now 2 6 600
+c1 2 6 600 set=front_corner=1 set=front_corner_mass=1
+c2 2 6 600 set=front_corner=2 set=front_corner_mass=2
+c2t 2 6 600 set=front_corner=2
+now 2 1796057728 600
+c1 2 1796057728 600 set=front_corner=1 set=front_corner_mass=1
+c2 2 1796057728 600 set=front_corner=2 set=front_corner_mass=2
+c2t 2 1796057728 600 set=front_corner=2
+now 2 1796057729 600
+c1 2 1796057729 600 set=front_corner=1 set=front_corner_mass=1
+c2 2 1796057729 600 set=front_corner=2 set=front_corner_mass=2
+c2t 2 1796057729 600 set=front_corner=2

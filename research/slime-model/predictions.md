@@ -2134,3 +2134,43 @@ within 8; no map lost; the slime at 2:00 1.00x and 0.99x) and lands as the
 Swarmer's `Rules::front` 60. f60far is out (2.4x and 4.7x now's, a map lost
 on each step): a gentler far charge (x4 from far, or x6 from near) is a
 later lab's question, not this landing.
+
+## Planets end on a peak: the cornered slime gathers faster (12-11)
+
+Lane backlog item 4 (the roadmap's "planets end on a peak"): today a won
+planet ends in a clean-up. Arms batch 6 (step 2, `now`): 0 waves after the
+slime fell under a quarter of its peak on 6 won maps, 3 soldiers fell
+after it; sweep games: 0 fell after the quarter on 7 of 11 won maps. Local
+LABPEAK lines (step 2 seeds 3 and 6): in the tail nearly all the slime is
+fed and held at the birth line (ready 775 of 817 at 2:10), and 70-300
+walkers hold at the ring, but too few in one place pass the go line
+(`mass_go` 1), so 0-76 lunge.
+
+The lab key (`Rules::front_corner`, LAB ONLY): the share left is
+max(mass / peak, 1 - killed / peak), so only what the squad cut away
+counts (the owner, 12-11 20:12Z: the slime must not kill itself by
+starving, nor throw itself at a squad that is not attacking it). The
+front's tau x max(0.1, share^k); `front_corner_mass` k2: the go line x
+max(0.2, share^k2).
+
+Batch 1 (Arms on the lab PR): steps 1-3 x seeds 1-6, 1796057728/9 x 600 s.
+Arms: `now`; `c1` (k 1, k2 1); `c2` (k 2, k2 2); `c2t` (k 2, go line as is).
+
+Predictions, written before the batch:
+1. `now`: waves after the quarter on at most 2 of the maps that reach it
+   on each step; soldiers fell after it 0 on most.
+2. `c2`: waves after the quarter on at least half the maps that reach it;
+   soldiers fell after the quarter at least 1 on half of them; all fell
+   1.0-1.5x now's; slime starved by the game's end within 1.25x now's.
+3. `c1` fells more than `c2` before the quarter (it moves the whole game:
+   at share 0.8 the go line is 0.8 and the tau 0.8x).
+4. `c2t` (tau only) changes little: the tail's limit is the go line, not
+   the muster's fill.
+
+Land line (per step, paired seeds): waves after the quarter on at least
+half the maps reaching it; soldiers fell after it at least 1 on at least
+half of them; all fell 0.75-1.5x now's (or within 8); maps lost within 1;
+slime starved by the end within 1.25x now's (or within 100); the tail
+(quarter to win) median not over now's + 30 s. Idle control (local,
+`look` with `hand=idle`, steps 1-2 seeds 1-2, 300 s): mass and starved
+within 5% of now's.

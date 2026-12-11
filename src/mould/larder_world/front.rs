@@ -67,8 +67,30 @@ impl<W: World> Game<W> {
     /// Once a game second, before `time_raids`: the front's dial to the
     /// engine, and its waves read.
     pub(super) fn time_front(&mut self) {
-        let tau = if self.front_on() { self.rules.front } else { 0.0 };
+        let mut tau = if self.front_on() { self.rules.front } else { 0.0 };
+        // LAB (planets end on a peak, 12-11): the more of the slime the
+        // squad has cut away, the faster its muster fills and the fewer
+        // holders it takes to go (`Rules::front_corner`). Its share left
+        // counts only what the squad took: a slime that starved itself, or
+        // one nobody shoots, keeps its share (the owner, 12-11 20:12Z).
+        let share = if self.peak > 0 {
+            let p = self.peak as f32;
+            (self.mould as f32 / p).max(1.0 - self.killed as f32 / p).clamp(0.0, 1.0)
+        } else {
+            1.0
+        };
+        if tau > 0.0 && self.rules.front_corner > 0.0 {
+            tau *= share.powf(self.rules.front_corner).max(self.rules.front_corner_floor);
+        }
+        if tau > 0.0 && self.rules.front_corner_mass > 0.0 {
+            self.world.set_front_mass(share.powf(self.rules.front_corner_mass).max(self.rules.front_corner_mass_floor));
+        }
         self.world.set_front(tau);
+        if tau > 0.0 && std::env::var_os("LABPEAK").is_some() {
+            let f = self.world.front_now().unwrap_or_default();
+            let l = self.world.slime_life().unwrap_or_default();
+            eprintln!("LABPEAK t={:.0} mould={} peak={} killed={} share={:.2} tau={:.1} ready={} lunging={} holding={} born={} starved={} withered={}", self.at_secs(self.world.ticks()), self.mould, self.peak, self.killed, share, tau, l.ready, f.lunging, f.holding, l.born, l.starved, l.withered);
+        }
         let Some(f) = self.world.front_now() else {
             self.front.live = false;
             self.front.last = 0;
