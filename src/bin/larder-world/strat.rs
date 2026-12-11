@@ -417,6 +417,18 @@ pub(super) struct Plan {
     /// for the last half hour): as `stormfirst`, but only once this many
     /// soldiers stand, whatever the clock and the slime. 0: off.
     pub stormbig: u32,
+    /// **The look-ahead on this planet** (12-11, the bot thread): the
+    /// league's `ahead=SECS[:EVERY[:ALTS[:UNTIL]]]` (`league/saves.rs`) as a
+    /// dial of the plan's stage, so the run plan can play it on the steps
+    /// where it was measured (a plan stage is a planet's). The command
+    /// line's `ahead=` wins over it. Only a league game plays it (it needs
+    /// the league's saves): `league=`, and so the run bot (`runbot=` is a
+    /// league run); a `strat:` hand in the window reads and ignores it.
+    /// ahead4 (91a7a975, steps 5-6, seeds 1-6, Fair and Hard, 3600 s, on
+    /// the 1070): `30:30::600` against the plan, better in 15 pairs and
+    /// worse in 3 (p 0.008); won Fair 12 of 12 (the plan 8) and Hard 2 of
+    /// 6. Empty (or `0`, `off`): none.
+    pub ahead: String,
     /// The squad the storm's slime and clock triggers need (`storm`,
     /// `clock`; `STORM_ARMY` until 12-04). On Fair steps 5-6 the army sat
     /// at 30-36 for minutes (storm1's 5 1 Fair: 34 at 600 s), under 40,
@@ -676,6 +688,7 @@ impl Default for Plan {
             stormfirst: 0,
             stormlow: 0.0,
             stormbig: 0,
+            ahead: String::new(),
             stormarmy: STORM_ARMY as u32,
             push: 40.0,
             wallin: 0.0,
@@ -729,7 +742,7 @@ pub(super) const PRESETS: [(&str, &str); 8] = [
 
 impl Plan {
     /// Every dial's key, for the search and the docs.
-    pub const DIALS: [&'static str; 85] = ["pumps", "walk", "up", "guard", "turrets", "walls", "lure", "first", "hold", "go", "cap", "back", "per", "defend", "more", "take", "shop", "cards", "own", "name", "aim", "kite", "split", "group", "want", "mop", "grow", "regroup", "spare", "shelf", "starve", "deep", "points", "fire", "standoff", "mines", "blast", "gun", "arm", "want2", "tcards", "order", "drops", "cool", "broke", "siege", "brace", "storm", "mortars", "sprayers", "hunters", "body", "army", "clock", "push", "wallin", "counter", "think", "explore", "learn", "edge", "front", "bunker", "fallkite", "press", "flee", "bleed", "rebuilt", "lose", "minarmy", "homearmy", "mover", "choke", "jobs", "stance", "spread", "clump", "shield", "stormfirst", "stormarmy", "dodge", "distil", "sidestep", "stormlow", "stormbig"];
+    pub const DIALS: [&'static str; 86] = ["pumps", "walk", "up", "guard", "turrets", "walls", "lure", "first", "hold", "go", "cap", "back", "per", "defend", "more", "take", "shop", "cards", "own", "name", "aim", "kite", "split", "group", "want", "mop", "grow", "regroup", "spare", "shelf", "starve", "deep", "points", "fire", "standoff", "mines", "blast", "gun", "arm", "want2", "tcards", "order", "drops", "cool", "broke", "siege", "brace", "storm", "mortars", "sprayers", "hunters", "body", "army", "clock", "push", "wallin", "counter", "think", "explore", "learn", "edge", "front", "bunker", "fallkite", "press", "flee", "bleed", "rebuilt", "lose", "minarmy", "homearmy", "mover", "choke", "jobs", "stance", "spread", "clump", "shield", "stormfirst", "stormarmy", "dodge", "distil", "sidestep", "stormlow", "stormbig", "ahead"];
 
     /// `PRESET,key=value,...` (either part may be missing).
     pub fn parse(spec: &str) -> Result<Plan, String> {
@@ -838,6 +851,15 @@ impl Plan {
             "stormfirst" => self.stormfirst = whole(v)?,
             "stormlow" => self.stormlow = num(v)?.clamp(0.0, 1.0),
             "stormbig" => self.stormbig = whole(v)?,
+            "ahead" => {
+                self.ahead = match v.trim() {
+                    "" | "0" | "off" => String::new(),
+                    a => {
+                        crate::league::saves::parse_ahead(a)?;
+                        a.to_string()
+                    }
+                }
+            }
             "stormarmy" => self.stormarmy = whole(v)?,
             "push" => self.push = num(v)?.max(0.0),
             "wallin" => self.wallin = num(v)?.max(0.0),
@@ -3073,6 +3095,13 @@ mod tests {
         assert_eq!(Plan::default().stormlow, 0.0);
         assert_eq!(Plan::parse("bot,stormbig=150").unwrap().stormbig, 150);
         assert_eq!(Plan::default().stormbig, 0);
+        // The look-ahead as a dial: checked as the league's key, a later
+        // `ahead=0` takes it off.
+        assert_eq!(Plan::parse("bot,ahead=30:30::600").unwrap().ahead, "30:30::600");
+        assert_eq!(Plan::parse("bot,ahead=30:30::600,ahead=0").unwrap().ahead, "");
+        assert_eq!(Plan::default().ahead, "");
+        assert!(Plan::parse("bot,ahead=30:30:-/charge").is_err());
+        assert!(Plan::parse("bot,ahead=x").is_err());
         // Fire discipline and spread are off by default (`fire_turn`).
         let p = Plan::parse("rush,stance=1,spread=1,clump=9").unwrap();
         assert_eq!((p.stance, p.spread, p.clump), (1, 1, 9.0));

@@ -2206,7 +2206,7 @@ const FEN_SHALLOW: vec3<f32> = vec3<f32>(36.0, 50.0, 38.0);
 // a ripple's crest takes of it.
 const WATER_BED: vec3<f32> = vec3<f32>(24.0, 46.0, 50.0);
 const WATER_SKY: vec3<f32> = vec3<f32>(0.6, 0.75, 1.1);
-const WATER_RIPPLE: f32 = 20.0;
+const WATER_RIPPLE: f32 = 15.0;
 fn wet_rgb() -> vec3<f32> { return select(WET_RGB, FEN_WET_RGB, P.flora == 2u); }
 fn deep_rgb() -> vec3<f32> { return select(DEEP_RGB, FEN_DEEP_RGB, P.flora == 2u); }
 // Weathered grey-brown, its value between rock and soft rock: gold is
@@ -4357,6 +4357,32 @@ const SET_RISE: f32 = 4.0;
 // rise and the amber went with it, and the Trunk's fort walls had pale
 // flecks and dark pits on top at zoom 12 that were not their height (with
 // the rise at 0 the wall was flat and smooth: it was the rise).
+// **The Trunk's amber heating before it springs** (its tell, 12-11; the
+// Slime fights lane's charge spreads through the amber, `amber_spread`, so
+// a shot patch's muster, germ block 6, climbs from about 0.1 to 0.9 as a
+// body over 10-15 s before the big spring). The set amber (the dark brown,
+// `SET_AMBER`) heats where its muster runs from `AMBER_CHARGE.x` to `.y`:
+// first a deep glowing orange, then a pale, near-white heat with a hard
+// gloss, lit from inside (`AMBER_HOT_GLOW`), so the patch reads as
+// charging and not as melting (a runny orange would read as the body
+// softening). Tried first (12-11 03:10Z, before the spread): the same skin
+// from 0.5-0.9 showed only a thin haze on edge cells, as the charge then
+// came from shots within a second.
+const AMBER_CHARGE: vec2<f32> = vec2<f32>(0.3, 0.75);
+const AMBER_WARM: vec3<f32> = vec3<f32>(250.0, 150.0, 50.0);
+const AMBER_HOT: vec3<f32> = vec3<f32>(255.0, 244.0, 214.0);
+const AMBER_HOT_GLOW: vec3<f32> = vec3<f32>(150.0, 105.0, 40.0);
+fn amber_mat(m0: Mat, x: f32, y: f32, share: f32, wide: f32) -> Mat {
+    if (share <= 0.0 || P.alarm_full <= 0.0) { return m0; }
+    let c = smoothstep(AMBER_CHARGE.x, AMBER_CHARGE.y, front_px(6u, x, y)) * share * set_body(wide);
+    if (c <= 0.0) { return m0; }
+    var m = m0;
+    let hot = mix(AMBER_WARM, AMBER_HOT, smoothstep(0.4, 1.0, c));
+    m.albedo = mix(m.albedo, hot, 0.85 * smoothstep(0.0, 0.5, c));
+    m.gloss = mix(m.gloss, 0.9, 0.6 * c);
+    m.glow = m.glow + AMBER_HOT_GLOW * c * c;
+    return m;
+}
 fn set_body(wide: f32) -> f32 { return smoothstep(0.15, 0.45, wide); }
 fn set_rise(share: f32, wide: f32) -> f32 { return SET_RISE * share * set_body(wide); }
 fn set_mat(m0: Mat, share: f32, wide: f32) -> Mat {
@@ -4804,6 +4830,7 @@ fn prep(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(local_invocation
         m1 = lump_mat(m1, lump, tm);
         m1 = bury_ground(m1, lump, tm, vec2<f32>(wx, wy));
         m1 = set_mat(m1, ss, wide);
+        m1 = amber_mat(m1, wx, wy, ss, wide);
         m1 = dormant_mat(m1, dormant_share(gid.x, gid.y));
         m1 = scar_mat(m1, scar_share(wx, wy), tm);
         m1 = fed_mat(m1, fed, fed_in);
@@ -4839,6 +4866,7 @@ fn prep(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(local_invocation
     mt = lump_mat(mt, lump, tm);
     mt = bury_ground(mt, lump, tm, vec2<f32>(wx, wy));
     mt = set_mat(mt, ss, wide);
+    mt = amber_mat(mt, wx, wy, ss, wide);
     mt = dormant_mat(mt, dormant_share(gid.x, gid.y));
     mt = scar_mat(mt, scar_share(wx, wy), tm);
     mt = fed_mat(mt, fed, fed_in);
@@ -5882,7 +5910,7 @@ const RIPPLE_SLIME: f32 = 0.6;
 const RIPPLE_SLIME_GRIP: f32 = 0.35;
 const RIPPLE_WADE: f32 = 1.0;
 const RIPPLE_WADE_GRIP: f32 = 0.5;
-const RIPPLE_BOB: f32 = 2.5;
+const RIPPLE_BOB: f32 = 1.5;
 const RIPPLE_BOB_DEPTH: f32 = 0.45;
 const RIPPLE_RIM: i32 = 12;
 fn ripple_cells() -> u32 { return P.ww * P.wh; }
@@ -5967,7 +5995,7 @@ fn ripple_at(x: f32, y: f32) -> vec3<f32> {
 // The ripples' light on the water: the slope toward the key light lit by
 // the sky, the slope away darker, and the sun on the steepest lit faces.
 const RIPPLE_SHADE: f32 = 220.0;
-const RIPPLE_GLINT: f32 = 55.0;
+const RIPPLE_GLINT: f32 = 40.0;
 fn ripple_light(r: vec3<f32>, sky: vec3<f32>, sun: vec3<f32>) -> vec3<f32> {
     let s = dot(-r.xy, normalize(LIGHT.xy));
     let lit = clamp(s, -0.2, 0.2);
@@ -6001,11 +6029,18 @@ fn flow_at(x: f32, y: f32) -> vec2<f32> {
 // holds a whole number of them: `water_t` wraps there).
 // The sun's glint on the ripples' crests and the bank's foam (its
 // strength and colour), `soil_detail`'s water.
-const WATER_GLINT: f32 = 30.0;
+const WATER_GLINT: f32 = 15.0;
 const WATER_FOAM: f32 = 0.7;
 const WATER_FOAM_RGB: vec3<f32> = vec3<f32>(78.0, 92.0, 94.0);
-const WATER_WIND: vec2<f32> = vec2<f32>(0.22, -0.12);
-const FLOW_CYCLE: f32 = 2.4;
+const WATER_WIND: vec2<f32> = vec2<f32>(0.11, -0.06);
+const FLOW_CYCLE: f32 = 6.0;
+// The drawn current's share of `flow_cell`'s speed. Calmed 12-11 (Scott,
+// 07:13Z: "water seems to be too shimmery or waving too fast"): at the
+// full speed, the wind at (0.22, -0.12) and a cycle of 2.4 s the surface
+// raced and its two layers swapped every 1.2 s, a pulse you could see;
+// the wind, the cycle and the speed went to a half, 6 s and a half, and the
+// glints to about half. The fish still drift at the game's own speed.
+const FLOW_SHOW: f32 = 0.5;
 // The surface at a point, carried by current `v` (cells a second) and the
 // wind: the slow swell (0-1) and, with `ripples`, the wind ripples' crests
 // (0-1). The flow-map way of moving a picture along a current that bends:
@@ -6033,7 +6068,7 @@ fn water_layer(q: vec2<f32>, ripples: bool, bank: bool) -> vec4<f32> {
 // The surface: x the swell, y the ripples' crests, z the bank's foam noise
 // (with `bank`), w the sun's glints on the crests.
 fn water_surface(p: vec2<f32>, flow: vec2<f32>, ripples: bool, bank: bool) -> vec4<f32> {
-    let v = flow + WATER_WIND;
+    let v = flow * FLOW_SHOW + WATER_WIND;
     let ph = fract(P.water_t / FLOW_CYCLE);
     let ph1 = fract(ph + 0.5);
     let w0 = 1.0 - abs(2.0 * ph - 1.0);

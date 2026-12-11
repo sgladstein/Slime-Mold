@@ -386,9 +386,9 @@ struct Params {
     // springs when its cell passes `muster_q`, or when the call reaches it
     // and its own cell holds `amber_q2` or more. The call runs through the
     // amber alone, so a charged patch springs at once; it replaces the hold
-    // of `set_spring` (each walker on its own clock, 12-01). Then a spare
-    // word.
-    amber: f32, amber_q2: f32, amber_self: f32, amber_pad: f32,
+    // of `set_spring` (each walker on its own clock, 12-01). Then
+    // `amber_spread` (12-11): the charge evens out over the amber.
+    amber: f32, amber_q2: f32, amber_self: f32, amber_spread: f32,
     // **The levels mix at their borders** (12-11, `Settings::level_mix`, 0
     // off): each step a walker off a levelled crystal takes, with this
     // chance, the level of the walkers on a random cell beside its own
@@ -3916,6 +3916,26 @@ fn trail(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) 
     if (mus) {
         let own = trail_m[(y - y0 + 1u) * TRAIL_RIM + x - x0 + 1u];
         var nm = mix(own, msum / n, P.muster_spread) * P.muster_keep;
+        // **The amber charges as a body** (`amber_spread`, 12-11, the Slime
+        // fights lane on Look's check): on a set cell the charge also goes
+        // part of the way to the mean of the set cells beside it, so the
+        // shot amber heats as a whole for some seconds before it springs
+        // (the Trunk's tell; Look draws the heat on the set cells). With
+        // the charge on the cell alone (amber 0.4 a blow, or 0.1), a patch
+        // sprang within a second, or showed a thin haze on a few edge cells.
+        if (P.amber_spread > 0.0 && atomicLoad(&news[setc_at() + i]) > 0u) {
+            var ams = 0.0; var amn = 0.0;
+            for (var dy = 0u; dy < 3u; dy++) {
+                for (var dx = 0u; dx < 3u; dx++) {
+                    let gx = x + dx; let gy = y + dy;
+                    if (gx < 1u || gy < 1u || gx > P.w || gy > P.h) { continue; }
+                    if (atomicLoad(&news[setc_at() + (gy - 1u) * P.w + gx - 1u]) == 0u) { continue; }
+                    ams += trail_m[(y - y0 + dy) * TRAIL_RIM + x - x0 + dx];
+                    amn += 1.0;
+                }
+            }
+            nm = mix(nm, ams / max(amn, 1.0) * P.muster_keep, P.amber_spread);
+        }
         let mk = atomicLoad(&gdep[4u * c + i]);
         // (Not on the Trunk's amber: its walkers' fed marks would fill the
         // amber on a clock.)
