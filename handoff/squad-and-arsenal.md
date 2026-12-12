@@ -93,7 +93,6 @@ memory).
 
 ## State (kept current; newest first)
 
-
 - 2026-12-12 (lane thread): Scott 06:14Z, store turrets read under the
   starter. The shop's turret formula read 8 of 11 families under the
   Sentry and the pane weighed turrets against the squad's gun. Range box
