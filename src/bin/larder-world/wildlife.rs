@@ -346,7 +346,7 @@ impl Makings {
             flora: self.flora,
             seed: self.seed,
         };
-        let now = Now { t, soldiers: &self.soldiers, stepped: true, shots: &[], bullets: &[], bare: (!self.bare.is_empty()).then_some(self.bare.as_slice()), slime, wall: None, front: None, turrets: &[] };
+        let now = Now { t, soldiers: &self.soldiers, stepped: true, shots: &[], bullets: &[], bare: (!self.bare.is_empty()).then_some(self.bare.as_slice()), slime, wall: None, front: None, turrets: &[], charge: &[] };
         let made = std::time::Instant::now();
         let f = Fauna::new(&ground, &now);
         if env().log {
@@ -388,6 +388,7 @@ pub(super) struct Wildlife {
     /// Tier A's eyes (the front, fire, plants) and their worker.
     senses: Senses,
     turrets: Vec<(f32, f32)>,
+    charge: Vec<f32>,
     /// Flocks put up by the slime, its front or a fire, for the sound:
     /// where (world cells) and how many birds (`App::hear` takes them).
     pub(super) wings: Vec<((f32, f32), u32)>,
@@ -462,6 +463,7 @@ pub(super) fn frame(w: &mut Option<Wildlife>, g: &Game<GpuWorld>, depth: &[u8], 
         air: Vec::new(),
         senses: Senses::new(),
         turrets: Vec::new(),
+        charge: Vec::new(),
         wings: Vec::new(),
         waders: Vec::new(),
         shots: Vec::new(),
@@ -571,7 +573,10 @@ pub(super) fn frame(w: &mut Option<Wildlife>, g: &Game<GpuWorld>, depth: &[u8], 
     x.turrets.extend(g.buildings.iter().filter(|b| b.alive && b.built >= 1.0 && matches!(b.kind, Kind::Turret | Kind::Mortar | Kind::Sprayer | Kind::Hunter)).map(|b| b.at));
     x.senses.work(fauna, d.w, d.h, t);
     x.senses.ask(g, t);
-    let now = Now { t, soldiers: &x.soldiers, stepped, shots: &x.shots, bullets: &x.bullets, bare: bare.as_deref(), slime: None, wall: walls, front, turrets: &x.turrets };
+    // each crystal's charge, for the herds coming back to a drained one
+    x.charge.clear();
+    x.charge.extend(g.world.crystals().iter().map(|c| c.1));
+    let now = Now { t, soldiers: &x.soldiers, stepped, shots: &x.shots, bullets: &x.bullets, bare: bare.as_deref(), slime: None, wall: walls, front, turrets: &x.turrets, charge: &x.charge };
     fauna.step(&now);
     x.wings.extend(fauna.take_flushes());
     if x.wings.len() > 16 {
