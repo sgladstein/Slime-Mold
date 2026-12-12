@@ -338,7 +338,7 @@ mod tests {
     use super::*;
 
     fn now<'a>(t: f32, soldiers: &'a [(f32, f32, bool)]) -> Now<'a> {
-        Now { t, soldiers, stepped: true, shots: &[], bullets: &[], bare: None, slime: None, wall: None, front: None, turrets: &[] }
+        Now { t, soldiers, stepped: true, shots: &[], bullets: &[], bare: None, slime: None, wall: None, front: None, turrets: &[], charge: &[] }
     }
 
     #[test]
