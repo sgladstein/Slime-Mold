@@ -128,8 +128,17 @@ long pointed wings whose beat shows in the light, ground birds sit folded,
 fish ripple the whole body (`an_fish_wave`), one grazer in four is young.
 `Drawn::tuck` (the behaviour thread's "into its shell") is drawn; that thread
 sets it. `Marks::animal` packs kin, id and tuck in the second colour word.
-Open: Scott's card on new kinds (raptors, waders, rock lizards; all three
-recommended); a 1070 timing of the new shading.
+Merged as #1343. New kinds (`src/world/fauna/{raptor,wader,lizard}.rs`,
+`Drawn::kind` 4-6, `an_raptor`/`an_wader`/`an_lizard`): soaring raptors on
+drifting thermals, waders in the shallows (their legs press the ripple
+field), lizards on the rock's rim; each their own random numbers. Then (Scott
+06:33Z, "actual different animals") a different grazer animal per planet on
+the same herd rules: `an_grazer` hands kins 1-5 to `an_strider` (giraffe-like,
+its shadow its side view; claim box 1.95), `an_newt`, `an_hopper`,
+`an_rooter`, `an_woolly` (yak); the meadow keeps the shell. Barrens herds
+need `Land::lush` 0.12. Open: walking speed per kind (the herd rules' pace,
+with the behaviour thread), a 1070 timing of the new shading and marks.
+WGSL reserves `throw` and `patch` as names.
 
 ## Food panel sources and rate (2026-12-05)
 

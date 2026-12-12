@@ -65,8 +65,67 @@ cream.
   per animal pixel (nine scute middles, twelve leg segments). Asked Engine and
   measurement for a 1070 timing against main.
 
-## Not done (Scott's card, 12-12 04:31Z)
+## New kinds (round 3, 12-12)
 
-New kinds: soaring raptors over open ground, waders in the shallows, rock
-lizards on warm rock. Rejected again: insects or anything under a cell (reads
-as a slime walker), deer-like grazers, bright colours.
+Built on the recommended option of the new-kinds card (12-12 04:31Z, "all
+three"; unanswered when built). Each is its own module under
+`src/world/fauna/`, with its own random numbers (nothing else on the map
+moves differently), none in the caves or the core, each planet its own
+colours, and drawn in `view.wgsl` (`an_raptor`, `an_wader`, `an_lizard`).
+Clips on the page (`page/kind-*.mp4`).
+
+| | Where and how many (seed 1) | What it does | How it looks |
+|---|---|---|---|
+| Soaring raptor (`raptor.rs`, kind 4) | 2-5 a map by area, one more on the barrens and the highlands (P1 2, P2 3, P4 3) | circles a thermal that drifts with the planet's wind for 20-60 s, then glides 70-180 cells to another, a few wingbeats as it sets off; a shot within 45 cells under it sends it off away from the gun | broad wings bowed forward to the wrist, five fingered primaries, a fanned tail that closes in a glide; each wing lit by its own tilt (the bank drops the inside wing); dark earth tones, so it reads as a silhouette over grass at zoom 6; its soft shadow 15-18 cells down the light. Body 4.5 cells, span about 12 (1.7 soldiers across) |
+| Wader (`wader.rs`, kind 5) | 2-8 a map by shallow water a cell or two from the bank, slower than 3 cells/s (P1 3, P3 2, P4 2, P5 6); none on the barrens or the highlands | stands watching, stalks a few slow steps along the shallows, jabs, rests hunched; soldiers within 30, a shot within 60 or the slime's edge within 8 put it up, and it lands in other shallows 50-220 off, away from them and the slime | standing: slim body, folded wings, the neck up or out, a dagger bill; its legs press the water's own ripple field (`Fauna::waders`), so it leaves rings as a wading soldier does. Flying: broad round wings beating slowly, neck in, legs trailing. Heron grey, egret pale, bittern brown, slate with a rufous neck |
+| Rock lizard (`lizard.rs`, kind 6) | 3-14 a map on rock 0.8-6 cells in from its edge, half as many again on the barrens and the highlands (P1 5, P2 12, P6 5) | basks, its head turning, then darts 2-9 cells along the rim and freezes; soldiers within 18, a shot within 40 or the slime within 6 send it into a crack (it fades out) until all is quiet | flat head, slim body, four splayed legs paddling in diagonal pairs, a long tapering tail; running, a wave swings body and tail; basking, the tail curls aside. 3.4 cells long so it reads as a lizard and not a speck (a speck reads as a slime walker). Spotted, banded, striped or with a blue-grey tail by planet |
+
+Found while building: a flushed wader re-picked its landing every step while
+a threat stayed near it and circled on the spot (now once every 2 s); a
+raptor's thermal kept 10 cells in from the edge let the circle hang off the
+map (now the whole circle stays on); a white fan tail drawn as a narrow wedge
+read as a mouse pointer (now a broad round fan, its base the body's colour).
+
+Checks: 26 fauna tests (3 raptor, 1 wader, 1 lizard new), clippy, the view's
+shader tests; filmed on planets 1-6 seed 1 at zoom 6, 10, 12 and 16-18.
+Frame cost: a few more marks a frame (2-5 raptors, 0-8 waders, 3-14 lizards,
+each drawn only on screen); not timed on the 1070.
+
+## A different animal on each planet (round 4, 12-12)
+
+Scott (06:33Z): "I meant to go way deeper than different skins on the same
+creatures. I meant make new creatures. they could all have similar behavior
+(grazer), but different body shape, walking animation, maybe movement
+differences", and "actual different animals." So each planet's grazer is now
+its own animal on the same herd rules (`fauna.rs` sends its planet's kind;
+`an_grazer` hands kinds 1-5 to their own drawing in `view.wgsl`). The meadow
+keeps the shell grazer, his favourite since 12-05.
+
+| Planet | Animal | Body | How it moves |
+|---|---|---|---|
+| Meadow (P1) | shell grazer (`an_grazer`) | lit tortoise-like dome, scutes, six jointed legs | tripod gait, crops with its head, draws into its shell |
+| Barrens (P2) | strider (`an_strider`) | tall long-necked browser in brown patches on a pale net, a dark mane, two horns, a tail switch | paces (both legs of a side together) in slow long strides, the neck nodding with each; browses with the neck out and down, stands it up when alert. From above its legs stand under it and barely show, so its shadow is its side view: four long legs swinging, the body up on them, the neck rising to the head |
+| Fen (P3) | bog newt (`an_newt`) | long flat body, six splayed legs with toes, rows of yellow spots, glossy | the body and tail wriggle in a wave as it walks; in water it folds its legs and swims on the wave |
+| Valley (P4) | hopper (`an_hopper`) | round body, big hind feet, long ears | bounds: on the ground four tenths of a hop and in the air six, stretched out with its shadow apart; ears go up when alert and lie back in a run; a pale scut flashes when frightened |
+| Jungle (P5) | rooter (`an_rooter`) | tapir-like barrel, dark in front with a pale saddle over the back half, ears with pale rims; the young brown with cream stripes | trots; its snout sweeps the ground as it feeds |
+| Highlands (P6) | woolly (`an_woolly`) | yak-like: a boxy shaggy body whose hair parts at the spine and hangs in a ragged skirt, a hump over the shoulders, dark face, pale muzzle, wide pale horns curving forward | plods; the skirt sways over its hooves |
+
+Sizes and stride rates differ by kind (`fauna.rs`, the grazer's `Drawn`): the
+strider, newt, rooter and yak 1.2-1.3 times the shell; strides a cell walked
+half the shell's for the strider, three quarters for the hopper (long
+bounds), 1.25-1.4 times for the yak and rooter (short quick steps). How fast each herd walks is still the
+herd rules' (the behaviour thread's `step_grazers`), the same for all six.
+
+Looks that did not read at zoom 14: a small high body on four spider-jointed
+legs (a tick), a body of five humps on many short legs (a maggot), the yak's
+hair as even stripes swept back from a dark spine (a feather, then a
+woodlouse), a giraffe's coat with the net and patches swapped, and leg
+shadows with no neck in them (a patterned slug with a matchstick).
+
+The barrens had no herds on seed 1: its grass rarely reached the share a herd
+asks for. A herd there now needs 0.12 of the plants' cover, not 0.35
+(`Land::lush`): 34 striders on seed 1.
+
+Clips on the [page](https://claude.ai/artifact/SmNBRMhoQKdCxGJYu3vm6b) (copy in `page/`, top section): each planet's herd at zoom 12 and 6
+(seed 1, idle hand, 6-9 s), close-ups at zoom 12-14, the three new kinds. Frame cost: the strider's shadow box is larger (1.95 body lengths, from
+1.3); the rest draw in about the shell's box. Not timed on the 1070.
