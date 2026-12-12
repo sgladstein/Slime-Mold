@@ -298,6 +298,32 @@ his pick (12-05 04:00Z, "Merge the ecosystem work so I can play test"):
   heat, fresh and char fields. Stills in
   `Reports/trees-team-a-2026-12-04/fire/`.
 
+## Planets with a history (12-12, thread "Make flora a living ecosystem")
+
+Scott's card 12-11 23:48Z picked world gen first. Built on branch
+`claude/project-thread-p23i0v` ([report](../Reports/planet-history-2026-12-12/README.md)):
+
+- `Map::damp` (map cells, 0-255): `ecology::Land.wet`, written by
+  `ecology::grow`. Not saved. `plants::moisture_from_map` (called in
+  `Engine::with_map`, GPU only; `big.rs` is frozen) reassigns the noise
+  patches by the damp's rank, so the spread of moisture is unchanged.
+- `ecology::history(biome)` -> (fires, floods, most share a fire takes);
+  `Past { burnt, flood }` from `succeed`; draws from `STREAM_HISTORY` (10).
+  Fires: lit at a dry wooded site, a random-order frontier, catch
+  `0.8 x ring weight x fuel x dryness`, relit up to 4 times if under a
+  third of its cap. Burnt sites reseed with `+2` pull and pick pioneers
+  x12 (not bushes), crowns 0.9-1.1. `RECENT` rounds before the end the
+  last fire; the understory makes it a grass glade. Floods: `Land::rise`
+  (height over the nearest wet block) under the flood's reach and within
+  48 map cells of water drown non-willows; the last flood's plain is reeds
+  under 0.35 of its reach and lush grass above.
+- `LARDER_HISTORY_LOG=1` prints each fire and flood while a planet is made.
+- Open: banded scrub on the Barrens and Highlands (a Klausmeier model in
+  Python did not band in three tries; a contour-band fallback from the
+  relief is the next thing to try), the Jungle's windthrow thickets, and
+  the parked in-play prototype (burns heal in stages, the patch in the
+  project files `flora-ecosystem/`).
+
 ## Waiting on the owner
 
 - **Fen moat or rock rims**: a blind A/B, with the key in
