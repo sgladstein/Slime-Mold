@@ -1,0 +1,294 @@
+--- a/src/world/view.wgsl	2026-12-12 04:16:02.711028920 +0000
++++ b/src/world/view.wgsl	2026-12-12 09:20:32.773683472 +0000
+@@ -6863,6 +6863,8 @@
+ // A rock top's steepest slope as the light sees it (height over cells):
+ // a sheer face is a band a cell wide, lit or shaded, not black.
+ const ROCK_SLOPE: f32 = 1.3;
++const MK_SLOPE: f32 = 2.6;
++const MK_EXAG: f32 = 1.5;
+ // A cliff's face's slope at most, for its light (`terrain_top`).
+ const FACE_SLOPE: f32 = 3.0;
+ // The beds a slope or face of rock shows, fine cells of height apart, and
+@@ -7105,11 +7107,36 @@
+             // Rough stone only: a worked wall's edge is cut straight.
+             o.d += o.t.wall * 0.45 * (1.0 - smoothstep(1.0, 2.0, o.t.hd)) * (vnoise(q * 1.1 + 31.0) + 0.5 * vnoise(vec2<f32>(x, y) * 2.7 + 7.0) - 0.75);
+         }
++        let rk = (1.0 - o.t.wall) * (1.0 - o.t.face);
++        if (rk > 0.0) {
++            let q = vec2<f32>(0.8 * x - 0.6 * y, 0.6 * x + 0.8 * y);
++            let jag = (mk_ridged(q * 0.9 + 3.0) - 0.5) * 0.35;
++            o.d += rk * jag * smoothstep(0.0, 0.6, length(o.t.grad));
++        }
+         o.cov = clamp(0.5 + o.d * P.zoom, 0.0, 1.0);
+     }
+     return o;
+ }
+ 
++// MOCK (mountain look 12-12): rock's own rise, bilinear over the terrain
++// cells, for curvature (crests lit, gullies in shade).
++fn mk_rise_c(ix: i32, iy: i32) -> f32 {
++    let p = tcell[tidx(ix, iy)];
++    let k = (p >> 16u) & 15u;
++    if (k != ROCK || ((p >> 20u) & 15u) == 15u || byte(p, 0u) <= 0.0) { return 0.0; }
++    return byte(p, 1u) * TER_TALL;
++}
++fn mk_rise(x: f32, y: f32) -> f32 {
++    let fx = x - 0.5; let fy = y - 0.5;
++    let ix = i32(floor(fx)); let iy = i32(floor(fy));
++    let tx = fx - floor(fx); let ty = fy - floor(fy);
++    let sx = tx * tx * (3.0 - 2.0 * tx); let sy = ty * ty * (3.0 - 2.0 * ty);
++    return mix(mix(mk_rise_c(ix, iy), mk_rise_c(ix + 1, iy), sx), mix(mk_rise_c(ix, iy + 1), mk_rise_c(ix + 1, iy + 1), sx), sy);
++}
++fn mk_ridged(p: vec2<f32>) -> f32 {
++    let n = face_noise(p);
++    return 1.0 - abs(2.0 * n - 1.0);
++}
+ // A cliff face's stone: value noise on two turned grids (on the cells'
+ // own grid it shows their squares), `terrain_top` smears it down the face.
+ fn face_noise(p: vec2<f32>) -> f32 {
+@@ -7127,7 +7154,7 @@
+     let inward = t.grad / gl;
+     // At most 5 pixels wide, so at zoom 12-24 the shaded side is a crisp
+     // band, not a cell of blur (the planet review 11-15).
+-    let k = (1.0 - smoothstep(0.0, min(TER_BEVEL, 5.0 / P.zoom), d)) * (1.0 - t.face);
++    let k = (1.0 - smoothstep(0.0, min(TER_BEVEL, 5.0 / P.zoom), d)) * (1.0 - t.face) * t.wall;
+     // Raised: the bevel tilts enough that the side toward the light is lit
+     // and the far side shaded (11-14, art lead: rock read as a flat
+     // cutout at barren's value; the tilt was 0.35 + 0.15 h), and a thin
+@@ -7154,7 +7181,8 @@
+         // in shade by the way it faces (at `ROCK_SLOPE` a face toward the
+         // sun and one away read alike).
+         lraw = lg;
+-        let cap = mix(ROCK_SLOPE, FACE_SLOPE, t.face);
++        let cap = mix(MK_SLOPE, FACE_SLOPE, t.face);
++        lg *= mix(MK_EXAG, 1.0, t.face);
+         let sl = length(lg);
+         if (sl > cap) { lg *= cap / sl; }
+     }
+@@ -7202,36 +7230,58 @@
+     // buttresses down their fall line.
+     var rch = 0.5;
+     let lrl = length(lraw);
+-    let st = smoothstep(0.5, 1.2, lrl) * (1.0 - t.face) * (1.0 - t.wall);
++    let st = smoothstep(0.08, 0.6, lrl) * (1.0 - t.face) * (1.0 - t.wall) * smoothstep(3.5, 6.5, P.look_zoom);
+     if (st > 0.0) {
+         let p = ta.p;
+         let dn = lraw / lrl;
+         let tg = vec2<f32>(-dn.y, dn.x);
+         var c0 = 0.0;
+         var c1 = 0.0;
++        var f0 = 0.0;
++        var f1 = 0.0;
+         for (var j = 0; j < 4; j++) {
+             let o = (p + dn * (0.7 * f32(j) - 1.05)) * 0.8;
+-            c0 += face_noise(o);
+-            c1 += face_noise(o + tg * 0.2);
+-        }
+-        c0 = clamp(0.5 + 1.6 * (c0 / 4.0 - 0.5), 0.0, 1.0);
+-        c1 = clamp(0.5 + 1.6 * (c1 / 4.0 - 0.5), 0.0, 1.0);
++            c0 += mk_ridged(o);
++            c1 += mk_ridged(o + tg * 0.2);
++            let o2 = (p + dn * (0.35 * f32(j) - 0.5)) * 2.1 + 40.0;
++            f0 += mk_ridged(o2);
++            f1 += mk_ridged(o2 + tg * 0.12);
++        }
++        c0 = clamp(0.5 + 1.8 * (c0 / 4.0 - 0.5), 0.0, 1.0);
++        c1 = clamp(0.5 + 1.8 * (c1 / 4.0 - 0.5), 0.0, 1.0);
++        let fz = smoothstep(5.0, 10.0, P.look_zoom);
+         rch = mix(0.5, c0, st);
+-        lg += tg * (c1 - c0) / 0.15 * 0.6 * st;
++        lg += tg * ((c1 - c0) / 0.2 * 0.62 + fz * (f1 - f0) / 0.12 * 0.3 / 4.0) * st;
++    }
++    var crest = 0.0;
++    var gully = 0.0;
++    var hgt = 0.0;
++    if (t.wall < 1.0 && t.face < 0.5) {
++        let p = ta.p;
++        let r = 1.25;
++        let h0 = mk_rise(p.x, p.y) + land_at(p.x, p.y);
++        let hs = mk_rise(p.x + r, p.y) + land_at(p.x + r, p.y) + mk_rise(p.x - r, p.y) + land_at(p.x - r, p.y) + mk_rise(p.x, p.y + r) + land_at(p.x, p.y + r) + mk_rise(p.x, p.y - r) + land_at(p.x, p.y - r);
++        let lap = hs * 0.25 - h0;
++        crest = smoothstep(0.15, 1.1, -lap) * (1.0 - t.wall);
++        gully = smoothstep(0.1, 1.0, lap) * (1.0 - t.wall);
++        hgt = t.rv;
+     }
+     let rim = mix(smoothstep(0.0, 2.0, t.h), 1.0, t.wall);
+     let n = normalize(vec3<f32>(-inward * k * rim * (0.8 + 0.2 * min(t.h, 3.0)) * (1.0 - 0.85 * t.wall) - lg, 1.0));
+     var shade = 1.0 + 1.25 * (dot(n, l) - l.z);
+     // Rock's faces away from the sun keep the sky's light: at 2.2 a
+     // hogback's long back went near black at zoom 12.
+-    shade = mix(shade, 0.35 + 0.65 * shade, 1.0 - t.wall);
++    shade = mix(shade, 0.36 + 0.64 * shade, 1.0 - t.wall);
++    shade *= (1.0 - 0.45 * gully) * (1.0 + 0.35 * crest * max(dot(n, l), 0.2));
++    // aerial: high rock a little lighter and cooler, the foot darker
++    shade *= 1.1 * mix(0.92, 1.15, smoothstep(0.0, 10.0, hgt)) * mix(1.0, 1.0, t.wall);
+     // A cliff's face in shade keeps more of the sky: from straight above
+     // a face away from the sun is steep enough to go black, and a black
+     // band with a lit rim read as a trench, not rock (the first films).
+     shade = mix(shade, 0.42 + 0.6 * max(shade, 0.0), t.face);
+     let half_v = normalize(l + vec3<f32>(0.0, 0.0, 1.0));
+     let spec = pow(max(dot(n, half_v), 0.0), 20.0) * 0.08;
+-    let lit_edge = max(dot(-inward, normalize(l.xy)), 0.0) * (1.0 - smoothstep(0.0, 2.0, d * P.zoom)) * (1.0 - t.face);
++    let lit_edge = max(dot(-inward, normalize(l.xy)), 0.0) * (1.0 - smoothstep(0.0, 2.0, d * P.zoom)) * (1.0 - t.face) * t.wall;
+     // The hedge's grain: clumps a cell and a half across, finer leaves
+     // in them, darker where the cells are worn (their health is already
+     // the albedo's value), and a dark fringe where the lumpy edge ends.
+@@ -7295,6 +7345,18 @@
+             alb = mix(alb, moss, MOSS_COVER * mp * (1.0 - t.wall));
+         }
+     }
++    // MOCK r1: rock takes its planet's ground hue.
++    if (t.wall < 1.0) {
++        let gs = plain_soil(0.3);
++        let gl = max(dot(gs, vec3<f32>(0.3, 0.59, 0.11)), 1.0);
++        let al = dot(alb, vec3<f32>(0.3, 0.59, 0.11));
++        alb = mix(alb, gs / gl * al, 0.4 * (1.0 - t.wall));
++        // MOCK r2: never more than twice the ground's own value, so dark
++        // planets' rock does not glow on its floor.
++        let cap = 1.7 * dot(gs, vec3<f32>(0.3, 0.59, 0.11));
++        let a2 = dot(alb, vec3<f32>(0.3, 0.59, 0.11));
++        alb *= mix(1.0, min(1.0, cap / max(a2, 1e-3)), 1.0 - t.wall);
++    }
+     // (A door's cells drew a timber grate on the map's grid here until
+     // 2026-11-30; `door_over` draws the door now.)
+     // Level 4's alloy: a little gloss, and its plate seams lit from
+@@ -7656,6 +7718,83 @@
+     return f;
+ }
+ 
++// MOCK r2 (mountain look 12-12): debris shed off rock onto the ground.
++// The distance to the nearest rock cell (a 7 x 7 scan of `tcell`) stands
++// in for a per-cell scree weight a real build writes in levelgen. The foot
++// is gravel and stones laid over the ground's own pattern (plates, cracks,
++// ripples), so it goes rock -> gravel -> ground; contact shade under it.
++fn mk_scree(c0: vec3<f32>, x: f32, y: f32) -> vec3<f32> {
++    let ix = i32(floor(x)); let iy = i32(floor(y));
++    var dmin = 9.0;
++    var ra = vec3<f32>(0.0);
++    var rw = 0.0;
++    for (var j = -10; j <= 10; j += 2) {
++        for (var i = -10; i <= 10; i += 2) {
++            let p = tcell[tidx(ix + i, iy + j)];
++            if (((p >> 16u) & 15u) != ROCK || ((p >> 20u) & 15u) == 15u || byte(p, 0u) <= 0.0) { continue; }
++            let cc = ter_cell(p);
++            if (cc.w <= 0.0) { continue; }
++            let bx = f32(ix + i); let by = f32(iy + j);
++            let dx = max(max(bx - 0.5 - x, x - bx - 1.5), 0.0);
++            let dy = max(max(by - 0.5 - y, y - by - 1.5), 0.0);
++            let dd = length(vec2<f32>(dx, dy));
++            dmin = min(dmin, dd);
++            let w = 1.0 / (1.0 + dd * dd);
++            ra += w * cc.xyz; rw += w;
++        }
++    }
++    if (rw <= 0.0) { return c0; }
++    ra /= rw;
++    let p = vec2<f32>(x, y);
++    let l = normalize(LIGHT);
++    var c = c0 * (1.0 - 0.1 * (1.0 - smoothstep(0.0, 2.5, dmin)));
++    let nr = vnoise(p * 0.22 + 17.0) * 0.6 + vnoise(p * 0.6 + 3.0) * 0.4;
++    let wv = mix(3.0, 7.0, vnoise(p * 0.12 + 91.0));
++    let u = clamp(dmin / wv + 0.45 * (nr - 0.5), 0.0, 1.0);
++    let deb = (1.0 - u) * (1.0 - u);
++    if (deb <= 0.0) { return c; }
++    // Under the slime and crystals, not over them.
++    let mu = mat_at(x, y);
++    let under = mu.vis * (1.0 - smoothstep(0.02, 0.25, max(mu.body, mu.gem)));
++    if (under <= 0.0) { return c0; }
++    // MOCK r3: the gravel in the ground's own hue, a little toward the
++    // rock (r2's rock-hued gravel read as a grey halo); stones placed on a
++    // jittered grid (r2's noise thresholds keyed to distance drew contour
++    // rings), dense and large at the foot, sparse and small further out.
++    let lw = vec3<f32>(0.3, 0.59, 0.11);
++    let gl = max(dot(c, lw), 1e-3);
++    let rl = max(dot(ra, lw), 1e-3);
++    let gs = plain_soil(0.0);
++    let gh = gs / max(dot(gs, lw), 1e-3);
++    let grav0 = mix(gh, ra / rl, 0.3) * gl * 0.9;
++    let grav = mix(c, grav0, 0.55) * (0.94 + 0.12 * vnoise(p * 0.7));
++    var stone = 0.0;
++    var sn = vec2<f32>(0.0);
++    var sh = 0.0;
++    let cs = 0.85;
++    let g0 = floor(p / cs);
++    for (var j = -1; j <= 1; j++) {
++        for (var i = -1; i <= 1; i++) {
++            let g = g0 + vec2<f32>(f32(i), f32(j));
++            let hj = vec2<f32>(hash2(g + 3.1), hash2(g + 7.7));
++            let ctr = (g + 0.15 + 0.7 * hj) * cs;
++            let keep = hash2(g + 11.3);
++            if (keep > deb * 1.15) { continue; }
++            let rad = cs * mix(0.16, 0.42, hash2(g + 5.9)) * (0.55 + 0.45 * deb);
++            let v = (p - ctr) / rad;
++            let r2 = dot(v, v);
++            if (r2 < 1.0 && 1.0 - r2 > stone) { stone = 1.0; sn = v; sh = hash2(g + 2.2); }
++        }
++    }
++    let nz = sqrt(max(1.0 - dot(sn, sn), 0.0));
++    let litS = clamp(0.55 + 0.9 * dot(normalize(vec3<f32>(sn, nz + 0.2)), l), 0.45, 1.35);
++    let stc = mix(ra / rl * gl * 1.15, grav0, 0.45) * (0.85 + 0.3 * sh) * litS;
++    // a soft dark ring round each stone where it sits in the gravel
++    let ring = 1.0 - 0.18 * (1.0 - stone) * 0.0;
++    let g = mix(grav * ring, stc, stone);
++    return mix(c0, mix(c, g, smoothstep(0.0, 0.4, deb) * 0.9), under);
++}
++
+ // The ground's colour `c` at world point (x, y) with the hard terrain over
+ // it (`terrain_at`): the shadow it casts, then its top, lit, with an
+ // antialiased edge. Where the terrain covers the pixel whole, `base` takes
+@@ -7682,15 +7821,34 @@
+             // soft band 20-25 px wide at zoom 24; it faded over the field's
+             // 0.05-0.6, a cell or so).
+             let qd = (q.s - TER_ISO) / max(length(q.grad), 1e-4);
+-            c *= 1.0 - TER_SHADE * reach * clamp(0.5 + 0.5 * qd * P.zoom, 0.0, 1.0);
++            // MOCK r1: no offset copy of the outline (it read as a drop
++            // shadow, so the rock floated); the long shadow from the
++            // height (`sky_ray`) carries it. Only walls keep theirs.
++            c *= 1.0 - TER_SHADE * reach * clamp(0.5 + 0.5 * qd * P.zoom, 0.0, 1.0) * q.wall;
+         }
+     }
+-    if (cov <= 0.0) { return c; }
++    var cv = cov;
++    if (ta.t.s > 0.0 && ta.t.wall < 0.5 && ta.t.face < 0.5) {
++        let p = vec2<f32>(x, y);
++        let nb = vnoise(p * 2.2 + 41.0) - 0.5;
++        cv = clamp(0.5 + (ta.d + 0.25 * nb) * P.zoom, 0.0, 1.0);
++    }
++    if (cv <= 0.0) { return c; }
+     // The top: flat, beveled down to the edge within TER_BEVEL, the bevel
+     // a little steeper the taller the terrain.
+     var top = terrain_top(ta);
++    // MOCK foot: low rock is half buried in its own scree and the land's
++    // soil, so it rises out of the ground rather than sitting on it.
++    if (ta.t.wall < 0.5 && ta.t.face < 0.5) {
++        let p = vec2<f32>(x, y);
++        let nn = vnoise(p * 0.35 + 77.0) * 0.7 + vnoise(p * 0.8 + 5.0) * 0.3;
++        let em = smoothstep(0.2, 1.6, 0.7 * ta.d + 0.35 * ta.t.rv + 1.4 * (nn - 0.5));
++        let st = smoothstep(0.48, 0.62, vnoise(p * 0.85 + 9.0) * 0.6 + vnoise(p * 1.9 + 3.0) * 0.4);
++        let scree = mix(c, top * 0.9, 0.25 + 0.45 * st);
++        top = mix(scree, top, em);
++    }
+     if (caves_lit()) { top = cave_rock(top, under_sky); }
+-    return mix(c, top, cov);
++    return mix(c, top, cv);
+ }
+ 
+ // An absorbed walker (the engine's `ABSORB_BIT`, 11-14; art director:
+@@ -8397,7 +8555,8 @@
+             // most of the screen on a map smaller than it).
+             let ta = terrain_at(fx, fy);
+             let n = atomicExchange(&specks[y * P.stride + x], 0u);
+-            if (ta.cov >= 1.0) {
++            let mk_foot = ta.near && ta.t.wall < 0.5 && ta.t.face < 0.5 && ta.d < 1.8;
++            if (ta.cov >= 1.0 && !mk_foot) {
+                 speck_gem = 1.0;
+                 var top = terrain_top(ta);
+                 if (caves_lit()) { top = cave_rock(top, sky_at(fx, fy)); }
+@@ -8410,6 +8569,7 @@
+             } else {
+                 tree_i = y * P.stride + x;
+                 c = shaded(fx, fy, 0.75 / f32(P.fine));
++                c = mk_scree(c, fx, fy);
+                 c = terrain_over(c, fx, fy);
+                 if (ta.near) { c = door_over(c, fx, fy, true); }
+             }
