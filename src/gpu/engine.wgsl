@@ -1213,6 +1213,9 @@ const KEEP: u32 = 128u;
 // The slime's births stop at a ceiling, species 0's `cap` (mod.rs
 // `WORLD_CEIL`), outside a garden too.
 const CEIL: u32 = 256u;
+// Thrown slime slides along rock (mod.rs `WORLD_SLIDE`, owner's card
+// 2026-12-12 08:41Z: a shield's throw in a cave goes on down the tunnel).
+const SLIDE: u32 = 512u;
 const OWN_SP: u32 = 3u;
 const PILE_BITS: u32 = 0xFFu;
 const WET: u32 = 0x100u;
@@ -1437,6 +1440,79 @@ fn wall_between(x0: f32, y0: f32, x1: f32, y1: f32) -> u32 {
         if (j != NONE && (ground[j] & WALL) != 0u) { return j; }
     }
     return NONE;
+}
+// **Rock between** (the shield's Pulse and Repulse in caves, owner's card
+// 2026-12-12 08:41Z, "Rock blocks, throws go down tunnel"): whether the
+// straight line from (x0, y0) to (x1, y1) crosses a cell that is not agar
+// (rock, a built wall, off the dish), the start cell left out; through a
+// corner exactly, both cells beside it must be. `wall_between`'s march, at
+// most 256 cells (a shield's reach is under 100 fine cells).
+fn rock_between(x0: f32, y0: f32, x1: f32, y1: f32) -> bool {
+    var cx = i32(floor(x0));
+    var cy = i32(floor(y0));
+    let ex = i32(floor(x1));
+    let ey = i32(floor(y1));
+    let dx = x1 - x0;
+    let dy = y1 - y0;
+    let sx = select(-1, 1, dx > 0.0);
+    let sy = select(-1, 1, dy > 0.0);
+    let big = 1.0e9;
+    var tx = big;
+    var ty = big;
+    var dtx = big;
+    var dty = big;
+    if (abs(dx) > 1.0e-6) {
+        dtx = 1.0 / abs(dx);
+        tx = (select(f32(cx), f32(cx + 1), dx > 0.0) - x0) / dx;
+    }
+    if (abs(dy) > 1.0e-6) {
+        dty = 1.0 / abs(dy);
+        ty = (select(f32(cy), f32(cy + 1), dy > 0.0) - y0) / dy;
+    }
+    for (var n = 0u; n < 256u; n++) {
+        if (cx == ex && cy == ey) { return false; }
+        if (tx < ty) {
+            cx += sx;
+            tx += dtx;
+        } else if (ty < tx) {
+            cy += sy;
+            ty += dty;
+        } else {
+            let a = cell(f32(cx + sx) + 0.5, f32(cy) + 0.5);
+            let b = cell(f32(cx) + 0.5, f32(cy + sy) + 0.5);
+            if ((a == NONE || agar[a] == 0u) && (b == NONE || agar[b] == 0u)) { return true; }
+            cx += sx;
+            cy += sy;
+            tx += dtx;
+            ty += dty;
+        }
+        let j = cell(f32(cx) + 0.5, f32(cy) + 0.5);
+        if (j == NONE || agar[j] == 0u) { return true; }
+    }
+    return false;
+}
+// Where a burst with sight (the strike row's last word -(r + 1), r its
+// reach in fine cells; `Engine::sight`) sees (x, y) from: the centre if
+// it stands on agar and the line is clear (z 1), else the nearest unit
+// within r of the centre with a clear line (z 2), else none (z 0).
+fn seen_from(x: f32, y: f32) -> vec3<f32> {
+    let c = cell(P.kx, P.ky);
+    if (c != NONE && agar[c] != 0u && !rock_between(P.kx, P.ky, x, y)) { return vec3<f32>(P.kx, P.ky, 1.0); }
+    let r = -P.kir - 1.0;
+    var best = vec3<f32>(0.0);
+    var bd = 1.0e30;
+    for (var u = 0u; u < P.nunits; u++) {
+        let ux = f32(SQ.units[u].x) + 0.5;
+        let uy = f32(SQ.units[u].y) + 0.5;
+        let ox = ux - P.kx;
+        let oy = uy - P.ky;
+        if (ox * ox + oy * oy > r * r) { continue; }
+        let d = (ux - x) * (ux - x) + (uy - y) * (uy - y);
+        if (d >= bd || rock_between(ux, uy, x, y)) { continue; }
+        bd = d;
+        best = vec3<f32>(ux, uy, 2.0);
+    }
+    return best;
 }
 // The most a trail keeps of its spread value a step, soil and all (the
 // scents review, 2026-11-28, finding 1, Reports/scent-review-2026-11-28):
@@ -5654,7 +5730,31 @@ fn fly(@builtin(global_invocation_id) gid: vec3<u32>) {
     let sh = shield_shut(j, cell(wk.x, wk.y));
     if (sh) { shield_press(j); }
     let shut = j == NONE || sh || (agar[j] == 0u && !under && !(lofted && (ground[j] & WALL) != 0u));
-    if (shut || (!over && wall_between(wk.x, wk.y, nx, ny) != NONE)) { at = vec4<f32>(wk.x, wk.y, unit(keyed(P.s_spore_h, t, k | 0x40000000u)) * TAU, fw); }
+    if (shut || (!over && wall_between(wk.x, wk.y, nx, ny) != NONE)) {
+        // **It slides along rock** (`SLIDE`, owner's card 2026-12-12
+        // 08:41Z, "throws go down tunnel"): a thrown walker, not a lump's
+        // member, a droplet or one a bubble stopped, turns by the least of
+        // half a radian, one or a right angle, either way (a coin for
+        // which first), that is open and flies on along it, so a throw
+        // into a cave's wall goes on down the tunnel. With none open, or
+        // `SLIDE` off, it stops and takes a random heading, as before.
+        var turned = false;
+        if (world(SLIDE) && flung && lh == 0u && !doom && !under && !sh) {
+            let coin = select(1.0, -1.0, (keyed(P.s_spore_h, t, k | 0x08000000u) & 1u) != 0u);
+            for (var a = 1u; a <= 3u && !turned; a++) {
+                for (var e = 0u; e < 2u && !turned; e++) {
+                    let h2 = h + coin * select(1.0, -1.0, e == 1u) * select(0.5 * f32(a), 1.5707964, a == 3u);
+                    let x2 = wk.x + cos(h2) * sst;
+                    let y2 = wk.y + sin(h2) * sst;
+                    let j2 = cell(x2, y2);
+                    if (j2 == NONE || agar[j2] == 0u || shield_shut(j2, here_c) || wall_between(wk.x, wk.y, x2, y2) != NONE) { continue; }
+                    at = vec4<f32>(x2, y2, h2, fw);
+                    turned = true;
+                }
+            }
+        }
+        if (!turned) { at = vec4<f32>(wk.x, wk.y, unit(keyed(P.s_spore_h, t, k | 0x40000000u)) * TAU, fw); }
+    }
     // Buried, it is drawn as no droplet (its fourth word 0) and lays no
     // flight; its timer holds.
     if (under) {
@@ -5764,7 +5864,9 @@ fn hit(@builtin(global_invocation_id) gid: vec3<u32>) {
     let dx = f32(i32(i % P.w) - i32(P.kx));
     let dy = f32(i32(i / P.w) - i32(P.ky));
     let d2 = dx * dx + dy * dy;
-    if (P.kr > 0.0 && d2 <= P.kr * P.kr) {
+    // Rock blocks a shield's (`seen_from`, 12-12): the trail behind it
+    // stays.
+    if (P.kr > 0.0 && d2 <= P.kr * P.kr && (P.kir >= 0.0 || seen_from(f32(i % P.w) + 0.5, f32(i / P.w) + 0.5).z > 0.0)) {
         // A burst takes both moulds alike in a garden too, as the CPU's
         // (`Garden::burst`, `Garden::cord`): the det cord is the player's
         // cut, for shaping their own mould as well as the enemy's.
@@ -5796,6 +5898,9 @@ fn kill(@builtin(global_invocation_id) gid: vec3<u32>) {
     // not, a spore too, as the CPU's `infect` takes every living slot.
     if (P.kir > 0.0 && P.sick_steps > 0u && d <= P.kir) { sick[k] = P.sick_steps + P.immune; }
     if (st == L_SPORE || P.kr <= 0.0 || d > P.kr) { return; }
+    // Rock blocks a shield's Pulse (`seen_from`, 12-12): slime in the
+    // next tunnel lives.
+    if (P.kir < 0.0 && seen_from(wk.x, wk.y).z == 0.0) { return; }
     // A lump's armoured member is hurt, not counted (`BigDish::strike`).
     if (armoured(k)) { return; }
     atomicAdd(&wstat[3], 1u);
@@ -6209,6 +6314,20 @@ fn fling(@builtin(global_invocation_id) gid: vec3<u32>) {
     if (P.kir > 0.5) {
         tm = max(steps, 1u);
         head = P.kcr;
+    }
+    // Rock blocks a shield's throw (the row's last word below 0,
+    // `seen_from`, owner's card 2026-12-12 08:41Z): only what the centre
+    // sees is thrown straight out from it, and what only a soldier sees
+    // (round a bend of a cave) straight away from that soldier, down its
+    // tunnel; the slime behind rock stays.
+    if (P.kir < 0.0) {
+        let o = seen_from(wk.x, wk.y);
+        if (o.z == 0.0) { return; }
+        if (o.z > 1.5) {
+            let ax = wk.x - o.x;
+            let ay = wk.y - o.y;
+            if (ax * ax + ay * ay > 1.0e-6) { head = atan2(ay, ax); }
+        }
     }
     atomicSub(&occ[cell(wk.x, wk.y)], 1u);
     spec[k] = (w & 0x1FFu) | (L_SPORE << 9u) | FLUNG | (tm << 16u);

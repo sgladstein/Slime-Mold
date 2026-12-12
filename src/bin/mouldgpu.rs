@@ -3571,6 +3571,9 @@ mod tests {
         // order: the GPU sort (gpu/sort.rs, 11-24) would renumber them.
         let twin = slime_mould::gpu::Settings { sort: None, ..race_settings(seed, scale, walkers) };
         let mut gpu = Game::new(GpuWorld::new(&device, &queue, twin, scale), rules, seed);
+        // The thrown slide along rock (`Engine::fling_slide`, 2026-12-12)
+        // is the GPU's alone: off for the twin.
+        gpu.world.e.fling_slide = false;
         cpu.bank = 1.0e9;
         for k in 0..cpu.soldiers.len() {
             assert!(cpu.apply(Cmd::Order(k, Order::Attack)));
