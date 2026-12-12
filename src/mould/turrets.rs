@@ -228,18 +228,25 @@ impl Family {
     }
 
     /// Its average at planet 1 (first guesses; build first, balance later).
+    /// The Picket's rate 0.45 and the Fan's 1.5 until 2026-12-12 (the
+    /// owner: "the turret guns should be better to buy in the store"): in
+    /// the range box the Picket killed 0.48x the Sentry it replaces at 10
+    /// cells and 0.4x at 30, the Fan 0.84x up close, its own job. At 1.0
+    /// the Picket matches the Sentry near and reaches 40 cells (12x it
+    /// there); the Fan at 2.0 is 1.15x near and 2x at 30.
+    /// `Reports/turret-dps-2026-12-12/`.
     pub fn average(self) -> Average {
         let a = |range, rate, spread, shots, blast, slots, budget, over, from| Average { range, rate, spread, shots, blast, slots, budget, over, from };
         match self {
             Family::Sentry => a(1.0, 1.0, 0.5, 1, 1.0, 3, 6, 0.35, 1),
             Family::Repeater => a(0.67, 2.2, 1.5, 1, 1.0, 4, 5, 0.2, 1),
-            Family::Picket => a(1.6, 0.45, 0.2, 1, 1.0, 2, 9, 0.5, 2),
+            Family::Picket => a(1.6, 1.0, 0.2, 1, 1.0, 2, 9, 0.5, 2),
             Family::Flak => a(0.6, 0.6, 5.0, 4, 1.0, 3, 6, 0.2, 2),
             Family::Mortar => a(1.0, 1.0, 0.0, 1, 1.0, 2, 6, 1.0, 1),
             Family::Bombard => a(0.65, 1.8, 4.0, 3, 0.65, 3, 6, 1.0, 3),
             Family::Howitzer => a(1.35, 0.55, 0.0, 1, 1.7, 2, 10, 1.0, 4),
             Family::Sprayer => a(1.0, 1.0, 60.0, 6, 1.0, 3, 6, 0.35, 1),
-            Family::Fan => a(0.6, 1.5, 120.0, 9, 1.0, 3, 5, 0.2, 3),
+            Family::Fan => a(0.6, 2.0, 120.0, 9, 1.0, 3, 5, 0.2, 3),
             Family::Hunter => a(1.0, 1.0, 0.0, 1, 1.0, 2, 5, 0.0, 2),
             Family::Lancer => a(0.7, 2.2, 0.0, 1, 0.6, 2, 5, 0.0, 4),
         }

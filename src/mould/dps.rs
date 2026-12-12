@@ -298,19 +298,21 @@ pub fn turret_pair(t: &Turret, cards: &[Card], rules: &Rules, rr: &RoundRules, d
 /// (`Spec::dummy`), the squad holding fire, two seeds, 20 s each, on the
 /// software GPU, 2026-12-12 (`rangebox::probe_turret_families`, its
 /// output in the report). The Sentry reaches 24 cells, so its 30 is the
-/// body's near edge.
+/// body's near edge. The Picket and the Fan measured again after their
+/// rates were lifted (12-12: Picket 0.45 to 1.0, Fan 1.5 to 2.0); the
+/// Picket at 40 cells killed 3.0 a second to the Sentry's 0.25.
 const TURRET_FIT: [(super::turrets::Family, f32, f32); 11] = {
     use super::turrets::Family::*;
     [
         (Sentry, 1.00, 0.29),
         (Repeater, 1.71, 0.70),
-        (Picket, 0.48, 0.13),
+        (Picket, 1.00, 0.18),
         (Flak, 1.26, 0.49),
         (Mortar, 0.26, 1.98),
         (Bombard, 0.63, 4.03),
         (Howitzer, 0.34, 1.55),
         (Sprayer, 0.40, 1.40),
-        (Fan, 0.84, 0.46),
+        (Fan, 1.15, 0.57),
         (Hunter, 0.46, 1.77),
         (Lancer, 0.23, 1.41),
     ]

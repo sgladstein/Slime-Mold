@@ -1690,7 +1690,8 @@ mod tests {
         let dist: f32 = std::env::var("PDIST").ok().and_then(|v| v.parse().ok()).unwrap_or(12.0);
         let depth: u32 = std::env::var("PDEPTH").ok().and_then(|v| v.parse().ok()).unwrap_or(1);
         let secs: f32 = 30.0;
-        for f in Family::ALL {
+        let only = std::env::var("PFAM").unwrap_or_default();
+        for f in Family::ALL.into_iter().filter(|f| only.is_empty() || only.split(',').any(|o| o == f.name())) {
             for seed in [1u64, 2] {
                 let spec = Spec { dist, walk: false, dummy: std::env::var("PDUMMY").is_ok(), squad: 1, seed, ..Spec::default() };
                 let mut app = offscreen_box(spec, &Run::range(3), &device, &queue).unwrap();
