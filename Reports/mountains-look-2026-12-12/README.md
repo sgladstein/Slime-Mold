@@ -131,5 +131,39 @@ Frame cost: not timed (the owner paused PC jobs 12-12 06:28Z); estimate
 Stills `built-*.jpg` (same spots, today's are `today-*.jpg`); pans
 `built-pan-*.mp4` (top today, bottom built).
 
-Not built yet (reviewers' list): one light across land and rock, a cast
-shadow sharp at the foot (`sky_ray`), the pill slabs in slime pools.
+## Built, part two (12-12): one light, the contact shadow, soft rock
+
+The reviewers' last three items, on by default (view only, no switch: a
+look change the lane can reverse).
+
+- **One light across land and rock.** Rock's top takes the planet's light
+  colour as the ground does (`shaded`'s grade: the sun's where lit, the
+  sky's in shade), at 60% (`TER_GRADE`; at full the core world's rock went
+  its soil's magenta and the highlands' a cold blue). Its slope lift
+  (`MK_EXAG`) and cap ease in over its first 4 cells from the ground's, and
+  its value eases from the ground's at the foot (35% at the edge), so a lit
+  slope carries across the outline and the value changes over cells.
+- **The contact shadow.** `sky_ray`'s soft edge is `rise x (0.5 + 0.2 d)`
+  cells at `d` cells out (`SKY_PEN`): sharp at the foot, about 3 cells soft
+  13 cells out. It was a fixed 1.2 of height, a 3.4-cell blur under the
+  meadow's sun and 10 under the barrens', so the shadow came away from the
+  foot. Plus a contact shade on every side (`TER_CONTACT` 0.22, by the
+  terrain field's own fall-off, about a cell wide), not under walls.
+- **The pill slabs were the planet's own soft rock** (a nest's ring arcs,
+  hedges and gates: map walls), drawn as a freshly laid wall: level,
+  beveled, an offset drop shadow, one grey. `draw::wall_dirs` now marks a
+  wall cell no standing wall holds as `SOFT_ROCK` (level nibble 15), and the
+  view draws it as rock: rock's stone and tint, a heap of boulders
+  (`boulders`, `SOFT_BOULDER` 1.5, stones about 2 cells across;
+  `SOFT_STONE` 0.8 read as crumpled foil), a lumpy outline (`SOFT_LUMP`
+  0.6), no bevel or offset shadow, rock's foot. Still darkens as it is worn.
+  Tried: a dome from the distance in (the field's distance runs off within
+  a cell and a half, so it drew a rim). The capsule shape stays where the
+  slime's pool rings it: the slime's hole is the walls' cells.
+
+Stills `lit-*.jpg` (same spots as `built-*.jpg`), `lit-d5-ring-z12.jpg` and
+`lit-d8-ring-z12.jpg` the soft rock in the slime's pools at zoom 12,
+`lit-compare.jpg` before (left) and after. Frame cost: not timed (PC jobs
+paused); the grade and contact shade are a few multiplies a terrain pixel,
+the boulders three value-noise pairs on soft rock only, `sky_ray` one more
+multiply a sample.
