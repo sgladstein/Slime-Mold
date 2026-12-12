@@ -76,7 +76,7 @@ Clips on the page (`page/kind-*.mp4`).
 
 | | Where and how many (seed 1) | What it does | How it looks |
 |---|---|---|---|
-| Soaring raptor (`raptor.rs`, kind 4) | 2-5 a map by area, one more on the barrens and the highlands (P1 2, P2 3, P4 3) | circles a thermal that drifts with the planet's wind for 20-60 s, then glides 70-180 cells to another, a few wingbeats as it sets off; a shot within 45 cells under it sends it off away from the gun | broad wings bowed forward to the wrist, five fingered primaries, a fanned tail that closes in a glide; each wing lit by its own tilt (the bank drops the inside wing); dark earth tones, so it reads as a silhouette over grass at zoom 6; its soft shadow 15-18 cells down the light. Body 4.5 cells, span about 12 (1.7 soldiers across) |
+| Soaring raptor (`raptor.rs`, kind 4) | 2-5 a map by area, one more on the barrens and the highlands, so 2-6 (P1 2, P2 3, P4 3) | circles a thermal that drifts with the planet's wind for 20-60 s, then glides 70-180 cells to another, a few wingbeats as it sets off; a shot within 45 cells under it sends it off away from the gun | broad wings bowed forward to the wrist, five fingered primaries, a fanned tail that closes in a glide; each wing lit by its own tilt (the bank drops the inside wing); dark earth tones, so it reads as a silhouette over grass at zoom 6; its soft shadow 15-18 cells down the light. Body 4.5 cells, span about 12 (1.7 soldiers across) |
 | Wader (`wader.rs`, kind 5) | 2-8 a map by shallow water a cell or two from the bank, slower than 3 cells/s (P1 3, P3 2, P4 2, P5 6); none on the barrens or the highlands | stands watching, stalks a few slow steps along the shallows, jabs, rests hunched; soldiers within 30, a shot within 60 or the slime's edge within 8 put it up, and it lands in other shallows 50-220 off, away from them and the slime | standing: slim body, folded wings, the neck up or out, a dagger bill; its legs press the water's own ripple field (`Fauna::waders`), so it leaves rings as a wading soldier does. Flying: broad round wings beating slowly, neck in, legs trailing. Heron grey, egret pale, bittern brown, slate with a rufous neck |
 | Rock lizard (`lizard.rs`, kind 6) | 3-14 a map on rock 0.8-6 cells in from its edge, half as many again on the barrens and the highlands (P1 5, P2 12, P6 5) | basks, its head turning, then darts 2-9 cells along the rim and freezes; soldiers within 18, a shot within 40 or the slime within 6 send it into a crack (it fades out) until all is quiet | flat head, slim body, four splayed legs paddling in diagonal pairs, a long tapering tail; running, a wave swings body and tail; basking, the tail curls aside. 3.4 cells long so it reads as a lizard and not a speck (a speck reads as a slime walker). Spotted, banded, striped or with a blue-grey tail by planet |
 
@@ -105,7 +105,7 @@ keeps the shell grazer, his favourite since 12-05.
 |---|---|---|---|
 | Meadow (P1) | shell grazer (`an_grazer`) | lit tortoise-like dome, scutes, six jointed legs | tripod gait, crops with its head, draws into its shell |
 | Barrens (P2) | strider (`an_strider`) | tall long-necked browser in brown patches on a pale net, a dark mane, two horns, a tail switch | paces (both legs of a side together) in slow long strides, the neck nodding with each; browses with the neck out and down, stands it up when alert. From above its legs stand under it and barely show, so its shadow is its side view: four long legs swinging, the body up on them, the neck rising to the head |
-| Fen (P3) | bog newt (`an_newt`) | long flat body, six splayed legs with toes, rows of yellow spots, glossy | the body and tail wriggle in a wave as it walks; in water it folds its legs and swims on the wave |
+| Fen (P3) | bog newt (`an_newt`) | long flat body, splayed legs with toes (six, four since round 5), rows of yellow spots (bold blotches since round 5), glossy | the body and tail wriggle in a wave as it walks; in water it folds its legs and swims on the wave |
 | Valley (P4) | hopper (`an_hopper`) | round body, big hind feet, long ears | bounds: on the ground four tenths of a hop and in the air six, stretched out with its shadow apart; ears go up when alert and lie back in a run; a pale scut flashes when frightened |
 | Jungle (P5) | rooter (`an_rooter`) | tapir-like barrel, dark in front with a pale saddle over the back half, ears with pale rims; the young brown with cream stripes | trots; its snout sweeps the ground as it feeds |
 | Highlands (P6) | woolly (`an_woolly`) | yak-like: a boxy shaggy body whose hair parts at the spine and hangs in a ragged skirt, a hump over the shoulders, dark face, pale muzzle, wide pale horns curving forward | plods; the skirt sways over its hooves |
@@ -138,8 +138,93 @@ shadows with no neck in them (a patterned slug with a matchstick).
 
 The barrens had no herds on seed 1: its grass rarely reached the share a herd
 asks for. A herd there now needs 0.12 of the plants' cover, not 0.35
-(`Land::lush`): 34 striders on seed 1.
+(`Fauna::lush`; it also moves where every barrens herd is placed): 34 striders
+on seed 1.
 
 Clips on the [page](https://claude.ai/artifact/SmNBRMhoQKdCxGJYu3vm6b) (copy in `page/`, top section): each planet's herd at zoom 12 and 6
-(seed 1, idle hand, 6-9 s), close-ups at zoom 12-14, the three new kinds. Frame cost: the strider's shadow box is larger (1.95 body lengths, from
-1.3); the rest draw in about the shell's box. Not timed on the 1070.
+(seed 1, idle hand, 6-9 s), close-ups at zoom 12-14, the three new kinds. Frame cost (corrected by
+the review, round 5): every grazer's claim box went from 1.15 body lengths
+to 1.3 and the strider's to 1.95, and the cull margins grew; not timed on the
+1070.
+
+## Adversarial review (round 5, 12-12)
+
+Scott (15:44Z): "Multi-agent adversarial review of your work." Four
+reviewers, each given the code and none my conclusions: the Rust (fauna and
+the three new kinds), the shader, how the animals look in the page's clips,
+and the process and records. Every finding was checked by reading the code
+or filming before it was fixed; the ones that did not hold are left out.
+
+**Behaviour that was wrong** (`fauna/wader.rs`, `lizard.rs`, `raptor.rs`,
+`fauna.rs`):
+
+- Herons never stalked. A stalk kept the old `until`, so the next step ended
+  it; they only stood, jabbed and rested. A stalk now gets time for its
+  steps, and picks among 8 ways (the shallows are a band 1-2 cells wide:
+  straight ahead, most were refused). Test: waders walk in 30 quiet seconds.
+- A heron put up on water with no shallows 50-220 cells off "fled" to its
+  own spot, landed at once and was put up again each step. Now the best
+  spot at least 12 off, or the bank 40 cells straight away.
+- A lizard with no run along its rim spun on the spot (it looked again every
+  step, turning 1.5 rad). It now basks 1-3 s first. Test.
+- A lizard always fled slime westward; now away from the walkers' middle.
+- A raptor flew at a thermal's middle and was then set on the circle's
+  heading: a quarter turn in one frame. It now glides in along the line that
+  touches the circle and eases onto it, and its wings no longer jump level
+  when a burst ends. Test: no heading or wingbeat jump in 150 s.
+- First timers were game times, so a game made later (resumed, filmed from
+  later on) sent every raptor off at once. Now from the time they are made.
+- A pace over 1 never bit at a walk (#1359): the drag holds a walk at its
+  push over 2.5, which was its cap, so a higher cap was never reached. A
+  quicker kind now pushes harder too. The newt swims at the drawing's swim
+  share (from 0.25 wet), not only mid-ford. The hopper is drawn bounding by
+  its will to go (`Grazer::bound`): by its speed, near 0 between hops, each
+  bound lifted late and low.
+
+**Drawing** (`view.wgsl`, `draw.rs`):
+
+- A strider's long shadow cut away the bodies it fell across: a mark claims
+  its pixels whole, shadow and body, so a later strider's shadow won over an
+  earlier animal's body. Striders' shadows are now their own marks, pushed
+  before every ground body.
+- Claim boxes: grazers back to 1.15 body lengths (none reaches past 0.8;
+  #1351 had raised all to 1.3, about a quarter more pixels each), and the
+  strider's stretched down the light instead of a square 3.9 lengths
+  across, about 45% less area.
+- The strider's neck patches were worked out over its whole box (a second
+  patch net a pixel); now only near the neck, in the neck's own frame (they
+  slid over it as it swung). Its patches, and the lizards' crossbands, fade
+  to their mean tone when a few pixels across (they shimmered).
+- A shadow's shift per height is |xy|/z of the light (it was z/|xy|, 4% short).
+- The yak's hem jumped at each stride (the phase times 0.3 wrapped); it
+  sways with the stride now.
+
+**Looks the review ranked weakest**: the heron's standing shadow is its side
+view (legs, body, neck, bill), as the strider's (from above it was a flat
+sliver); faint over dark water, clear over pale shallows. The newt has four
+legs, near-black skin, bold yellow blotches and less gloss (six legs and a
+pale gloss read as a silverfish or a centipede). The hopper is dark
+grey-brown with its pale rim, 1.15 times the shell (warm tan, it was the
+valley straw's own value). The yak's horns are half again as wide. The
+jungle's animals are veiled by its canopy (the plant layer's tall kind) at
+0.7 of its cover, so a herd is glimpsed moving under the leaves (they walked
+on top of the crowns, pale saddles on the leaves; at full cover no herd was
+ever seen).
+
+**Records corrected**: round 4's frame-cost line (all grazers' boxes had
+grown, not only the strider's), the raptor count (2-6), `Fauna::lush` (and
+that it moves where barrens herds are placed), the 12-05 dead end on
+deer-like grazers (set aside by his 06:33Z note; it still holds at zoom 6),
+a `Reports/dead-ends.md` entry for the looks that did not read, the page's
+stale "same pace for all six", and his 06:33Z ruling in
+`wiki/decisions-game.md` (Direction, #1361).
+
+**Left open**: at zoom 6 the strider, hopper, rooter and yak are a few
+pixels; ground flocks still read as flat ticks; a raptor over the meadow at
+zoom 6 still reads more moth than eagle; a 1070 timing (his PC is paused).
+Cost now against #1359: fewer pixels claimed for every grazer and strider,
+one more mark a strider, and the jungle's animals read the plant layer
+(16 words a pixel, only where one is drawn).
+
+Checks: 32 fauna tests (3 new), the view's shader tests, clippy; filmed on
+planets 1-6 seed 1 at zoom 12, and 2 and 4 at zoom 6.

@@ -71,8 +71,9 @@ pub(super) struct Raptors {
 impl Raptors {
     /// The planet's raptors: one per 70,000 animal cells of map, two to
     /// five, a few more where the ground is open and dry (the barrens, the
-    /// highlands); none in the caves or the core.
-    pub(super) fn new(w: usize, h: usize, flora: Option<u8>, seed: u64, away: &[(f32, f32)]) -> Self {
+    /// highlands); none in the caves or the core. `t0`: the game time
+    /// they are made at (a game resumed or filmed from later on).
+    pub(super) fn new(w: usize, h: usize, flora: Option<u8>, seed: u64, away: &[(f32, f32)], t0: f32) -> Self {
         let mut rng = Rng::new(seed ^ 0x5A0A_2B1D_C0DE_0001);
         let wa = rng.f() * TAU;
         let wind = (wa.cos() * DRIFT, wa.sin() * DRIFT);
@@ -105,7 +106,7 @@ impl Raptors {
                     dir,
                     ang,
                     glide: None,
-                    until: 20.0 + 40.0 * rng.f(),
+                    until: t0 + 20.0 + 40.0 * rng.f(),
                     alt: 0.7 + 0.3 * rng.f(),
                     flap: 0.0,
                     phase: rng.f() * TAU,
@@ -143,9 +144,14 @@ impl Raptors {
                         best = p;
                     }
                 }
+                let (fl, rr, dr) = (self.rng.f(), self.rng.f(), self.rng.f());
                 let b = &mut self.list[k];
                 b.glide = Some(best);
-                b.flap = BURST * (0.6 + 0.8 * self.rng.f());
+                b.flap = BURST * (0.6 + 0.8 * fl);
+                // the next thermal's size and way round, picked now: it
+                // glides in along the circle's edge (`Some` below)
+                b.r = 16.0 + 16.0 * rr;
+                b.dir = if dr < 0.5 { 1.0 } else { -1.0 };
             }
             let r = self.rng.f();
             let b = &mut self.list[k];
@@ -162,7 +168,10 @@ impl Raptors {
                     let k = 1.0 - (-dt * 4.0).exp();
                     b.x = lerp(b.x, tx, k);
                     b.y = lerp(b.y, ty, k);
-                    b.h = wrap(b.ang + b.dir * TAU * 0.25);
+                    // and its heading onto the circle's (set outright, it
+                    // snapped a quarter turn on arriving; the 12-12 review)
+                    let want = wrap(b.ang + b.dir * TAU * 0.25);
+                    b.h = wrap(b.h + wrap(want - b.h) * (1.0 - (-dt * 3.0).exp()));
                     b.bank = lerp(b.bank, b.dir * BANK * (14.0 / b.r).min(1.0), 1.0 - (-dt * 2.0).exp());
                     b.alt = (b.alt + 0.01 * dt).min(1.0);
                     // now and then a few beats to hold the thermal
@@ -171,20 +180,22 @@ impl Raptors {
                     }
                 }
                 Some((gx, gy)) => {
-                    let want = (gy - b.y).atan2(gx - b.x);
+                    // along the line that touches the new circle, so it
+                    // comes in on the circle's own heading (straight at
+                    // the middle it arrived a quarter turn off it)
+                    let d = hyp(gx - b.x, gy - b.y);
+                    let want = (gy - b.y).atan2(gx - b.x) - b.dir * (b.r / d.max(1e-3)).min(1.0).asin();
                     let dh = wrap(want - b.h).clamp(-TURN * dt, TURN * dt);
                     b.h = wrap(b.h + dh);
                     b.bank = lerp(b.bank, (dh / dt / TURN) * BANK, 1.0 - (-dt * 3.0).exp());
                     b.x += b.h.cos() * GLIDE * dt;
                     b.y += b.h.sin() * GLIDE * dt;
                     b.alt = (b.alt - 0.006 * dt).max(0.55);
-                    if hyp(gx - b.x, gy - b.y) < b.r {
-                        // onto the new thermal, circling the way it turned in
+                    if hyp(gx - b.x, gy - b.y) < b.r * 1.15 + 2.0 {
+                        // onto the new thermal
                         b.glide = None;
                         b.cx = gx;
                         b.cy = gy;
-                        b.r = 16.0 + 16.0 * r;
-                        b.dir = if dh >= 0.0 { 1.0 } else { -1.0 };
                         b.ang = (b.y - gy).atan2(b.x - gx);
                         b.until = t + 20.0 + 40.0 * r;
                     }
@@ -205,7 +216,9 @@ impl Raptors {
     /// Their marks: in the air, with the shadow far down the light.
     pub(super) fn drawn(&self, u: f32, kin: u8, air: &mut Vec<Drawn>) {
         for (k, b) in self.list.iter().enumerate() {
-            let beat = if b.flap > 0.0 { b.phase.sin() } else { 0.0 };
+            // (the phase settles to a whole beat between bursts, so the
+            // wings come level; cut to 0 at a burst's end they jumped)
+            let beat = b.phase.sin();
             air.push(Drawn {
                 kind: RAPTOR,
                 at: (b.x * u, b.y * u),
@@ -246,7 +259,7 @@ mod tests {
 
     #[test]
     fn raptors_circle_their_thermals_then_glide_to_others_and_stay_on_the_map() {
-        let mut r = Raptors::new(400, 300, Some(0), 7, &[(200.0, 150.0)]);
+        let mut r = Raptors::new(400, 300, Some(0), 7, &[(200.0, 150.0)], 0.0);
         assert!((2..=6).contains(&r.list.len()), "{} raptors", r.list.len());
         assert!(r.list.iter().all(|b| hyp(b.cx - 200.0, b.cy - 150.0) > 60.0), "a thermal over the landing");
         let first: Vec<(f32, f32)> = r.list.iter().map(|b| (b.cx, b.cy)).collect();
@@ -263,6 +276,20 @@ mod tests {
             }
         }
         assert!(glided.iter().all(|&g| g), "one never left its thermal in 150 s: {glided:?}");
+        // no snap in its heading or its wings, through more thermals
+        let mut turn = 0.0f32;
+        let mut flick = 0.0f32;
+        for _ in 0..(150 * 30) {
+            let was: Vec<(f32, f32)> = r.list.iter().map(|b| (b.h, b.phase.sin())).collect();
+            r.step(1.0 / 30.0, t, &[]);
+            t += 1.0 / 30.0;
+            for (b, w) in r.list.iter().zip(&was) {
+                turn = turn.max(wrap(b.h - w.0).abs());
+                flick = flick.max((b.phase.sin() - w.1).abs());
+            }
+        }
+        assert!(turn < 0.12, "a heading turned {turn:.2} rad in a 30th of a second");
+        assert!(flick < 0.5, "a wing moved {flick:.2} of its beat in a 30th of a second");
         assert!(most < GLIDE * 1.2, "{most:.1} cells in a second");
         let moved = r.list.iter().zip(&first).filter(|(b, f)| hyp(b.cx - f.0, b.cy - f.1) > 40.0).count();
         assert!(moved * 2 >= r.list.len(), "only {moved} found new thermals");
@@ -270,7 +297,7 @@ mod tests {
 
     #[test]
     fn a_shot_under_a_raptor_puts_it_off_away_from_the_gun() {
-        let mut r = Raptors::new(400, 300, Some(1), 3, &[]);
+        let mut r = Raptors::new(400, 300, Some(1), 3, &[], 0.0);
         let t = run(&mut r, 0.0, 2.0, &[]);
         let (x, y) = (r.list[0].x, r.list[0].y);
         let shot = [(x + 5.0, y, t)];
@@ -284,10 +311,10 @@ mod tests {
     #[test]
     fn none_in_the_caves_or_the_core() {
         for flora in [Some(6), Some(7)] {
-            assert_eq!(Raptors::new(400, 300, flora, 1, &[]).list.len(), 0);
+            assert_eq!(Raptors::new(400, 300, flora, 1, &[], 0.0).list.len(), 0);
         }
         // the open, dry planets get one more
-        let meadow = Raptors::new(400, 300, Some(0), 1, &[]).list.len();
-        assert_eq!(Raptors::new(400, 300, Some(1), 1, &[]).list.len(), meadow + 1);
+        let meadow = Raptors::new(400, 300, Some(0), 1, &[], 0.0).list.len();
+        assert_eq!(Raptors::new(400, 300, Some(1), 1, &[], 0.0).list.len(), meadow + 1);
     }
 }
