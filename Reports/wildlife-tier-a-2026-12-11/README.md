@@ -111,9 +111,12 @@ build before tier A and after it run side by side: stepping and drawing the
 animals 0.75 / 1.05 / 0.87 ms a frame mean before over each 50-second span to
 150 s, 0.88 / 1.28 / 1.07 after (+0.13 to +0.23 ms). The worst frame in a span
 was 6-8 ms before and 6-14 ms after with other jobs on the 4 cores, so those
-are the machine; the 1070 batch should confirm. Making the animals: 60-110 ms on
-a worker thread (planets 1-8, seed 1). GPU timing on the 1070 is Engine's
-batch.
+are the machine. On the 1070 (Engine, planet 1, 4K, detail 50, two runs
+each): frame p50 17.84/18.10 to 18.10/18.18 ms, p95 18.81/19.13 to
+19.16/19.27, about +0.17 ms against a run spread of 0.3, within noise; CPU
+prepare and step unchanged, no new hitches
+(`obs/frame-night-2026-12-11/table.md` section e). Making the animals: 60-110 ms on
+a worker thread (planets 1-8, seed 1).
 
 ## Films
 
