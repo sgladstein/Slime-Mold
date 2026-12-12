@@ -391,10 +391,13 @@ const CHAR_RGB: vec3<f32> = vec3<f32>(25.0, 24.0, 23.0);
 // and the char in the same 16 reads. Before (18:20Z to 21:30Z) the plants
 // were mixed into each cell's material through a 3 x 3 Gaussian and
 // blended between cells: soft blobs with no texture.
-struct PlantPx { d: vec4<f32>, heat: f32, char: f32, fresh: f32 }
+// `young` (2026-12-12, burns heal in stages) is the density-weighted sum
+// of the kind word's pioneer bit (a burn growing back, engine.wgsl
+// `PK_PIONEER`), read from the same word as the kind: no extra read.
+struct PlantPx { d: vec4<f32>, heat: f32, char: f32, fresh: f32, young: f32 }
 fn plant_px(x: f32, y: f32) -> PlantPx {
     var o: PlantPx;
-    o.d = vec4<f32>(0.0); o.heat = 0.0; o.char = 0.0; o.fresh = 0.0;
+    o.d = vec4<f32>(0.0); o.heat = 0.0; o.char = 0.0; o.fresh = 0.0; o.young = 0.0;
     if (P.plant_at == 0u) { return o; }
     let fx = x - 0.5; let fy = y - 0.5;
     let ix = i32(floor(fx)); let iy = i32(floor(fy));
@@ -405,8 +408,10 @@ fn plant_px(x: f32, y: f32) -> PlantPx {
             let c = cidx(ix - 1 + q, iy - 1 + j);
             let d = plant_d(c);
             if (d > 0.0) {
-                let k = plant_k(c);
+                let kw = pblock(1u, c);
+                let k = kw & 3u;
                 o.d += w * d * vec4<f32>(f32(k == 0u), f32(k == 1u), f32(k == 2u), f32(k == 3u));
+                o.young += w * d * f32((kw >> 10u) & 1u);
             }
             let hc = plant_heat(c);
             o.heat += w * hc;
@@ -1765,6 +1770,14 @@ fn flora_form(fl: u32, k: u32) -> Form {
 // biome; under and round a wood the grass gives way to its floor, fallen
 // leaves with moss in the deep shade and ferns at its edge, where light
 // comes in from the side.
+// The pioneer flush on a burn growing back (2026-12-12): how thick its
+// flowers stand against a drift's, and its two colours.
+const FLUSH_FLOWERS: f32 = 0.85;
+const FLUSH_WHITE: vec3<f32> = vec3<f32>(214.0, 210.0, 194.0);
+const FLUSH_YELLOW: vec3<f32> = vec3<f32>(204.0, 184.0, 74.0);
+// Burnt ground growing back is a fresher, lighter green, by its share of
+// the plants here (the albedo of the plants is multiplied by this).
+const YOUNG_TINT: vec3<f32> = vec3<f32>(1.22, 1.42, 0.92);
 // A wildflower kind's petals by biome and drift (`k` 0-3): never the
 // crystals' cyan, the slime's gold or the fire's orange-red.
 fn flower_rgb(fl: u32, k: u32) -> vec3<f32> {
@@ -1798,15 +1811,22 @@ fn flower_rgb(fl: u32, k: u32) -> vec3<f32> {
 }
 // The flowers at (x, y): their colour and cover. `grass` is the meadow
 // kind's density there, `open` how far from any wood's floor.
-fn flowers_at(x: f32, y: f32, grass: f32, open: f32) -> vec4<f32> {
+// `young` (0-1) is the share of the grass here that is a burn growing
+// back (2026-12-12): it flowers as a pioneer flush, white and yellow (not
+// pink: the core planet's hue), denser than a drift, whatever the drifts'
+// noise says, so a burn's age reads from the map.
+fn flowers_at(x: f32, y: f32, grass: f32, open: f32, young: f32) -> vec4<f32> {
     if (P.flora == 6u || P.flora == 7u || grass < 0.05) { return vec4<f32>(0.0); }
     let p = vec2<f32>(x, y);
     // Drifts: a slow noise, each drift of one kind (a second, slower one).
     let drift = smoothstep(0.52, 0.66, vnoise(p * 0.055 + 31.0) + 0.15 * (plant_moist(i32(x), i32(y)) - 0.5));
-    let want = drift * smoothstep(0.1, 0.45, grass) * open * select(1.0, 0.35, P.flora == 1u);
+    let drifts = drift * smoothstep(0.1, 0.45, grass) * open * select(1.0, 0.35, P.flora == 1u);
+    let flush = young * smoothstep(0.15, 0.5, grass) * open * FLUSH_FLOWERS;
+    let want = max(drifts, flush);
     if (want <= 0.01) { return vec4<f32>(0.0); }
     let kind = u32(clamp(floor(vnoise(p * 0.021 + 91.0) * 5.0 - 0.5), 0.0, 3.0));
     var col = flower_rgb(P.flora, kind);
+    if (flush > drifts) { col = select(FLUSH_WHITE, FLUSH_YELLOW, vnoise(p * 0.13 + 57.0) > 0.55); }
     // On dry grass (straw, from team A's grass by moisture) white and
     // yellow heads vanish, so dry meadow and valley grow poppy red and
     // cornflower blue instead, as dry field edges do.
@@ -2218,7 +2238,7 @@ const FEN_SHALLOW: vec3<f32> = vec3<f32>(36.0, 50.0, 38.0);
 // a ripple's crest takes of it.
 const WATER_BED: vec3<f32> = vec3<f32>(24.0, 46.0, 50.0);
 const WATER_SKY: vec3<f32> = vec3<f32>(0.6, 0.75, 1.1);
-const WATER_RIPPLE: f32 = 15.0;
+const WATER_RIPPLE: f32 = 10.0;
 fn wet_rgb() -> vec3<f32> { return select(WET_RGB, FEN_WET_RGB, P.flora == 2u); }
 fn deep_rgb() -> vec3<f32> { return select(DEEP_RGB, FEN_DEEP_RGB, P.flora == 2u); }
 // Weathered grey-brown, its value between rock and soft rock: gold is
@@ -5442,7 +5462,13 @@ fn soil_detail(x: f32, y: f32, bare: f32) -> vec4<f32> {
         var sky = WATER_SKY;
         if (P.sky != 0u) { sky = planet_sky(P.flora); }
         let open = smoothstep(0.1, 0.6, depth);
-        let zf = smoothstep(3.0, 7.0, P.look_zoom) * open;
+        // The ripples' crests fade in by their size in drawn pixels (12-12,
+        // Scott 05:04Z: "at some zooms it looks like it is writhing and
+        // flashing"): a crest's band repeats every 1.85 cells, so by the
+        // look zoom (3 to 7) they were 4-6 pixels apart at zoom 3 and,
+        // below 100% World detail, fewer, and aliased into crawling moire
+        // as the surface drifted. Now from 4.5 to 9 drawn pixels a cell.
+        let zf = smoothstep(4.5, 9.0, P.zoom) * open;
         let fl = flow_at(x, y);
         let bank_on = WATER_FOAM > 0.0 && depth < 0.5 && P.look_zoom > 2.0;
         let surf = water_surface(p, fl, zf > 0.0, bank_on);
@@ -5470,7 +5496,7 @@ fn soil_detail(x: f32, y: f32, bare: f32) -> vec4<f32> {
         if (bank_on) {
             let edge = 1.0 - smoothstep(0.05, 0.5, depth);
             let runs = 0.35 + 0.65 * min(length(fl) / FLOW_FULL, 1.0);
-            fleck = smoothstep(0.45, 0.72, surf.z) * edge * runs * smoothstep(2.0, 4.0, P.look_zoom) * WATER_FOAM;
+            fleck = smoothstep(0.45, 0.72, surf.z) * edge * runs * smoothstep(4.0, 7.0, P.zoom) * WATER_FOAM;
         }
         if (w.w >= 0.999) {
             want = mix(water, WATER_FOAM_RGB, fleck);
@@ -6041,7 +6067,11 @@ fn flow_at(x: f32, y: f32) -> vec2<f32> {
 // holds a whole number of them: `water_t` wraps there).
 // The sun's glint on the ripples' crests and the bank's foam (its
 // strength and colour), `soil_detail`'s water.
-const WATER_GLINT: f32 = 15.0;
+// The sun's glints on the crests: 0 since 12-12 (Scott, twice: "too
+// shimmery", then "writhing and flashing"); each glint is a short piece of
+// a crest's top that winks on and off as the two layers cross-fade, so at
+// any strength they read as flashing.
+const WATER_GLINT: f32 = 0.0;
 const WATER_FOAM: f32 = 0.7;
 const WATER_FOAM_RGB: vec3<f32> = vec3<f32>(78.0, 92.0, 94.0);
 const WATER_WIND: vec2<f32> = vec2<f32>(0.11, -0.06);
@@ -6265,6 +6295,9 @@ fn shaded(x: f32, y: f32, e: f32) -> vec3<f32> {
                 dp *= (1.0 - WATER_THIN * ws.x) * (1.0 - smoothstep(0.25, 0.6, ws.y));
             }
             pl = plant_layer(x, y, dp, hot);
+            let tot = max(dot(pp.d, vec4<f32>(1.0)), 1e-4);
+            let yf = clamp(pp.young / tot, 0.0, 1.0);
+            if (yf > 0.0) { pl.rgb *= mix(vec3<f32>(1.0), YOUNG_TINT, yf); }
         }
         if (P.flora == 4u && trk > 0.0) { pl.rgb = mix(pl.rgb, vec3<f32>(dot(pl.rgb, vec3<f32>(0.3, 0.55, 0.15))) * WILT_RGB, WILT * trk); }
         if (P.flora == 7u && trk > 0.0) { m.glow += CORE_FLORA_GLOW * pl.cover * gv * trk; }
@@ -6305,7 +6338,7 @@ fn shaded(x: f32, y: f32, e: f32) -> vec3<f32> {
         if (gv > 0.001 && pl.fc < 0.5) {
             let wf = wood_floor(x, y, tp.fl);
             if (wf.w > 0.0) { m.albedo = mix(m.albedo, wf.rgb, wf.w * gv); }
-            let fw = flowers_at(x, y, pp.d.x * (1.0 - smoothstep(0.25, 0.6, ws.y)), 1.0 - smoothstep(0.3, 0.9, tp.fl));
+            let fw = flowers_at(x, y, pp.d.x * (1.0 - smoothstep(0.25, 0.6, ws.y)), 1.0 - smoothstep(0.3, 0.9, tp.fl), clamp(pp.young / max(pp.d.x, 1e-4), 0.0, 1.0));
             if (fw.w > 0.0) { m.albedo = mix(m.albedo, fw.rgb, fw.w * gv); }
         }
         if (gv > 0.001 && (tp.cover > 0.0 || tp.sh > 0.0 || tp.ao > 0.0)) {
