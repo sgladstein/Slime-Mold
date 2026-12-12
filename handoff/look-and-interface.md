@@ -21,6 +21,28 @@ late: planet 2, 0 at 2:56, 3,418 at 2:57, lunge 2:58).
 Level seams: Slime fights lands `level_mix` 0.01 (a vote of each walker
 with a neighbour's level; both lanes agreed).
 
+**Mountains grow out of the ground (12-12, thread "Make the mountains
+look better"; page https://claude.ai/artifact/GfZRG6pXmKS78KuMUCcWFt,
+`Reports/mountains-look-2026-12-12/`).** Scott 08:47Z: rock looked "placed
+on top or even floating"; three review rounds, then built on his 15:43Z
+ask. `levelgen`: stream-power valleys in `crags` (`ERODE_K` 0.04 x 14 on
+`rock_drain`, rock cells only), the land apron in `relief_with`, the rock
+eased up over its first 7 coarse cells, then `foot`: notches where the top
+15% of the rock's water leaves it (`NOTCH_*`, only where the rock is 6+
+coarse cells thick) and `Map::scree` (a load per edge cell spread down the
+land, `SCREE_*`), trees off scree over half (`thin_on_scree`); not in the
+caves (their walls are tuned passages). Build +0.1-0.5 s a planet (core
+13.3 -> 13.8 s, cloud); notches take 3-5% of the rock. Plumbing:
+`BigDish::scree` -> `look::Fields::scree` -> open ground's byte 1.
+`view.wgsl`: `scree_at`/`scree_over` in `shaded` (gravel in the ground's
+hue, stones on a jittered grid, the soil's detail fading under it), no
+`TER_CAST` outline shadow under rock (walls keep it), rock albedo 40% to
+the ground hue and capped at 1.7x its value, curvature light and chutes
+(`rock_rise`, `ridged`). Switch: `old_rock`'s "no foot" (`bare_rock`).
+Open: 1070 timing (PC jobs paused 12-12 06:28Z); light land and rock from
+one height; a contact-hardening cast shadow (`sky_ray`); the pill slabs in
+slime pools.
+
 **Backlog (top first):**
 
 1. Check the 1070 night's Auto numbers (Engine): seconds at detail=40 in

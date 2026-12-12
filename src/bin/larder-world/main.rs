@@ -868,8 +868,9 @@ struct Args {
     /// Which of the 12-05 rock and cliff changes a generated planet is
     /// built with (`levelgen::Gen`, the game's by default): the
     /// Experiments rows `rock_shape`, `cliffs`, `rock_water` and `old_rock`, as the
-    /// window keys `rock_bands`, `cliffs`, `wet_rock` and `slab_rock`
-    /// (`experiments::set_window_key`).
+    /// window keys `rock_bands`, `cliffs`, `wet_rock`, `slab_rock` and
+    /// `bare_rock` (12-12, `old_rock`'s "no foot";
+    /// `experiments::set_window_key`).
     gen: slime_mould::mould::levelgen::Gen,
     /// A scarp's face stops shots and sight both ways, as before 12-05:
     /// the faces' marks come off the map before the world is built

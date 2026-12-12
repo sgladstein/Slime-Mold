@@ -2000,6 +2000,9 @@ pub struct BigDish {
     /// slab. Only the view draws it (`look::Fields::crag`); the rules on
     /// height read `elev`, the land.
     pub crag: Vec<u16>,
+    /// Scree a fine cell (`Map::scree_fine`, 0-255), else empty. Only the
+    /// view draws it (`look::Fields::scree`).
+    pub scree: Vec<u8>,
     /// A scarp's face a fine cell (`Map::face_fine`: rock, the land's own
     /// step), else empty. A shot or a look goes down one (`squad::falls`,
     /// 12-05); to everything else it is rock.
@@ -2323,6 +2326,7 @@ impl BigDish {
             soil: Vec::new(),
             elev: Vec::new(),
             crag: Vec::new(),
+            scree: Vec::new(),
             face: Vec::new(),
             scorch: Vec::new(),
             plant: Vec::new(),
@@ -2968,6 +2972,7 @@ impl BigDish {
         self.wet = vec![false; w * h];
         self.elev = if m.height.is_empty() { Vec::new() } else { (0..w * h).map(|i| m.height_fine(s, i % w, i / w)).collect() };
         self.crag = if m.crag.is_empty() { Vec::new() } else { (0..w * h).map(|i| m.crag_fine(s, i % w, i / w)).collect() };
+        self.scree = if m.scree.is_empty() { Vec::new() } else { (0..w * h).map(|i| m.scree_fine(s, i % w, i / w)).collect() };
         self.face = if m.scarp.is_empty() { Vec::new() } else { (0..w * h).map(|i| m.face_fine(s, i % w, i / w)).collect() };
         for i in 0..w * h {
             let g = m.ground_fine(s, i % w, i / w);
