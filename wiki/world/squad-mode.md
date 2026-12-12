@@ -29,8 +29,10 @@ sources:
   - Reports/squad-movement-2026-11-16/README.md
   - Reports/wasd-tight-2026-12-03/README.md
 code:
+  - Burst::sight
   - Cmd::FormFace
   - Cmd::Spread
+  - Engine::fling_slide
   - Formation::Column
   - Formation::Line
   - Formation::Ring
@@ -141,7 +143,20 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   the slime inside and round it out 3 cells a level past the skin, killing
   none (476 thrown in the film, and the slime it threw pressed on the
   bubble no more), paying 1 s of charge (`push_cost`). Either fires only
-  if the battery can pay. Keys `set=shield_pulse=N`, `set=shield_push=N`. The run
+  if the battery can pay. **Rock blocks both** (the owner's card,
+  2026-12-12 08:41Z, "Rock blocks, throws go down tunnel"): they kill and
+  throw only the slime with a clear line through open ground from the
+  squad's middle or one of its soldiers (`Burst::sight`), so a Pulse in a
+  cave no longer reaches through the rock into the next tunnel; what only
+  a soldier round a bend sees is thrown straight away from that soldier.
+  And thrown slime that meets rock turns along it by the least open turn
+  (half a radian, one, a right angle) and flies on, so a throw in a tunnel
+  goes on down the tunnel (`Engine::fling_slide`, every throw in the game,
+  a bomb's and a shove's too; it used to stop there and take a random
+  heading, often back toward the squad). GPU rules alone; test
+  `rock_blocks_a_shields_throw_and_the_thrown_slide_along_it` (far side
+  untouched, 327 of 327 walkers, against 0 left without; thrown at rock,
+  landing 17.8 dish cells out with the slide, 9.0 without). Keys `set=shield_pulse=N`, `set=shield_push=N`. The run
   bot buys the shield after its other five upgrades and raises it when 3
   walkers touch its squad and the battery holds 30% (`auto_least`), and
   turns it off after 2 s with none touching (`calm`; the strategy bot's
