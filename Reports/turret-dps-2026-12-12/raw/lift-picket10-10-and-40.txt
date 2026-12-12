@@ -1,0 +1,5 @@
+TURRET d10 depth1 Sentry seed1 per_s=9.9 | seed2 per_s=13.2
+TURRET d10 depth1 Picket(rate 1.0) seed1 per_s=9.9 | seed2 per_s=13.2
+TURRET d40 depth1 Sentry seed1 per_s=0.2 | seed2 per_s=0.3
+TURRET d40 depth1 Picket(rate 1.0) seed1 per_s=4.5 | seed2 per_s=1.5
+TURRET d30 depth1 Picket(rate 1.0, spread 0.5) seed1 per_s=2.2 | seed2 per_s=2.0 (Sentry 4.0 / 2.7)

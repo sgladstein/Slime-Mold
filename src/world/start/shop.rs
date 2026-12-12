@@ -128,8 +128,8 @@ fn dps_text(v: f32) -> String {
 }
 
 /// A gun's two numbers as the shop writes them (the owner's pick,
-/// 2026-12-01 22:15Z): standing, then walking in, "52 / 11"; a turret,
-/// which only stands, one.
+/// 2026-12-01 22:15Z): standing, then walking in, "52 / 11"; a turret's
+/// near and far (12-12, `dps::turret_pair`).
 fn dps_pair(d: Dps) -> String {
     match d.close {
         Some(c) => format!("{} / {}", dps_text(d.stand), dps_text(c)),
@@ -904,7 +904,7 @@ impl StartMenu {
             if let Some(d) = shop.dps {
                 let v = dps_pair(d);
                 let vw = c.text(Weight::SemiBold, 15.0 * s, (x + lw, gy), Align::Right, &v, TEXT);
-                let lab = if shop.turrets || d.close.is_none() { "est. DPS a turret" } else { "est. DPS standing / walking in" };
+                let lab = if shop.turrets && d.close.is_some() { "est. DPS a turret, near / far" } else if shop.turrets || d.close.is_none() { "est. DPS a turret" } else { "est. DPS standing / walking in" };
                 let w2 = c.text(Weight::Medium, 12.5 * s, (x + lw - vw - 7.0 * s, gy), Align::Right, lab, MUTED);
                 dps_w = vw + 7.0 * s + w2 + 16.0 * s;
             }
@@ -1032,7 +1032,7 @@ impl StartMenu {
                 let v = dps_pair(d);
                 let vw = c.text(Weight::SemiBold, 14.0 * s, (right, base), Align::Right, &v, TEXT);
                 right -= vw + 6.0 * s;
-                let lab = if shop.turrets || d.close.is_none() { "est. DPS a turret" } else { "est. DPS standing / walking in" };
+                let lab = if shop.turrets && d.close.is_some() { "est. DPS a turret, near / far" } else if shop.turrets || d.close.is_none() { "est. DPS a turret" } else { "est. DPS standing / walking in" };
                 let short = "DPS";
                 let room = right - names_right - 16.0 * s;
                 let lw2 = c.atlas.measure(Weight::Medium, 12.5 * s, lab);
@@ -1644,6 +1644,8 @@ impl StartMenu {
         let base = area.y + 15.0 * s;
         c.text(Weight::SemiBold, 13.0 * s, (area.x + 8.0 * s, base), Align::Left, if which == ShopArea::Turrets { "Turret" } else { "Gun" }, MUTED);
         for (k, l) in labels.iter().enumerate().filter(|(_, l)| (dps && l.as_str() == "DPS") || mine.contains(l)) {
+            // A turret's DPS is near / far (12-12, `dps::turret_pair`).
+            let l = if which == ShopArea::Turrets && l.as_str() == "DPS" { "Near / far" } else { l.as_str() };
             c.text_fit(Weight::SemiBold, 13.0 * s, (area.x + name_w + (k + 1) as f32 * col_w - 8.0 * s, base), Align::Right, l, col_w - 8.0 * s, MUTED);
         }
         c.text(Weight::SemiBold, 13.0 * s, (area.right() - 8.0 * s, base), Align::Right, "Price", MUTED);
@@ -1666,7 +1668,7 @@ impl StartMenu {
                 if dps && k == 0 {
                     // A gun against the gun you carry; a turret against
                     // the design in the loadout shown, if it has one.
-                    let (mine, this) = if which == ShopArea::Guns { (shop.base().0, if row.on { shop.base().0 } else { row.dps }) } else { (yours.and_then(|y| y.dps), row.dps) };
+                    let (mine, this) = if which == ShopArea::Guns { (shop.base().0, if row.on { shop.base().0 } else { row.dps }) } else { (yours.and_then(|y| y.dps).or(shop.turret_base.as_ref().map(|t| t.1)), row.dps) };
                     let Some(v) = this else { continue };
                     // Green better both ways, red worse both ways (12-01:
                     // standing / walking in).
@@ -1866,6 +1868,15 @@ impl StartMenu {
         // card being tried on (`Shop::base`).
         let own = row.area == ShopArea::Cards && (row.on || row.group == BAG);
         let (now_dps, now_stats) = if own { (shop.dps, shop.stats.as_slice()) } else { shop.base() };
+        // A turret is weighed against a turret (12-12): the one in the
+        // loadout shown, else the run's first (its Sentry), not the
+        // squad's gun.
+        let turret_mine = (row.area == ShopArea::Turrets && !row.on).then(|| {
+            let shown = shop.rows.iter().find(|x| x.area == ShopArea::Turrets && x.on).and_then(|x| x.dps.map(|d| (x.name.clone(), d)));
+            shown.or_else(|| shop.turret_base.clone())
+        });
+        let turret_mine = turret_mine.flatten();
+        let now_dps = if row.area == ShopArea::Turrets { turret_mine.as_ref().map(|t| t.1) } else { now_dps };
         if !row.stats.is_empty() && !now_stats.is_empty() && y + 40.0 * s <= limit {
             let t = match row.area {
                 ShopArea::Cards if row.on => "YOUR GUN WITHOUT IT",
@@ -1910,7 +1921,10 @@ impl StartMenu {
                     ShopArea::Guns if !row.on => "this gun",
                     _ => "with it",
                 };
-                let t = format!("Est. DPS  {} now  \u{b7}  {} {with}", dps_pair(now), dps_pair(then));
+                let t = match (&turret_mine, row.area) {
+                    (Some((name, _)), ShopArea::Turrets) => format!("DPS near / far  {} your {name}  \u{b7}  {} this", dps_pair(now), dps_pair(then)),
+                    _ => format!("Est. DPS  {} now  \u{b7}  {} {with}", dps_pair(now), dps_pair(then)),
+                };
                 c.text_fit(Weight::Medium, 13.0 * s, (r.x + p, y + 12.0 * s), Align::Left, &t, iw - cw - 10.0 * s, MUTED);
                 y += 22.0 * s;
             }

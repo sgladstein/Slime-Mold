@@ -30,9 +30,11 @@ sources:
   - Reports/squad-movement-2026-11-16/README.md
   - Reports/wasd-tight-2026-12-03/README.md
 code:
+  - Burst::sight
   - Cmd::Bend
   - Cmd::FormFace
   - Cmd::Spread
+  - Engine::fling_slide
   - Formation::Arc
   - Formation::Column
   - Formation::Line
@@ -58,6 +60,7 @@ code:
   - Game::volley_range
   - GunHeat
   - MAP_NEAR
+  - Rules::column_pace
   - Rules::fireway
   - Rules::funnel
   - Rules::guard
@@ -145,7 +148,20 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   the slime inside and round it out 3 cells a level past the skin, killing
   none (476 thrown in the film, and the slime it threw pressed on the
   bubble no more), paying 1 s of charge (`push_cost`). Either fires only
-  if the battery can pay. Keys `set=shield_pulse=N`, `set=shield_push=N`. The run
+  if the battery can pay. **Rock blocks both** (the owner's card,
+  2026-12-12 08:41Z, "Rock blocks, throws go down tunnel"): they kill and
+  throw only the slime with a clear line through open ground from the
+  squad's middle or one of its soldiers (`Burst::sight`), so a Pulse in a
+  cave no longer reaches through the rock into the next tunnel; what only
+  a soldier round a bend sees is thrown straight away from that soldier.
+  And thrown slime that meets rock turns along it by the least open turn
+  (half a radian, one, a right angle) and flies on, so a throw in a tunnel
+  goes on down the tunnel (`Engine::fling_slide`, every throw in the game,
+  a bomb's and a shove's too; it used to stop there and take a random
+  heading, often back toward the squad). GPU rules alone; test
+  `rock_blocks_a_shields_throw_and_the_thrown_slide_along_it` (far side
+  untouched, 327 of 327 walkers, against 0 left without; thrown at rock,
+  landing 17.8 dish cells out with the slide, 9.0 without). Keys `set=shield_pulse=N`, `set=shield_push=N`. The run
   bot buys the shield after its other five upgrades and raises it when 3
   walkers touch its squad and the battery holds 30% (`auto_least`), and
   turns it off after 2 s with none touching (`calm`; the strategy bot's
@@ -653,6 +669,19 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   an 8-cell gap went backwards and never walked the new way within 2 s;
   now they do in 0.3 s, as on open ground ([report](../../Reports/wasd-tight-2026-12-03/README.md); `probe_steer_crystal`,
   `probe_steer_tight`, `a_column_steered_back_turns_about`).
+  Since 2026-12-12 a column's head walks at a soldier's full speed
+  (`Rules::column_pace` 1; `squads::PACE`, 0.75, on open ground; owner
+  06:12Z on the caves: "improve pathfinding smoothness, wasd smoothness,
+  soldiers getting in the way of eachother"). Most cave passages are one
+  or two soldiers wide, so a big squad files through and the file moved
+  at the head's 3/4 pace: on his cave planet (`probe_cave`, 48 and 72
+  soldiers, 63 paired legs sent and steered) 55 legs were quicker and 8
+  slower (p < 0.0001), median time 0.92x, with fewer stalled steps; 24
+  through a 60-cell tunnel 19.5 -> 17.2 s
+  (`a_column_walks_a_long_tunnel_at_a_soldiers_pace`). Keeping the
+  anchor half its formation's width off rock was tried and dropped
+  ([report](../../Reports/pathfinding-playtest-2026-12-11/README.md),
+  *Caves*).
 - **Building** is shared with the RTS round: ghosts soldiers raise from reach 6,
   Shift queues, an unfinished one can be called off for the whole price
   ([report](../../Reports/build-flow-2026-11-14/README.md)). Since

@@ -36,6 +36,16 @@ pub const GRAZER: u8 = 0;
 pub const BIRD: u8 = 1;
 pub const FORAGER: u8 = 2;
 pub const FISH: u8 = 3;
+/// Soaring raptors (2026-12-12, `raptor.rs`).
+pub const RAPTOR: u8 = 4;
+/// Waders in the shallows (2026-12-12, `wader.rs`).
+pub const WADER: u8 = 5;
+/// Rock lizards (2026-12-12, `lizard.rs`).
+pub const LIZARD: u8 = 6;
+
+mod lizard;
+mod raptor;
+mod wader;
 
 /// Animal cells a bucket tile each way (soldiers and crowns).
 const TILE: f32 = 16.0;
@@ -123,6 +133,9 @@ pub struct Now<'a> {
     /// Built turrets standing (world = fine cells): birds keep off walls
     /// near them.
     pub turrets: &'a [(f32, f32)],
+    /// Each crystal's charge now, in `Ground::crystals` order (empty when
+    /// not read): one the squad drained draws the herds back (12-12).
+    pub charge: &'a [f32],
 }
 
 /// The biting front as the game reads it each frame (`World::front_now`):
@@ -187,6 +200,76 @@ const HEAT_SQ: f32 = 3.0;
 const DRINK_R: f32 = 40.0;
 /// The wing clatter: at most one this often, game seconds.
 const CLATTER_EVERY: f32 = 3.0;
+/// Life comes back (12-12, Scott's "brainstorm more behaviours", idea G1):
+/// a square of `BACK_SQ` animal cells counts as slimed while the slime
+/// covers `BACK_SLIMED` of its cells or more; `BACK_WAIT` to `BACK_SPAN`
+/// seconds after the slime last held it, with none within `BACK_CLEAR`
+/// now, a calm herd within `BACK_R` walks back onto it, and a flock
+/// coming down to feed lands there. A crystal the squad drained (charge
+/// at most `DRAINED` of the most seen) draws them the same way, first.
+const BACK_SQ: f32 = 8.0;
+const BACK_SLIMED: f64 = 3.0;
+/// Loose walkers wander everywhere (about 9% of them, planet 1): up to
+/// this many within `BACK_CLEAR` do not count as the slime there (the
+/// first film, 12-12: a herd's walk back was called off by specks).
+const BACK_SPECKS: f32 = 6.0;
+/// A walk back is called off when this many walkers are within
+/// `BACK_CLEAR` of where it goes: the slime has taken it again.
+const BACK_TAKEN: f32 = 20.0;
+const BACK_WAIT: f32 = 20.0;
+const BACK_SPAN: f32 = 300.0;
+/// (The first films, 12-12: from 150 cells off at 2 cells a second, 1 of
+/// 25 walks back arrived, the rest called off as the slime's edge came back
+/// within 20 of where they went; now 110 off, 3.5 a second, ground 30
+/// clear.)
+const BACK_CLEAR: f32 = 30.0;
+const BACK_R: f32 = 110.0;
+/// A herd's members within this of its mean are its core (`herd_core`):
+/// they walk back together, strays do not.
+const CORE_R: f32 = 40.0;
+const DRAINED: f32 = 0.03;
+/// A lone piece of slime that birds mob (12-12, idea B1): `PIECE_MIN` to
+/// `PIECE_MAX` cells' worth in knots of `PIECE_SQ` squares, none besides
+/// within `PIECE_ALONE`, seen at two looks a second apart. A flock of 4
+/// or more calm in a crown within `MOB_R` circles it low, at most
+/// `MOB_MOST` flocks at once, each once in `MOB_REST` seconds; a soldier
+/// within 45 or a shot breaks it off, and 2 s without the piece ends it.
+/// (The first film, 12-12: at 3 cells' worth a knot of loose walkers
+/// passing a crystal drew a mob that ended within the second; 15 is a
+/// piece that shows. In play on planets 1-3, knots of 15-120 with nothing
+/// else within 30 cells came up in 2% of the slime looks and with nothing
+/// within 15 in 40%: 15 it is.)
+const PIECE_SQ: f32 = 4.0;
+const PIECE_MIN: f32 = 15.0;
+const PIECE_MAX: f32 = 120.0;
+const PIECE_ALONE: f32 = 15.0;
+const MOB_R: f32 = 90.0;
+const MOB_MOST: usize = 2;
+const MOB_REST: f32 = 90.0;
+/// Into the shell (12-12, idea G5): a grazer the slime touches (within
+/// `TUCK_TOUCH`), or one the slime has within `TUCK_NEAR` with no way out
+/// (rock, water, the map's edge, slime or soldiers on every line), pulls
+/// into its shell and stays still; it comes out a moment after the slime
+/// is past `TUCK_CLEAR`, and stays in `TUCK_LEAST` at the least.
+const TUCK_TOUCH: f32 = 1.5;
+const TUCK_NEAR: f32 = 5.0;
+const TUCK_CLEAR: f32 = 6.0;
+const TUCK_LEAST: f32 = 3.0;
+/// Slime counts as there for `TUCK_*` at this many walkers in the box:
+/// a lone speck going by does not put a shell down (the first film, 12-12:
+/// 54 tucks in 75 s on planet 1, most at loose walkers).
+const TUCK_MASS: f32 = 3.0;
+/// Sentinels (idea G2): a herd of `SENT_MIN` or more keeps one member
+/// standing watch, head up, on a rise at its edge; it sees soldiers and
+/// slime `SENT_REACH` times as far as the rest, and its bolt carries the
+/// herd off a beat later. The watch passes on every 15-30 s.
+const SENT_MIN: usize = 3;
+const SENT_REACH: f32 = 1.35;
+/// The alarm between kinds (idea X1): birds frightened up make a herd
+/// within `HEADS_R` lift its heads to them; a herd running along the bank
+/// puts the fish off; a sentinel's bolt puts up the birds feeding or
+/// sitting near it.
+const HEADS_R: f32 = 60.0;
 
 /// A place the front stirs (animal cells): how strongly, and its nearest
 /// soldier then (an animal nearer the squad than it is is not driven).
@@ -486,6 +569,8 @@ struct Land {
     h: usize,
     wet: Vec<bool>,
     rock: Vec<bool>,
+    /// Each crystal's centre, animal cells, in `Ground::crystals` order.
+    crys_at: Vec<(f32, f32)>,
     /// In the water: distance to its shore. Out of it: to the water.
     d_in: Vec<f32>,
     d_out: Vec<f32>,
@@ -664,6 +749,7 @@ impl Land {
             })
             .collect();
         let mut crys = vec![false; w * h];
+        let crys_at = g.crystals.iter().map(|&((cx, cy), _)| (cx / u, cy / u)).collect();
         for &((cx, cy), r) in g.crystals {
             let (cx, cy, r) = (cx / u, cy / u, r / u);
             let (x0, x1) = ((cx - r - 1.0).max(0.0) as usize, ((cx + r + 2.0) as usize).min(w));
@@ -684,7 +770,7 @@ impl Land {
         let d_drink = walk_to_water(w, h, &wet, &rock, DRINK_R + 10.0);
         let deep: Vec<bool> = if g.deep.is_empty() { Vec::new() } else { (0..w * h).map(|i| get(g.deep, i)).collect() };
         let (fords, ford) = fords_of(w, h, &wet, &rock, &deep, &cur);
-        Land { w, h, wet, rock, d_in, d_out, d_rock, d_crys, plant_s, cur, stone, plant, elev, d_drink, fords, ford }
+        Land { w, h, wet, rock, crys_at, d_in, d_out, d_rock, d_crys, plant_s, cur, stone, plant, elev, d_drink, fords, ford }
     }
 
     /// The land's height at (x, y), fine cells (0 when flat).
@@ -824,11 +910,14 @@ struct Slime {
     sx: Vec<f64>,
     sy: Vec<f64>,
     any: bool,
+    /// Small pieces on their own (`Slime::lone`): centre and size, the
+    /// cells' worth of slime in them.
+    pieces: Vec<(f32, f32, f32)>,
 }
 
 impl Slime {
     fn empty(w: usize, h: usize) -> Self {
-        Slime { w, h, walk: Vec::new(), sat: Vec::new(), sx: Vec::new(), sy: Vec::new(), any: false }
+        Slime { w, h, walk: Vec::new(), sat: Vec::new(), sx: Vec::new(), sy: Vec::new(), any: false, pieces: Vec::new() }
     }
 
     fn read(&mut self, g: &SlimeGrid, u: f32) {
@@ -855,6 +944,7 @@ impl Slime {
         self.sat.resize(sw * sh, 0.0);
         self.sx.resize(sw * sh, 0.0);
         self.sy.resize(sw * sh, 0.0);
+        self.pieces.clear();
         if !any {
             return;
         }
@@ -871,6 +961,60 @@ impl Slime {
                 self.sy[i] = self.sy[i - sw] + ry;
             }
         }
+        self.pieces = self.lone();
+    }
+
+    /// Small pieces of slime on their own (birds mob them, 12-12): in
+    /// squares of `PIECE_SQ` cells, each knot of touching squares with
+    /// `PIECE_MIN` to `PIECE_MAX` cells' worth of slime and no more than
+    /// 2 cells' worth besides within `PIECE_ALONE` of its middle.
+    fn lone(&self) -> Vec<(f32, f32, f32)> {
+        let (w, h) = (self.w, self.h);
+        let (qw, qh) = ((w as f32 / PIECE_SQ).ceil() as usize, (h as f32 / PIECE_SQ).ceil() as usize);
+        let sw = w + 1;
+        let mut m = vec![0.0f32; qw * qh];
+        for (q, v) in m.iter_mut().enumerate() {
+            let (x0, y0) = (((q % qw) as f32 * PIECE_SQ) as usize, ((q / qw) as f32 * PIECE_SQ) as usize);
+            let (x1, y1) = ((x0 + PIECE_SQ as usize).min(w), (y0 + PIECE_SQ as usize).min(h));
+            *v = Self::sum(&self.sat, sw, x0, y0, x1, y1) as f32;
+        }
+        let mut seen = vec![false; qw * qh];
+        let mut out = Vec::new();
+        let mut stack = Vec::new();
+        for q0 in 0..qw * qh {
+            if seen[q0] || m[q0] < 0.3 {
+                continue;
+            }
+            seen[q0] = true;
+            stack.push(q0);
+            let (mut sum, mut sx, mut sy, mut big) = (0.0f32, 0.0f32, 0.0f32, false);
+            while let Some(q) = stack.pop() {
+                let (qx, qy) = ((q % qw) as i64, (q / qw) as i64);
+                sum += m[q];
+                sx += m[q] * (qx as f32 + 0.5) * PIECE_SQ;
+                sy += m[q] * (qy as f32 + 0.5) * PIECE_SQ;
+                big |= sum > PIECE_MAX;
+                for (dx, dy) in [(-1, -1), (0, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (0, 1), (1, 1)] {
+                    let (nx, ny) = (qx + dx, qy + dy);
+                    if nx < 0 || ny < 0 || nx >= qw as i64 || ny >= qh as i64 {
+                        continue;
+                    }
+                    let nq = ny as usize * qw + nx as usize;
+                    if !seen[nq] && m[nq] >= 0.3 {
+                        seen[nq] = true;
+                        stack.push(nq);
+                    }
+                }
+            }
+            if big || sum < PIECE_MIN {
+                continue;
+            }
+            let (cx, cy) = (sx / sum, sy / sum);
+            if self.near(cx, cy, PIECE_ALONE).0 - sum < 2.0 {
+                out.push((cx, cy, sum));
+            }
+        }
+        out
     }
 
     fn sum(a: &[f64], sw: usize, x0: usize, y0: usize, x1: usize, y1: usize) -> f64 {
@@ -1157,6 +1301,10 @@ struct Flock {
     forage: bool,
     /// Put up by slime hidden under its crown, it circles the crown first.
     circle: Option<Circle>,
+    /// Not to mob again before this (`MOB_REST`).
+    mob_t: f32,
+    /// Not to lift a herd's heads again before this (`HEADS_R`).
+    call_t: f32,
 }
 
 /// A flushed roost's passes over the crown that hid the slime (idea 4;
@@ -1170,6 +1318,10 @@ struct Circle {
     r: f32,
     way: f32,
     until: f32,
+    /// Mobbing a lone piece of slime (`Fauna::mobbing`), not a crown, and
+    /// when the piece was last seen.
+    mob: bool,
+    seen: f32,
 }
 /// A circling bird's pace, animal cells a second (a flushed one cruises
 /// at 40-48 and banks at most 3.2 radians a second).
@@ -1187,6 +1339,22 @@ struct Herd {
     /// next.
     follow: Option<f32>,
     follow_at: f32,
+    /// Coming back onto ground the slime left (`Fauna::coming_back`), and
+    /// when to look for some.
+    back: Option<Back>,
+    back_at: f32,
+    /// The member standing watch (`SENT_*`), when the watch passes on, and
+    /// its call: where the danger it saw is, from when and until when.
+    sentinel: Option<usize>,
+    sent_t: f32,
+    call: Option<(f32, f32, f32, f32)>,
+}
+
+/// A herd coming back: where to, and since when.
+#[derive(Clone, Copy, Debug)]
+struct Back {
+    to: (f32, f32),
+    from: f32,
 }
 
 /// A herd's crossing: ford `k` (from its `b` side when `flip`), begun at
@@ -1300,6 +1468,13 @@ struct Grazer {
     pause: f32,
     wet: f32,
     damp: f32,
+    /// Into its shell (`TUCK_*`): how far in, 0-1, as drawn; since when it
+    /// has been in; when it may come out; its own wait after the slime
+    /// has passed.
+    tuck: f32,
+    tucked: Option<f32>,
+    out_at: f32,
+    peek: f32,
 }
 
 // ------------------------------------------------------------- the whole
@@ -1348,6 +1523,12 @@ pub struct Fauna {
     used: Vec<u32>,
     fish: Vec<Fish>,
     grazers: Vec<Grazer>,
+    /// The big birds circling high over the map (12-12).
+    raptors: raptor::Raptors,
+    /// Long-legged birds standing in the shallows (12-12).
+    wading_birds: wader::Waders,
+    /// Lizards on the rock's rim (12-12).
+    lizards: lizard::Lizards,
     rng: Rng,
     nests: Vec<(f32, f32)>,
     pub t: f32,
@@ -1385,8 +1566,27 @@ pub struct Fauna {
     clatter_t: f32,
     /// Counts for the log: clatters, circles begun, drinks taken, wall
     /// sittings, herds driven by the front, by fire, crossings made,
-    /// trails followed.
-    tally: [u32; 8],
+    /// trails followed, herds and flocks come back, mobs, grazers into
+    /// their shells, sentinels' calls, herds' heads lifted by birds, fish
+    /// put off by a herd on the bank, birds put up by a sentinel.
+    tally: [u32; 17],
+    /// The alarm between kinds (`HEADS_R`): herds to lift their heads
+    /// (when, herd, toward), birds to put up (when, from), and grazers
+    /// running on the bank now.
+    head_calls: Vec<(f32, usize, f32, f32)>,
+    bird_calls: Vec<(f32, f32, f32)>,
+    hooves: Vec<(f32, f32)>,
+    /// Life coming back: when the slime last held each `BACK_SQ` square
+    /// (squares across), each crystal's most charge seen and when it was
+    /// drained, and each herd's walk back.
+    slimed_t: Vec<f32>,
+    back_w: usize,
+    /// When to look for lone slime to mob next, and the pieces seen then.
+    mob_at: f32,
+    piece_was: Vec<(f32, f32)>,
+    charge_top: Vec<f32>,
+    drained_t: Vec<f32>,
+    back_ways: Vec<Option<Vec<f32>>>,
 }
 
 impl Fauna {
@@ -1429,6 +1629,9 @@ impl Fauna {
             used: Vec::new(),
             fish: Vec::new(),
             grazers: Vec::new(),
+            raptors: raptor::Raptors::new(w, h, Some(6), g.seed, &[]),
+            wading_birds: wader::Waders::empty(),
+            lizards: lizard::Lizards::empty(),
             rng: Rng::new(g.seed),
             nests: Vec::new(),
             t: now.t,
@@ -1449,8 +1652,21 @@ impl Fauna {
             wall_ban: Vec::new(),
             flushes: Vec::new(),
             clatter_t: f32::NEG_INFINITY,
-            tally: [0; 8],
+            tally: [0; 17],
+            head_calls: Vec::new(),
+            bird_calls: Vec::new(),
+            hooves: Vec::new(),
+            mob_at: 0.0,
+            piece_was: Vec::new(),
+            slimed_t: Vec::new(),
+            back_w: 0,
+            charge_top: Vec::new(),
+            drained_t: Vec::new(),
+            back_ways: Vec::new(),
         };
+        f.back_w = (w as f32 / BACK_SQ).ceil() as usize;
+        f.slimed_t = vec![f32::NEG_INFINITY; f.back_w * (h as f32 / BACK_SQ).ceil() as usize];
+        f.mark_slimed(now.t);
         f.wall_cells = f.walls_of();
         if let Some(bare) = now.bare {
             f.bare(bare);
@@ -1468,6 +1684,9 @@ impl Fauna {
         for &(x, y) in g.nests {
             away.push((x / u, y / u));
         }
+        f.raptors = raptor::Raptors::new(w, h, g.flora, g.seed, &away);
+        f.wading_birds = wader::Waders::new(&f.land, g.flora, g.seed, &away);
+        f.lizards = lizard::Lizards::new(&f.land, g.flora, g.seed, &away);
         f.nests = g.nests.iter().map(|&(x, y)| (x / u, y / u)).collect();
         f.place_birds(&away);
         f.place_fish(&away);
@@ -1477,7 +1696,7 @@ impl Fauna {
             let at = now.t + 40.0 + 140.0 * f.rng.f();
             let cross_at = now.t + 30.0 + 120.0 * f.rng.f();
             let follow_at = now.t + 20.0 + 60.0 * f.rng.f();
-            f.herds.push(Herd { thirst_at: at, drink: None, cross: None, cross_at, follow: None, follow_at });
+            f.herds.push(Herd { thirst_at: at, drink: None, cross: None, cross_at, follow: None, follow_at, back: None, back_at: now.t + 10.0, sentinel: None, sent_t: now.t + 5.0, call: None });
         }
         f
     }
@@ -1502,6 +1721,16 @@ impl Fauna {
             if seen.insert(("f", f.shoal)) {
                 s += &format!("shoal {} at {:.0},{:.0}\n", f.shoal, f.x * u, f.y * u);
             }
+        }
+        for (k, (x, y)) in self.raptors.places().enumerate() {
+            s += &format!("raptor {k} at {:.0},{:.0}\n", x * u, y * u);
+        }
+        s += &format!("waders on {} shallow spots\n", self.wading_birds.spots());
+        for (k, (x, y)) in self.wading_birds.places().enumerate() {
+            s += &format!("wader {k} at {:.0},{:.0}\n", x * u, y * u);
+        }
+        for (k, (x, y)) in self.lizards.places().enumerate() {
+            s += &format!("lizard {k} at {:.0},{:.0}\n", x * u, y * u);
         }
         s
     }
@@ -1581,13 +1810,39 @@ impl Fauna {
             }
         }
         format!(
-            "tier A: launch {launch}{l}, holds {}, lunge {}, ripe {}{r}, heads up {watching}, burning {}, herds drinking {drinking}{dr} ({at_water} at the water), crossing {crossing}{cross_seen} ({wading} wading{wd}) of {} fords, circling {circling}{ci}, on walls {walls}{wb}, wall cells {}; so far {:?} (clatters, circles, drinks, wall sittings, grazers bolting from the front, from fire, crossings, trails)",
+            "tier A: launch {launch}{l}, holds {}, lunge {}, ripe {}{r}, heads up {watching}, burning {}, herds drinking {drinking}{dr} ({at_water} at the water), crossing {crossing}{cross_seen} ({wading} wading{wd}) of {} fords, circling {circling}{ci}, on walls {walls}{wb}, wall cells {}, coming back {}, pieces {}, mobbing {}, in shells {}, on watch {}; so far {:?} (clatters, circles, drinks, wall sittings, grazers bolting from the front, from fire, crossings, trails, herds come back, flocks come back, mobs, tucks, sentinel calls, heads up to birds, fish off a herd, birds off a sentinel, herds arrived back)",
             self.holds.len(),
             self.lunge.is_some() as u8,
             self.ripe.len(),
             self.heat.pts.len(),
             self.land.fords.len(),
             self.wall_cells.len(),
+            {
+                let b: Vec<String> = (0..self.herds.len())
+                    .filter_map(|k| self.herds[k].back.map(|b| (k, b)))
+                    .map(|(k, b)| {
+                        let m = self.herd_at(k).unwrap_or(b.to);
+                        format!("@{:.0},{:.0} (herd {k} at {:.0},{:.0}, {:.0} s)", b.to.0, b.to.1, m.0, m.1, self.t - b.from)
+                    })
+                    .collect();
+                format!("{} {}", b.len(), b.join(" "))
+            },
+            {
+                let p: Vec<String> = self.slime.pieces.iter().map(|p| format!("{:.0}@{:.0},{:.0}", p.2, p.0, p.1)).collect();
+                format!("{} {}", p.len(), p.join(" "))
+            },
+            {
+                let m: Vec<String> = self.flocks.iter().filter_map(|f| f.circle.filter(|c| c.mob && self.t < c.until)).map(|c| format!("@{:.0},{:.0}", c.x, c.y)).collect();
+                format!("{} {}", m.len(), m.join(" "))
+            },
+            {
+                let g: Vec<String> = self.grazers.iter().filter(|g| g.tucked.is_some()).map(|g| format!("@{:.0},{:.0}", g.x, g.y)).collect();
+                format!("{} {}", g.len(), g.join(" "))
+            },
+            {
+                let w: Vec<String> = self.herds.iter().filter_map(|h| h.sentinel).map(|i| format!("@{:.0},{:.0}", self.grazers[i].x, self.grazers[i].y)).collect();
+                format!("{} {}", w.len(), w.join(" "))
+            },
             self.tally
         )
     }
@@ -1633,7 +1888,7 @@ impl Fauna {
             }
             used.push((t.x, t.y));
             let fl = self.flocks.len();
-            self.flocks.push(Flock { calm_t: 5.0 + 22.0 * self.rng.f(), back_t: None, tree: true, forage: false, circle: None });
+            self.flocks.push(Flock { calm_t: 5.0 + 22.0 * self.rng.f(), back_t: None, tree: true, forage: false, circle: None, mob_t: 0.0, call_t: 0.0 });
             let n = self.rng.int(6, 12);
             for _ in 0..n {
                 let a = self.rng.f() * TAU;
@@ -1676,7 +1931,7 @@ impl Fauna {
             let Some((cx, cy)) = found else { continue };
             gcent.push((cx, cy));
             let fl = self.flocks.len();
-            self.flocks.push(Flock { calm_t: f32::INFINITY, back_t: None, tree: false, forage: true, circle: None });
+            self.flocks.push(Flock { calm_t: f32::INFINITY, back_t: None, tree: false, forage: true, circle: None, mob_t: 0.0, call_t: 0.0 });
             let roost = Roost { x: cx, y: cy, r: 5.0, tree: None };
             let mut placed: Vec<(f32, f32)> = Vec::new();
             let n = self.rng.int(8, 14);
@@ -1797,7 +2052,19 @@ impl Fauna {
     /// Cells of open grass: dry, plants 0.35 and up.
     fn grass_cells(&self) -> usize {
         let l = &self.land;
-        (0..l.w * l.h).filter(|&i| !l.wet[i] && !l.rock[i] && l.plant_s[i] > 0.35).count()
+        let lush = self.lush();
+        (0..l.w * l.h).filter(|&i| !l.wet[i] && !l.rock[i] && l.plant_s[i] > lush).count()
+    }
+
+    /// The plants a cell a herd needs: the barrens' striders (12-12,
+    /// Scott's "actual different animals") browse its sparse scrub, so a
+    /// barrens gets herds at all (seed 1 had none).
+    fn lush(&self) -> f32 {
+        if self.kin == 1 {
+            0.12
+        } else {
+            0.35
+        }
     }
 
     fn place_grazers(&mut self, away: &[(f32, f32)]) {
@@ -1806,8 +2073,9 @@ impl Fauna {
         // game gets a herd for each 6,000 cells of open grass.
         let grass = self.grass_cells();
         let herds = (grass / 6000).clamp(usize::from(grass > 1500), 16);
+        let lush = self.lush();
         let ok = |s: &Self, x: f32, y: f32| {
-            s.land.at(&s.land.plant_s, x, y) > 0.35
+            s.land.at(&s.land.plant_s, x, y) > lush
                 && s.land.at(&s.land.d_out, x, y) > 2.0
                 && s.land.at(&s.land.d_rock, x, y) > 3.0
                 && s.crowns.out(x, y) > 4.0
@@ -1879,6 +2147,10 @@ impl Fauna {
                     pause: 0.0,
                     wet: 0.0,
                     damp: 0.0,
+                    tuck: 0.0,
+                    tucked: None,
+                    out_at: 0.0,
+                    peek: 0.0,
                 };
                 self.grazers.push(g);
             }
@@ -1907,6 +2179,144 @@ impl Fauna {
     pub fn see(&mut self, s: SlimeLook) {
         if (s.0.w, s.0.h) == (self.land.w, self.land.h) {
             self.slime = s.0;
+            self.mark_slimed(self.t);
+        }
+    }
+
+    // ------------------------------------------- life comes back (12-12)
+    /// The squares the slime holds now (`BACK_SLIMED` of their cells or
+    /// more) get `t` as when it last held them.
+    fn mark_slimed(&mut self, t: f32) {
+        let sl = &self.slime;
+        if !sl.any || self.back_w == 0 {
+            return;
+        }
+        let (w, h, sw) = (sl.w, sl.h, sl.w + 1);
+        for (q, v) in self.slimed_t.iter_mut().enumerate() {
+            let (qx, qy) = (q % self.back_w, q / self.back_w);
+            let (x0, y0) = ((qx as f32 * BACK_SQ) as usize, (qy as f32 * BACK_SQ) as usize);
+            let (x1, y1) = ((((qx + 1) as f32) * BACK_SQ) as usize, (((qy + 1) as f32) * BACK_SQ) as usize);
+            let (x1, y1) = (x1.min(w), y1.min(h));
+            if x0 >= x1 || y0 >= y1 {
+                continue;
+            }
+            if Slime::sum(&sl.sat, sw, x0, y0, x1, y1) >= BACK_SLIMED {
+                *v = t;
+            }
+        }
+    }
+
+    /// Each crystal's charge now: the most seen, and when one was drained.
+    fn see_charge(&mut self, charge: &[f32], t: f32) {
+        let n = self.land.crys_at.len();
+        if charge.len() != n {
+            return;
+        }
+        self.charge_top.resize(n, 0.0);
+        self.drained_t.resize(n, f32::INFINITY);
+        for (k, &c) in charge.iter().enumerate() {
+            self.charge_top[k] = self.charge_top[k].max(c);
+            let drained = self.charge_top[k] > 0.0 && c <= DRAINED * self.charge_top[k];
+            if !drained {
+                self.drained_t[k] = f32::INFINITY;
+            } else if self.drained_t[k].is_infinite() {
+                self.drained_t[k] = t;
+            }
+        }
+    }
+
+    /// Where life may come back now: drained crystals clear of slime
+    /// (true), then squares the slime left `BACK_WAIT` to `BACK_SPAN` s
+    /// ago with none within `BACK_CLEAR` now; on dry open ground, no
+    /// soldier within 40 cells, nothing stirring or burning near.
+    fn back_spots(&self) -> Vec<(f32, f32, bool)> {
+        let t = self.t;
+        let ok = |x: f32, y: f32| {
+            self.land.inside(x, y, 2.0)
+                && !self.land.wet(x, y)
+                && !self.land.rock(x, y)
+                && self.slime.near(x, y, BACK_CLEAR).0 <= BACK_SPECKS
+                && !self.soldiers.any_within(x, y, 40.0)
+                && self.stirred(x, y).0 <= 0.0
+                && self.heat_near(x, y, 30.0).is_none()
+        };
+        let mut out = Vec::new();
+        for (k, &(cx, cy)) in self.land.crys_at.iter().enumerate() {
+            if self.drained_t.get(k).is_some_and(|d| d.is_finite() && t - d >= BACK_WAIT) && self.slime.near(cx, cy, BACK_CLEAR + 5.0).0 <= BACK_SPECKS && !self.soldiers.any_within(cx, cy, 30.0) {
+                out.push((cx, cy, true));
+            }
+        }
+        for (q, &st) in self.slimed_t.iter().enumerate() {
+            if !(t - st >= BACK_WAIT && t - st <= BACK_SPAN) {
+                continue;
+            }
+            let (x, y) = (((q % self.back_w) as f32 + 0.5) * BACK_SQ, ((q / self.back_w) as f32 + 0.5) * BACK_SQ);
+            if ok(x, y) {
+                out.push((x, y, false));
+            }
+        }
+        out
+    }
+
+    /// Herds coming back onto ground the slime has left (`back_spots`): a
+    /// calm herd with nothing else to do picks the nearest within `BACK_R`
+    /// (a drained crystal counts 40 cells nearer), 30 cells off or more,
+    /// that it can walk to, and walks there; it ends on arrival, at a
+    /// fright, when slime comes back to it, or after two minutes.
+    fn coming_back(&mut self) {
+        let t = self.t;
+        self.back_ways.resize(self.herds.len(), None);
+        let mut spots: Option<Vec<(f32, f32, bool)>> = None;
+        for hk in 0..self.herds.len() {
+            // the herd's core: strays grazing with another herd stay
+            let Some((mx, my)) = self.herd_core(hk) else { continue };
+            let mem: Vec<usize> = (0..self.grazers.len()).filter(|&i| self.grazers[i].herd == hk && hyp(self.grazers[i].x - mx, self.grazers[i].y - my) < CORE_R + 10.0).collect();
+            if mem.is_empty() {
+                continue;
+            }
+            let h = self.herds[hk];
+            match h.back {
+                None => {
+                    if t < h.back_at || h.drink.is_some() || h.cross.is_some() || h.follow.is_some() {
+                        continue;
+                    }
+                    self.herds[hk].back_at = t + 10.0;
+                    if mem.iter().any(|&i| self.grazers[i].fear > 0.3) {
+                        continue;
+                    }
+                    let sp = spots.get_or_insert_with(|| self.back_spots());
+                    // not where another herd is already going (the first
+                    // film: three herds on one spot)
+                    let taken: Vec<(f32, f32)> = self.herds.iter().filter_map(|h| h.back).map(|b| b.to).collect();
+                    let mut near: Vec<(f32, f32, f32)> = sp
+                        .iter()
+                        .map(|&(x, y, c)| (x, y, hyp(x - mx, y - my) - if c { 40.0 } else { 0.0 }))
+                        .filter(|p| p.2 <= BACK_R && hyp(p.0 - mx, p.1 - my) >= 30.0 && taken.iter().all(|q| hyp(q.0 - p.0, q.1 - p.1) >= 30.0))
+                        .collect();
+                    near.sort_by(|a, b| a.2.total_cmp(&b.2));
+                    for &(x, y, _) in near.iter().take(2) {
+                        let l = &self.land;
+                        let way = walk_from(l.w, l.h, &l.wet, &l.rock, &[l.idx(x, y)], BACK_R + 30.0);
+                        if l.at(&way, mx, my).is_finite() {
+                            self.herds[hk].back = Some(Back { to: (x, y), from: t });
+                            self.back_ways[hk] = Some(way);
+                            self.tally[8] += 1;
+                            break;
+                        }
+                    }
+                }
+                Some(b) => {
+                    let arrived = hyp(b.to.0 - mx, b.to.1 - my) < 10.0;
+                    let scared = mem.iter().any(|&i| self.grazers[i].fear > 0.5);
+                    let slimed = self.slime.near(b.to.0, b.to.1, BACK_CLEAR).0 > BACK_TAKEN;
+                    self.tally[16] += u32::from(arrived);
+                    if arrived || scared || slimed || t - b.from > 120.0 || h.drink.is_some() || h.cross.is_some() {
+                        self.herds[hk].back = None;
+                        self.back_ways[hk] = None;
+                        self.herds[hk].back_at = t + if arrived { 90.0 + 90.0 * self.rng.f() } else { 30.0 };
+                    }
+                }
+            }
         }
     }
 
@@ -2124,7 +2534,9 @@ impl Fauna {
         }
         if let Some(s) = &now.slime {
             self.slime.read(s, u);
+            self.mark_slimed(now.t);
         }
+        self.see_charge(now.charge, now.t);
         if let Some(wall) = now.wall {
             let (fw, fh) = self.fine;
             self.land.walls(wall, fw, fh, u);
@@ -2176,10 +2588,14 @@ impl Fauna {
                 self.wading.push((p.0, p.1, if self.moving[k] { 1.0 } else { 0.45 }));
             }
         }
-        // a herd wading a ford puts the fish off it too
+        // a herd wading a ford puts the fish off it too, and one running
+        // along the bank (X1)
+        self.hooves.clear();
         for g in &self.grazers {
             if g.wade == WADE_IN && self.land.wet(g.x, g.y) {
                 self.wading.push((g.x, g.y, 0.6));
+            } else if g.alarmed && hyp(g.vx, g.vy) > 2.0 && self.land.at(&self.land.d_out, g.x, g.y) < 5.0 {
+                self.hooves.push((g.x, g.y));
             }
         }
         let t1 = now.t;
@@ -2199,6 +2615,9 @@ impl Fauna {
             self.step_birds(dt);
             self.step_fish(dt);
             self.step_grazers(dt);
+            self.raptors.step(dt, self.t, &self.shot_log);
+            self.wading_birds.step(dt, self.t, &self.land, &self.soldiers, &self.slime, &self.shot_log);
+            self.lizards.step(dt, self.t, &self.soldiers, &self.slime, &self.shot_log);
             self.t += dt;
         }
         self.t = t1;
@@ -2344,8 +2763,28 @@ impl Fauna {
     }
 
     fn step_birds(&mut self, dt: f32) {
+        self.mobbing();
         let t = self.t;
         let n = self.birds.len();
+        // A sentinel's bolt puts up the birds near it, away from it (X1):
+        // a ground flock within 30, a crown within 20.
+        if self.bird_calls.iter().any(|c| t >= c.0) {
+            let due: Vec<(f32, f32, f32)> = self.bird_calls.iter().copied().filter(|c| t >= c.0).collect();
+            self.bird_calls.retain(|c| t < c.0);
+            for (_, x, y) in due {
+                let mut up = false;
+                for b in self.birds.iter_mut().filter(|b| b.sitting()) {
+                    let d = hyp(b.x - x, b.y - y);
+                    if d < if b.ground { 30.0 } else { 20.0 } {
+                        let n = d.max(1e-3);
+                        b.fear = b.fear.max(1.2);
+                        b.fdir = Some(((b.x - x) / n, (b.y - y) / n));
+                        up = true;
+                    }
+                }
+                self.tally[15] += u32::from(up);
+            }
+        }
         for i in 0..n {
             let b = &self.birds[i];
             if b.state == Wing::Gone {
@@ -2429,11 +2868,23 @@ impl Fauna {
     /// first, unless soldiers, shots, the front or a fire are near it.
     fn flushed(&mut self, i: usize) {
         let t = self.t;
+        let (bx, by, fl) = (self.birds[i].x, self.birds[i].y, self.birds[i].flock);
+        // The herds near hear the birds go up and lift their heads to
+        // them, a beat later (X1).
+        if t >= self.flocks[fl].call_t {
+            self.flocks[fl].call_t = t + 5.0;
+            for hk in 0..self.herds.len() {
+                if self.herd_at(hk).is_some_and(|m| hyp(m.0 - bx, m.1 - by) < HEADS_R) && !self.head_calls.iter().any(|c| c.1 == hk) {
+                    let at = t + 0.4 + 0.5 * self.rng.f();
+                    self.head_calls.push((at, hk, bx, by));
+                    self.tally[13] += 1;
+                }
+            }
+        }
         let b = &self.birds[i];
         if !b.slimed {
             return;
         }
-        let (bx, by, fl) = (b.x, b.y, b.flock);
         if t - self.clatter_t >= CLATTER_EVERY {
             let n = self.birds.iter().filter(|o| o.flock == fl && o.sitting() && hyp(o.x - bx, o.y - by) < 16.0).count() as u32;
             if n >= 3 {
@@ -2458,8 +2909,90 @@ impl Fauna {
         let passes = 1.0 + 0.6 * self.rng.f();
         let way = if self.rng.f() < 0.5 { 1.0 } else { -1.0 };
         let until = t + 1.5 + passes * TAU * r / CIRCLE_PACE;
-        self.flocks[fl].circle = Some(Circle { x: tr.x, y: tr.y, r, way, until });
+        self.flocks[fl].circle = Some(Circle { x: tr.x, y: tr.y, r, way, until, mob: false, seen: t });
         self.tally[1] += 1;
+    }
+
+    /// Birds mob a lone piece of slime (12-12, idea B1), as crows mob a
+    /// hawk: a calm flock of 4 or more in a crown within `MOB_R` rises and
+    /// circles it low, following it as it moves, until it is gone, grows
+    /// or joins the body (`Slime::lone` no longer finds it), or a soldier
+    /// or a shot breaks the circle (`circles_end`). Looked at once a second.
+    fn mobbing(&mut self) {
+        let t = self.t;
+        if t < self.mob_at {
+            return;
+        }
+        self.mob_at = t + 1.0;
+        let mut mobs = Vec::new();
+        for fl in 0..self.flocks.len() {
+            let Some(c) = self.flocks[fl].circle.filter(|c| c.mob && t < c.until) else { continue };
+            let p = self.slime.pieces.iter().map(|p| (hyp(p.0 - c.x, p.1 - c.y), p)).filter(|p| p.0 < 15.0).min_by(|a, b| a.0.total_cmp(&b.0)).map(|p| *p.1);
+            if let (Some((x, y, _)), Some(cc)) = (p, self.flocks[fl].circle.as_mut()) {
+                cc.x += (x - cc.x) * 0.5;
+                cc.y += (y - cc.y) * 0.5;
+                cc.seen = t;
+                mobs.push((cc.x, cc.y));
+            } else if let Some(cc) = self.flocks[fl].circle.as_mut() {
+                if t - cc.seen > 2.0 {
+                    cc.until = t;
+                } else {
+                    mobs.push((cc.x, cc.y));
+                }
+            }
+        }
+        let pieces = self.slime.pieces.clone();
+        let was = std::mem::replace(&mut self.piece_was, pieces.iter().map(|p| (p.0, p.1)).collect());
+        for (x, y, _) in pieces {
+            if mobs.len() >= MOB_MOST {
+                return;
+            }
+            // a piece that has held together a second, not loose walkers
+            // passing in a knot
+            if !was.iter().any(|w| hyp(w.0 - x, w.1 - y) < 6.0) {
+                continue;
+            }
+            if mobs.iter().any(|m| hyp(m.0 - x, m.1 - y) < 20.0) || self.soldiers.any_within(x, y, 45.0) || self.shooter_pts.any_within(x, y, 60.0) {
+                continue;
+            }
+            let mut best: Option<(f32, usize)> = None;
+            for fl in 0..self.flocks.len() {
+                let f = &self.flocks[fl];
+                if !f.tree || f.circle.is_some() || t < f.mob_t {
+                    continue;
+                }
+                let mem: Vec<&Bird> = self.birds.iter().filter(|b| b.flock == fl && b.sitting() && !b.ground && b.fear < 0.3 && b.go_calm.is_none() && b.go_at.is_none() && b.on_wall.is_none()).collect();
+                if mem.len() < 4 {
+                    continue;
+                }
+                let k = mem.len() as f32;
+                let (hx, hy) = (mem.iter().map(|b| b.x).sum::<f32>() / k, mem.iter().map(|b| b.y).sum::<f32>() / k);
+                let d = hyp(hx - x, hy - y);
+                if d < MOB_R && best.is_none_or(|b| d < b.0) {
+                    best = Some((d, fl));
+                }
+            }
+            let Some((_, fl)) = best else { continue };
+            let r = 10.0 + 4.0 * self.rng.f();
+            let way = if self.rng.f() < 0.5 { 1.0 } else { -1.0 };
+            let until = t + 15.0 + 10.0 * self.rng.f();
+            self.flocks[fl].circle = Some(Circle { x, y, r, way, until, mob: true, seen: t });
+            self.flocks[fl].mob_t = t + MOB_REST;
+            for i in 0..self.birds.len() {
+                let b = &self.birds[i];
+                if b.flock != fl || !b.sitting() || b.ground {
+                    continue;
+                }
+                let (dx, dy) = (x - b.x, y - b.y);
+                let n = hyp(dx, dy).max(1e-3);
+                let d = 0.05 + 0.5 * self.rng.f();
+                let b = &mut self.birds[i];
+                b.go_at = Some(t + d);
+                b.fdir = Some((dx / n, dy / n));
+            }
+            self.tally[10] += 1;
+            mobs.push((x, y));
+        }
     }
 
     /// Circles end on time, or at once when a soldier comes within 45 of
@@ -2705,7 +3238,27 @@ impl Fauna {
         let hx = mem.iter().map(|&i| self.birds[i].x).sum::<f32>() / k;
         let hy = mem.iter().map(|&i| self.birds[i].y).sum::<f32>() / k;
         let mut spot = None;
+        // Life comes back (12-12): first, ground the slime has left or a
+        // drained crystal's edge within 100 cells, the nearest first (a
+        // crystal 40 nearer), as the herds weigh it.
+        let mut back: Vec<(f32, f32, f32)> = self.back_spots().into_iter().map(|(x, y, c)| (x, y, hyp(x - hx, y - hy) - if c { 40.0 } else { 0.0 })).filter(|p| hyp(p.0 - hx, p.1 - hy) <= 100.0).collect();
+        back.sort_by(|a, b| a.2.total_cmp(&b.2));
+        'back: for &(bx, by, _) in back.iter().take(3) {
+            for _ in 0..12 {
+                let a = self.rng.f() * TAU;
+                let r = self.rng.f() * 10.0;
+                let (x, y) = (bx + r * a.cos(), by + r * a.sin());
+                if self.open_grass(x, y) && !self.soldiers.any_within(x, y, 45.0) && self.line_clear((hx, hy), (x, y), 30.0) {
+                    spot = Some((x, y));
+                    self.tally[9] += 1;
+                    break 'back;
+                }
+            }
+        }
         for _ in 0..60 {
+            if spot.is_some() {
+                break;
+            }
             let a = self.rng.f() * TAU;
             let r = 15.0 + 65.0 * self.rng.f();
             let (x, y) = (hx + r * a.cos(), hy + r * a.sin());
@@ -3451,6 +4004,18 @@ impl Fauna {
                     ty += (fy - qy) / d.max(0.5) * w;
                 }
             }
+            // hooves on the bank: as a wader, a little less
+            let mut hoof = 0.0f32;
+            for &(qx, qy) in &self.hooves {
+                let d = hyp(qx - fx, qy - fy);
+                if d < 16.0 {
+                    let w = (16.0 - d) / 16.0 * 2.0;
+                    hoof += w;
+                    tx += (fx - qx) / d.max(0.5) * w;
+                    ty += (fy - qy) / d.max(0.5) * w;
+                }
+            }
+            fear += hoof;
             let (ns, (sx, sy)) = self.slime.near(fx, fy, 6.0);
             if ns > 4.0 && self.land.wet(sx, sy) {
                 let w = (ns / 30.0).min(2.0);
@@ -3487,6 +4052,9 @@ impl Fauna {
                     }
                 }
                 let Some((a, _)) = best else { continue };
+                if hoof > 0.6 {
+                    self.tally[14] += 1;
+                }
                 let (dx, dy) = (a.cos(), a.sin());
                 let dart = 0.5 + 0.5 * self.rng.f();
                 let flash = self.rng.f() < 0.6; // the flank turns to the sky as it bolts
@@ -3917,7 +4485,7 @@ impl Fauna {
             let h = &self.herds[hk];
             match h.follow {
                 None => {
-                    if t < h.follow_at || h.drink.is_some() || h.cross.is_some() {
+                    if t < h.follow_at || h.drink.is_some() || h.cross.is_some() || h.back.is_some() {
                         continue;
                     }
                     let near = self.soldiers.nearest(mx, my, 110.0).map(|p| p.1);
@@ -3972,11 +4540,143 @@ impl Fauna {
         }
     }
 
-    /// The grazers wading, world cells, and their reach in the water's
-    /// ripples (`View::set_waders`): they leave wakes as soldiers do.
+    /// The grazers wading and the wading birds standing in water, world
+    /// cells, and their reach in the water's ripples (`View::set_waders`):
+    /// they leave wakes as soldiers do.
     pub fn waders(&self, out: &mut Vec<(f32, f32, f32)>) {
         let u = self.u;
         out.extend(self.grazers.iter().filter(|g| g.wade == WADE_IN && self.land.wet(g.x, g.y)).map(|g| (g.x * u, g.y * u, 1.2 * g.size * u)));
+        // and the wading birds' legs (12-12)
+        self.wading_birds.in_water(u, &self.land, out);
+    }
+
+    /// Where a herd mostly is: the middle of its members within
+    /// `CORE_R` of its mean (a member can stray to graze with another
+    /// herd; the first films, 12-12, had one 116 cells off its own).
+    fn herd_core(&self, hk: usize) -> Option<(f32, f32)> {
+        let m = self.herd_at(hk)?;
+        let (mut x, mut y, mut k) = (0.0f32, 0.0f32, 0.0f32);
+        for g in self.grazers.iter().filter(|g| g.herd == hk && hyp(g.x - m.0, g.y - m.1) < CORE_R) {
+            x += g.x;
+            y += g.y;
+            k += 1.0;
+        }
+        Some(if k > 0.0 { (x / k, y / k) } else { m })
+    }
+
+    /// A herd's middle, if it has members.
+    fn herd_at(&self, hk: usize) -> Option<(f32, f32)> {
+        let (mut x, mut y, mut k) = (0.0f32, 0.0f32, 0.0f32);
+        for g in self.grazers.iter().filter(|g| g.herd == hk) {
+            x += g.x;
+            y += g.y;
+            k += 1.0;
+        }
+        (k > 0.0).then(|| (x / k, y / k))
+    }
+
+    /// Sentinels (12-12, idea G2): each herd of `SENT_MIN` or more keeps
+    /// one member on watch. The watch passes on every 15-30 s, or when the
+    /// one on it is drinking, wading or in its shell, and only while the
+    /// herd is calm: to one on the herd's outer half, not the last one,
+    /// which walks to the highest open ground within 8 cells, a little
+    /// out from the herd, and stands there. Its call ends here too.
+    fn sentinels(&mut self) {
+        let t = self.t;
+        for hk in 0..self.herds.len() {
+            let h = self.herds[hk];
+            if h.call.is_some_and(|c| t >= c.3) {
+                self.herds[hk].call = None;
+            }
+            let mem: Vec<usize> = (0..self.grazers.len()).filter(|&i| self.grazers[i].herd == hk).collect();
+            if mem.len() < SENT_MIN {
+                self.herds[hk].sentinel = None;
+                continue;
+            }
+            let busy = |g: &Grazer| g.tucked.is_some() || g.wade != WADE_NONE || g.drinking;
+            let due = h.sentinel.is_none_or(|s| t >= h.sent_t || busy(&self.grazers[s]));
+            if !due || mem.iter().any(|&i| self.grazers[i].fear >= 0.3) {
+                continue;
+            }
+            let k = mem.len() as f32;
+            let (mx, my) = (mem.iter().map(|&i| self.grazers[i].x).sum::<f32>() / k, mem.iter().map(|&i| self.grazers[i].y).sum::<f32>() / k);
+            let mut c: Vec<(usize, f32)> = mem.iter().filter(|&&i| Some(i) != h.sentinel && !busy(&self.grazers[i])).map(|&i| (i, hyp(self.grazers[i].x - mx, self.grazers[i].y - my))).collect();
+            if c.is_empty() {
+                continue;
+            }
+            c.sort_by(|a, b| b.1.total_cmp(&a.1));
+            let pick = c[self.rng.int(0, c.len().div_ceil(2))].0;
+            let (gx, gy) = (self.grazers[pick].x, self.grazers[pick].y);
+            let out0 = hyp(gx - mx, gy - my);
+            let mut best = ((gx, gy), self.land.elev(gx, gy) / self.u);
+            for k2 in 0..12 {
+                let a = k2 as f32 * TAU / 12.0;
+                let r = 3.0 + 5.0 * self.rng.f();
+                let (x, y) = (gx + r * a.cos(), gy + r * a.sin());
+                if !self.open(x, y, 1.0) || self.slime.raw_d(x, y, 6.0) < 6.0 {
+                    continue;
+                }
+                let sc = self.land.elev(x, y) / self.u + 0.15 * (hyp(x - mx, y - my) - out0);
+                if sc > best.1 {
+                    best = ((x, y), sc);
+                }
+            }
+            if let Some(s) = h.sentinel {
+                self.grazers[s].wt = 0.0; // back to grazing
+            }
+            let g = &mut self.grazers[pick];
+            g.wtx = best.0 .0;
+            g.wty = best.0 .1;
+            self.herds[hk].sentinel = Some(pick);
+            self.herds[hk].sent_t = t + 15.0 + 15.0 * self.rng.f();
+        }
+    }
+
+    /// Birds frightened up near a herd (X1): its members lift their heads
+    /// and face where the birds went up, for a few seconds, a little
+    /// readier to bolt.
+    fn heads_up(&mut self) {
+        let t = self.t;
+        if !self.head_calls.iter().any(|c| t >= c.0) {
+            return;
+        }
+        let due: Vec<(f32, usize, f32, f32)> = self.head_calls.iter().copied().filter(|c| t >= c.0).collect();
+        self.head_calls.retain(|c| t < c.0);
+        for (_, hk, x, y) in due {
+            for (i, g) in self.grazers.iter_mut().enumerate().filter(|(_, g)| g.herd == hk) {
+                if g.fear < 0.5 && g.tucked.is_none() && g.wade != WADE_IN {
+                    g.fear = g.fear.max(0.45);
+                    g.watch = Some((x, y, t + 2.5 + (i as f32 * 0.618).fract() * 2.0));
+                }
+            }
+        }
+    }
+
+    /// No line out for a grazer at (x, y) (G5): every one of 16 headings
+    /// meets water, rock, the map's edge, slime or a soldier within 10
+    /// cells.
+    fn cornered(&self, x: f32, y: f32) -> bool {
+        !(0..16).any(|k| {
+            let a = k as f32 * PI / 8.0;
+            let (ca, sa) = (a.cos(), a.sin());
+            [2.5f32, 5.0, 10.0].iter().all(|&r| {
+                let (qx, qy) = (x + ca * r, y + sa * r);
+                self.land.inside(qx, qy, 2.0) && !self.land.wet(qx, qy) && !self.land.rock(qx, qy) && self.slime.raw_d(qx, qy, 2.0) >= 2.0 && !self.soldiers.any_within(qx, qy, 12.0)
+            })
+        })
+    }
+
+    /// Where a sentinel looks: the nearest soldier within 150, else the
+    /// slime within 40, else out from the herd in a slow sweep.
+    fn lookout_face(&self, i: usize, g: &Grazer, mid: (f32, f32)) -> f32 {
+        if let Some(((qx, qy), _)) = self.soldiers.nearest(g.x, g.y, 150.0) {
+            return (qy - g.y).atan2(qx - g.x);
+        }
+        let (n, (sx, sy)) = self.slime.near(g.x, g.y, 40.0);
+        if n > 6.0 {
+            return (sy - g.y).atan2(sx - g.x);
+        }
+        (g.y - mid.1).atan2(g.x - mid.0) + 0.9 * (self.t * 0.35 + i as f32 * 1.7).sin()
     }
 
     fn step_grazers(&mut self, dt: f32) {
@@ -3988,6 +4688,10 @@ impl Fauna {
         self.thirst();
         self.crossing();
         self.trailing();
+        self.coming_back();
+        self.sentinels();
+        self.heads_up();
+        let cores: Vec<Option<(f32, f32)>> = (0..self.herds.len()).map(|k| self.herd_core(k)).collect();
         let trail_to = self.trail_point();
         // The lines of fire near each herd, their mean way and where they
         // come from: a herd breaks to its own side of them, not half each
@@ -4026,10 +4730,14 @@ impl Fauna {
         for i in 0..n {
             let (gx, gy, herd) = (self.grazers[i].x, self.grazers[i].y, self.grazers[i].herd);
             let (mut fear, mut tx, mut ty) = (0.0f32, 0.0f32, 0.0f32);
+            // the one on watch sees farther (`SENT_REACH`)
+            let sentinel = self.herds.get(herd).and_then(|h| h.sentinel) == Some(i);
+            let reach = if sentinel && self.grazers[i].tucked.is_none() { SENT_REACH } else { 1.0 };
             // soldiers: a grazer lifts its head at 45 cells and runs inside
             // about 30
-            self.soldiers.within(gx, gy, 45.0, |(qx, qy), d| {
-                let w = (45.0 - d) / 45.0 * 2.2;
+            let sr = 45.0 * reach;
+            self.soldiers.within(gx, gy, sr, |(qx, qy), d| {
+                let w = (sr - d) / sr * 2.2;
                 fear += w;
                 tx += (gx - qx) / d.max(0.5) * w;
                 ty += (gy - qy) / d.max(0.5) * w;
@@ -4087,7 +4795,7 @@ impl Fauna {
             let watch = self.ripe.iter().map(|r| (r, hyp(r.0 - gx, r.1 - gy))).filter(|x| x.1 < RIPE_R).min_by(|a, b| a.1.total_cmp(&b.1)).map(|(r, _)| *r);
             // gunfire within 45: away from the shooters
             let (mut shx, mut shy_, mut shn) = (0.0f32, 0.0f32, 0.0f32);
-            self.shooter_pts.within(gx, gy, 45.0, |(qx, qy), _| {
+            self.shooter_pts.within(gx, gy, sr, |(qx, qy), _| {
                 shx += qx;
                 shy_ += qy;
                 shn += 1.0;
@@ -4098,6 +4806,15 @@ impl Fauna {
                 let dn = hyp(dx, dy) + 1e-6;
                 tx += dx / dn * 1.2;
                 ty += dy / dn * 1.2;
+            }
+            // its sentinel's call: off, away from what it saw, a beat
+            // after it
+            if let Some((cx_, cy_, _, _)) = self.herds.get(herd).and_then(|h| h.call).filter(|c| t >= c.2 && t < c.3 && !sentinel) {
+                let (dx, dy) = (gx - cx_, gy - cy_);
+                let dn = hyp(dx, dy).max(1e-3);
+                fear += 1.0;
+                tx += dx / dn * 2.0;
+                ty += dy / dn * 2.0;
             }
             // in or by the line of fire: out sideways, to the herd's side
             let mut near_lane = 1e9f32;
@@ -4200,7 +4917,37 @@ impl Fauna {
                 g.go = None;
             }
             let alarmed = g.fear > 0.7 && g.go.is_some_and(|go| t >= go);
+            let was = g.alarmed;
             g.alarmed = alarmed;
+            let watching = self.herds.get(g.herd).and_then(|h| h.sentinel) == Some(i);
+            // Into the shell (G5): touched by the slime, or with it near
+            // and no way out; out a moment after it has gone by.
+            let there = |r: f32| self.slime.near(g.x, g.y, r).0 >= TUCK_MASS;
+            if let Some(since) = g.tucked {
+                if there(TUCK_CLEAR) {
+                    g.out_at = t + g.peek;
+                }
+                if t >= g.out_at && t - since >= TUCK_LEAST {
+                    g.tucked = None;
+                }
+            } else if g.wade != WADE_IN && !self.land.wet(g.x, g.y) && (there(TUCK_TOUCH) || (alarmed && g.slimed && there(TUCK_NEAR) && self.cornered(g.x, g.y))) {
+                g.tucked = Some(t);
+                g.peek = 1.5 + 2.5 * self.rng.f();
+                g.out_at = t + g.peek;
+                self.tally[11] += 1;
+            }
+            // The sentinel bolting calls the herd off, and puts up the
+            // birds near it.
+            if watching && alarmed && !was && g.tucked.is_none() {
+                let n_ = hyp(g.tx, g.ty);
+                let at = if n_ > 1e-6 { (g.x - g.tx / n_ * 20.0, g.y - g.ty / n_ * 20.0) } else { (g.x + g.h.cos() * 20.0, g.y + g.h.sin() * 20.0) };
+                let from = t + 0.15 + 0.2 * self.rng.f();
+                self.herds[g.herd].call = Some((at.0, at.1, from, t + 1.5));
+                let bt = t + 0.2 + 0.3 * self.rng.f();
+                self.bird_calls.push((bt, g.x, g.y));
+                self.tally[12] += 1;
+            }
+            let on_watch = watching && g.fear < 0.5 && g.tucked.is_none();
             // herd spacing and pull; while a herd crosses, each side keeps
             // to its own (the ones over do not pull the rest into the
             // water, nor stand in the way of the one wading out)
@@ -4230,6 +4977,7 @@ impl Fauna {
                     vy += o.vy;
                 }
             }
+            let mid = if k > 0 { (cx / k as f32, cy / k as f32) } else { (g.x, g.y) };
             if k > 0 {
                 let kf = k as f32;
                 let pull = if alarmed { 0.35 } else { 0.25 };
@@ -4245,7 +4993,13 @@ impl Fauna {
             let mut top;
             let mut face: Option<f32> = None;
             let cross = self.herds.get(g.herd).and_then(|h| h.cross);
-            if let (WADE_IN, Some((fk, flip))) = (g.wade, g.ford) {
+            if g.tucked.is_some() {
+                // In its shell: still, where it is, until it comes out.
+                g.drinking = false;
+                g.watch = None;
+                g.go = None;
+                top = 0.0;
+            } else if let (WADE_IN, Some((fk, flip))) = (g.wade, g.ford) {
                 // In the water: on across along the ford's line, slower than
                 // on land (faster when frightened), keeping its spacing
                 // from the one ahead and not pulled to the herd off the
@@ -4435,12 +5189,59 @@ impl Fauna {
                         top = 0.3;
                     }
                 }
+            } else if let Some(to) = self
+                .herds
+                .get(g.herd)
+                .and_then(|h| h.back)
+                .map(|b| b.to)
+                .filter(|to| g.fear < 0.5 && hyp(to.0 - g.x, to.1 - g.y) > 8.0 && cores.get(g.herd).copied().flatten().is_some_and(|c| hyp(c.0 - g.x, c.1 - g.y) < CORE_R + 10.0))
+            {
+                // Coming back onto ground the slime left: down the walk
+                // to it at an amble, grazing again once there.
+                g.drinking = false;
+                g.watch = None;
+                let (dx, dy) = (to.0 - g.x, to.1 - g.y);
+                let d = hyp(dx, dy);
+                let way = self.back_ways.get(g.herd).and_then(|w| w.as_ref());
+                let here = way.map_or(f32::INFINITY, |w| self.land.at(w, g.x, g.y));
+                let mut go = (dx / d, dy / d);
+                if let (Some(w), true) = (way, here.is_finite() && d > 4.0) {
+                    let mut best = here;
+                    for k2 in 0..8 {
+                        let a = k2 as f32 * PI / 4.0;
+                        let v = self.land.at(w, g.x + 2.0 * a.cos(), g.y + 2.0 * a.sin());
+                        if v < best {
+                            best = v;
+                            go = (a.cos(), a.sin());
+                        }
+                    }
+                }
+                ax += go.0 * 9.0;
+                ay += go.1 * 9.0;
+                top = 3.5;
             } else if let Some(w) = g.watch.filter(|_| g.fear < 0.5) {
                 // a muster ripening: stop and face it, head up
                 ax -= g.vx * 2.0;
                 ay -= g.vy * 2.0;
                 face = Some((w.1 - g.y).atan2(w.0 - g.x));
                 top = 0.3;
+            } else if on_watch {
+                // On watch: to its lookout, then still, head up, facing
+                // the nearest danger or looking out from the herd in a
+                // slow sweep.
+                g.drinking = false;
+                let (dx, dy) = (g.wtx - g.x, g.wty - g.y);
+                let d = hyp(dx, dy);
+                if d > 0.8 {
+                    ax += dx / d * 4.0;
+                    ay += dy / d * 4.0;
+                    top = 1.6;
+                } else {
+                    ax = sepx * 10.0 - g.vx * 4.0;
+                    ay = sepy * 10.0 - g.vy * 4.0;
+                    top = 0.3;
+                    face = Some(self.lookout_face(i, &g, mid));
+                }
             } else {
                 g.drinking = false;
                 // graze: amble to a better patch now and then
@@ -4549,8 +5350,11 @@ impl Fauna {
             }
             g.gait = (g.gait + dt * (1.2 * sp + if sp > 0.15 { 0.4 } else { 0.0 })) % (TAU * 64.0);
             let trailing = g.fear < 0.5 && self.herds.get(g.herd).is_some_and(|h| h.follow.is_some());
-            let up = g.fear > 0.35 || sp > 2.0 || (g.watch.is_some() && !g.drinking) || g.wade == WADE_IN || trailing;
+            let up = (g.fear > 0.35 || sp > 2.0 || (g.watch.is_some() && !g.drinking) || g.wade == WADE_IN || trailing || on_watch) && g.tucked.is_none();
             g.head = lerp(g.head, if up { 1.0 } else { 0.0 }, 1.0 - (-dt * 5.0).exp());
+            // in fast (about 0.4 s), out slower
+            let tk = if g.tucked.is_some() { 1.0 } else { 0.0 };
+            g.tuck += (tk - g.tuck) * (1.0 - (-dt / if tk > g.tuck { 0.13 } else { 0.25 }).exp());
             // How far down it is in the water: by its distance in from
             // the nearer bank along the ford, half a shell at the edge to
             // most of it mid-stream; and its shell wet, drying over some
@@ -4580,6 +5384,8 @@ impl Fauna {
         let u = self.u;
         let w = |x: f32, y: f32| (x * u, y * u);
         let kin = self.kin;
+        // the lizards first: anything else is over them
+        self.lizards.drawn(u, kin, ground);
         for (k, f) in self.fish.iter().enumerate() {
             // the bed shows near the bank and is lost by 6 cells out
             let depth = ((self.land.at(&self.land.d_in, f.x, f.y) - 3.0) / 3.0).clamp(0.0, 1.0);
@@ -4601,8 +5407,23 @@ impl Fauna {
                 continue;
             }
             let sp = hyp(g.vx, g.vy);
-            let phase = (g.gait * 2.0).rem_euclid(TAU) / TAU;
-            ground.push(Drawn { kind: GRAZER, at: w(g.x, g.y), size: 3.0 * g.size * u, shadow: 0.45 * u, heading: g.h, p: [(sp / 1.2).min(1.0), g.head, g.alarm, phase], fade: 1.0, wet: g.wet, damp: g.damp, kin, id: mark_id(k, 0x6a2e), tuck: 0.0 });
+            // Each planet's grazer is its own creature (Scott 06:33Z,
+            // "actual different animals"; `view.wgsl`'s `an_strider` and
+            // the rest): its size and how many strides it takes for its
+            // pace (64 times each a whole number, so the phase holds when
+            // `gait` wraps). The shell's are as before.
+            let (scale, strides) = match kin {
+                1 => (1.2, 1.0),  // the strider: long slow stilt strides
+                2 => (1.3, 2.0),  // the bog newt: long, wriggling
+                3 => (1.0, 1.5),  // the hopper: a bound a cycle
+                4 => (1.2, 2.75), // the rooter: a quick trot
+                5 => (1.3, 2.5),  // the yak: a short plod
+                _ => (1.0, 2.0),
+            };
+            let phase = (g.gait * strides).rem_euclid(TAU) / TAU;
+            // the young carry it in their markings' top bit
+            let id = (mark_id(k, 0x6a2e) & 127) | if g.size < 0.6 { 128 } else { 0 };
+            ground.push(Drawn { kind: GRAZER, at: w(g.x, g.y), size: 3.0 * scale * g.size * u, shadow: 0.45 * u, heading: g.h, p: [(sp / 1.2).min(1.0), g.head, g.alarm, phase], fade: 1.0, wet: g.wet, damp: g.damp, kin, id, tuck: g.tuck });
         }
         for (k, b) in self.birds.iter().enumerate() {
             if b.state == Wing::Gone {
@@ -4642,6 +5463,9 @@ impl Fauna {
             let shade = (120.0 - 60.0 * b.alt) / 255.0;
             air.push(Drawn { kind: BIRD, at: w(b.x, b.y), size: size * u, shadow: (2.5 + 7.0 * b.alt) * u, heading, p: [(flap + 1.0) * 0.5, b.glide, shade, 0.0], fade, wet: 0.0, damp: 0.0, kin, id: mark_id(k, 0xb17d), tuck: 0.0 });
         }
+        self.wading_birds.drawn(u, kin, &self.land, ground, air);
+        // the raptors last: high over the small birds
+        self.raptors.drawn(u, kin, air);
     }
 }
 
@@ -4651,18 +5475,18 @@ mod tests {
 
     /// A meadow `w` x `h` fine cells with a river along y in [ry0, ry1)
     /// running east, and a grove.
-    struct Map {
-        w: usize,
+    pub(super) struct Map {
+        pub(super) w: usize,
         h: usize,
         wet: Vec<bool>,
-        rock: Vec<bool>,
+        pub(super) rock: Vec<bool>,
         wall: Vec<bool>,
         plant: Vec<f32>,
         flow: Vec<u8>,
         trees: Vec<((f32, f32), f32)>,
     }
 
-    fn map(w: usize, h: usize, river: Option<(usize, usize)>) -> Map {
+    pub(super) fn map(w: usize, h: usize, river: Option<(usize, usize)>) -> Map {
         let mut wet = vec![false; w * h];
         let mut flow = vec![0u8; w * h];
         if let Some((a, b)) = river {
@@ -4678,12 +5502,12 @@ mod tests {
         Map { w, h, wet, rock: vec![false; w * h], wall: vec![false; w * h], plant, flow, trees }
     }
 
-    fn ground(m: &Map) -> Ground<'_> {
+    pub(super) fn ground(m: &Map) -> Ground<'_> {
         Ground { w: m.w, h: m.h, u: 1.0, wet: &m.wet, rock: &m.rock, wall: &m.wall, plant: &m.plant, flow: &m.flow, crystals: &[], trees: &m.trees, landing: Some((5.0, 5.0)), elev: &[], deep: &[], nests: &[], flora: Some(0), seed: 7 }
     }
 
     fn now(t: f32, soldiers: &[(f32, f32, bool)]) -> Now<'_> {
-        Now { t, soldiers, stepped: true, shots: &[], bullets: &[], bare: None, slime: None, wall: None, front: None, turrets: &[] }
+        Now { t, soldiers, stepped: true, shots: &[], bullets: &[], bare: None, slime: None, wall: None, front: None, turrets: &[], charge: &[] }
     }
 
     fn run(f: &mut Fauna, from: f32, secs: f32, soldiers: &[(f32, f32, bool)]) {
@@ -4802,6 +5626,265 @@ mod tests {
         run(&mut f, 4.0, 0.5, &[]);
         let darted = f.fish.iter().filter(|x| x.shoal == k && x.fear > 0.6).count();
         assert!(darted as f32 >= c * 0.5, "{darted} of {c} took fright");
+    }
+
+    /// A square of slime `side` cells across at `at` on a `w` x `h` map
+    /// (u 1), as the window's grid would carry it (bins of 2 fine cells).
+    fn slime_patch(w: usize, h: usize, at: Option<(f32, f32)>, side: f32) -> Vec<u32> {
+        let gw = w / 2;
+        let mut c = vec![0u32; gw * (h / 2)];
+        if let Some((ax, ay)) = at {
+            for (i, v) in c.iter_mut().enumerate() {
+                let (x, y) = (((i % gw) as f32 + 0.5) * 2.0, ((i / gw) as f32 + 0.5) * 2.0);
+                if (x - ax).abs() < side / 2.0 && (y - ay).abs() < side / 2.0 {
+                    *v = 4;
+                }
+            }
+        }
+        c
+    }
+
+    /// Life comes back: a herd walks back onto ground the slime has left,
+    /// but not while the slime holds it, nor before `BACK_WAIT`.
+    #[test]
+    fn a_herd_comes_back_onto_ground_the_slime_left() {
+        let m = map(240, 160, None);
+        let mut f = Fauna::new(&ground(&m), &now(0.0, &[]));
+        run(&mut f, 0.0, 1.0, &[]);
+        for h in &mut f.herds {
+            h.back_at = 0.0;
+            h.thirst_at = 1e9;
+            h.cross_at = 1e9;
+            h.follow_at = 1e9;
+        }
+        let herd = f.grazers[0].herd;
+        let mid = herd_mid(&f, herd);
+        let at = (if mid.0 > 120.0 { mid.0 - 70.0 } else { mid.0 + 70.0 }, mid.1.clamp(30.0, 130.0));
+        let on = slime_patch(240, 160, Some(at), 16.0);
+        f.see(Fauna::look(&SlimeGrid { counts: &on, gw: 120, bin: 2.0 }, (240, 160, 1.0)));
+        run(&mut f, 1.0, 9.0, &[]);
+        let d0 = hyp(herd_mid(&f, herd).0 - at.0, herd_mid(&f, herd).1 - at.1);
+        assert!(d0 > 55.0, "the herd went toward the slime ({d0:.0} off)");
+        let off = slime_patch(240, 160, None, 0.0);
+        f.see(Fauna::look(&SlimeGrid { counts: &off, gw: 120, bin: 2.0 }, (240, 160, 1.0)));
+        run(&mut f, 10.0, 8.0, &[]);
+        assert_eq!(f.tally[8], 0, "came back before BACK_WAIT");
+        run(&mut f, 18.0, 70.0, &[]);
+        assert!(f.tally[8] >= 1, "no herd came back");
+        // onto the patch's near squares (16 across, squares of 8)
+        let d1 = hyp(herd_mid(&f, herd).0 - at.0, herd_mid(&f, herd).1 - at.1);
+        assert!(d1 < 26.0 && d0 - d1 > 35.0, "the herd went from {d0:.0} to {d1:.0} cells off the ground the slime left");
+    }
+
+    /// Birds mob a lone piece of slime: a calm crown flock near it rises
+    /// and circles it low; a big body draws no mob; a soldier coming up
+    /// breaks the circle and no new mob starts while he stands there.
+    #[test]
+    fn birds_mob_a_lone_piece_of_slime() {
+        let m = map(400, 300, None);
+        let s: [(f32, f32, bool); 0] = [];
+        let mut f = Fauna::new(&ground(&m), &now(0.0, &[]));
+        run(&mut f, 0.0, 1.0, &s);
+        let mid = |f: &Fauna, fl: usize| {
+            let b: Vec<&Bird> = f.birds.iter().filter(|b| b.flock == fl).collect();
+            let k = b.len().max(1) as f32;
+            (b.iter().map(|b| b.x).sum::<f32>() / k, b.iter().map(|b| b.y).sum::<f32>() / k)
+        };
+        // the lowest crown flock of four or more, and a spot 45 below it,
+        // clear of the test map's grove
+        let fl = (0..f.flocks.len())
+            .filter(|&fl| f.flocks[fl].tree && f.birds.iter().filter(|b| b.flock == fl && b.sitting() && !b.ground).count() >= 4)
+            .max_by(|&a, &b| mid(&f, a).1.total_cmp(&mid(&f, b).1))
+            .expect("a crown flock");
+        let at = (mid(&f, fl).0, mid(&f, fl).1 + 45.0);
+        let look = |side: f32, at: Option<(f32, f32)>| Fauna::look(&SlimeGrid { counts: &slime_patch(400, 300, at, side), gw: 200, bin: 2.0 }, (400, 300, 1.0));
+        f.see(look(24.0, Some(at)));
+        run(&mut f, 1.0, 3.0, &s);
+        assert_eq!(f.tally[10], 0, "a mob on a big body");
+        f.see(look(6.0, Some(at)));
+        assert_eq!(f.slime.pieces.len(), 1, "the piece is found");
+        run(&mut f, 4.0, 4.0, &s);
+        assert_eq!(f.tally[10], 1, "one mob");
+        let mob = (0..f.flocks.len()).find(|&k| f.flocks[k].circle.is_some_and(|c| c.mob)).expect("a mob circling");
+        let all = f.birds.iter().filter(|b| b.flock == mob).count();
+        let round: Vec<f32> = f.birds.iter().filter(|b| b.flock == mob && b.state == Wing::Fly).map(|b| hyp(b.x - at.0, b.y - at.1)).collect();
+        assert!(round.len() * 4 >= all * 3, "{} of {all} birds up", round.len());
+        let near = round.iter().filter(|&&d| d < 25.0).count();
+        assert!(near * 4 >= round.len() * 3, "{near} of {} flying birds round the piece", round.len());
+        // a soldier walks up: the circle breaks, and no new mob while he
+        // stands by it
+        let sol = [(at.0 + 25.0, at.1, true)];
+        run(&mut f, 8.0, 1.0, &sol);
+        assert!(f.flocks[mob].circle.is_none(), "the mob kept circling by a soldier");
+        run(&mut f, 9.0, 4.0, &sol);
+        assert_eq!(f.tally[10], 1, "a new mob by a soldier");
+    }
+
+    /// Into the shell: a grazer the slime touches pulls in and stays
+    /// still until a moment after it has gone; one with slime near in the
+    /// open runs instead; a pocket of rock with the slime at its mouth
+    /// leaves no way out.
+    #[test]
+    fn a_grazer_pulls_into_its_shell_when_the_slime_reaches_it() {
+        let m = map(240, 160, None);
+        let s: [(f32, f32, bool); 0] = [];
+        let look = |side: f32, at: Option<(f32, f32)>| Fauna::look(&SlimeGrid { counts: &slime_patch(240, 160, at, side), gw: 120, bin: 2.0 }, (240, 160, 1.0));
+        // slime 6 cells off in the open, on the side away from its herd:
+        // it runs, it does not tuck
+        let mut f = Fauna::new(&ground(&m), &now(0.0, &[]));
+        run(&mut f, 0.0, 1.0, &s);
+        let g0 = (f.grazers[0].x, f.grazers[0].y);
+        let mid = herd_mid(&f, f.grazers[0].herd);
+        let (ox, oy) = (g0.0 - mid.0, g0.1 - mid.1);
+        let on = hyp(ox, oy).max(1e-3);
+        let (ux, uy) = if on > 1.0 { (ox / on, oy / on) } else { (1.0, 0.0) };
+        f.see(look(4.0, Some((g0.0 + ux * 7.0, g0.1 + uy * 7.0))));
+        run(&mut f, 1.0, 2.0, &s);
+        assert!(f.grazers[0].tucked.is_none() && f.tally[11] == 0, "tucked with a way out");
+        assert!(hyp(f.grazers[0].x - g0.0, f.grazers[0].y - g0.1) > 3.0, "did not run from slime 7 cells off");
+        // the slime reaches it: in, and still
+        let mut f = Fauna::new(&ground(&m), &now(0.0, &[]));
+        run(&mut f, 0.0, 1.0, &s);
+        let g0 = (f.grazers[0].x, f.grazers[0].y);
+        f.see(look(6.0, Some(g0)));
+        run(&mut f, 1.0, 1.0, &s);
+        let g = &f.grazers[0];
+        assert!(g.tucked.is_some() && g.tuck > 0.9 && g.head < 0.1, "not in its shell: tuck {:.2} head {:.2}", g.tuck, g.head);
+        assert!(f.tally[11] >= 1);
+        let at = (g.x, g.y);
+        run(&mut f, 2.0, 6.0, &s);
+        assert!(hyp(f.grazers[0].x - at.0, f.grazers[0].y - at.1) < 0.05, "moved in its shell");
+        assert!(f.grazers[0].tucked.is_some(), "came out under the slime");
+        // the slime goes: out a moment later
+        f.see(look(0.0, None));
+        run(&mut f, 8.0, 1.0, &s);
+        assert!(f.grazers[0].tucked.is_some(), "out at once");
+        run(&mut f, 9.0, 4.0, &s);
+        assert!(f.grazers[0].tucked.is_none() && f.grazers[0].tuck < 0.2, "still in its shell 4 s after the slime went");
+        // a narrow pocket of rock, open to the east, with slime coming in
+        let mut m2 = map(240, 160, None);
+        for y in 66..96 {
+            for x in 100..141 {
+                let inner = (106..141).contains(&x) && (76..85).contains(&y);
+                m2.rock[y * 240 + x] = !inner;
+            }
+        }
+        let mut f = Fauna::new(&ground(&m2), &now(0.0, &[]));
+        assert!(!f.cornered(110.0, 80.0), "no way out with no slime");
+        f.see(look(8.0, Some((118.0, 80.0))));
+        assert!(f.cornered(110.0, 80.0), "a way out past the slime");
+        assert!(!f.cornered(60.0, 130.0), "no way out in the open");
+    }
+
+    /// Sentinels: a herd keeps one member on watch, head up while the
+    /// rest graze; it sees a soldier first and the herd bolts a beat
+    /// after it.
+    #[test]
+    fn a_sentinel_keeps_watch_and_bolts_first() {
+        let m = map(400, 300, None);
+        let mut f = Fauna::new(&ground(&m), &now(0.0, &[]));
+        for h in &mut f.herds {
+            h.thirst_at = 1e9;
+            h.cross_at = 1e9;
+            h.follow_at = 1e9;
+            h.back_at = 1e9;
+        }
+        run(&mut f, 0.0, 15.0, &[]);
+        let hk = (0..f.herds.len()).find(|&k| f.grazers.iter().filter(|g| g.herd == k).count() >= 4).expect("a herd of 4");
+        let s = f.herds[hk].sentinel.expect("a sentinel");
+        let others: Vec<usize> = (0..f.grazers.len()).filter(|&i| f.grazers[i].herd == hk && i != s).collect();
+        let down = others.iter().filter(|&&i| f.grazers[i].head < 0.5).count();
+        assert!(f.grazers[s].head > 0.8, "the sentinel's head is down ({:.2})", f.grazers[s].head);
+        assert!(down * 2 >= others.len(), "{down} of {} heads down", others.len());
+        // a soldier walks in on the sentinel's side at 20 cells a second
+        let mid = herd_mid(&f, hk);
+        let (dx, dy) = (f.grazers[s].x - mid.0, f.grazers[s].y - mid.1);
+        let dn = hyp(dx, dy).max(1e-3);
+        let (ux, uy) = if dn > 0.5 { (dx / dn, dy / dn) } else { (1.0, 0.0) };
+        let start = (f.grazers[s].x + ux * 80.0, f.grazers[s].y + uy * 80.0);
+        let mut first: Vec<Option<f32>> = vec![None; f.grazers.len()];
+        let (mut called, mut calls_birds) = (false, false);
+        let mut t = 15.0f32;
+        for _ in 0..(60 * 4) {
+            t += 1.0 / 60.0;
+            let k = ((t - 15.0) * 20.0).min(60.0);
+            let sol = [(start.0 - ux * k, start.1 - uy * k, true)];
+            f.step(&now(t, &sol));
+            called |= f.herds[hk].call.is_some();
+            calls_birds |= !f.bird_calls.is_empty();
+            for (i, g) in f.grazers.iter().enumerate() {
+                if g.alarmed && first[i].is_none() {
+                    first[i] = Some(t);
+                }
+            }
+        }
+        let ts = first[s].expect("the sentinel never bolted");
+        assert!(called && f.tally[12] >= 1, "no call");
+        let after: Vec<f32> = others.iter().filter_map(|&i| first[i]).collect();
+        assert!(after.len() == others.len(), "{} of {} bolted", after.len(), others.len());
+        let lead = after.iter().fold(f32::INFINITY, |a, &b| a.min(b)) - ts;
+        assert!(lead >= 0.1, "the herd bolted {lead:.2} s after its sentinel");
+        assert!(calls_birds, "the call did not reach the birds");
+    }
+
+    /// The alarm between kinds: birds put up near a herd lift its heads
+    /// without a bolt; a herd running along the bank puts the fish off; a
+    /// sentinel's call puts up the birds sitting near it.
+    #[test]
+    fn the_alarm_passes_between_kinds() {
+        let m = map(400, 300, None);
+        let mut f = Fauna::new(&ground(&m), &now(0.0, &[]));
+        for h in &mut f.herds {
+            h.thirst_at = 1e9;
+            h.cross_at = 1e9;
+            h.follow_at = 1e9;
+            h.back_at = 1e9;
+        }
+        run(&mut f, 0.0, 1.0, &[]);
+        // a herd moved 50 cells below a crown flock
+        let b = f.birds.iter().position(|b| b.sitting() && !b.ground).expect("a crown bird");
+        let (bx, by) = (f.birds[b].x, f.birds[b].y);
+        let hk = f.grazers[0].herd;
+        let mid = herd_mid(&f, hk);
+        let (sx, sy) = (bx - mid.0, by + 50.0 - mid.1);
+        for g in f.grazers.iter_mut().filter(|g| g.herd == hk) {
+            g.x += sx;
+            g.y += sy;
+            g.wtx = g.x;
+            g.wty = g.y;
+        }
+        // other herds out of reach
+        let others = (0..f.herds.len()).filter(|&k| k != hk && herd_mid(&f, k).1 > 0.0 && hyp(herd_mid(&f, k).0 - bx, herd_mid(&f, k).1 - by) < HEADS_R).count();
+        // a soldier by the roost, on the far side from the herd
+        let sol = [(bx, by - 12.0, true)];
+        run(&mut f, 1.0, 2.0, &sol);
+        assert!(f.birds[b].flying(), "the roost did not go up");
+        assert!(f.tally[13] as usize > others, "the herd was not called ({} calls)", f.tally[13]);
+        let mem: Vec<&Grazer> = f.grazers.iter().filter(|g| g.herd == hk).collect();
+        let up = mem.iter().filter(|g| g.head > 0.7 && g.watch.is_some()).count();
+        assert!(up * 4 >= mem.len() * 3, "{up} of {} heads up to the birds", mem.len());
+        assert!(mem.iter().all(|g| !g.alarmed), "the herd bolted at birds alone");
+        // a grazer running on the bank by a shoal: the shoal darts
+        let m = map(240, 160, Some((100, 112)));
+        let mut f = Fauna::new(&ground(&m), &now(0.0, &[]));
+        run(&mut f, 0.0, 4.0, &[]);
+        let k = f.fish[0].shoal;
+        let c = f.fish.iter().filter(|x| x.shoal == k).count() as f32;
+        let (cx, cy) = f.fish.iter().filter(|x| x.shoal == k).fold((0.0, 0.0), |a, x| (a.0 + x.x / c, a.1 + x.y / c));
+        let bank = if cy - 100.0 < 112.0 - cy { 97.0 } else { 115.0 };
+        let g = &mut f.grazers[0];
+        (g.x, g.y, g.vx, g.vy, g.alarmed, g.fear, g.go) = (cx, bank, 12.0, 0.0, true, 2.0, Some(0.0));
+        run(&mut f, 4.0, 0.2, &[]);
+        let darted = f.fish.iter().filter(|x| x.shoal == k && x.dart > 0.0).count();
+        assert!(f.tally[14] >= 1 && darted as f32 >= c * 0.5, "{darted} of {c} darted ({} fish off a herd)", f.tally[14]);
+        // a sentinel's call by a sitting bird puts it up, away
+        let b = f.birds.iter().position(|b| b.sitting()).expect("a sitting bird");
+        let (bx, by) = (f.birds[b].x, f.birds[b].y);
+        let t0 = f.t;
+        f.bird_calls.push((t0 + 0.1, bx - 8.0, by));
+        run(&mut f, t0, 1.0, &[]);
+        assert!(f.birds[b].flying() && f.birds[b].x > bx, "the bird did not go up away from the call");
+        assert_eq!(f.tally[15], 1);
     }
 
     /// A fresh launch is heard far off: the two nearest roosts within
@@ -4970,7 +6053,7 @@ mod tests {
         let soldiers = [(q.0, q.1, true)];
         let shots = [((q.0, q.1), (q.0 + 40.0, q.1), true, 0u32)];
         let mut t = 1.0;
-        f.step(&Now { t: t + 1.0 / 60.0, soldiers: &soldiers, stepped: true, shots: &shots, bullets: &[], bare: None, slime: None, wall: None, front: None, turrets: &[] });
+        f.step(&Now { t: t + 1.0 / 60.0, soldiers: &soldiers, stepped: true, shots: &shots, bullets: &[], bare: None, slime: None, wall: None, front: None, turrets: &[], charge: &[] });
         t += 1.0 / 60.0;
         let mut closest = 1e9f32;
         for _ in 0..120 {
@@ -5237,7 +6320,7 @@ mod tests {
         let q = (b.x + 30.0, b.y);
         let s = [(q.0, q.1, true)];
         let shots = [((q.0, q.1), (q.0 + 40.0, q.1), true, 0u32)];
-        f.step(&Now { t: t + 1.0 / 60.0, soldiers: &s, stepped: true, shots: &shots, bullets: &[], bare: None, slime: None, wall: None, front: None, turrets: &[] });
+        f.step(&Now { t: t + 1.0 / 60.0, soldiers: &s, stepped: true, shots: &shots, bullets: &[], bare: None, slime: None, wall: None, front: None, turrets: &[], charge: &[] });
         run(&mut f, t + 1.0 / 60.0, 1.0, &s);
         assert!(!f.birds.iter().any(|b| b.on_wall.is_some() && b.sitting()), "a bird stayed on the wall at a shot");
     }

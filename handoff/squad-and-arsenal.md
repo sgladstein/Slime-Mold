@@ -130,6 +130,17 @@ memory).
   lines: `S:SEED:PIP MOVES=-;arc=1 H=30 AT=90/120/150/180 DIALS=ahead=0`.
   Not built: the guard play (a held crystal, slime from one side).
 
+- 2026-12-12 (lane thread): Scott 06:14Z, store turrets read under the
+  starter. The shop's turret formula read 8 of 11 families under the
+  Sentry and the pane weighed turrets against the squad's gun. Range box
+  (`rangebox::measure_turret_families`, ignored; still slime 10/30 cells,
+  2 seeds): lobbers/sprayers/hunters 5-14x a Sentry at 30 cells, weaker
+  close; Picket weaker at both; Fan 0.84x close. Shop now near / far
+  (`dps::turret_pair`, `TURRET_FIT`) and `Shop::turret_base`. Report
+  `Reports/turret-dps-2026-12-12/`. Then #1355: Picket rate 0.45 -> 1.0,
+  Fan 1.5 -> 2.0, `TURRET_FIT` refit, ledger row (bot 8/9 a255 -> a264).
+  Open: the Picket still trails the Sentry at 30 cells (rate and spread
+  don't move it); the bot's turret buying is unmeasured on the curve.
 - 2026-12-11 (thread "Rework the shield as a battery", branch
   `claude/project-thread-es81aq`): the energy shield is a battery Space
   turns on and off (Scott 22:53Z), drained by time only; per-squad share

@@ -2501,7 +2501,11 @@ impl<W: World> Game<W> {
             } else {
                 gap(at) > LEAD * sc
             };
-            let step = self.rules.speed * sc * dt * PACE * self.group_pace(q);
+            // In a column, `Rules::column_pace` (a soldier's full speed): a
+            // file through a cave's one-wide passage went at the head's
+            // `PACE` (owner 2026-12-12 06:12Z, `cave_tests`).
+            let pace = if self.columns[q].on { self.rules.column_pace } else { PACE };
+            let step = self.rules.speed * sc * dt * pace * self.group_pace(q);
             // Standing to fight (`fight_turn`): the anchor waits, and the
             // members not in reach close up round it.
             let step = if sq.holding && sq.fight && !steering { 0.0 } else { step };

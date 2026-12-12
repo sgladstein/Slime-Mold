@@ -260,6 +260,9 @@ pub const WORLD_PLANTS: u32 = 64;
 pub const WORLD_KEEP: u32 = 128;
 /// The slime's births stop at `Settings::ceiling` (the shader's `CEIL`).
 pub const WORLD_CEIL: u32 = 256;
+/// Thrown slime slides along rock (`Engine::fling_slide`; the shader's
+/// `SLIDE`).
+pub const WORLD_SLIDE: u32 = 512;
 /// Words a pile takes in the `piles` buffer (engine.wgsl's `Pile`: eight
 /// until 11-21, then `covered` and three spare for the birth ceiling;
 /// twelve until 12-05, then `dread` and three spare).
@@ -2465,6 +2468,22 @@ pub struct Engine {
     /// a garden), set with each step's params: it counts the slime before
     /// births (`capcount`).
     pub ceiling_on: bool,
+    /// **Thrown slime slides along rock** (owner's card 2026-12-12 08:41Z,
+    /// "Rock blocks, throws go down tunnel"; the shader's `SLIDE`): a flung
+    /// walker (not a lump's member) whose next step meets rock, a wall or
+    /// the edge turns by the least of half a radian, one or a right angle
+    /// either way that is open and flies on, so a throw in a cave goes on
+    /// down the tunnel; until then it stopped there and took a random
+    /// heading, as it still does with this off or no way open. The Larder
+    /// world turns it on (`GpuWorld::of`); the CPU (`BigDish`) has no twin,
+    /// so a bare engine leaves it off for the twin tests.
+    pub fling_slide: bool,
+    /// **Rock blocks this burst** (`squad::Burst::sight`, fine cells; 0
+    /// none): `burst` and `fling_pass` write it into the strike row's last
+    /// word as -(`sight` + 1), so the `hit`, `kill` and `fling` passes take
+    /// only what the centre or a unit within `sight` of it can see.
+    /// `GpuWorld::burst_passes` sets it round a shield's passes.
+    pub sight: f32,
     pub tends: Vec<[u32; 8]>,
     pub ntend: u32,
     /// The Larder World (engine.wgsl's bindings 34-41): ground bits, crystal
@@ -2821,6 +2840,8 @@ impl Engine {
             scorched: false,
             garden: false,
             ceiling_on: false,
+            fling_slide: false,
+            sight: 0.0,
             tends: Vec::new(),
             ntend: 0,
             ground,
@@ -3156,6 +3177,9 @@ impl Engine {
         }
         if self.ceiling_on {
             world |= WORLD_CEIL;
+        }
+        if self.fling_slide {
+            world |= WORLD_SLIDE;
         }
         b.extend(u32_bytes(&[world, self.npiles, self.npc, self.grid]));
         b.extend(f32_bytes(&[t.crystal_charge, s.crystal_eat, s.crystal_flow, s.crystal_regrow, s.wet_step, s.wall_bite, s.wall_scent, t.wall_hp]));
@@ -4383,7 +4407,10 @@ impl Engine {
         self.cycles = true;
         self.scorched |= steps > 0;
         self.write_params(s, Hand::default(), 0);
-        self.queue.write_buffer(&self.params, STRIKE_AT as u64, &f32_bytes(&[x * k, y * k, r * k, alarm, alarm_r * k, crater_r * k, steps as f32, germ_r * k]));
+        // Rock blocks it (`sight`): the last word -(sight + 1), which no
+        // germ uses (`burst_passes` lays the germ with a burst of its own).
+        let last = if self.sight > 0.0 { -(self.sight + 1.0) } else { germ_r * k };
+        self.queue.write_buffer(&self.params, STRIKE_AT as u64, &f32_bytes(&[x * k, y * k, r * k, alarm, alarm_r * k, crater_r * k, steps as f32, last]));
         // `hit` covers only the rows its disc reaches (engine.wgsl's
         // `rows_from`, 12-02): a row more than the shader's reach here.
         let rows = self.disc_rows(&[(y * k, (r * k).max(alarm_r * k).max(crater_r * k))]);
@@ -4457,7 +4484,13 @@ impl Engine {
         }
         self.write_params(s, Hand::default(), 0);
         // The strike row as the `fling` pass reads it: `kalarm` holds `inv`.
-        let (head, pushed) = push.map_or((0.0, 0.0), |a| (a, 1.0));
+        // Rock blocks it (`sight`, a radial throw only): the last word
+        // -(sight + 1), which the pass reads as a radial throw.
+        let (head, pushed) = match push {
+            Some(a) => (a, 1.0),
+            None if self.sight > 0.0 => (0.0, -(self.sight + 1.0)),
+            None => (0.0, 0.0),
+        };
         self.queue.write_buffer(&self.params, STRIKE_AT as u64, &f32_bytes(&[x * k, y * k, r * k, inv, rr * k, head, steps as f32, pushed]));
         self.run(shared, &[(FLING, self.n.div_ceil(256))]);
     }
