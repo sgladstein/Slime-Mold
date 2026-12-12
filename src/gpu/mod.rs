@@ -2599,7 +2599,14 @@ impl Engine {
 
     /// The engine on a designed world (`BigDish::with_map`, ROADMAP WM1).
     pub fn with_map(device: &wgpu::Device, queue: &wgpu::Queue, shared: &Shared, s: &Settings, scale: usize, m: &Map) -> Self {
-        Self::made(device, queue, shared, s, scale, |p| BigDish::with_map(p, m))
+        Self::made(device, queue, shared, s, scale, |p| {
+            let mut d = BigDish::with_map(p, m);
+            // The moisture from the land read that grew the planet's
+            // trees, where the map has one (2026-12-11, "Planets with a
+            // history"): GPU only, as the CPU file is frozen.
+            crate::mould::plants::moisture_from_map(&mut d, m);
+            d
+        })
     }
 
     /// The engine on the dish `make` builds from the settings' params: a

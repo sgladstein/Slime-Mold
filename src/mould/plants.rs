@@ -416,6 +416,18 @@ pub fn roll(i: u32, tick: u32) -> f32 {
 /// (`water`: wet ground and deep water), jungle +0.15, scrub -0.15, reeds
 /// and water 1. Fire reads it (`fire_step`); nothing else yet.
 pub fn moisture(w: usize, h: usize, water: &[bool], kind: &[u8], seed: u32, base: f32, spread: f32) -> Vec<f32> {
+    let n: Vec<f32> = (0..w * h).map(|i| patches(i % w, i / w, seed)).collect();
+    moisture_by(w, h, water, kind, base, spread, &n)
+}
+
+/// The moisture's patches at (x, y), 0-1 (three value noises, 40, 12 and
+/// 4 cells; its middle half spans about 0.4-0.6).
+fn patches(x: usize, y: usize, seed: u32) -> f32 {
+    0.5 * noise(x, y, 40, seed ^ 0x5EED_0001) + 0.3 * noise(x, y, 12, seed ^ 0x5EED_0002) + 0.2 * noise(x, y, 4, seed ^ 0x5EED_0003)
+}
+
+/// `moisture` with its patches `n` (0-1 a cell) given.
+fn moisture_by(w: usize, h: usize, water: &[bool], kind: &[u8], base: f32, spread: f32, n: &[f32]) -> Vec<f32> {
     // The distance to water, in cells (chamfer 1-1, two passes), to 8.
     let mut d: Vec<u8> = (0..w * h).map(|i| if !water.is_empty() && water[i] { 0 } else { 8 }).collect();
     for y in 0..h {
@@ -442,14 +454,12 @@ pub fn moisture(w: usize, h: usize, water: &[bool], kind: &[u8], seed: u32, base
     }
     (0..w * h)
         .map(|i| {
-            let (x, y) = (i % w, i / w);
             if d[i] == 0 || kind[i] == REEDS {
                 return 1.0;
             }
-            let n = 0.5 * noise(x, y, 40, seed ^ 0x5EED_0001) + 0.3 * noise(x, y, 12, seed ^ 0x5EED_0002) + 0.2 * noise(x, y, 4, seed ^ 0x5EED_0003);
             // The noise's middle half spans about 0.4-0.6, so x 2 x 2: a
             // spread of 0.3 gives patches some 0.25 drier and wetter.
-            let mut m = base + spread * 4.0 * (n - 0.5);
+            let mut m = base + spread * 4.0 * (n[i] - 0.5);
             m += 0.4 * (1.0 - d[i] as f32 / 8.0);
             if kind[i] == JUNGLE {
                 m += 0.15;
@@ -459,6 +469,53 @@ pub fn moisture(w: usize, h: usize, water: &[bool], kind: &[u8], seed: u32, base
             m.clamp(0.05, 1.0)
         })
         .collect()
+}
+
+/// **Moisture from the land** (2026-12-11, the thread "Make flora a living
+/// ecosystem"; the owner's card 23:48Z, "Planets with a history"):
+/// `moisture` with its patches placed by the land instead of by noise.
+/// The patches were a noise of their own, so the straw-dry and green
+/// ground (the view's grass colour, fire's damp) didn't follow the woods,
+/// hollows and shaded slopes that the level generator grew the trees and
+/// the understory on (`levelgen::ecology`'s land read, `Map::damp`). Here
+/// the cells are ranked by the land's damp (`land`, 0-1 a cell, with a
+/// tenth of the old noise for grain) and take the old patches' values in
+/// that order: the planet keeps exactly as much dry and damp ground as
+/// before, so fire's reach moves little, but the dry ground is the crests
+/// and open sunny slopes and the damp the hollows and the woods' shade.
+#[allow(clippy::too_many_arguments)]
+pub fn moisture_on_land(w: usize, h: usize, water: &[bool], kind: &[u8], seed: u32, base: f32, spread: f32, land: &[f32]) -> Vec<f32> {
+    let old: Vec<f32> = (0..w * h).map(|i| patches(i % w, i / w, seed)).collect();
+    let mut values = old.clone();
+    values.sort_by(f32::total_cmp);
+    let score: Vec<f32> = (0..w * h).map(|i| land[i] + 0.1 * (old[i] - 0.5)).collect();
+    let mut order: Vec<u32> = (0..(w * h) as u32).collect();
+    // Ties (a flat damp, the same noise) break by the cell, so it is the
+    // same on every machine.
+    order.sort_by(|&a, &b| score[a as usize].total_cmp(&score[b as usize]).then(a.cmp(&b)));
+    let mut n = vec![0.0; w * h];
+    for (r, &i) in order.iter().enumerate() {
+        n[i as usize] = values[r];
+    }
+    moisture_by(w, h, water, kind, base, spread, &n)
+}
+
+/// A dish's moisture again from its map's land (`moisture_on_land`), as
+/// `BigDish::with_map` made it from the noise: the same water, kinds,
+/// seed and line. Nothing on a map with no land read (`Map::damp`
+/// empty: the designed maps) or no plants. Called by the GPU engine as
+/// it loads a map, so the frozen CPU file (`big.rs`) and its twin tests
+/// on the designed maps stay as they are.
+pub fn moisture_from_map(d: &mut crate::mould::big::BigDish, m: &crate::mould::map::Map) {
+    if m.damp.is_empty() || d.moist.is_empty() {
+        return;
+    }
+    let (w, h, s) = (d.w, d.h, d.p.scale);
+    let n = w * h;
+    let water: Vec<bool> = (0..n).map(|i| (!d.wet.is_empty() && d.wet[i]) || (!d.soil.is_empty() && d.soil[i] == 4)).collect();
+    let (base, spread) = d.moisture_of.unwrap_or((0.15, 0.3));
+    let land: Vec<f32> = (0..n).map(|i| m.damp_fine(s, i % w, i / w)).collect();
+    d.moist = moisture_on_land(w, h, &water, &d.plant_kind, d.p.seed as u32, base, spread, &land);
 }
 
 fn hash(x: u32, y: u32, s: u32) -> u32 {
