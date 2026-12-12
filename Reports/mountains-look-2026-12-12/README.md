@@ -107,3 +107,29 @@ Still wanted (reviewers' consensus, for the real build):
    shadows floored at ~35-40% of lit ground.
 5. The pill-shaped slabs in slime pools (jungle, core) are untouched and
    still look stuck on.
+
+## Built (12-12, Scott 15:43Z: "Why haven't we built ... the things the reviewers want")
+
+On by default; `old_rock`'s "no foot" choice (`bare_rock`) plays the 12-11
+rock. Generator (`levelgen`): the valleys (`ERODE_K` 0.04 x 14 on
+`rock_drain`, the rock's cells only), the land apron, the rock eased up from
+its edge, then `foot`: notches where the top 15% of the rock's water leaves
+it (only into rock 6+ coarse cells thick, so never through a rim) and
+`Map::scree`, a load per edge cell by its rise and water spread down the
+land (fans below gullies), plus no trees on scree over half. Not in the
+caves. View: `scree_at`/`scree_over` read open ground's byte 1 (one lookup
+per pixel against the mock's ~120), the soil's own detail fading under it;
+the rest of round 3's view as mocked.
+
+Numbers (cloud, seed 3, `generate`): +0.1 to +0.5 s a planet, core world
+13.25 -> 13.77 s; notches take 3-5% of the rock cells. Every mix of the rock
+choices still passes `check` (crystals, nests, ways in); the 12-04 choices
+still build the 12-04 planets bit for bit; movement and cave tests pass.
+Frame cost: not timed (the owner paused PC jobs 12-12 06:28Z); estimate
+0.1-0.3 ms at 4K for the scree, view changes as the mock's +0.2-0.4 ms.
+
+Stills `built-*.jpg` (same spots, today's are `today-*.jpg`); pans
+`built-pan-*.mp4` (top today, bottom built).
+
+Not built yet (reviewers' list): one light across land and rock, a cast
+shadow sharp at the foot (`sky_ray`), the pill slabs in slime pools.
