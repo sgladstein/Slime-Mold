@@ -2036,12 +2036,40 @@ impl GpuWorld {
 
 /// An FNV hash of each of the engine's main buffers, named, for the
 /// repeat probes (`LARDER_HASH`, `LARDER_HASH_PASSES`).
+///
+/// `LARDER_HASH_BUFS=news,walkers` (12-12) hashes only the buffers named,
+/// so a long window costs less than reading all thirteen back; and
+/// `LARDER_HASH_CHUNK=BYTES` hashes `news` in chunks of that size, each
+/// printed as `news@OFFSET`, so a diff names the block of `news` that
+/// parted first (gas, minds, dense, plants, crust, shields: the layout's
+/// sizes are printed once as `HASHMAP`). On 12-11/12 the 1070's repeat
+/// broke with `news` alone first, a tick before `walkers`, at a tick that
+/// moved from run to run (2228, 2406), so the pass probe's window missed.
 fn hash_line(e: &crate::gpu::Engine) -> String {
     let fnv = |b: &[u8]| b.iter().fold(0xcbf2_9ce4_8422_2325u64, |h, &x| (h ^ x as u64).wrapping_mul(0x100_0000_01b3));
     let bufs: [(&str, &wgpu::Buffer); 13] = [("walkers", &e.walkers), ("spec", &e.spec), ("occ", &e.occ), ("energy", &e.energy), ("news", &e.news), ("body", &e.body), ("piles", &e.piles), ("trail0", &e.trail[0]), ("trail1", &e.trail[1]), ("scent0", &e.scent[0]), ("scent1", &e.scent[1]), ("crater", &e.crater), ("pile", &e.pile)];
+    static PICK: std::sync::OnceLock<(Option<Vec<String>>, usize)> = std::sync::OnceLock::new();
+    let (only, chunk) = PICK.get_or_init(|| {
+        let only = std::env::var("LARDER_HASH_BUFS").ok().map(|v| v.split(',').map(|s| s.trim().to_string()).collect());
+        let chunk = std::env::var("LARDER_HASH_CHUNK").ok().and_then(|v| v.parse().ok()).unwrap_or(0);
+        if chunk > 0 {
+            println!("HASHMAP n {} cells {} news_bytes {} crust_at {} shield_at {}", e.n, e.dish.w * e.dish.h, e.news.size(), e.crust_at, e.shield_at);
+        }
+        (only, chunk)
+    });
     let mut line = String::new();
     for (n, b) in bufs {
-        line += &format!(" {n} {:016x}", fnv(&crate::gpu::read_back(&e.device, &e.queue, b)));
+        if only.as_ref().is_some_and(|o| !o.iter().any(|x| x == n)) {
+            continue;
+        }
+        let bytes = crate::gpu::read_back(&e.device, &e.queue, b);
+        if n == "news" && *chunk > 0 {
+            for (i, c) in bytes.chunks(*chunk).enumerate() {
+                line += &format!(" news@{} {:08x}", i * chunk, fnv(c) as u32);
+            }
+        } else {
+            line += &format!(" {n} {:016x}", fnv(&bytes));
+        }
     }
     line.trim_start().to_string()
 }
