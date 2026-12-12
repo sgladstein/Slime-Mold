@@ -1,0 +1,22 @@
+# wave1 (the bot thread, 12-12; Scott kept the bot on Hard 5-6): the
+# look-ahead against the Swarmer's waves. Steps 5 and 6 play the Swarmer,
+# and since its front (#1322, 12-11 19:38Z: it attacks in waves from its
+# body, not raids on a timer) the run plan's Hard games end early: storm5's
+# main (cd77a44d, ahead=30:30::600 from the plan) lost all 10 Hard games,
+# 5 of them by 5:30, where ahead4's same plan on 91a7a975 won 2 and held 3
+# open at the hour. Engine's STRAT_DBG run of 5:3 Hard
+# (obs/drift-5-3-hard/ on curve-out): at 130 s a lunge put 426 walkers
+# within a range of 20 soldiers in one second; by 134 s 1 stood in the
+# plan's branch and 12 in the fallback's. The look-ahead chose at 100 s
+# (seeing to 130 s) and at 130 s (too late), so it never saw the lunge
+# coming. These arms let it: deciding every 15 s, or looking 60 s ahead.
+# Each costs about twice the opening's look-ahead (1.4-2.7 wall s a game
+# second on the 1070 for 30:30).
+# Planets: steps 5-6, seeds 1-6, Hard only, -Secs 3600. A plan dial: the
+# arm's `ahead` comes after the plan's in the stage, so it wins.
+# Deciding measure: the pair's better game against main (won sooner >
+# open with more alive > lost later), sign test. Read with
+# research/drills/arm_pairs.py. The 1070 drift (a lone 5:3 Hard parts
+# from itself at 120 s) adds noise to pairs that part early.
+every15 ahead=30:15::600
+see60 ahead=60:30::600
