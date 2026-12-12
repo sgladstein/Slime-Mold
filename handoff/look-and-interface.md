@@ -140,6 +140,27 @@ need `Land::lush` 0.12. Open: walking speed per kind (the herd rules' pace,
 with the behaviour thread), a 1070 timing of the new shading and marks.
 WGSL reserves `throw` and `patch` as names.
 
+**Five more behaviours, 12-12** (Scott 04:03Z "Brinstorm additional animal
+behaviors"; card 04:09Z "Top five together";
+[doc](https://claude.ai/artifact/Es91sovKFjmaprWpdgcA6c)): same thread and
+branch, [report](../Reports/wildlife-behaviours-2026-12-12/README.md). Life
+comes back (`coming_back`, `back_spots`: ground the slime left 20-300 s
+ago and drained crystals, from `Now::charge`), birds mob a lone slime
+piece (`Slime::lone`, `Circle::mob`), into the shell (`Grazer::tucked`,
+`Drawn::tuck`, the pose drawn by round 2 looks), sentinels
+(`Herd::sentinel`, `SENT_REACH`) and the alarm between kinds (`head_calls`,
+`bird_calls`, `hooves`). 26 fauna tests. The tier A log line adds mobbing,
+in shells, on watch and five tallies. Split with the thread "Improve
+wildlife looks, animation and variety": it owns looks, poses and new
+species (`Drawn`, marks, `view.wgsl`); behaviour in `fauna.rs` stays here.
+Tuned from real-game logs and dumps, not the tests (P1 seed 1 greedy): stray
+walkers are everywhere, so a shell needs 3+ walkers (`TUCK_MASS`), a lone
+piece is 15-120 walkers with nothing within 15, seen twice, and a walk back
+moves the herd's core (`herd_core`, `CORE_R` 40; strays graze 100+ cells
+off). 3 min: 13 walks back (4 arrive), 9 mobs, 26 tucks, 61 sentinel calls.
+[Page](https://claude.ai/artifact/HRAokDTditnwHYe3KMcjnV). Next, if he asks:
+the other 19 ideas in the doc; tier B/C wait on him.
+
 ## Food panel sources and rate (2026-12-05)
 
 Scott 12-05 asked what the Food panel's "Other" was and why the top bar

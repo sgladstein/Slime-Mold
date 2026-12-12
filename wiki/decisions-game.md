@@ -2,7 +2,7 @@
 title: The owner's decided choices about the games
 kind: method
 status: current
-updated: 2026-12-11
+updated: 2026-12-12
 sources:
   - CLAUDE.md
   - Reports/attacks-waves-2026-12-09/README.md
@@ -52,6 +52,7 @@ sources:
   - Reports/ui-review-2026-11-15/README.md
   - Reports/ui-scale-2026-11-15/README.md
   - Reports/whole-game-review-2026-11-15/README.md
+  - Reports/wildlife-behaviours-2026-12-12/README.md
   - Reports/wildlife-tier-a-2026-12-11/README.md
 code:
   - Params::pieces
@@ -68,6 +69,8 @@ live only in [NOW.md](../NOW.md), *What waits on the owner* (since
 
 | When | Decision | Owner's words | Pages |
 |---|---|---|---|
+| 2026-12-12 06:38-06:39, thread "Review farthest playtest's difficulty" | **The slime must get harder planet to planet as fast as his damage and shield grow; pump hunting varies by slime and is tunable, and planet 1 never hunts pumps; dying is normal.** From his 12-12 run (steps 1-7, Hard on 3-7, steps 1-6 rated 1-2): after #1331 halved Hard landings, Hard stopped being a risk, and only the Sporer's raids went for pumps. Being built: a per-slime pump-smell ladder (Drifter 0, rising to the Swarmer and Sporer). Hard landing size asked on a card. | "I think we also need to consider how my player damage output and shield ability scales from planet to planet and make sure the slime is getting equally more challenging. More slimes can hunt pumps but not all or maybe they all have a different amount of pump hunting ... Actually I think planet 1 shouldn't hunt pumps at all that is the starter planet."; "but death should be normal in a rougelike inspired game like this" | [run](world/run.md), [page](https://claude.ai/artifact/D1ZQDYBxvaVrDvtse18Toj) |
+| 2026-12-12 04:03-04:09, thread "Make wildlife feel more interactive" (card "Which animal behaviours should I build next?") | **The top five new animal behaviours, built together**: life comes back to ground the slime left and to drained crystals, birds mob a lone slime piece, a grazer pulls into its shell when the slime reaches it or corners it, a sentinel on watch in each herd, and an alarm that passes between kinds. Still a picture: no rule, bot or replay reads an animal | Asked "Brinstorm additional animal behaviors" (24 ideas ranked), then picked "Top five together" | [doc](https://claude.ai/artifact/Es91sovKFjmaprWpdgcA6c), [report](../Reports/wildlife-behaviours-2026-12-12/README.md) |
 | 2026-12-11 23:48, thread "Make flora a living ecosystem" (card) | **World gen first: planets with a history.** Moisture from the land read that grows the woods, past fires and floods, banded scrub on dry planets, before the in-play ideas (burns and battles heal in stages was recommended). He took it knowing it is new world content during the pause | Picked "Planets with a history" | [doc](https://claude.ai/artifact/4uc8d4W3Y4BX78Afgrn5jS), [report](../Reports/planet-history-2026-12-12/README.md) |
 | 2026-12-12 04:04, thread "Make flora a living ecosystem" (card) | **Burns heal in stages next.** After banded scrub, in play: a burn greens again as young grass from its roots, then its old plants, instead of staying bare all game | Picked "Burns heal in stages" over "Bands stay sharp in play", "Jungle windthrow thickets" and "Plants steer the slime" | [report](../Reports/burns-heal-2026-12-12/README.md) |
 | 2026-12-11 22:53, thread "Rework the shield as a battery" | **The energy shield is a battery he turns on and off, drained by time alone.** Space turns it on and off; on, it drains a second a second whatever presses on it; off, it refills from where it stopped; it drops by itself only when empty. Each squad has its own. A split leaves both halves on, each with the same share of charge; a merge (or a soldier joining) takes the mean weighted by soldiers, so splitting and merging make and lose no cover. Built (decided in the thread): level 1 holds 8 s and refills in 30 s, each level +3 s and 4 s faster; it needs 10% to go on; Repulse pays 1 s of charge on raising and Pulse 1.5 s on turning off with slime pressing (Pulse no longer fires on a break); bots wait for 30% and turn it off after 2 s with no contact. The old shield is the Experiments row `old_shield`. Turned down: dividing the charge on a split (half of it lost on every split and merge back). | "I think it should be not relate to damage at all. It should be fully timed. In fact it should be more of a battery that recharges so I can turn it on and off ... When you split squads, The shield should stay on for both squads. I think each squad can have an independent battery ... When you remarge squads you just averages their charge a weighted average by how big each squad is" | [Squad mode](world/squad-mode.md) |
