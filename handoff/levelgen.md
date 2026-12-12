@@ -329,7 +329,7 @@ Scott's card 12-11 23:48Z picked world gen first. Built on branch
   Tried and dropped: wider bands (44 or 56, 0.42 of the step) read as
   blobs; the Highlands banded read as noise; clump 0.3 drew a scatter.
   In play nothing keeps the crust bare: scrub creeps out from the bands
-  at its pace (bands still clear at 3:00).
+  at its pace (bands still clear at 2:30).
 - Open: the Jungle's windthrow thickets, and the parked in-play prototype
   (burns heal in stages, the patch in the project files
   `flora-ecosystem/`).
