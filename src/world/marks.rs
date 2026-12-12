@@ -340,7 +340,10 @@ impl Marks {
         // bits 0-3 the kind, 8-9 the part, 10-15 how wet the shell is
         // (0-63), 16-23 the fade, 24-31 how far down in water it wades
         let extra = a.kind as u32 | (part as u32) << 8 | (share(a.damp) >> 2) << 10 | share(a.fade * fade) << 16 | share(a.wet) << 24;
-        self.push(Mark { fill: a.heading, flags: WORLD, extra, ..Mark::new(Shape::Animal, a.at, (a.size, a.shadow), colour) });
+        // the second colour: its kind, its own markings and how far it
+        // is drawn into its shell (12-12)
+        let colour2 = [a.kin, a.id, share(a.tuck) as u8, 0];
+        self.push(Mark { fill: a.heading, flags: WORLD, extra, colour2, ..Mark::new(Shape::Animal, a.at, (a.size, a.shadow), colour) });
     }
 
     /// A streak from `tail` to `head` (world points), its core `core_px`

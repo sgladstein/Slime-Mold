@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wildlife: looks, motion and kinds</title>
+<meta name="claude:search" content="A before-and-after page for the game's wildlife: in-game clips of the shell grazers, birds and fish as they were and as redrawn, each planet's own kind of grazer on six planets, at zoom 6, 9 and 12, and the question of which new kinds of animal to add. Dark game-like page with videos.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#16140f;--panel:#211e17;--ink:#ece6d8;--dim:#b3aa96;--acc:#d9b36a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:28px 18px 60px}
+h1{font:300 clamp(32px,5vw,50px)/1.05 "Inter Tight",sans-serif;margin:0 0 12px}
+h2{font:600 24px/1.2 "Inter Tight",sans-serif;margin:44px 0 10px}
+p,li{max-width:72ch}
+.lead{font-size:18px;color:var(--dim)}
+video,img{width:100%;display:block;border-radius:6px;background:#000}
+.cap{font-size:14px;color:var(--dim);margin:6px 0 0}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:18px}
+.k{color:var(--acc);font-weight:600}
+li{margin:6px 0}
+.panel{background:var(--panel);border-radius:8px;padding:16px 18px;margin-top:14px}
+.grid6{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;font-size:13px;color:var(--dim);margin-top:6px;text-align:center}
+</style>
+</head>
+<body>
+<main>
+<h1>Wildlife redrawn: each planet its own grazers and birds</h1>
+<p class="lead">Built and on by default. Grazers are lit, tortoise-like shells that step and crop the grass, birds fly on real wings, ground birds sit folded, fish ripple, one grazer in four is young, and every planet's grazers and birds are its own kind. All clips are the game itself (software renderer, planet seed 1). Still open: which new kinds of animal to add (the card in the thread).</p>
+
+<video src="kinds-six-planets-z12.mp4" autoplay loop muted playsinline></video>
+<div class="grid6"><span>Meadow (planet 1): tan, with ground birds</span><span>Barrens (2): pale, keeled, spiny skirt</span><span>Fen (3): dark olive, glossy, pale spots</span><span>Valley (4): brown, pale rim</span><span>Jungle (5): dark, cream scute middles</span><span>Highlands (6): slate, knobbed</span></div>
+<p class="cap">Zoom 12, game seconds 6 to 9, one herd on each planet.</p>
+
+<h2>Grazers, up close</h2>
+<div class="two">
+<div><video src="grazers-z12-before-after.mp4" autoplay loop muted playsinline></video><p class="cap">Planet 4, zoom 12, enlarged; left before, right now. A herd cropping: heads bite and swing, feelers sweep.</p></div>
+<div><img src="grazers-z12-before-after.jpg" alt="Grazers before and after at zoom 12"><p class="cap">One frame of the same. Two films of one game place the animals a little differently (they are made on a worker thread), so these are close but not pixel pairs.</p></div>
+</div>
+<ul>
+<li>The shell is lit from its own shape by the game's one light, with scutes, growth rings and a ring of edge plates. A wet shell from a ford glosses.</li>
+<li>Feet stay on the ground through a stride and swing forward between, and the body rolls with each step.</li>
+<li>Standing, the head crops in bites and swings slowly, and the feelers sweep. Alarmed, the head comes up.</li>
+<li>Drawn into its shell (a pose for the behaviour thread's new fright reaction), the legs and head go in under the skirt and the shell sits down.</li>
+</ul>
+
+<h2>At play zoom</h2>
+<video src="zoom6-before-after.mp4" autoplay loop muted playsinline></video>
+<p class="cap">Planet 4, zoom 6, game seconds 6 to 14; top before, bottom now. My first try was darker than the old shell and got lost on the valley's gold grass, so the shells are now about a quarter brighter and their fine grooves fade out on a small shell, where they would only darken it. At zoom 6 a grazer reads as a lit shell, at least as clearly as before.</p>
+
+<h2>Birds</h2>
+<div class="two">
+<div><video src="birds-before-after.mp4" autoplay loop muted playsinline></video><p class="cap">Planet 4, zoom 9, a flock flushed by the squad; left before (moths), right now.</p></div>
+<div><img src="ground-birds-z12.jpg" alt="Ground birds at zoom 12"><p class="cap">Ground birds on planet 1 at zoom 12: a plump body, folded wings with pale edges, dark tips crossed over the tail, a pecking head.</p></div>
+</div>
+<ul>
+<li>Long, narrow, pointed wings, swept back on the upstroke and folded to a dart between bursts, 1.38 times longer than before.</li>
+<li>Each wing is lit by its tilt, so the two flicker apart through a beat. That still reads when a bird is a few pixels.</li>
+<li>Each planet's plumage: meadow brown, barrens sandy, the fen's near-black with a pale bar, valley grey-brown, jungle umber with a cream bar, highlands slate.</li>
+</ul>
+
+<h2>Fish</h2>
+<p>A wave runs down the whole body, small at the head and largest at the tail, instead of only the tail bending. Two side fins scull, seen when one hovers. They stay as faint as before (your 12-05 note: they were too visible).</p>
+
+<div class="panel">
+<p><span class="k">Frame cost.</span> Animals are drawn only where one is on screen. The new shading does more work for each animal pixel (nine scute middles, twelve leg segments). Engine and measurement is asked for a 1070 timing against main; the 12-08 build cost 0.06 to 0.26 ms of view.</p>
+<p><span class="k">Next: new kinds</span> (the card in the thread): soaring raptors circling high with a big shadow over open ground on every planet, waders stalking the shallows for the fish, and rock lizards basking on warm rock in the highlands and barrens.</p>
+</div>
+</main>
+</body>
+</html>
