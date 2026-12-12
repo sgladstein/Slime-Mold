@@ -65,6 +65,10 @@ struct Land {
     water: Vec<f32>,
     /// The share of the block that is dry open ground a trunk can stand on.
     open: Vec<f32>,
+    /// Map cells the block stands above its nearest open water (`water`'s
+    /// source; far from any water, its height over the planet's lowest).
+    /// Where a flood reaches (`Past`).
+    rise: Vec<f32>,
 }
 
 impl Land {
@@ -143,7 +147,50 @@ impl Land {
                 wet[b] = (0.1 + base + 0.6 * near + 0.22 * hollow + 0.1 * shade - 0.18 * high[b] - 0.6 * (rise - 0.15).max(0.0) + 0.5 * soil).clamp(0.0, 1.0);
             }
         }
-        Land { bw, bh, wet, high, steep, water, open }
+        // Each block's height over its nearest water: two sweeps carrying
+        // the nearest wet block's height with the distance (as `distance`).
+        let mut near_d: Vec<f32> = (0..bw * bh).map(|b| if cells(b).any(|i| is_wet(m.ground[i])) { 0.0 } else { f32::MAX }).collect();
+        let mut near_h: Vec<f32> = (0..bw * bh).map(|b| if near_d[b] == 0.0 { ht[b] } else { lo }).collect();
+        let steps: [(isize, isize, f32); 4] = [(-1, 0, 1.0), (0, -1, 1.0), (-1, -1, 1.414), (1, -1, 1.414)];
+        for pass in 0..2 {
+            let order: Vec<usize> = if pass == 0 { (0..bw * bh).collect() } else { (0..bw * bh).rev().collect() };
+            for b in order {
+                let (x, y) = ((b % bw) as isize, (b / bw) as isize);
+                for &(dx, dy, c) in &steps {
+                    let (dx, dy) = if pass == 0 { (dx, dy) } else { (-dx, -dy) };
+                    let (nx, ny) = (x + dx, y + dy);
+                    if nx < 0 || ny < 0 || nx >= bw as isize || ny >= bh as isize {
+                        continue;
+                    }
+                    let q = ny as usize * bw + nx as usize;
+                    if near_d[q] != f32::MAX && near_d[q] + c < near_d[b] {
+                        near_d[b] = near_d[q] + c;
+                        near_h[b] = near_h[q];
+                    }
+                }
+            }
+        }
+        let rise: Vec<f32> = (0..bw * bh).map(|b| (ht[b] - near_h[b]).max(0.0)).collect();
+        Land { bw, bh, wet, high, steep, water, open, rise }
+    }
+
+    /// The land's damp a map cell (`Map::damp`, 0-255), blended between
+    /// the blocks' middles, so the game's moisture follows the land read
+    /// that grew the trees (`plants::moisture_from_map`).
+    fn damp_cells(&self, w: usize, h: usize) -> Vec<u8> {
+        let at = |bx: usize, by: usize| self.wet[by.min(self.bh - 1) * self.bw + bx.min(self.bw - 1)];
+        (0..w * h)
+            .map(|i| {
+                let x = ((i % w) as f32 + 0.5) / BLOCK as f32 - 0.5;
+                let y = ((i / w) as f32 + 0.5) / BLOCK as f32 - 0.5;
+                let (x, y) = (x.max(0.0), y.max(0.0));
+                let (bx, by) = (x as usize, y as usize);
+                let (tx, ty) = (x - bx as f32, y - by as f32);
+                let top = at(bx, by) * (1.0 - tx) + at(bx + 1, by) * tx;
+                let bot = at(bx, by + 1) * (1.0 - tx) + at(bx + 1, by + 1) * tx;
+                ((top * (1.0 - ty) + bot * ty).clamp(0.0, 1.0) * 255.0).round() as u8
+            })
+            .collect()
     }
 
     fn block(&self, x: f32, y: f32) -> usize {
@@ -258,11 +305,52 @@ fn suits(land: &Land, b: usize, k: &Niche) -> f32 {
 /// plants reworked round them. Replaces `m.items.trees` and `m.plants`.
 pub fn grow(p: &Planet, m: &mut Map) {
     let land = Land::read(p, m);
-    m.items.trees = succeed(p, m, &land);
-    understory(p, m, &land);
+    let (trees, past) = succeed(p, m, &land);
+    m.items.trees = trees;
+    understory(p, m, &land, &past);
+    m.damp = land.damp_cells(m.w, m.h);
 }
 
-fn succeed(p: &Planet, m: &Map, land: &Land) -> Vec<Tree> {
+/// **The planet's history** (2026-12-11, the thread "Make flora a living
+/// ecosystem"; the owner's card 23:48Z, "Planets with a history"): past
+/// fires and floods in the succession's rounds, so a wood carries the
+/// marks of what happened to it. A fire runs through the dry woods and
+/// grass, site by site, by a catch rule like the game's (fuel and dryness:
+/// it stops at the damp ground by the rivers, so a green strip is spared
+/// along them) and kills what it reaches; the rounds after regrow it as a
+/// stand of one age, pioneers first. An old fire is a lobed patch of
+/// even, smaller crowns in a mixed wood; a recent one a glade of grass
+/// with young trees. A flood kills all but the willows on the low banks,
+/// which the willows and the pioneers take back as bands along the water.
+struct Past {
+    /// The round each site last burnt in, plus 1 (0: never).
+    burnt: Vec<u8>,
+    /// The last flood's reach, map cells over the water (0: none).
+    flood: f32,
+}
+
+/// How many fires and floods each biome has had (the rounds they come in
+/// are drawn: one recent, the rest older), and the most of the planet's
+/// sites a fire takes.
+fn history(b: Biome) -> (u32, u32, f32) {
+    match b {
+        Biome::Meadow => (3, 0, 0.05),
+        Biome::Barrens => (2, 0, 0.06),
+        Biome::Fen => (1, 2, 0.03),
+        Biome::Valley => (2, 2, 0.04),
+        Biome::Jungle => (1, 0, 0.02),
+        Biome::Highlands => (3, 0, 0.05),
+        Biome::Caves | Biome::Core => (0, 0, 0.0),
+    }
+}
+
+/// The history's own draws (`STREAM_ECOLOGY` + 1).
+const STREAM_HISTORY: u64 = 10;
+/// Rounds before the end the most recent fire comes in: one round of
+/// seedlings in the glade it leaves.
+const RECENT: u32 = 2;
+
+fn succeed(p: &Planet, m: &Map, land: &Land) -> (Vec<Tree>, Past) {
     let (w, h) = (m.w, m.h);
     let site = TREE_SITE as usize;
     let (sw, sh) = (w / site, h / site);
@@ -402,6 +490,28 @@ fn succeed(p: &Planet, m: &Map, land: &Land) -> Vec<Tree> {
         v
     };
     let storm_at: Vec<u32> = (0..vg.storms).map(|_| GENERATIONS / 2 + r.below(GENERATIONS as usize / 2 - 1) as u32).collect();
+    // The history's rounds: the last fire recent, the others spread over
+    // the middle rounds (so their stands differ in age); floods likewise.
+    let mut hr = Rng::new(p.seed, p.depth, STREAM_HISTORY);
+    let (n_fires, n_floods, most) = history(p.biome);
+    let fire_at: Vec<u32> = (0..n_fires).map(|k| if k == 0 { GENERATIONS - RECENT } else { 4 + hr.below(GENERATIONS as usize - 4 - RECENT as usize) as u32 }).collect();
+    let flood_at: Vec<u32> = (0..n_floods).map(|k| if k == 0 { GENERATIONS - RECENT - 1 } else { 3 + hr.below(GENERATIONS as usize - 6) as u32 }).collect();
+    let mut past = Past { burnt: vec![0; sw * sh], flood: 0.0 };
+    // A site's dryness to fire (0 damp, 1 dry) and what it has to burn.
+    let dry = |s: usize| ((0.72 - damp[s]) / 0.45).clamp(0.0, 1.0);
+    let fuel = |at: &[Option<Grown>], s: usize| -> f32 {
+        match at[s] {
+            Some(t) if t.kind == SNAG_AT => 0.8,
+            Some(t) => match kinds[t.kind].form {
+                CONIFER | CYPRESS => 1.3,
+                WILLOW | PALM | GIANT | CAP => 0.35,
+                _ => 1.0,
+            },
+            // Grass between the groves carries it, more weakly.
+            None if good[s] > 0.0 || best[s] > 0.0 => 0.5,
+            None => 0.0,
+        }
+    };
     for gen in 0..GENERATIONS {
         let was = at.clone();
         for s in 0..sw * sh {
@@ -434,7 +544,11 @@ fn succeed(p: &Planet, m: &Map, land: &Land) -> Vec<Tree> {
                     }
                     // Seed from the grown trees round, and a little from
                     // anywhere (the wind, birds).
-                    let pull = near(&was, s, RING.len(), 2.0) + 0.15;
+                    // Burnt ground takes seed from far (the pioneers' seed
+                    // blows in), so a burn fills in a round or two and its
+                    // trees are all of an age (`Past`).
+                    let ash = if past.burnt[s] > 0 { 2.0 } else { 0.0 };
+                    let pull = near(&was, s, RING.len(), 2.0) + 0.15 + ash;
                     if r.f() < 1.0 - fall(vg.seed * pull * f) {
                         at[s] = Some(Grown { kind: 0, age: 0.0 });
                     }
@@ -455,6 +569,74 @@ fn succeed(p: &Planet, m: &Map, land: &Land) -> Vec<Tree> {
                         at[y as usize * sw + x as usize] = None;
                     }
                 }
+            }
+        }
+        // A fire: lit at a dry wooded site, it spreads to the sites round
+        // each burning one by the catch rule, from a frontier taken in a
+        // random order (so its edge lobes), until it finds nothing to
+        // catch or has taken its share of the planet.
+        for _ in fire_at.iter().filter(|&&t| t == gen) {
+          let cap = ((most * hr.range(0.6, 1.0)) * (sw * sh) as f32) as usize;
+          // A fire that went out at once is lit again elsewhere (a burn
+          // of a few sites reads as nothing).
+          let mut all = 0;
+          for _ in 0..4 {
+            if all * 3 >= cap {
+                break;
+            }
+            let Some(start) = (0..300).map(|_| hr.below(sw * sh)).find(|&s| matches!(at[s], Some(t) if t.kind != SNAG_AT) && dry(s) > 0.4 && past.burnt[s] != gen as u8 + 1) else { break };
+            let mut front = vec![start];
+            let mut took = 0;
+            past.burnt[start] = gen as u8 + 1;
+            while !front.is_empty() && all + took < cap {
+                let s = front.swap_remove(hr.below(front.len()));
+                took += 1;
+                let (sx, sy) = ((s % sw) as i32, (s / sw) as i32);
+                for &(dx, dy, kw) in &RING[..8] {
+                    let (x, y) = (sx + dx, sy + dy);
+                    if x < 0 || y < 0 || x as usize >= sw || y as usize >= sh {
+                        continue;
+                    }
+                    let q = y as usize * sw + x as usize;
+                    if past.burnt[q] != gen as u8 + 1 && hr.f() < 0.8 * kw * fuel(&at, q) * dry(q) {
+                        past.burnt[q] = gen as u8 + 1;
+                        front.push(q);
+                    }
+                }
+                at[s] = None;
+            }
+            // The sites still on the frontier when it stopped burnt too.
+            let edge = front.len();
+            for s in front {
+                at[s] = None;
+            }
+            all += took + edge;
+            if std::env::var_os("LARDER_HISTORY_LOG").is_some() {
+                let (x, y) = mid(start % sw, start / sw);
+                eprintln!("history: fire in round {gen} lit at map {x:.0},{y:.0}, {} sites burnt (cap {cap})", took + edge);
+            }
+          }
+        }
+        // A flood: the low banks under water for a season; the willows
+        // stand it, the rest drown.
+        for _ in flood_at.iter().filter(|&&t| t == gen) {
+            let reach = hr.range(1.5, 3.0);
+            past.flood = reach;
+            let mut drowned = 0;
+            for s in 0..sw * sh {
+                let (sx, sy) = mid(s % sw, s / sw);
+                let b = land.block(sx, sy);
+                if land.water[b] < 48.0 && land.rise[b] < reach {
+                    if let Some(t) = at[s] {
+                        if t.kind == SNAG_AT || kinds[t.kind].form != WILLOW {
+                            at[s] = None;
+                            drowned += 1;
+                        }
+                    }
+                }
+            }
+            if std::env::var_os("LARDER_HISTORY_LOG").is_some() {
+                eprintln!("history: flood in round {gen} up to {reach:.1} map cells over the water, {drowned} trees drowned");
             }
         }
     }
@@ -482,6 +664,11 @@ fn succeed(p: &Planet, m: &Map, land: &Land) -> Vec<Tree> {
                 0.4 + crowd + if t.age > 6.0 { 0.6 } else { 0.0 }
             };
             score[ki] = k.weight * rel * rel * stage;
+            // A stand that grew back on a burn is the pioneers' (a pale
+            // birch wood in the dark broadleaf or fir, `Past`).
+            if past.burnt[s] > 0 && k.form != BUSH {
+                score[ki] *= if k.pioneer { 12.0 } else { 0.25 };
+            }
             if k.form == GIANT {
                 // Emergents in clusters, a few patches of them over the
                 // jungle's lower canopy (one at every old site read as a
@@ -571,7 +758,8 @@ fn succeed(p: &Planet, m: &Map, land: &Land) -> Vec<Tree> {
             let grown = 1.0 - fall((t.age + 1.0) / (0.35 * LIFE));
             // A wide spread inside a stand (0.85-1.15 read as a carpet of
             // even crowns in rows in the jungle, team A's review).
-            let jit = r.range(0.75, 1.25);
+            // A stand that grew back on a burn is all of an age: even crowns.
+            let jit = if past.burnt[s] > 0 { r.range(0.9, 1.1) } else { r.range(0.75, 1.25) };
             let mut rad = (g.r.0 * 0.5 + (g.r.1 - g.r.0 * 0.5) * grown * (0.55 + 0.45 * f)) * jit;
             if !pioneer && t.age > 0.7 * LIFE && f > 0.6 {
                 rad *= 1.15;
@@ -658,7 +846,7 @@ fn succeed(p: &Planet, m: &Map, land: &Land) -> Vec<Tree> {
             }
         }
     }
-    out
+    (out, past)
 }
 
 /// The plants round the wood (see the module's notes). Team A's
@@ -682,7 +870,14 @@ fn succeed(p: &Planet, m: &Map, land: &Land) -> Vec<Tree> {
 /// The barrens keep team B's grass in each tree's shade; the highlands,
 /// caves and core keep their own plants (a mantle of the highlands' small
 /// domes read as speckle on its cracked ground).
-fn understory(p: &Planet, m: &mut Map, land: &Land) {
+fn understory(p: &Planet, m: &mut Map, land: &Land, past: &Past) {
+    let site = TREE_SITE as usize;
+    let sw = m.w / site;
+    // The recent fire's sites (`Past`): a glade of young grass.
+    let recent = |x: usize, y: usize| {
+        let s = (y / site).min(m.h / site - 1) * sw + (x / site).min(sw - 1);
+        past.burnt.get(s).is_some_and(|&g| g > 0 && g as u32 + RECENT > GENERATIONS)
+    };
     if m.plants.is_empty() {
         return;
     }
@@ -802,6 +997,27 @@ fn understory(p: &Planet, m: &mut Map, land: &Land) {
             if crown[i] == 0 && to_water[i] < rr {
                 let t = 1.0 - to_water[i] / rr.max(1.0);
                 m.plants[i] = pack(crate::mould::plants::REEDS, (0.45 + 0.5 * t) * ease((rag.at(fx, fy, 3.0) - 0.2) / 0.2));
+                continue;
+            }
+            // The flood plain (`Past`): the low ground the last flood
+            // covered, by its height over the water, so the band follows
+            // the valley floor: sedge and reeds at the water, lush silt
+            // grass above, brighter than the dry bench beyond it.
+            let b = land.block(fx, fy);
+            if past.flood > 0.0 && crown[i] == 0 && land.water[b] < 64.0 && land.rise[b] < past.flood {
+                let low = land.rise[b] / past.flood;
+                if low < 0.35 + 0.2 * (n - 0.5) {
+                    m.plants[i] = pack(crate::mould::plants::REEDS, (0.55 + 0.4 * (1.0 - low)) * ease((rag.at(fx, fy, 3.0) - 0.15) / 0.2));
+                } else {
+                    m.plants[i] = pack(MEADOW, (cap * (0.8 + 0.2 * n)).min(1.0));
+                }
+                continue;
+            }
+            // A recent burn (`Past`): a glade of young grass where the wood
+            // stood, thick on the damp ground, before brush comes back.
+            if crown[i] == 0 && recent(x, y) {
+                let t = ease((n - 0.25) / 0.4) * (0.75 + 0.25 * damp);
+                m.plants[i] = pack(MEADOW, (cap * (0.55 + 0.45 * t)).min(1.0));
                 continue;
             }
             if crown[i] != 0 {

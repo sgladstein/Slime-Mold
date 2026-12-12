@@ -192,6 +192,14 @@ pub struct Map {
     /// relief stands on it and the crags leave its faces alone; not saved,
     /// as `height`.
     pub scarp: Vec<u16>,
+    /// The land's damp a map cell, 0-255 for dry to sodden, from the level
+    /// generator's land read (`levelgen::ecology`, the one that grows the
+    /// trees and the understory: water near, hollows, shaded slopes, low
+    /// ground), or empty. The game's moisture follows it
+    /// (`plants::moisture_from_map`; 2026-12-11, the owner's card
+    /// "Planets with a history"). Not saved, as `height`: a designed map's
+    /// moisture stays the noise's.
+    pub damp: Vec<u8>,
     pub items: Items,
 }
 
@@ -273,7 +281,7 @@ impl Items {
 impl Map {
     /// A blank map, plain ground and no items, `w` x `h` map cells.
     pub fn blank(w: usize, h: usize) -> Map {
-        Map { w, h, ground: vec![0; w * h], plants: Vec::new(), height: Vec::new(), crag: Vec::new(), scarp: Vec::new(), items: Items::default() }
+        Map { w, h, ground: vec![0; w * h], plants: Vec::new(), height: Vec::new(), crag: Vec::new(), scarp: Vec::new(), damp: Vec::new(), items: Items::default() }
     }
 
     /// The dish this map makes, in dish cells (`BigParams::dish`).
@@ -297,7 +305,7 @@ impl Map {
         }
         let text = std::fs::read_to_string(&txt).map_err(|e| format!("{}: {e}", txt.display()))?;
         let items = Items::parse(&text).map_err(|e| format!("{}: {e}", txt.display()))?;
-        Ok(Map { w, h, ground, plants, height: Vec::new(), crag: Vec::new(), scarp: Vec::new(), items })
+        Ok(Map { w, h, ground, plants, height: Vec::new(), crag: Vec::new(), scarp: Vec::new(), damp: Vec::new(), items })
     }
 
     /// Writes `<dir>/<name>.png` (R 0, B the plants, A 255) and `<dir>/<name>.txt`.
@@ -459,6 +467,24 @@ impl Map {
         self.plants[y * self.w + x]
     }
 
+    /// The land's damp (`damp`, 0-1) at fine cell (`fx`, `fy`), blended
+    /// between the map cells round it; 0.5 on a map with none.
+    pub fn damp_fine(&self, scale: usize, fx: usize, fy: usize) -> f32 {
+        if self.damp.is_empty() {
+            return 0.5;
+        }
+        let k = MAP_SCALE / scale as f32;
+        let x = ((fx as f32 + 0.5) * k - 0.5).clamp(0.0, (self.w - 1) as f32);
+        let y = ((fy as f32 + 0.5) * k - 0.5).clamp(0.0, (self.h - 1) as f32);
+        let (x0, y0) = (x as usize, y as usize);
+        let (x1, y1) = ((x0 + 1).min(self.w - 1), (y0 + 1).min(self.h - 1));
+        let (tx, ty) = (x - x0 as f32, y - y0 as f32);
+        let v = |x: usize, y: usize| self.damp[y * self.w + x] as f32 / 255.0;
+        let top = v(x0, y0) * (1.0 - tx) + v(x1, y0) * tx;
+        let bot = v(x0, y1) * (1.0 - tx) + v(x1, y1) * tx;
+        top * (1.0 - ty) + bot * ty
+    }
+
     /// Map cells to dish cells.
     pub fn dish(p: (f32, f32)) -> (f32, f32) {
         (p.0 / MAP_SCALE, p.1 / MAP_SCALE)
@@ -522,7 +548,7 @@ impl Map {
         let k = MAP_SCALE;
         let crystals = (0..d.piles.len()).map(|p| Crystal { x: d.piles[p].0 * k, y: d.piles[p].1 * k, r: d.pile_rs[p] * k, charge: d.pile_fill[p] }).collect();
         let items = Items { crystals, moulds: d.homes.iter().map(|&(x, y)| (x * k, y * k)).collect(), landing: d.landing.map(|(x, y)| (x * k, y * k)), walls: Vec::new(), moisture: d.moisture_of, flora: d.flora_of, trees: Vec::new() };
-        Map { w, h, ground, plants, height, crag, scarp: Vec::new(), items }
+        Map { w, h, ground, plants, height, crag, scarp: Vec::new(), damp: Vec::new(), items }
     }
 }
 
@@ -565,7 +591,7 @@ pub fn river(ford: bool, bridge: bool) -> Map {
         flora: None,
         trees: Vec::new(),
     };
-    Map { w: MAP_W, h: MAP_H, ground, items, plants: Vec::new(), height: Vec::new(), crag: Vec::new(), scarp: Vec::new() }
+    Map { w: MAP_W, h: MAP_H, ground, items, plants: Vec::new(), height: Vec::new(), crag: Vec::new(), scarp: Vec::new(), damp: Vec::new() }
 }
 
 #[cfg(test)]
