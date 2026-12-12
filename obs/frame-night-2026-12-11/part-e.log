@@ -1,0 +1,10 @@
+2026-12-11T19:49:45.9619486-06:00 waiting for the drift check (runner PID 3336) to end
+2026-12-11T19:49:46.6505409-06:00 after = be71bc3dd (#1335's head (not merged yet)); before = 4e77eb021
+2026-12-11T19:55:36.4042127-06:00 SHA=4e77eb021 (Merge pull request #1334 from claude/project-thread-p23i0v); build rc 0;     Finished `release` profile [optimized] target(s) in 5m 35s
+2026-12-11T20:00:34.7090159-06:00 SHA=be71bc3dd (Wildlife tier A: before/after page and films); build rc 0;     Finished `release` profile [optimized] target(s) in 4m 57s
+2026-12-11T20:00:34.7250282-06:00 holds set; cool-down 60 s; 2 runs each of 4e77eb021 and be71bc3dd
+2026-12-11T20:03:30.7937560-06:00 e-4e77-r1 done: frame p50 17.84 p95 18.81 max 102.25; prepare p50 0.84; step p50 0.57
+2026-12-11T20:05:27.5045148-06:00 e-be71-r1 done: frame p50 18.10 p95 19.16 max 148.59; prepare p50 0.84; step p50 0.57
+2026-12-11T20:07:09.2604901-06:00 e-4e77-r2 done: frame p50 18.10 p95 19.13 max 32.46; prepare p50 0.84; step p50 0.57
+2026-12-11T20:08:51.5765288-06:00 e-be71-r2 done: frame p50 18.18 p95 19.27 max 37.49; prepare p50 0.85; step p50 0.58
+2026-12-11T20:08:51.5835108-06:00 holds released

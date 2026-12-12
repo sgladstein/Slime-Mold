@@ -1,9 +1,9 @@
 ﻿
-## d) Slime fights' #1319 (the slow front on planet 1), before 5b5ccd84c and after 3dd601251 (#1319's merge on main): bench=60 run=1:1 hand=boom screen=3840x2004 centre=squad,6 detail=50 passes=60, twice each (ms)
+## e) the wildlife thread's #1335 (wading grazers and the wing clatter), before 4e77eb021 and after be71bc3dd (#1335's head (not merged yet)): bench=90 run=1:1 hand=boom screen=3840x2004 centre=squad,6 detail=50, twice each, alternating (ms)
 
-| build | run | sense (GPU ms a step, median) | sense ms a run | sim step (GPU ticks) | frame p95 | frame p50 |
-|---|---|---|---|---|---|---|
-| before 5b5ccd84c | 1 | 0.130 | 0.066 |  | 18.96 | 17.96 |
-| after 3dd601251 | 1 | 0.141 | 0.071 |  | 19.02 | 17.99 |
-| before 5b5ccd84c | 2 | 0.129 | 0.066 |  | 19.23 | 18.17 |
-| after 3dd601251 | 2 | 0.141 | 0.071 |  | 19.19 | 18.15 |
+| build | run | frame p50 | frame p95 | worst frame | CPU prepare p50 | CPU prepare p95 | step p50 (frames with a step) | step p95 (frames with a step) |
+|---|---|---|---|---|---|---|---|---|
+| before 4e77eb021 | 1 | 17.84 | 18.81 | 102.25 | 0.84 | 1.10 | 0.57 | 0.93 |
+| after be71bc3dd | 1 | 18.10 | 19.16 | 148.59 | 0.84 | 1.07 | 0.57 | 0.93 |
+| before 4e77eb021 | 2 | 18.10 | 19.13 | 32.46 | 0.84 | 1.10 | 0.57 | 0.97 |
+| after be71bc3dd | 2 | 18.18 | 19.27 | 37.49 | 0.85 | 1.07 | 0.58 | 0.87 |

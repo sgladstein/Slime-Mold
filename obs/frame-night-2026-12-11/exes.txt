@@ -1,2 +1,2 @@
-﻿lw-d-5b5c.exe = 5b5ccd84c Merge pull request #1318 from claude/project-thread-8iu6no; build rc 0
-lw-d-3dd6.exe = 3dd601251 Merge pull request #1319 from claude/slime-spread-1796989379; build rc 0
+﻿lw-e-4e77.exe = 4e77eb021 Merge pull request #1334 from claude/project-thread-p23i0v; build rc 0
+lw-e-be71.exe = be71bc3dd Wildlife tier A: before/after page and films; build rc 0
