@@ -976,6 +976,29 @@ pub struct Rules {
     /// not feed), so it would have lost its attacks.
     #[serde(default)]
     pub front: f32,
+    /// **The cornered slime gathers faster** (planets end on a peak,
+    /// 2026-12-11; two lab batches on #1324). Its share left is
+    /// max(mass / peak, 1 - killed / peak), so slime the squad has not cut,
+    /// or that starved itself, stays at 1 (the owner, 12-11 20:12Z: the
+    /// slime must not kill itself, nor throw itself at a squad that is not
+    /// attacking it). Under `front_corner_onset` of it (share / onset, at
+    /// most 1) the front's time constant is tau x max(0.1, share^k) for
+    /// `front_corner` k > 0, and the holders' go line (`mass_go`) x
+    /// max(0.2, share^k2) for `front_corner_mass` k2 > 0: a smaller body
+    /// musters sooner and goes with fewer holders. Batch 1 (onset 1, from
+    /// the peak on) moved the whole game: on planet 1 the squad's kills
+    /// pass the regrowing peak by 3:00, so the share was the mass's 0.6-0.9
+    /// mid-game and 3-4 maps of 8 were lost (1 today). Batch 2, onset 0.25,
+    /// k 2, k2 2: planet 1's last stretch sent waves on 7 of 7 maps (1
+    /// today), 55 soldiers fell over 8 maps (49), the same maps lost;
+    /// planets 2-3 as today. Onset 0.4: 85 fell. The tau alone (k2 0): 2 of
+    /// 5 maps.
+    #[serde(default)]
+    pub front_corner: f32,
+    #[serde(default)]
+    pub front_corner_mass: f32,
+    #[serde(default)]
+    pub front_corner_onset: f32,
     /// The run planet this is, 1 the landing world (`Run::rules`); 0
     /// outside a run (free play, the gun range, the censuses).
     #[serde(default)]
@@ -1845,6 +1868,9 @@ impl Rules {
             "bud_allowance" => &mut self.bud_allowance,
             "bud_allowance_life" => &mut self.bud_allowance_life,
             "front" => &mut self.front,
+            "front_corner" => &mut self.front_corner,
+            "front_corner_mass" => &mut self.front_corner_mass,
+            "front_corner_onset" => &mut self.front_corner_onset,
             "late_margin" => &mut self.late_margin,
             "late_haste" => &mut self.late_haste,
             "surge_food" => &mut self.surge_food,
@@ -2014,6 +2040,9 @@ impl Default for Rules {
             bud_allowance: bud_allowance_default(),
             bud_allowance_life: bud_allowance_life_default(),
             front: 0.0,
+            front_corner: 0.0,
+            front_corner_mass: 0.0,
+            front_corner_onset: 0.0,
             planet: 0,
             late_margin: 25.0,
             late_haste: 3.0,

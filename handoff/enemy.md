@@ -55,22 +55,27 @@ and never resolves itself. It pulls work from the top of this list:
    opening look-ahead (#1316): it costs minutes a game second on runners.
 4. **Planets end on a peak** (week 2): the cornered remnant fights back
    (his 12-06 note: "most of the game having the same feeling clearing out
-   area after area"). Lab #1324 (branch `claude/peak-lab-1797019560`): the
-   front gathers faster as the squad cuts the slime (`front_corner`); batch
-   1 moved the whole game (step 1 lost 3-4 maps of 8); batch 2 waits for an
-   onset under 0.4 or 0.25. Scott, 12-11 20:12Z: the slime must not kill
-   itself by starving, nor throw itself at a squad that is not attacking.
-   **The peak forgets starved walkers** (12-11, his Adis losses):
+   area after area"). Scott, 12-11 20:12Z: the slime must not kill itself
+   by starving, nor throw itself at a squad that is not attacking. Lab
+   #1324, two batches: `Rules::front_corner` (the front's muster and go
+   line quicken with the share the squad cut away). From the peak on it
+   moved the whole game (planet 1 lost 3-4 maps of 8); from a quarter
+   (`front_corner_onset` 0.25) planet 1's last stretch sends waves on 7
+   of 7 maps (1 today), 55 vs 49 soldiers fell over 8 maps, planets 2-3
+   as today. It missed the land line by one map (fell after the quarter
+   on 3 of 7, asked 4). On planets 1-4 (Drifter, Sprawler, Trunk) since
+   12-11, his card open; not the Swarmer (its own last stand), untried.
+   **The peak forgets starved walkers** (#1327, 12-11, his Adis losses):
    `Game::peak` drops by the walkers the slime starves (`check_broken`),
    so the late threats (strikers 0.6, fruit, the late wave 0.4, the last
    stand 0.25, the stand) count only the squad's cut. Hunger counts in
    10 s blocks (`HungerBlock`), and only when it outnumbers the block's
    kills with no pump up and no germ loose (Engine's review: pumps,
-   drains and the germ starve slime too, and that is the squad's cut). His Adis (planet 5
-   of a 12-planet run, 856 x 536) landed 136,876 and starved to 64,000 by
-   1:30; league steps 5-6 land 42-68k on smaller maps, so bot batches
-   barely see it. The landing that starves itself is still open (slime
-   size: Direction's numbers).
+   drains and the germ starve slime too, and that is the squad's cut).
+   The landing that starved itself (Hard picks, the Sporer, the Grudge)
+   is Direction's #1331 (pip_size, tier_size) from this lane's census.
+   The Swarmer's front on Hard (12-12, lab #1340): stays; Hard steps 5-6
+   games swing more between runs of one build than the front's whole toll.
 5. The Sporer's front (week 3); the Sleeper's front and the retire-list card
    with each scripted attack's share of bites (week 4).
 6. The Grudge's and Dozer's fronts, mid-January, on his PC through Engine
