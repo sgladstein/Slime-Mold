@@ -353,6 +353,17 @@ pub struct Burst {
     /// lights the fuel it laid. It kills nothing; a later fire does. 0:
     /// none.
     pub fuel: f32,
+    /// **Rock blocks it** (the shield's Pulse and Repulse in caves, owner's
+    /// card 2026-12-12 08:41Z, "Rock blocks, throws go down tunnel"): the
+    /// kill and the fling take only the walkers (and clear only the trail)
+    /// with a clear line through open ground from the centre or from a
+    /// soldier within this many dish cells of it; one the centre can't
+    /// see is thrown straight away from the nearest soldier that can. 0:
+    /// none, rock ignored as before. GPU only (the owner's 11-17 19:21Z
+    /// card: new slime rules on the GPU engine); the CPU's `burst` ignores
+    /// it.
+    #[serde(default)]
+    pub sight: f32,
 }
 
 impl Burst {

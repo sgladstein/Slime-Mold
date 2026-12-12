@@ -1183,7 +1183,9 @@ impl App {
         // Only those on screen (each animal's body and shadow within it).
         let cam = &self.camera;
         let seen = |a: &slime_mould::world::fauna::Drawn| {
-            let m = 1.2 * a.size + a.shadow + 2.0;
+            // 2.0: a raptor's fingers reach 1.35 body lengths out, a flying
+            // wader's legs 1.6, the strider's side-view shadow 1.95 (12-12)
+            let m = 2.0 * a.size + a.shadow + 2.0;
             let (x1, y1) = (cam.x + cam.screen.0 / cam.zoom, cam.y + cam.screen.1 / cam.zoom);
             a.at.0 > cam.x - m && a.at.0 < x1 + m && a.at.1 > cam.y - m && a.at.1 < y1 + m
         };
@@ -2375,7 +2377,7 @@ impl App {
             let cam = &self.camera;
             let (x1, y1) = (cam.x + cam.screen.0 / cam.zoom, cam.y + cam.screen.1 / cam.zoom);
             for a in &w.air {
-                let m = 1.2 * a.size + 2.0;
+                let m = 1.7 * a.size + 2.0;
                 if a.at.0 > cam.x - m && a.at.0 < x1 + m && a.at.1 > cam.y - m && a.at.1 < y1 + m {
                     self.marks.animal(a, slime_mould::world::marks::AnimalPart::Body, w.fade);
                 }
