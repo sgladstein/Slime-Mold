@@ -113,8 +113,17 @@ keeps the shell grazer, his favourite since 12-05.
 Sizes and stride rates differ by kind (`fauna.rs`, the grazer's `Drawn`): the
 strider, newt, rooter and yak 1.2-1.3 times the shell; strides a cell walked
 half the shell's for the strider, three quarters for the hopper (long
-bounds), 1.25-1.4 times for the yak and rooter (short quick steps). How fast each herd walks is still the
-herd rules' (the behaviour thread's `step_grazers`), the same for all six.
+bounds), 1.25-1.4 times for the yak and rooter (short quick steps). Since PR 2 (12-12, after #1351) each
+also walks at its own pace (`step_grazers`, the cap on its speed by kind):
+the strider 1.2 times the shell's at a walk and 1.3 in a run, the newt 0.7
+and 0.6 (1.1 swimming), the rooter 1.0 and 1.15, the yak 0.8 and 0.85. The
+hopper moves in hops: capped at 0.08 of its pace while its feet are down
+(0.4 of the hop, as drawn) and 1.5 in the air, 0.8 and 1.25 running; its
+hops come at `0.6 sp + 2.5` radians a second, so at a graze it sits about
+0.6 s and hops about 0.8 s (measured from the dump on planet 4 seed 1; at the
+strides' rate a hop hung in the air 1.5 s). `an_hopper` no longer carries
+the drawing ahead and back of its place, which now moves the same way
+(clip: `hop-pace-z12.mp4`, planet 4 seed 1, zoom 12, 6-9 s).
 
 Cornered by the slime (`Drawn::tuck`, the behaviour thread's "into its
 shell", #1350) the shell grazer draws in, the strider stands its neck up,

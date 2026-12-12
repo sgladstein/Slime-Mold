@@ -10534,14 +10534,14 @@ fn an_hopper(q0: vec2<f32>, hd: vec2<f32>, L: f32, g: Gz) -> Beast {
     let ll = normalize(vec3<f32>(an_local(LIGHT.xy, hd), LIGHT.z));
     let sl = an_local(-normalize(LIGHT.xy), hd);
     // Bounds: two fifths of each cycle on the ground crouched, the rest
-    // in the air stretched out. It is drawn standing still on the ground
-    // and covering the whole bound in the air (its place in the game
-    // moves evenly; the drawing carries it ahead and back).
+    // in the air stretched out. Its place in the game moves the same way
+    // (`step_grazers`' pace by kind: nearly still while its feet are
+    // down, quick in the air); until then the place moved evenly and the
+    // drawing carried it ahead and back (`dl`), now 0.
     let go = smoothstep(0.1, 0.3, g.moving);
     let u = g.p3;
     let air = select(0.0, sin(3.14159265 * (u - 0.4) / 0.6), u >= 0.4) * go;
-    let f = select(0.0, smoothstep(0.4, 1.0, u), u >= 0.4);
-    let dl = 0.7 * L * g.moving * (f - u + 0.3);
+    let dl = 0.0;
     let stretch = 1.0 + 0.2 * air;
     let up = 1.0 + 0.07 * air;
     let q = vec2<f32>((q0.x - dl) / (stretch * up), q0.y / up);
