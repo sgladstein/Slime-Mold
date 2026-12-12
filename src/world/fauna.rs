@@ -195,6 +195,18 @@ const CLATTER_EVERY: f32 = 3.0;
 /// coming down to feed lands there. A crystal the squad drained (charge
 /// at most `DRAINED` of the most seen) draws them the same way, first.
 const BACK_SQ: f32 = 8.0;
+/// A lone piece of slime that birds mob (12-12, idea B1): `PIECE_MIN` to
+/// `PIECE_MAX` cells' worth in knots of `PIECE_SQ` squares, none besides
+/// within `PIECE_ALONE`. A flock of 4 or more calm in a crown within
+/// `MOB_R` circles it low, at most `MOB_MOST` flocks at once, each once
+/// in `MOB_REST` seconds; a soldier within 45 or a shot breaks it off.
+const PIECE_SQ: f32 = 4.0;
+const PIECE_MIN: f32 = 3.0;
+const PIECE_MAX: f32 = 60.0;
+const PIECE_ALONE: f32 = 30.0;
+const MOB_R: f32 = 90.0;
+const MOB_MOST: usize = 2;
+const MOB_REST: f32 = 90.0;
 const BACK_SLIMED: f64 = 3.0;
 const BACK_WAIT: f32 = 20.0;
 const BACK_SPAN: f32 = 300.0;
@@ -825,11 +837,14 @@ struct Slime {
     sx: Vec<f64>,
     sy: Vec<f64>,
     any: bool,
+    /// Small pieces on their own (`Slime::lone`): centre and size, the
+    /// cells' worth of slime in them.
+    pieces: Vec<(f32, f32, f32)>,
 }
 
 impl Slime {
     fn empty(w: usize, h: usize) -> Self {
-        Slime { w, h, walk: Vec::new(), sat: Vec::new(), sx: Vec::new(), sy: Vec::new(), any: false }
+        Slime { w, h, walk: Vec::new(), sat: Vec::new(), sx: Vec::new(), sy: Vec::new(), any: false, pieces: Vec::new() }
     }
 
     fn read(&mut self, g: &SlimeGrid, u: f32) {
@@ -856,6 +871,7 @@ impl Slime {
         self.sat.resize(sw * sh, 0.0);
         self.sx.resize(sw * sh, 0.0);
         self.sy.resize(sw * sh, 0.0);
+        self.pieces.clear();
         if !any {
             return;
         }
@@ -872,6 +888,60 @@ impl Slime {
                 self.sy[i] = self.sy[i - sw] + ry;
             }
         }
+        self.pieces = self.lone();
+    }
+
+    /// Small pieces of slime on their own (birds mob them, 12-12): in
+    /// squares of `PIECE_SQ` cells, each knot of touching squares with
+    /// `PIECE_MIN` to `PIECE_MAX` cells' worth of slime and no more than
+    /// 2 cells' worth besides within `PIECE_ALONE` of its middle.
+    fn lone(&self) -> Vec<(f32, f32, f32)> {
+        let (w, h) = (self.w, self.h);
+        let (qw, qh) = ((w as f32 / PIECE_SQ).ceil() as usize, (h as f32 / PIECE_SQ).ceil() as usize);
+        let sw = w + 1;
+        let mut m = vec![0.0f32; qw * qh];
+        for (q, v) in m.iter_mut().enumerate() {
+            let (x0, y0) = (((q % qw) as f32 * PIECE_SQ) as usize, ((q / qw) as f32 * PIECE_SQ) as usize);
+            let (x1, y1) = ((x0 + PIECE_SQ as usize).min(w), (y0 + PIECE_SQ as usize).min(h));
+            *v = Self::sum(&self.sat, sw, x0, y0, x1, y1) as f32;
+        }
+        let mut seen = vec![false; qw * qh];
+        let mut out = Vec::new();
+        let mut stack = Vec::new();
+        for q0 in 0..qw * qh {
+            if seen[q0] || m[q0] < 0.3 {
+                continue;
+            }
+            seen[q0] = true;
+            stack.push(q0);
+            let (mut sum, mut sx, mut sy, mut big) = (0.0f32, 0.0f32, 0.0f32, false);
+            while let Some(q) = stack.pop() {
+                let (qx, qy) = ((q % qw) as i64, (q / qw) as i64);
+                sum += m[q];
+                sx += m[q] * (qx as f32 + 0.5) * PIECE_SQ;
+                sy += m[q] * (qy as f32 + 0.5) * PIECE_SQ;
+                big |= sum > PIECE_MAX;
+                for (dx, dy) in [(-1, -1), (0, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (0, 1), (1, 1)] {
+                    let (nx, ny) = (qx + dx, qy + dy);
+                    if nx < 0 || ny < 0 || nx >= qw as i64 || ny >= qh as i64 {
+                        continue;
+                    }
+                    let nq = ny as usize * qw + nx as usize;
+                    if !seen[nq] && m[nq] >= 0.3 {
+                        seen[nq] = true;
+                        stack.push(nq);
+                    }
+                }
+            }
+            if big || sum < PIECE_MIN {
+                continue;
+            }
+            let (cx, cy) = (sx / sum, sy / sum);
+            if self.near(cx, cy, PIECE_ALONE).0 - sum < 2.0 {
+                out.push((cx, cy, sum));
+            }
+        }
+        out
     }
 
     fn sum(a: &[f64], sw: usize, x0: usize, y0: usize, x1: usize, y1: usize) -> f64 {
@@ -1158,6 +1228,8 @@ struct Flock {
     forage: bool,
     /// Put up by slime hidden under its crown, it circles the crown first.
     circle: Option<Circle>,
+    /// Not to mob again before this (`MOB_REST`).
+    mob_t: f32,
 }
 
 /// A flushed roost's passes over the crown that hid the slime (idea 4;
@@ -1171,6 +1243,8 @@ struct Circle {
     r: f32,
     way: f32,
     until: f32,
+    /// Mobbing a lone piece of slime (`Fauna::mobbing`), not a crown.
+    mob: bool,
 }
 /// A circling bird's pace, animal cells a second (a flushed one cruises
 /// at 40-48 and banks at most 3.2 radians a second).
@@ -1396,12 +1470,14 @@ pub struct Fauna {
     /// Counts for the log: clatters, circles begun, drinks taken, wall
     /// sittings, herds driven by the front, by fire, crossings made,
     /// trails followed, herds and flocks come back.
-    tally: [u32; 10],
+    tally: [u32; 11],
     /// Life coming back: when the slime last held each `BACK_SQ` square
     /// (squares across), each crystal's most charge seen and when it was
     /// drained, and each herd's walk back.
     slimed_t: Vec<f32>,
     back_w: usize,
+    /// When to look for lone slime to mob next.
+    mob_at: f32,
     charge_top: Vec<f32>,
     drained_t: Vec<f32>,
     back_ways: Vec<Option<Vec<f32>>>,
@@ -1466,7 +1542,8 @@ impl Fauna {
             wall_ban: Vec::new(),
             flushes: Vec::new(),
             clatter_t: f32::NEG_INFINITY,
-            tally: [0; 10],
+            tally: [0; 11],
+            mob_at: 0.0,
             slimed_t: Vec::new(),
             back_w: 0,
             charge_top: Vec::new(),
@@ -1606,7 +1683,7 @@ impl Fauna {
             }
         }
         format!(
-            "tier A: launch {launch}{l}, holds {}, lunge {}, ripe {}{r}, heads up {watching}, burning {}, herds drinking {drinking}{dr} ({at_water} at the water), crossing {crossing}{cross_seen} ({wading} wading{wd}) of {} fords, circling {circling}{ci}, on walls {walls}{wb}, wall cells {}, coming back {}; so far {:?} (clatters, circles, drinks, wall sittings, grazers bolting from the front, from fire, crossings, trails, herds come back, flocks come back)",
+            "tier A: launch {launch}{l}, holds {}, lunge {}, ripe {}{r}, heads up {watching}, burning {}, herds drinking {drinking}{dr} ({at_water} at the water), crossing {crossing}{cross_seen} ({wading} wading{wd}) of {} fords, circling {circling}{ci}, on walls {walls}{wb}, wall cells {}, coming back {}; so far {:?} (clatters, circles, drinks, wall sittings, grazers bolting from the front, from fire, crossings, trails, herds come back, flocks come back, mobs)",
             self.holds.len(),
             self.lunge.is_some() as u8,
             self.ripe.len(),
@@ -1662,7 +1739,7 @@ impl Fauna {
             }
             used.push((t.x, t.y));
             let fl = self.flocks.len();
-            self.flocks.push(Flock { calm_t: 5.0 + 22.0 * self.rng.f(), back_t: None, tree: true, forage: false, circle: None });
+            self.flocks.push(Flock { calm_t: 5.0 + 22.0 * self.rng.f(), back_t: None, tree: true, forage: false, circle: None, mob_t: 0.0 });
             let n = self.rng.int(6, 12);
             for _ in 0..n {
                 let a = self.rng.f() * TAU;
@@ -1705,7 +1782,7 @@ impl Fauna {
             let Some((cx, cy)) = found else { continue };
             gcent.push((cx, cy));
             let fl = self.flocks.len();
-            self.flocks.push(Flock { calm_t: f32::INFINITY, back_t: None, tree: false, forage: true, circle: None });
+            self.flocks.push(Flock { calm_t: f32::INFINITY, back_t: None, tree: false, forage: true, circle: None, mob_t: 0.0 });
             let roost = Roost { x: cx, y: cy, r: 5.0, tree: None };
             let mut placed: Vec<(f32, f32)> = Vec::new();
             let n = self.rng.int(8, 14);
@@ -2505,6 +2582,7 @@ impl Fauna {
     }
 
     fn step_birds(&mut self, dt: f32) {
+        self.mobbing();
         let t = self.t;
         let n = self.birds.len();
         for i in 0..n {
@@ -2619,8 +2697,79 @@ impl Fauna {
         let passes = 1.0 + 0.6 * self.rng.f();
         let way = if self.rng.f() < 0.5 { 1.0 } else { -1.0 };
         let until = t + 1.5 + passes * TAU * r / CIRCLE_PACE;
-        self.flocks[fl].circle = Some(Circle { x: tr.x, y: tr.y, r, way, until });
+        self.flocks[fl].circle = Some(Circle { x: tr.x, y: tr.y, r, way, until, mob: false });
         self.tally[1] += 1;
+    }
+
+    /// Birds mob a lone piece of slime (12-12, idea B1), as crows mob a
+    /// hawk: a calm flock of 4 or more in a crown within `MOB_R` rises and
+    /// circles it low, following it as it moves, until it is gone, grows
+    /// or joins the body (`Slime::lone` no longer finds it), or a soldier
+    /// or a shot breaks the circle (`circles_end`). Looked at once a second.
+    fn mobbing(&mut self) {
+        let t = self.t;
+        if t < self.mob_at {
+            return;
+        }
+        self.mob_at = t + 1.0;
+        let mut mobs = Vec::new();
+        for fl in 0..self.flocks.len() {
+            let Some(c) = self.flocks[fl].circle.filter(|c| c.mob && t < c.until) else { continue };
+            let p = self.slime.pieces.iter().map(|p| (hyp(p.0 - c.x, p.1 - c.y), p)).filter(|p| p.0 < 15.0).min_by(|a, b| a.0.total_cmp(&b.0)).map(|p| *p.1);
+            if let (Some((x, y, _)), Some(cc)) = (p, self.flocks[fl].circle.as_mut()) {
+                cc.x += (x - cc.x) * 0.5;
+                cc.y += (y - cc.y) * 0.5;
+                mobs.push((cc.x, cc.y));
+            } else if let Some(cc) = self.flocks[fl].circle.as_mut() {
+                cc.until = t;
+            }
+        }
+        let pieces = self.slime.pieces.clone();
+        for (x, y, _) in pieces {
+            if mobs.len() >= MOB_MOST {
+                return;
+            }
+            if mobs.iter().any(|m| hyp(m.0 - x, m.1 - y) < 20.0) || self.soldiers.any_within(x, y, 45.0) || self.shooter_pts.any_within(x, y, 60.0) {
+                continue;
+            }
+            let mut best: Option<(f32, usize)> = None;
+            for fl in 0..self.flocks.len() {
+                let f = &self.flocks[fl];
+                if !f.tree || f.circle.is_some() || t < f.mob_t {
+                    continue;
+                }
+                let mem: Vec<&Bird> = self.birds.iter().filter(|b| b.flock == fl && b.sitting() && !b.ground && b.fear < 0.3 && b.go_calm.is_none() && b.go_at.is_none() && b.on_wall.is_none()).collect();
+                if mem.len() < 4 {
+                    continue;
+                }
+                let k = mem.len() as f32;
+                let (hx, hy) = (mem.iter().map(|b| b.x).sum::<f32>() / k, mem.iter().map(|b| b.y).sum::<f32>() / k);
+                let d = hyp(hx - x, hy - y);
+                if d < MOB_R && best.is_none_or(|b| d < b.0) {
+                    best = Some((d, fl));
+                }
+            }
+            let Some((_, fl)) = best else { continue };
+            let r = 10.0 + 4.0 * self.rng.f();
+            let way = if self.rng.f() < 0.5 { 1.0 } else { -1.0 };
+            let until = t + 15.0 + 10.0 * self.rng.f();
+            self.flocks[fl].circle = Some(Circle { x, y, r, way, until, mob: true });
+            self.flocks[fl].mob_t = t + MOB_REST;
+            for i in 0..self.birds.len() {
+                let b = &self.birds[i];
+                if b.flock != fl || !b.sitting() || b.ground {
+                    continue;
+                }
+                let (dx, dy) = (x - b.x, y - b.y);
+                let n = hyp(dx, dy).max(1e-3);
+                let d = 0.05 + 0.5 * self.rng.f();
+                let b = &mut self.birds[i];
+                b.go_at = Some(t + d);
+                b.fdir = Some((dx / n, dy / n));
+            }
+            self.tally[10] += 1;
+            mobs.push((x, y));
+        }
     }
 
     /// Circles end on time, or at once when a soldier comes within 45 of
@@ -5051,6 +5200,50 @@ mod tests {
         // onto the patch's near squares (16 across, squares of 8)
         let d1 = hyp(herd_mid(&f, herd).0 - at.0, herd_mid(&f, herd).1 - at.1);
         assert!(d1 < 26.0 && d0 - d1 > 35.0, "the herd went from {d0:.0} to {d1:.0} cells off the ground the slime left");
+    }
+
+    /// Birds mob a lone piece of slime: a calm crown flock near it rises
+    /// and circles it low; a big body draws no mob; a soldier coming up
+    /// breaks the circle and no new mob starts while he stands there.
+    #[test]
+    fn birds_mob_a_lone_piece_of_slime() {
+        let m = map(400, 300, None);
+        let s: [(f32, f32, bool); 0] = [];
+        let mut f = Fauna::new(&ground(&m), &now(0.0, &[]));
+        run(&mut f, 0.0, 1.0, &s);
+        let mid = |f: &Fauna, fl: usize| {
+            let b: Vec<&Bird> = f.birds.iter().filter(|b| b.flock == fl).collect();
+            let k = b.len().max(1) as f32;
+            (b.iter().map(|b| b.x).sum::<f32>() / k, b.iter().map(|b| b.y).sum::<f32>() / k)
+        };
+        // the lowest crown flock of four or more, and a spot 45 below it,
+        // clear of the test map's grove
+        let fl = (0..f.flocks.len())
+            .filter(|&fl| f.flocks[fl].tree && f.birds.iter().filter(|b| b.flock == fl && b.sitting() && !b.ground).count() >= 4)
+            .max_by(|&a, &b| mid(&f, a).1.total_cmp(&mid(&f, b).1))
+            .expect("a crown flock");
+        let at = (mid(&f, fl).0, mid(&f, fl).1 + 45.0);
+        let look = |side: f32, at: Option<(f32, f32)>| Fauna::look(&SlimeGrid { counts: &slime_patch(400, 300, at, side), gw: 200, bin: 2.0 }, (400, 300, 1.0));
+        f.see(look(24.0, Some(at)));
+        run(&mut f, 1.0, 3.0, &s);
+        assert_eq!(f.tally[10], 0, "a mob on a big body");
+        f.see(look(6.0, Some(at)));
+        assert_eq!(f.slime.pieces.len(), 1, "the piece is found");
+        run(&mut f, 4.0, 4.0, &s);
+        assert_eq!(f.tally[10], 1, "one mob");
+        let mob = (0..f.flocks.len()).find(|&k| f.flocks[k].circle.is_some_and(|c| c.mob)).expect("a mob circling");
+        let all = f.birds.iter().filter(|b| b.flock == mob).count();
+        let round: Vec<f32> = f.birds.iter().filter(|b| b.flock == mob && b.state == Wing::Fly).map(|b| hyp(b.x - at.0, b.y - at.1)).collect();
+        assert!(round.len() * 4 >= all * 3, "{} of {all} birds up", round.len());
+        let near = round.iter().filter(|&&d| d < 25.0).count();
+        assert!(near * 4 >= round.len() * 3, "{near} of {} flying birds round the piece", round.len());
+        // a soldier walks up: the circle breaks, and no new mob while he
+        // stands by it
+        let sol = [(at.0 + 25.0, at.1, true)];
+        run(&mut f, 8.0, 1.0, &sol);
+        assert!(f.flocks[mob].circle.is_none(), "the mob kept circling by a soldier");
+        run(&mut f, 9.0, 4.0, &sol);
+        assert_eq!(f.tally[10], 1, "a new mob by a soldier");
     }
 
     /// A fresh launch is heard far off: the two nearest roosts within
