@@ -97,6 +97,19 @@ making 47-73 ms): both now on worker threads (`Makings`, `Fauna::look`),
 follow-up PR. Open: the slime eating grazers is Enemy's and Scott's call
 (`fallen.rs` path, no new slime rule).
 
+**Tier A, 12-11** (Scott 21:42Z "All tier A ideas"; 22:45Z the review's cuts
+restored "so they look right"): thread "Make wildlife feel more
+interactive", branch `claude/project-thread-bc12og`,
+[report](../Reports/wildlife-tier-a-2026-12-11/README.md). The animals read
+the front (`Engine::germ_block` 6-8 copies and `World::front_now`), live
+plants and fire heat (`plant_block` 2 and 4), height, deep water, walls,
+turrets and the squad's track; still window-only. Wading grazers go into
+`View::set_waders` with the soldiers (`main.rs`); `Marks::animal` packs a
+grazer's wet share in `extra` bits 24-31 and dampness in 10-15. Wing clatter
+`GrainKind::Wing`. 20 fauna tests. `LARDER_WILDLIFE_LOG=1` prints a tier A
+line every 30 frames (stirs, crossings per herd, tallies). Next: Scott's
+look notes; tier B/C wait on him.
+
 ## Food panel sources and rate (2026-12-05)
 
 Scott 12-05 asked what the Food panel's "Other" was and why the top bar

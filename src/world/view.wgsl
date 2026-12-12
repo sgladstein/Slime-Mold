@@ -10239,10 +10239,13 @@ fn animal_whole(b: u32, d: vec2<f32>, world: vec3<f32>, x: u32, y: u32) -> Beast
             // (ripples and all) laid back over the shell's rim, the deeper
             // it wades the more of the shell under it; and the bright line
             // where the surface meets the shell.
-            let lw = 1.0 - 0.35 * wet;
+            // From above, a dome in water shows its top: the waterline
+            // closes in to just over half its radius at full depth, the
+            // shell below it seen dim through the water.
+            let lw = 1.0 - 0.45 * wet;
             let line = an_ell(q, vec2<f32>(0.5 * L * lw, 0.5 * wd * lw));
-            let skirt = smoothstep(-0.8, 0.8, line) * an_cov(an_ell(q, vec2<f32>(0.5 * L, 0.5 * wd)));
-            o = an_over(o, world * 0.9, skirt * min(1.0, 0.6 + 0.4 * wet));
+            let skirt = smoothstep(-0.6, 0.6, line) * an_cov(an_ell(q, vec2<f32>(0.5 * L, 0.5 * wd)));
+            o = an_over(o, mix(world, o.paint * 0.5, 0.25), skirt * min(1.0, 0.7 + 0.3 * wet));
             o = an_over(o, min(world * 1.5 + vec3<f32>(30.0), vec3<f32>(235.0)), an_cov(abs(line) - 0.45) * 0.55 * min(1.0, 2.0 * wet));
         }
         // Alarm: the shell's pale fringe flares (a real state, the fear).

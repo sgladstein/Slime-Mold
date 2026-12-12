@@ -4131,21 +4131,23 @@ impl Fauna {
                 _ => 0,
             };
             for (j, o) in self.grazers.iter().enumerate() {
-                if j == i || (o.herd == g.herd && side(o.wade) != side(g.wade)) {
+                if j == i {
                     continue;
                 }
                 let (dx, dy) = (o.x - g.x, o.y - g.y);
                 let d = hyp(dx, dy);
-                if d < 20.0 {
+                // spacing from every grazer (shells never overlap) ...
+                if d < 5.5 {
+                    sepx -= dx / d.max(0.2) * (5.5 - d);
+                    sepy -= dy / d.max(0.2) * (5.5 - d);
+                }
+                // ... the pull only to its own side
+                if d < 20.0 && !(o.herd == g.herd && side(o.wade) != side(g.wade)) {
                     k += 1;
                     cx += o.x;
                     cy += o.y;
                     vx += o.vx;
                     vy += o.vy;
-                    if d < 5.5 {
-                        sepx -= dx / d.max(0.2) * (5.5 - d);
-                        sepy -= dy / d.max(0.2) * (5.5 - d);
-                    }
                 }
             }
             if k > 0 {
