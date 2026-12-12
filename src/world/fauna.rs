@@ -1479,7 +1479,7 @@ impl Fauna {
         p.sort_by(|a, b| a.partial_cmp(b).unwrap());
         let q = |k: f32| p[((p.len() - 1) as f32 * k) as usize];
         format!(
-            "plant_s p10 {:.2} p50 {:.2} p90 {:.2}; >0.35 {:.2}; dry {:.2}; d_out>2 {:.2}; d_rock>3 {:.2}; d_crys>10 {:.2}; wet {:.3}; moving {:.3}; shallow+moving {:.4}; slime cells {:.3}; fords {}; fish in still water {}",
+            "plant_s p10 {:.2} p50 {:.2} p90 {:.2}; >0.35 {:.2}; dry {:.2}; d_out>2 {:.2}; d_rock>3 {:.2}; d_crys>10 {:.2}; wet {:.3}; moving {:.3}; shallow+moving {:.4}; slime cells {:.3}; fords {}; fish in still water {}{}",
             q(0.1), q(0.5), q(0.9),
             share(&|i| l.plant_s[i] > 0.35),
             share(&|i| !l.wet[i] && !l.rock[i]),
@@ -1492,6 +1492,11 @@ impl Fauna {
             share(&|i| self.slime.walk.get(i).is_some_and(|&v| v > 0.0)),
             l.fords.len(),
             self.fish.iter().filter(|f| hyp(l.cur(f.x, f.y).0, l.cur(f.x, f.y).1) <= 0.1).count(),
+            self.fish
+                .iter()
+                .filter(|f| hyp(l.cur(f.x, f.y).0, l.cur(f.x, f.y).1) <= 0.1)
+                .map(|f| format!(" @{:.0},{:.0}", f.x * self.u, f.y * self.u))
+                .collect::<String>(),
         )
     }
 
@@ -4174,7 +4179,7 @@ impl Fauna {
                 let d = hyp(dx, dy).max(1e-3);
                 ax = sepx * 3.0 + dx / d * 8.0;
                 ay = sepy * 3.0 + dy / d * 8.0;
-                top = if alarmed { 2.4 } else { 1.0 };
+                top = if alarmed { 2.4 } else { 1.2 };
                 g.pause += dt; // its time on the ford
                 if along >= len - 1.0 {
                     g.wade = WADE_OVER;
@@ -4289,7 +4294,7 @@ impl Fauna {
                     ay -= g.vy * 4.0;
                     face = Some((e.1 - s0.1).atan2(e.0 - s0.0));
                     top = 0.3;
-                    let busy = self.grazers.iter().any(|o| o.wade == WADE_IN && hyp(o.x - s0.0, o.y - s0.1) < 6.0);
+                    let busy = self.grazers.iter().any(|o| o.wade == WADE_IN && hyp(o.x - s0.0, o.y - s0.1) < 4.5);
                     if g.pause > 0.8 + g.size && !busy {
                         g.wade = WADE_IN;
                         g.ford = Some((c.k, c.flip));
