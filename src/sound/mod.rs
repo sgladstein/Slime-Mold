@@ -264,10 +264,14 @@ pub enum GrainKind {
     /// Larder World: healing's heartbeat by a held crystal (12-05), a warm
     /// soft swell with a breath of air, on each beat of the ripple of light.
     Mend,
+    /// Larder World: one wingbeat of a bird taking off, a soft papery
+    /// flap; a flock put up by the slime is a burst of them (the
+    /// wildlife's clatter, 12-11).
+    Wing,
 }
 
 impl GrainKind {
-    pub const ALL: [GrainKind; 27] = [
+    pub const ALL: [GrainKind; 28] = [
         GrainKind::Squelch,
         GrainKind::Slurp,
         GrainKind::Crackle,
@@ -295,6 +299,7 @@ impl GrainKind {
         GrainKind::Clank,
         GrainKind::Tick,
         GrainKind::Mend,
+        GrainKind::Wing,
     ];
 }
 
