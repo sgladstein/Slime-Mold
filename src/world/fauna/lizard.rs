@@ -47,6 +47,10 @@ struct Lizard {
     show: f32,
     look: f32,
     size: f32,
+    /// The heading it turns to standing, and how fast it turns (radians
+    /// a second, eased; drawn as its body bending into the turn).
+    aim: f32,
+    turn: f32,
 }
 
 pub(super) struct Lizards {
@@ -105,10 +109,11 @@ impl Lizards {
                 if away.iter().any(|a| hyp(a.0 - p.0, a.1 - p.1) < 40.0) || me.list.iter().any(|o| hyp(o.x - p.0, o.y - p.1) < 12.0) {
                     continue;
                 }
+                let h = rng.f() * TAU;
                 me.list.push(Lizard {
                     x: p.0,
                     y: p.1,
-                    h: rng.f() * TAU,
+                    h,
                     act: Act::Bask,
                     until: t0 + 1.0 + 6.0 * rng.f(),
                     to: p,
@@ -118,6 +123,8 @@ impl Lizards {
                     show: 1.0,
                     look: 0.0,
                     size: 0.85 + 0.3 * rng.f(),
+                    aim: h,
+                    turn: 0.0,
                 });
                 break;
             }
@@ -175,10 +182,20 @@ impl Lizards {
             let quiet = near(SHY + 7.0).is_none() && slime.raw_d(x, y, SLIME_SHY + 4.0) > SLIME_SHY + 4.0;
             let b = &mut self.list[k];
             let ease = |v: f32, to: f32, rate: f32| lerp(v, to, 1.0 - (-dt * rate).exp());
+            let h0 = b.h;
             match b.act {
                 Act::Bask => {
                     b.run = ease(b.run, 0.0, 12.0);
                     b.show = ease(b.show, 1.0, 4.0);
+                    // turning round where it lies: quick, a few steps,
+                    // its body bending (Scott 12-12 22:02Z: animals spun
+                    // on their middles; this one turned 1.5 rad in a
+                    // frame)
+                    let dh = wrap(b.aim - b.h);
+                    if dh.abs() > 0.01 {
+                        b.h = wrap(b.h + dh.clamp(-5.0 * dt, 5.0 * dt));
+                        b.gait += TAU * 3.0 * dt;
+                    }
                     // the head turns, now and then
                     if r < dt * 0.5 {
                         b.look = (r2 - 0.5) * 1.2;
@@ -202,6 +219,7 @@ impl Lizards {
                         b.run = ease(b.run, 1.0, 14.0);
                         b.gait += TAU * 6.0 * dt * b.run.max(0.3);
                         b.look = ease(b.look, 0.0, 10.0);
+                        b.aim = b.h;
                     } else if b.until.is_infinite() {
                         b.act = Act::Hide;
                         b.until = t + 8.0 + 12.0 * r;
@@ -220,6 +238,7 @@ impl Lizards {
                     }
                 }
             }
+            b.turn = ease(b.turn, wrap(b.h - h0) / dt.max(1e-4), 10.0);
         }
         // a basking lizard whose time is up picks its run here (it needs
         // the rim, which `b` above holds no borrow of)
@@ -238,7 +257,7 @@ impl Lizards {
                         // at 0 it looked again every step and spun on
                         // the spot; the 12-12 review)
                         b.act = Act::Bask;
-                        b.h = wrap(b.h + 1.5);
+                        b.aim = wrap(b.h + 1.5);
                         b.until = t + 1.0 + 2.0 * r;
                     }
                 }
@@ -266,6 +285,7 @@ impl Lizards {
                 kin,
                 id: super::mark_id(k, 0x11ad),
                 tuck: 0.0,
+                bend: (b.turn / 6.0).clamp(-1.0, 1.0),
             });
         }
     }
@@ -297,19 +317,26 @@ mod tests {
             }
         }
         let mut z = Lizards { list: Vec::new(), rng: Rng::new(5), rim, w, h };
-        z.list.push(Lizard { x: 20.0, y: 20.0, h: 0.0, act: Act::Bask, until: 0.5, to: (20.0, 20.0), gait: 0.0, run: 0.0, curl: 0.0, show: 1.0, look: 0.0, size: 1.0 });
+        z.list.push(Lizard { x: 20.0, y: 20.0, h: 0.0, act: Act::Bask, until: 0.5, to: (20.0, 20.0), gait: 0.0, run: 0.0, curl: 0.0, show: 1.0, look: 0.0, size: 1.0, aim: 0.0, turn: 0.0 });
         let (soldiers, slime) = (Pts::new(w, h), Slime::empty(w, h));
-        let mut turns = 0;
+        let (mut turns, mut most, mut total) = (0, 0.0f32, 0.0f32);
         let mut t = 0.0;
         while t < 20.0 {
-            let was = z.list[0].h;
+            let (was, aim) = (z.list[0].h, z.list[0].aim);
             z.step(1.0 / 30.0, t, &soldiers, &slime, &[]);
             t += 1.0 / 30.0;
-            turns += usize::from(wrap(z.list[0].h - was).abs() > 1.0);
+            turns += usize::from(wrap(z.list[0].aim - aim).abs() > 1.0);
+            let d = wrap(z.list[0].h - was).abs();
+            most = most.max(d);
+            total += d;
         }
         // a look round every 1-3 s (it turned every step, spinning, until
         // the 12-12 review)
-        assert!((4..=20).contains(&turns), "{turns} sharp turns in 20 s");
+        assert!((4..=20).contains(&turns), "{turns} turns round in 20 s");
+        // each over a few steps, never in one frame (Scott 12-12 22:02Z:
+        // it turned 1.5 rad in a frame), and no more than it meant to
+        assert!(most <= 5.0 / 30.0 + 1e-4, "{most:.2} rad in a step");
+        assert!(total <= turns as f32 * 1.5 + 0.1, "{total:.1} rad turned for {turns} turns");
     }
 
     #[test]

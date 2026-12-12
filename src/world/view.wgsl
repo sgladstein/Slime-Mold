@@ -10478,6 +10478,18 @@ fn an_fish_pts(len: f32) -> array<vec2<f32>, 11> {
 fn an_local(d: vec2<f32>, hd: vec2<f32>) -> vec2<f32> {
     return vec2<f32>(dot(d, hd), d.x * -hd.y + d.y * hd.x);
 }
+// A body bent into a turn (`a` radians a body length `L`): a point `x`
+// ahead of its middle (or of `ahead` lengths ahead, when that is 0 or
+// more) turned about the middle by `a x / L`, toward +y when `a` is
+// positive; the shape is drawn in the unbent frame this returns.
+fn an_bend(q: vec2<f32>, L: f32, a: f32, ahead: f32) -> vec2<f32> {
+    var x = q.x;
+    if (ahead >= 0.0) { x = max(q.x - ahead * L, 0.0); }
+    let th = a * x / max(L, 1.0);
+    let c = cos(th);
+    let s = sin(th);
+    return vec2<f32>(c * q.x + s * q.y, -s * q.x + c * q.y);
+}
 // Mark `b` at `d` pixels from its anchor; `world` the lit world under it
 // (a fish is the water's own colour, darker), (`x`, `y`) the pixel.
 // An animal's mark, all of it or its shadow or body alone (`extra` bits
@@ -11735,8 +11747,30 @@ fn animal_whole(b: u32, d: vec2<f32>, world: vec3<f32>, x: u32, y: u32) -> Beast
     // Shadows fall away from the game's light, down and to the right.
     let sun = -normalize(LIGHT.xy);
     let off = sun * h.y;
-    let q = an_local(d, hd);
-    let qs = an_local(d - off, hd);
+    var q = an_local(d, hd);
+    var qs = an_local(d - off, hd);
+    // **Turning** (Scott 12-12 22:02Z: "The animals just rotating in place
+    // around an axis central to there body doesn't look like realistic
+    // turning"): an animal on the ground bends into a turn, its head
+    // leading and its hind end swinging out the other way, while the game
+    // walks it round or pivots it on its hind legs (`fauna.rs`,
+    // `Drawn::bend`). Its space is bent: a point along the body turns
+    // about its middle by `bend` times how far ahead it lies. The shell
+    // grazer's shell is rigid, so only its neck and head turn; a
+    // lizard's whole body whips round.
+    let bend = (f32(marks[b + 8u] >> 24u) - 128.0) / 127.0;
+    if (abs(bend) > 0.01) {
+        var a = 0.0;
+        var ahead = -1.0;
+        if (kind == AN_GRAZER) {
+            a = 0.8;
+            if ((marks[b + 8u] & 255u) == 0u) { a = 1.6; ahead = 0.25; }
+        }
+        if (kind == AN_WADER) { a = 0.6; }
+        if (kind == AN_LIZARD) { a = 1.4; }
+        q = an_bend(q, sz, a * bend, ahead);
+        qs = an_bend(qs, sz, a * bend, ahead);
+    }
     if (kind == AN_GRAZER) { return an_grazer(b, q, qs, hd, sz, world); }
     if (kind == AN_RAPTOR) { return an_raptor(b, q, qs, hd, sz, sp, p3); }
     if (kind == AN_WADER) { return an_wader(b, q, qs, hd, sz, sp, p3, an_local(off, hd)); }

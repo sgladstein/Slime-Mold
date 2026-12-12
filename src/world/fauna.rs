@@ -36,6 +36,22 @@ pub const GRAZER: u8 = 0;
 /// The valley's hopper: hops a gait cycle, as drawn and as it moves
 /// (`step_grazers`' pace by kind).
 const HOP_STRIDES: f32 = 1.5;
+
+/// Each planet's grazer's size against the meadow's shell (Scott 06:33Z,
+/// "actual different animals"): the strider 1.2, the bog newt 1.3 (long),
+/// the hopper 1.15 (1.0 until the 12-12 review: a speck at zoom 6), the
+/// rooter 1.2, the yak 1.3. Its body is about 3 times this its size long,
+/// fine cells.
+fn body_scale(kin: u8) -> f32 {
+    match kin {
+        1 => 1.2,
+        2 => 1.3,
+        3 => 1.15,
+        4 => 1.2,
+        5 => 1.3,
+        _ => 1.0,
+    }
+}
 pub const BIRD: u8 = 1;
 pub const FORAGER: u8 = 2;
 pub const FISH: u8 = 3;
@@ -349,6 +365,10 @@ pub struct Drawn {
     /// A grazer drawn into its shell, 0-1 (the behaviour thread's tuck;
     /// 0 for every other kind).
     pub tuck: f32,
+    /// How hard it is turning, -1 to 1 (toward a larger heading
+    /// positive): a walking animal's spine bends into the turn, its head
+    /// leading (Scott 12-12 22:02Z; grazers, herons, lizards).
+    pub bend: f32,
 }
 
 /// An animal's own markings' seed from its place in its list (animals
@@ -1228,6 +1248,8 @@ struct Bird {
     away: (f32, f32),
     gh: f32,
     ghd: f32,
+    /// Seconds until its next hop round on the ground.
+    hop_t: f32,
     turn_t: f32,
     tx: f32,
     ty: f32,
@@ -1274,6 +1296,7 @@ impl Bird {
             away: (0.0, 0.0),
             gh,
             ghd: gh,
+            hop_t: 0.0,
             turn_t: rng.f() * 2.0,
             tx: x,
             ty: y,
@@ -1446,6 +1469,11 @@ struct Grazer {
     /// by it (by its speed alone, nearly still between hops, each bound
     /// lifted late and low; the 12-12 review).
     bound: f32,
+    /// How fast it turns, radians a second, eased (drawn as its spine
+    /// bending into the turn); and how fast its feet go, cells a second
+    /// (its walk, or its steps round in a turn on the spot).
+    turn: f32,
+    mv: f32,
     size: f32,
     wtx: f32,
     wty: f32,
@@ -2128,6 +2156,8 @@ impl Fauna {
                     head: 0.0,
                     gait: self.rng.f() * TAU,
                     bound: 0.0,
+                    turn: 0.0,
+                    mv: 0.0,
                     // About one in four is young (12-12, variety): smaller,
                     // keeping to the herd; picked from its place in the
                     // list so the random numbers, and so the map's
@@ -3496,10 +3526,16 @@ impl Fauna {
             }
         }
         b.alt = lerp(b.alt, 0.0, 1.0 - (-dt * 6.0).exp());
-        // the body turns to its new heading in a third of a second, never
-        // in one frame
+        // The body turns to its new heading in little hops, up to a
+        // fifth of a turn each, a tenth of a second apart, as a small bird
+        // on the ground does (Scott 12-12 22:02Z: the animals spun on
+        // their middles; this one turned smoothly at 10 radians a second).
+        b.hop_t -= dt;
         let dh = wrap(b.gh - b.ghd);
-        b.ghd += dh.clamp(-10.0 * dt, 10.0 * dt);
+        if dh.abs() > 0.05 && b.hop_t <= 0.0 {
+            b.ghd = wrap(b.ghd + dh.clamp(-1.2, 1.2));
+            b.hop_t = 0.1;
+        }
     }
 
     fn fly(&mut self, i: usize, dt: f32) {
@@ -5356,7 +5392,46 @@ impl Fauna {
                 g.vx = g.vx / sp * top;
                 g.vy = g.vy / sp * top;
             }
-            let (nx, ny) = (g.x + g.vx * dt, g.y + g.vy * dt);
+            // Turning like an animal (Scott 12-12 22:02Z: "The animals just
+            // rotating in place around an axis central to there body doesn't
+            // look like realistic turning"). Before, its push moved it any
+            // way at once and its heading followed (2.5 a second, 2 on the
+            // spot), so a grazer off to a patch behind it spun on its middle
+            // as it slid there. Now its push (`vx`, `vy`) is where it would
+            // go, and it goes where it faces: the part along its heading
+            // carries it, a little of a sideways part (more bolting), none
+            // backwards. It turns toward where it would go no faster than
+            // its pace allows (walking, round in about half a body length),
+            // and a turn from standing (a patch behind it, the water, the
+            // muster) pivots on its hind legs: they stay put while its front
+            // swings round, its feet stepping (`turn`, drawn as its spine
+            // bending into the turn).
+            let len = 3.0 * body_scale(self.kin) * g.size;
+            let (c0, s0) = (g.h.cos(), g.h.sin());
+            let fwd0 = (g.vx * c0 + g.vy * s0).max(0.0);
+            let h0 = g.h;
+            let want_h = match face {
+                Some(a) => Some(a),
+                None if hyp(g.vx, g.vy) > 0.15 => Some(g.vy.atan2(g.vx)),
+                None => None,
+            };
+            if let Some(a) = want_h {
+                let dh = wrap(a - g.h);
+                let most = (if alarmed { 4.0 } else { 1.3 } + fwd0 / (0.5 * len)) * dt;
+                g.h = wrap(g.h + (dh * (dt * if alarmed { 10.0 } else { 4.0 }).min(1.0)).clamp(-most, most));
+            }
+            let spun = wrap(g.h - h0);
+            g.turn = lerp(g.turn, spun / dt.max(1e-4), 1.0 - (-dt * 8.0).exp());
+            let (c, s) = (g.h.cos(), g.h.sin());
+            let fwd = (g.vx * c + g.vy * s).max(0.0);
+            let across = (-g.vx * s + g.vy * c) * if alarmed { 0.3 } else { 0.15 };
+            let (mx, my) = (c * fwd - s * across, s * fwd + c * across);
+            // It turns about its hind legs, walking or standing, as a cart
+            // turns about its back wheels: they go only where it faced,
+            // and its front swings round (with the pivot faded out at a
+            // walk, a fifth of its turning was still on its middle).
+            let hip = 0.3 * len;
+            let (nx, ny) = (g.x + mx * dt + hip * (c - c0), g.y + my * dt + hip * (s - s0));
             // Not onto slime as the walkers have it, unless already on it.
             // (Tried in the mock-up and dropped: keeping a shell off a
             // droplet as the frame draws it froze grazers or steered them
@@ -5387,15 +5462,9 @@ impl Fauna {
                 g.vx *= 0.3;
                 g.vy *= 0.3;
             }
-            let sp = hyp(g.vx, g.vy);
-            if let Some(a) = face {
-                // turning on the spot to face the water or the muster
-                let dh = wrap(a - g.h);
-                g.h = wrap(g.h + dh.clamp(-2.0 * dt, 2.0 * dt));
-            } else if sp > 0.4 {
-                let dh = wrap(g.vy.atan2(g.vx) - g.h);
-                g.h = wrap(g.h + dh * (dt * if alarmed { 8.0 } else { 2.5 }).min(1.0));
-            }
+            // how fast its feet go: walking, or stepping round in a turn
+            let sp = hyp(mx, my).max(g.turn.abs() * 0.4 * len);
+            g.mv = sp;
             // (the hopper's bounds come quicker at a graze and slower in a
             // run than strides would: with the strides' rate a hop at a
             // graze hung in the air 1.5 s)
@@ -5453,7 +5522,7 @@ impl Fauna {
             let amp = (0.07 + 0.08 * (um / 8.0).min(1.0)) * (0.3 + 0.7 * f.thrust);
             // the tail's swing and where it is in its beat (12-12: the
             // view runs the wave down the whole body from it)
-            ground.push(Drawn { kind: FISH, at: w(f.x, f.y), size: f.len * u, shadow: u, heading: f.h, p: [amp / 0.3, f.flash, clear, f.wag.rem_euclid(TAU) / TAU], fade: 1.0, wet: 0.0, damp: 0.0, kin, id: mark_id(k, 0x0f15), tuck: 0.0 });
+            ground.push(Drawn { kind: FISH, at: w(f.x, f.y), size: f.len * u, shadow: u, heading: f.h, p: [amp / 0.3, f.flash, clear, f.wag.rem_euclid(TAU) / TAU], fade: 1.0, wet: 0.0, damp: 0.0, kin, id: mark_id(k, 0x0f15), tuck: 0.0, bend: 0.0 });
         }
         for (k, g) in self.grazers.iter().enumerate() {
             // wholly under the leaves: not drawn (the leaves are laid back
@@ -5461,24 +5530,25 @@ impl Fauna {
             if self.crowns.depth(g.x, g.y) > 3.5 * g.size + 1.0 {
                 continue;
             }
-            let sp = hyp(g.vx, g.vy);
+            let sp = g.mv;
             // Each planet's grazer is its own creature (Scott 06:33Z,
             // "actual different animals"; `view.wgsl`'s `an_strider` and
             // the rest): its size and how many strides it takes for its
             // pace (64 times each a whole number, so the phase holds when
             // `gait` wraps). The shell's are as before.
-            let (scale, strides) = match kin {
-                1 => (1.2, 1.0),  // the strider: long slow stilt strides
-                2 => (1.3, 2.0),  // the bog newt: long, wriggling
-                3 => (1.15, HOP_STRIDES), // the hopper: a bound a cycle (1.0 until the review: a speck at zoom 6)
-                4 => (1.2, 2.75), // the rooter: a quick trot
-                5 => (1.3, 2.5),  // the yak: a short plod
-                _ => (1.0, 2.0),
+            let scale = body_scale(kin);
+            let strides = match kin {
+                1 => 1.0,          // the strider: long slow stilt strides
+                2 => 2.0,          // the bog newt: long, wriggling
+                3 => HOP_STRIDES,  // the hopper: a bound a cycle
+                4 => 2.75,         // the rooter: a quick trot
+                5 => 2.5,          // the yak: a short plod
+                _ => 2.0,
             };
             let phase = (g.gait * strides).rem_euclid(TAU) / TAU;
             // the young carry it in their markings' top bit
             let id = (mark_id(k, 0x6a2e) & 127) | if g.size < 0.6 { 128 } else { 0 };
-            ground.push(Drawn { kind: GRAZER, at: w(g.x, g.y), size: 3.0 * scale * g.size * u, shadow: 0.45 * u, heading: g.h, p: [(if kin == 3 { (sp / 1.2).max(g.bound) } else { sp / 1.2 }).min(1.0), g.head, g.alarm, phase], fade: 1.0, wet: g.wet, damp: g.damp, kin, id, tuck: g.tuck });
+            ground.push(Drawn { kind: GRAZER, at: w(g.x, g.y), size: 3.0 * scale * g.size * u, shadow: 0.45 * u, heading: g.h, p: [(if kin == 3 { (sp / 1.2).max(g.bound) } else { sp / 1.2 }).min(1.0), g.head, g.alarm, phase], fade: 1.0, wet: g.wet, damp: g.damp, kin, id, tuck: g.tuck, bend: (g.turn / 2.5).clamp(-1.0, 1.0) });
         }
         for (k, b) in self.birds.iter().enumerate() {
             if b.state == Wing::Gone {
@@ -5509,14 +5579,14 @@ impl Fauna {
                 let size = BIRD_DRAWN * b.size;
                 let bout = (b.turn_t.rem_euclid(1.3)) < 0.8 && b.state == Wing::Perch;
                 let peck = if bout { 0.13 * b.phase.sin().max(0.0) } else { -0.04 };
-                ground.push(Drawn { kind: FORAGER, at: w(b.x, b.y), size: size * u, shadow: 0.3 * u, heading: b.ghd, p: [(peck + 0.1) / 0.25, 0.0, 0.0, 0.0], fade: 1.0, wet: 0.0, damp: 0.0, kin, id: mark_id(k, 0xb17d), tuck: 0.0 });
+                ground.push(Drawn { kind: FORAGER, at: w(b.x, b.y), size: size * u, shadow: 0.3 * u, heading: b.ghd, p: [(peck + 0.1) / 0.25, 0.0, 0.0, 0.0], fade: 1.0, wet: 0.0, damp: 0.0, kin, id: mark_id(k, 0xb17d), tuck: 0.0, bend: 0.0 });
                 continue;
             }
             let heading = if b.vx != 0.0 || b.vy != 0.0 { b.vy.atan2(b.vx) } else { b.phase };
             let flap = b.phase.sin() * (1.0 - b.glide) + 0.55 * b.glide;
             let size = BIRD_DRAWN * b.size * (0.9 + 0.15 * b.alt);
             let shade = (120.0 - 60.0 * b.alt) / 255.0;
-            air.push(Drawn { kind: BIRD, at: w(b.x, b.y), size: size * u, shadow: (2.5 + 7.0 * b.alt) * u, heading, p: [(flap + 1.0) * 0.5, b.glide, shade, 0.0], fade, wet: 0.0, damp: 0.0, kin, id: mark_id(k, 0xb17d), tuck: 0.0 });
+            air.push(Drawn { kind: BIRD, at: w(b.x, b.y), size: size * u, shadow: (2.5 + 7.0 * b.alt) * u, heading, p: [(flap + 1.0) * 0.5, b.glide, shade, 0.0], fade, wet: 0.0, damp: 0.0, kin, id: mark_id(k, 0xb17d), tuck: 0.0, bend: 0.0 });
         }
         self.wading_birds.drawn(u, kin, &self.land, ground, air);
         // the raptors last: high over the small birds
@@ -6276,8 +6346,10 @@ mod tests {
             run(&mut f, 0.0, 1.0, &[]);
             let herd = f.grazers[0].herd;
             let mid = herd_mid(&f, herd);
-            // a soldier to the west: the herd runs east
-            run(&mut f, 1.0, 1.5, &[(mid.0 - 24.0, mid.1, true)]);
+            // a soldier to the west: the herd runs east (for 1.5 s: each
+            // first wheels round to face away, 12-12, the same uphill or
+            // down, which in 0.5 s left too little run to tell apart)
+            run(&mut f, 1.0, 2.5, &[(mid.0 - 24.0, mid.1, true)]);
             let mid1 = herd_mid(&f, herd);
             mid1.0 - mid.0
         };

@@ -234,6 +234,7 @@ impl Raptors {
                 kin,
                 id: super::mark_id(k, 0x4a9f),
                 tuck: 0.0,
+                bend: 0.0,
             });
         }
     }
