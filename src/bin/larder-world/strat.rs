@@ -631,7 +631,9 @@ pub(super) struct Plan {
     /// (`fire_turn`), at most every 3 s. 0 (the default): the squad's
     /// shape as it is. Judged on its own short outcome (health lost by
     /// the squad over +20 s, kills; Scott's 12-02 rule), by a branch drill
-    /// (`MOVES=-;arc=1`, `research/drills/moves.sh`).
+    /// (`MOVES=-;arc=1`, `research/drills/moves.sh`): cup1 (12-12, steps
+    /// 3-4, 70 moments) found no gain, less hurt 25, more 30 (p 0.59),
+    /// so it stays off till line of fire (`Reports/dead-ends.md`).
     pub arc: u32,
     /// The volley's clump under `stance`: walkers a soldier in the 3x3
     /// squares round the volley's mark (a square is 4 cells); below it

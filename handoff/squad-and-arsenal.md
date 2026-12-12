@@ -123,9 +123,12 @@ memory).
   walkers, squad 12+, under a quarter bitten; holds at 65% and 20; shape
   changes at most every 3 s; `fight=` gains a 6th field, turns in a cup;
   `ARC_DBG` prints each turn. Keying off the volley's mark cupped 6 turns
-  a game (the mark was missing most turns). Measured by a branch drill
-  (`MOVES=-;arc=1`). Not built: the guard play (a held crystal, slime
-  from one side).
+  a game (the mark was missing most turns). Branch drill cup1 (#1354,
+  steps 3-4 F/H seeds 1-6, saves 90-180 s, 70 moments): hurt at +20 s
+  less 25, more 30, same 15 (p 0.59), kills 31:33; stays off
+  (`Reports/dead-ends.md`, re-test with line of fire). The drill's queue
+  lines: `S:SEED:PIP MOVES=-;arc=1 H=30 AT=90/120/150/180 DIALS=ahead=0`.
+  Not built: the guard play (a held crystal, slime from one side).
 
 - 2026-12-11 (thread "Rework the shield as a battery", branch
   `claude/project-thread-es81aq`): the energy shield is a battery Space
