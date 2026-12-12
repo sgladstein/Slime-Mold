@@ -45,3 +45,15 @@ already (`grid` sizes the buffers from `FINE2_ZOOM`), so no zoom costs more
 than zoom 1. Not timed: the cloud has no GPU; asked Engine for a 1070 lap
 of `prep` at zoom 3 in its next batch. Auto World detail takes up any
 slack.
+
+## The 1070's timing (2026-12-12, Engine)
+
+Planet 1, 4K, idle hand; before 1d246ef78, after 408be1d9f (#1306's head).
+`prep` 0.43 -> 2.45 ms (+2.0) at zoom 3 and 5, at detail 100 and Auto;
+CPU prepare unchanged. Frame p50: zoom 3, 27.49 -> 29.67 ms at 100 and
+10.52 -> 12.54 at Auto; zoom 5, 37.41 -> 39.82 at 100 but 14.14 -> 13.30
+at Auto (`base` fell 9.60 -> 6.82 there). Kept: the cost is only at zoom
+2-5, below his play zoom (8-12), and Auto pays it at zoom 5. If the map
+view needs the 2 ms back, start the fine grid at zoom 4 (2.25x the old
+cells, not 4x) or let Auto's floor drop it to one fine cell. Tables:
+`curve-out obs/frame-night-2026-12-11/table.md` (07b48cdf5).

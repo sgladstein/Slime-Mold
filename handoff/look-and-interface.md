@@ -35,9 +35,9 @@ with a neighbour's level; both lanes agreed).
    one fine cell a cell, so the walkers' crinkle blurred and the home body
    was flat. `View::fine` gives 2 from zoom 2 (`FINE2_ZOOM`, was 6); the
    crystal's seams show from zoom 2. Tried and dropped: the fed swell x4
-   as relief (rim bevel only) and as tone (duller, still flat). Open:
-   Engine's 1070 lap of `prep` at zoom 3 (no zoom has more cells than
-   zoom 1 had). Next for B: other slimes at map scale (Sprawler threads,
+   as relief (rim bevel only) and as tone (duller, still flat). 1070 (12-12):
+   `prep` +2.0 ms at zoom 3-5 (0.43 -> 2.45); zoom 3 Auto 10.5 -> 12.5 ms,
+   zoom 5 Auto 14.1 -> 13.3 (cheaper `base`); kept, levers in the report. Next for B: other slimes at map scale (Sprawler threads,
    Trunk) and the crystal under the film (pale mint at every zoom).
 4. Front tells, done 12-11 (stills in
    `/mnt/project-files/look-lane/front-tell-checks-2026-12-11/`): the
