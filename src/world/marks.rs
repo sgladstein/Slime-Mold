@@ -84,7 +84,8 @@ pub enum Shape {
     /// `extra`'s bits 8-9 draw only its shadow or only its body
     /// (`AnimalPart`), bits 16-23 how much of it shows (0-255);
     /// `colour2` its kind of its sort (`Drawn::kin`), its markings and
-    /// how far it is drawn into its shell. Drawn and lit in the view's shader (`view.wgsl`, `animal_at`).
+    /// how far it is drawn into its shell, how hard it turns (128
+    /// none). Drawn and lit in the view's shader (`view.wgsl`, `animal_at`).
     Animal = 12,
 }
 
@@ -342,9 +343,9 @@ impl Marks {
         // bits 0-3 the kind, 8-9 the part, 10-15 how wet the shell is
         // (0-63), 16-23 the fade, 24-31 how far down in water it wades
         let extra = a.kind as u32 | (part as u32) << 8 | (share(a.damp) >> 2) << 10 | share(a.fade * fade) << 16 | share(a.wet) << 24;
-        // the second colour: its kind, its own markings and how far it
-        // is drawn into its shell (12-12)
-        let colour2 = [a.kin, a.id, share(a.tuck) as u8, 0];
+        // the second colour: its kind, its own markings, how far it is
+        // drawn into its shell (12-12) and how hard it turns (128 none)
+        let colour2 = [a.kin, a.id, share(a.tuck) as u8, (128.0 + 127.0 * a.bend.clamp(-1.0, 1.0)).round() as u8];
         self.push(Mark { fill: a.heading, flags: WORLD, extra, colour2, ..Mark::new(Shape::Animal, a.at, (a.size, a.shadow), colour) });
     }
 

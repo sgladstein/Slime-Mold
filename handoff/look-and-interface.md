@@ -185,7 +185,18 @@ tail), the meadow raptor a dark red-tailed hawk, every raptor's hand four
 wide-fanned fingers, strider shadows darker when small, newts an orange flank rim,
 the jungle veil half the canopy's cover (`CANOPY_OVER`'s). Open: a 1070
 timing (his PC is paused); rooters in dense jungle only glimpsed.
-WGSL reserves `throw` and `patch` as names.
+Turning (Scott 12-12 22:02Z, animals "rotating in place around an axis
+central to there body"): a grazer's push (`vx`, `vy`) is only where it
+would go; it moves along its heading (a little sideways slip, none
+backwards), turns no faster than `1.3 (4 alarmed) + speed / half a body`
+rad/s, and always about its hind legs (`step_grazers`, `body_scale`;
+`Grazer::turn`, `mv`); herons step round to an `aim` at 1.4 rad/s and
+wheel round lifting off; lizards turn to an `aim` at 5 rad/s; ground birds
+turn in hops (`Bird::hop_t`). `Drawn::bend` (colour2 byte 3) bends the
+drawn body into the turn (`an_bend`; the shell grazer's neck only).
+Measure with `LARDER_WILDLIFE_DUMP` (P1 seed 1, 10 s: turning on the
+middle 47% -> 0%, about the hind legs 85%, walking arcs 15%).
+WGSL reserves `throw`, `patch` and `from` as names.
 
 **Five more behaviours, 12-12** (Scott 04:03Z "Brinstorm additional animal
 behaviors"; card 04:09Z "Top five together";

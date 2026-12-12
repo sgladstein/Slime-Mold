@@ -60,6 +60,11 @@ struct Wader {
     /// threat met at each landing turned it every step: it circled).
     repick: f32,
     size: f32,
+    /// The heading it steps round to, standing; how fast it turns
+    /// (radians a second, eased; drawn as its neck and body leading into
+    /// the turn).
+    aim: Option<f32>,
+    turn: f32,
 }
 
 pub(super) struct Waders {
@@ -121,6 +126,8 @@ impl Waders {
                     alt: 0.0,
                     repick: 0.0,
                     size: 0.85 + 0.3 * rng.f(),
+                    aim: None,
+                    turn: 0.0,
                 });
                 break;
             }
@@ -187,10 +194,9 @@ impl Waders {
                 let to = self.refuge((x, y), q, land, soldiers, slime);
                 let b = &mut self.list[k];
                 b.repick = t + 2.0;
-                if b.act != Act::Fly {
-                    // up and away from it first
-                    b.h = (y - q.1).atan2(x - q.0);
-                }
+                // (it was set facing away in one frame; now it wheels
+                // round as it lifts, below)
+                b.aim = None;
                 b.act = Act::Fly;
                 b.to = to;
             }
@@ -198,6 +204,7 @@ impl Waders {
             let r2 = self.rng.f();
             let b = &mut self.list[k];
             let ease = |v: f32, to: f32, rate: f32| lerp(v, to, 1.0 - (-dt * rate).exp());
+            let h0 = b.h;
             match b.act {
                 Act::Fly => {
                     b.flight = (b.flight + dt / 0.5).min(1.0);
@@ -206,7 +213,9 @@ impl Waders {
                     let want = (d / 25.0).min(1.0);
                     b.alt = (b.alt + (want - b.alt).clamp(-0.6 * dt, 0.9 * dt)).clamp(0.0, 1.0);
                     let speed = FLY * (0.35 + 0.65 * b.alt.min(1.0)).min((d / 3.0).max(0.25));
-                    let dh = wrap((b.to.1 - b.y).atan2(b.to.0 - b.x) - b.h).clamp(-1.6 * dt, 1.6 * dt);
+                    // wheeling round quickly as it lifts, then broad turns
+                    let most = 1.6 + 4.0 * (1.0 - b.flight);
+                    let dh = wrap((b.to.1 - b.y).atan2(b.to.0 - b.x) - b.h).clamp(-most * dt, most * dt);
                     b.h = wrap(b.h + dh);
                     b.x += b.h.cos() * speed * dt;
                     b.y += b.h.sin() * speed * dt;
@@ -251,8 +260,10 @@ impl Waders {
                                         // walked; the 12-12 review)
                                         b.until = t + s / STALK * 1.5 + 1.0;
                                     } else {
-                                        b.h = wrap(b.h + (r2 - 0.5) * 2.0);
-                                        b.until = t + 1.5;
+                                        // stepping round to look another
+                                        // way (it was turned in a frame)
+                                        b.aim = Some(wrap(b.h + (r2 - 0.5) * 2.0));
+                                        b.until = t + 2.0;
                                     }
                                 } else if r < 0.88 {
                                     b.act = Act::Rest;
@@ -296,8 +307,21 @@ impl Waders {
                     if b.act != Act::Strike {
                         b.jab = ease(b.jab, 0.0, 10.0);
                     }
+                    // Turning round where it stands (Scott 12-12 22:02Z:
+                    // animals spun on their middles): slowly, its feet
+                    // stepping round under it, its neck leading.
+                    if let Some(a) = b.aim {
+                        let dh = wrap(a - b.h);
+                        if b.act == Act::Stalk || dh.abs() < 0.02 {
+                            b.aim = None;
+                        } else {
+                            b.h = wrap(b.h + dh.clamp(-1.4 * dt, 1.4 * dt));
+                            b.gait += TAU * 1.2 * dt;
+                        }
+                    }
                 }
             }
+            b.turn = ease(b.turn, wrap(b.h - h0) / dt.max(1e-4), 8.0);
         }
     }
 
@@ -330,6 +354,7 @@ impl Waders {
                 kin,
                 id: super::mark_id(k, 0x7e2d),
                 tuck: 0.0,
+                bend: if flying { 0.0 } else { (b.turn / 2.0).clamp(-1.0, 1.0) },
             };
             if flying {
                 air.push(d);
