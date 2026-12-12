@@ -21,6 +21,14 @@ late: planet 2, 0 at 2:56, 3,418 at 2:57, lunge 2:58).
 Level seams: Slime fights lands `level_mix` 0.01 (a vote of each walker
 with a neighbour's level; both lanes agreed).
 
+**One light, contact shadow, soft rock as rock (12-12, same thread, part
+two).** `terrain_top` takes the planet's grade (`TER_GRADE` 0.6), its slope
+lift and value ease in over 4 cells from the edge; `sky_ray`'s penumbra
+`SKY_PEN` (sharp at the foot); `TER_CONTACT` contact shade. The nest rings'
+"pill slabs" were map walls: `draw::wall_dirs` marks unheld wall cells
+`SOFT_ROCK` (0xF0) and the view draws them as rock with `boulders`. Open:
+1070 timing; the slime pool's capsule hole round soft rock.
+
 **Mountains grow out of the ground (12-12, thread "Make the mountains
 look better"; page https://claude.ai/artifact/GfZRG6pXmKS78KuMUCcWFt,
 `Reports/mountains-look-2026-12-12/`).** Scott 08:47Z: rock looked "placed
