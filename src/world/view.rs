@@ -149,6 +149,9 @@ const MARGIN: u32 = 4;
 /// The zoom from which `prep` works 2 fine cells a cell (`View::fine`;
 /// 6 until 2026-12-11). A whole number: `grid` divides by it.
 const FINE2_ZOOM: f32 = 2.0;
+/// The World detail, percent, from which zoom 2-6 has 2 fine cells a cell
+/// (`View::fine`, 12-12).
+const FINE2_PCT: u32 = 70;
 
 /// `prep`'s window along one axis: the first cell and the cells, for a
 /// camera at `at` showing `shown` cells, with `MARGIN` round them, cut to
@@ -937,8 +940,12 @@ impl View {
     /// orange lake at zoom 2-5. `prep`'s cells at zoom 2 with 2 are as
     /// many as at zoom 1 with 1, which ran already, so no zoom costs more
     /// than zoom 1 did (`Reports/slime-map-scale-2026-12-11/`).
-    pub fn fine(zoom: f32) -> u32 {
-        if zoom >= FINE2_ZOOM { 2 } else { 1 }
+    /// Below zoom 6 only at a World detail of `FINE2_PCT` or more (12-12):
+    /// the 1070 put the map-scale grid at +2.0 ms of `prep` (0.43 to 2.45 at
+    /// zoom 3 and 5, 4K), so when Auto has cut the detail for room, the
+    /// map view goes back to one fine cell a cell and its 2 ms.
+    pub fn fine(zoom: f32, pct: u32) -> u32 {
+        if zoom >= 6.0 || (zoom >= FINE2_ZOOM && pct >= FINE2_PCT) { 2 } else { 1 }
     }
 
     /// The bind group: `bufs` in binding order, 0-19 then `BINDINGS_AFTER`.
@@ -1687,7 +1694,7 @@ impl View {
         // gave 1, and the slime's body drew in square blobs where 100%
         // drew it smooth (`fine`'s note). Costs `prep` up to 4 times its
         // cells below 100%, as it costs at 100%.
-        let k = Self::fine(zoom_full.max(1.0));
+        let k = Self::fine(zoom_full.max(1.0), self.pct);
         let (ox, rw) = world_cut(cam.x, (screen.0 as f32 / zoom).ceil() as u32, self.world.0);
         let (oy, rh) = world_cut(cam.y, (screen.1 as f32 / zoom).ceil() as u32, self.world.1);
         let (rw, rh) = (rw * k, rh * k);
@@ -1993,7 +2000,7 @@ mod tests {
                 // From zoom 1 since 12-03: the shaded view runs from the
                 // screen's zoom 1 at every step.
                 for zoom in [1.0f32, 1.25, 2.0, 3.0, 4.0, 6.0, 7.5, 12.0, 24.0] {
-                    let k = View::fine(zoom);
+                    let k = View::fine(zoom, pct);
                     // As `record_with`: the small picture over its zoom.
                     let zs = zoom * pct as f32 / 100.0;
                     let rw = ((r.0 as f32 / zs).ceil() as u32 + 2 * MARGIN + 2) * k;
