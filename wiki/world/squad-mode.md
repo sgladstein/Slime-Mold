@@ -4,6 +4,7 @@ kind: design
 status: open
 updated: 2026-12-12
 sources:
+  - Reports/arc-formation-2026-12-12/README.md
   - Reports/auto-fire-2026-11-18/README.md
   - Reports/bug-sweep-2026-11-14.md
   - Reports/build-flow-2026-11-14/README.md
@@ -30,9 +31,11 @@ sources:
   - Reports/wasd-tight-2026-12-03/README.md
 code:
   - Burst::sight
+  - Cmd::Bend
   - Cmd::FormFace
   - Cmd::Spread
   - Engine::fling_slide
+  - Formation::Arc
   - Formation::Column
   - Formation::Line
   - Formation::Ring
@@ -45,6 +48,7 @@ code:
   - Game::guard_zone
   - Game::heal
   - Game::huddle_crystal
+  - Game::lay
   - Game::mark_hot
   - Game::rank_squad
   - Game::rim_spots
@@ -400,7 +404,8 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   its old facing back on letting go, *fixed* keeps the facing it had
   (the old way). Before, a steered line kept the facing of its last send
   however it was steered. Owner's card 22:06Z, "Add keys, keep the drag":
-  a tap of C goes blob, line, ring (Shift + C back), and C held with the
+  a tap of C goes blob, line, ring (Shift + C back; arc after line from
+  12-12), and C held with the
   wheel spreads the squad out or closes it in, 15% a notch from tight to
   5x (`squadmode::SHAPE`, `App::shape_wheel`; film steps `keyc`,
   `cwheelN`, `aim@DEG`). On the Formation page C is still Line.
@@ -417,6 +422,27 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   line best from one side and the tight ring best surrounded; facing arc
   and splash only hurt as built
   ([report](../../Reports/formations-in-a-fight-2026-12-03/README.md)).
+  **The arc** (owner 2026-12-12 05:43Z: "we need to develop an arc
+  formation. Need to think deep about how to control"; his card "Draw
+  it", 06:12Z): ranks bent round a point, its focus (`Formation::Arc`).
+  Bent toward the slime it is a cup, every gun on its front rank as far
+  from the focus as the next; bent away a guard, a slice of a ring. A
+  line's or an arc's front-rank drag that bows by 8% of its length or a
+  gap (`BOW_SHARE`, `BOW_LEAST`) bends it on the circle through the drag's
+  ends and its bow (`bow_bend`, `MoveDrag::stroke`): bowed away from the
+  way it faces a cup, toward it a guard, drawn straight a line again
+  (`Cmd::Bend`, `Squad::arc_bend`, Shift-queued `Cmd::QueueBend`; replay
+  `bend`, `qbend`); linked squads share the curve, each facing the focus
+  from its stretch. Picked (C goes blob, line, arc, ring; V on the page)
+  it is a cup round a point `ARC_REACH` 0.8 of its gun's reach ahead, in
+  at most `ARC_RANKS` 3 ranks wrapping at most three quarters round, the
+  bend growing past that (`Game::lay`, `arc_lay`: 40 on 7.6 gaps, 200 on
+  about 14). Every second rank holds one fewer, in the gaps; a guard's
+  inner ranks hold what fits its front's angle. Places in rock go to the
+  arc's own curves run on past its horns. Split (Y) takes a horn, and
+  idle halves face the old focus (`Game::arc_focus`). Film step
+  `frontX1:Y1>XB:YB>X2:Y2` bows through the middle point
+  ([report](../../Reports/arc-formation-2026-12-12/README.md)).
 - **No lookouts** (owner 2026-11-21 05:04Z: "remove the feature that some
   soldiers guard while harvesting"). From 2026-11-14 to 11-21 a squad
   draining or building with slime near posted a share of itself as lookouts

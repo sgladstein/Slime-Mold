@@ -54,7 +54,7 @@
 //! Every action is a `Cmd`, so a squad round replays like any other.
 
 use super::*;
-use slime_mould::mould::larder_world::{Formation, MapBuild, NO_LINK, SPREADS, SPREAD_NAMES, SQUADS_MAX, STEER_FACE_AIM};
+use slime_mould::mould::larder_world::{arc_fit, bow_bend, Formation, Lay, MapBuild, ARC_BEND_MOST, NO_LINK, SPREADS, SPREAD_NAMES, SQUADS_MAX, STEER_FACE_AIM};
 use slime_mould::world::ui::{SquadPanel, SquadRow};
 use slime_mould::world::ui::key_name;
 
@@ -96,7 +96,7 @@ pub(super) const TIGHTER: KeyCode = KeyCode::BracketLeft;
 pub(super) const LOOSER: KeyCode = KeyCode::BracketRight;
 /// Shape and spread by the steering hand (owner's card 2026-12-03 22:06Z,
 /// "Add keys, keep the drag": "Should shape and spread be on keys you can
-/// reach while steering?"). A tap of C is the next shape (blob, line, ring;
+/// reach while steering?"). A tap of C is the next shape (blob, line, arc, ring;
 /// Shift + C the one before); C held while the wheel rolls spreads the
 /// squad out (up) or closes it in (down), `SHAPE_NOTCH` a notch, as Y held
 /// with the wheel picks a split. C was the one letter by WASD the squad
@@ -109,8 +109,9 @@ pub(super) const SHAPE_WIDEST: f32 = 5.0;
 /// How far the cursor turns round the steered squad before its new facing
 /// is sent (`SquadInput::aim`): the cosine, about 5 degrees.
 const FACE_SEND: f32 = 0.996;
-/// The shapes a tap of `SHAPE` goes through, in turn.
-pub(super) const SHAPES: [Formation; 3] = [Formation::Blob, Formation::Line, Formation::Ring];
+/// The shapes a tap of `SHAPE` goes through, in turn (the arc after the
+/// line from 2026-12-12: a line bowed is an arc, his card "Draw it").
+pub(super) const SHAPES: [Formation; 4] = [Formation::Blob, Formation::Line, Formation::Arc, Formation::Ring];
 /// One key to go through the squads in turn, Shift for back (owner,
 /// 2026-11-19 16:55Z: "there should be a single button to cycle through
 /// squads"). The key left of 1, by the squads' own number keys: Tab was
@@ -158,7 +159,7 @@ pub(super) fn squad_help() -> Vec<(String, String)> {
     [
         ("Your squad".to_string(), String::new()),
         (wasd.clone(), "Steer your squad; the camera follows it (paused, or no squad controlled: pan the camera)".to_string()),
-        ("Right click".into(), "Send it (hold to see it, drag to spread and turn it; a line: drag its front, wheel to space); on a crystal, guard it".into()),
+        ("Right click".into(), "Send it (hold to see it, drag to spread and turn it; a line or arc: drag its front, bow it to bend it, wheel to space); on a crystal, guard it".into()),
         ("Shift + right click".into(), "Queue it: the squad goes there after what it is doing".into()),
         ("Ctrl + right click".into(), "On a crystal: drain it (fast, then it is gone)".into()),
         ("Right click a half-built building".into(), "Back to building it (nothing paid again)".into()),
@@ -307,8 +308,12 @@ const ROUTE_POPS: usize = 32_768;
 pub(super) const GHOST_HINTS: u32 = 3;
 const HINT_KEYS: [&str; 2] = ["ghost_hints", "front_hints"];
 pub(super) const GHOST_HINT: &str = "Drag to spread, move around to turn";
-/// The hint for a line (`MoveDrag::end`).
-pub(super) const FRONT_HINT: &str = "Drag along the front rank, wheel to space";
+/// The hint for a line or an arc (`MoveDrag::end`).
+pub(super) const FRONT_HINT: &str = "Drag along the front rank, bow it to bend it, wheel to space";
+/// Points a front-rank drag keeps of its stroke (`MoveDrag::stroke`).
+const STROKE: usize = 32;
+/// The least screen pixels between two kept points of a stroke.
+const STROKE_PX: f32 = 4.0;
 
 /// **The move button held** (owner 2026-11-28 06:12Z: "if you just click
 /// move that works as it does today but if you click and hold the ghost
@@ -367,6 +372,12 @@ pub(super) struct MoveDrag {
     /// (owner 2026-11-30 17:01Z: "once i adjust the spacing using the
     /// scroll, the row vs column is frozen and cannot be changed").
     pub(super) lock_len: f32,
+    /// The points a front-rank drag's stroke went through (fine cells,
+    /// oldest first, `strokes` of them; full, every other one goes, so
+    /// it keeps the whole stroke coarsely): its bow bends the rank
+    /// (`MoveDrag::bow`; owner 2026-12-12 06:12Z card, "Draw it").
+    pub(super) stroke: [(f32, f32); STROKE],
+    pub(super) strokes: u8,
 }
 
 /// A front-rank drag resolved (`App::move_front`): each squad's part of
@@ -382,6 +393,13 @@ pub(super) struct Front {
     /// Each squad sent, in order along the rank (owner's card 2026-11-30
     /// 03:18Z, "Everything": several lines share one dragged front).
     pub(super) parts: Vec<FrontPart>,
+    /// A line, or an arc if the drag bowed (his card "Draw it",
+    /// 2026-12-12): its bend, gaps at spread `x` (`Squad::arc_bend`: more
+    /// than 0 a cup, less a guard, 0 a line), and the point it bends
+    /// round, fine cells.
+    pub(super) shape: Formation,
+    pub(super) bend: f32,
+    pub(super) focus: Option<(f32, f32)>,
 }
 
 /// One squad's stretch of a dragged front rank (`Front`).
@@ -393,6 +411,10 @@ pub(super) struct FrontPart {
     /// Its stretch's middle, on the rank.
     pub(super) mid: (f32, f32),
     pub(super) per: usize,
+    /// The way it faces: the front's, or, on an arc, toward its focus (a
+    /// cup) or away (a guard) from its stretch's middle, so every part
+    /// stands on the one curve.
+    pub(super) face: (f32, f32),
 }
 
 /// How much one wheel notch widens (or, rolled back, closes) a front-rank
@@ -409,12 +431,43 @@ impl MoveDrag {
     /// A held move already showing its ghost, without a drag (a film's
     /// `card=ghost` step).
     pub(super) fn shown_at(q: u8, at: (f32, f32), order: Option<Order>, spread: f32, face: Option<(f32, f32)>) -> MoveDrag {
-        MoveDrag { q, at, order, face, held: GHOST_SECS, shown: true, dragged: face.is_some(), sent: spread, queue: false, end: None, lock: 0, lock_len: 0.0 }
+        MoveDrag { q, at, order, face, held: GHOST_SECS, shown: true, dragged: face.is_some(), sent: spread, queue: false, end: None, lock: 0, lock_len: 0.0, stroke: [(0.0, 0.0); STROKE], strokes: 0 }
+    }
+
+    /// The stroke goes through `p` (fine cells), kept if `least` or more
+    /// from the last point kept.
+    pub(super) fn stroke_to(&mut self, p: (f32, f32), least: f32) {
+        let n = self.strokes as usize;
+        if n > 0 && (p.0 - self.stroke[n - 1].0).hypot(p.1 - self.stroke[n - 1].1) < least {
+            return;
+        }
+        let n = if n >= STROKE {
+            for i in 0..STROKE / 2 {
+                self.stroke[i] = self.stroke[2 * i + 1];
+            }
+            STROKE / 2
+        } else {
+            n
+        };
+        self.stroke[n] = p;
+        self.strokes = (n + 1) as u8;
+    }
+
+    /// The point of the stroke furthest off the straight way from the
+    /// button's point to `end`, either side: where it bowed most.
+    pub(super) fn bow(&self, end: (f32, f32)) -> Option<(f32, f32)> {
+        let (dx, dy) = (end.0 - self.at.0, end.1 - self.at.1);
+        let len = dx.hypot(dy);
+        if len < 1e-3 {
+            return None;
+        }
+        let off = |p: &(f32, f32)| (((p.0 - self.at.0) * dy - (p.1 - self.at.1) * dx) / len).abs();
+        self.stroke[..self.strokes as usize].iter().copied().max_by(|a, b| off(a).total_cmp(&off(b)))
     }
 
     /// The button went down sending squad `q` on order `o` at `at`.
     fn down(q: u8, at: (f32, f32), o: Order, queue: bool) -> MoveDrag {
-        MoveDrag { q, at, order: Some(o), face: None, held: 0.0, shown: false, dragged: false, sent: 0.0, queue, end: None, lock: 0, lock_len: 0.0 }
+        MoveDrag { q, at, order: Some(o), face: None, held: 0.0, shown: false, dragged: false, sent: 0.0, queue, end: None, lock: 0, lock_len: 0.0, stroke: [(0.0, 0.0); STROKE], strokes: 0 }
     }
 }
 
@@ -1340,6 +1393,7 @@ impl App {
         if let (true, Some(c), Some(x)) = (self.front_drag(&d), cursor, dist) {
             if x * zoom > DRAG_PX * dpi {
                 d.end = Some(c);
+                d.stroke_to(c, STROKE_PX * dpi / zoom);
                 if d.lock > 0 && (x - d.lock_len).abs() >= g.front_gap(if d.sent > 0.0 { d.sent } else { g.spread_own(d.q as usize) }) {
                     d.lock = 0;
                 }
@@ -1490,12 +1544,15 @@ impl App {
                 // linked with it, so the last part sent moved them all.
                 g.apply(Cmd::PartOrder(r, o, d.queue));
                 if d.queue {
-                    g.apply(Cmd::QueueForm(r, f.x, f.face.0, f.face.1));
+                    g.apply(Cmd::QueueForm(r, f.x, p.face.0, p.face.1));
                     g.apply(Cmd::QueueFront(r, per));
+                    g.apply(Cmd::QueueBend(r, f.bend));
                     continue;
                 }
                 g.apply(Cmd::Spread(r, f.x));
-                g.apply(Cmd::FormFace(r, f.face.0, f.face.1));
+                g.apply(Cmd::FormFace(r, p.face.0, p.face.1));
+                // Drawn straight a line, bowed an arc, whichever it was.
+                g.apply(Cmd::Bend(r, f.bend));
                 g.apply(Cmd::Frontage(r, per));
             }
             return;
@@ -1530,14 +1587,14 @@ impl App {
     }
 
     /// Whether the held move drags a front rank (`MoveDrag::end`): every
-    /// squad commanded stands as a line, sent to move or fight. Lines
-    /// commanded together share the rank (`Front::parts`); with another
-    /// shape among them the drag spreads and turns (`Game::link_offsets`).
+    /// squad commanded stands as a line or an arc, sent to move or fight.
+    /// They share the rank (`Front::parts`); with another shape among them
+    /// the drag spreads and turns (`Game::link_offsets`).
     pub(super) fn front_drag(&self, d: &MoveDrag) -> bool {
         let Some(g) = self.game.as_ref() else { return false };
         let q = d.q as usize;
         q < g.squads.len()
-            && g.linked(q).iter().all(|&r| g.squads[r].formation == Formation::Line)
+            && g.linked(q).iter().all(|&r| matches!(g.squads[r].formation, Formation::Line | Formation::Arc))
             && matches!(d.order, Some(Order::Move(..) | Order::Fight(..)))
     }
 
@@ -1558,11 +1615,11 @@ impl App {
         let g = self.game.as_ref()?;
         let q = d.q as usize;
         let (dx, dy) = (end.0 - d.at.0, end.1 - d.at.1);
-        let len = dx.hypot(dy);
-        if len < 1e-3 {
+        let chord = dx.hypot(dy);
+        if chord < 1e-3 {
             return None;
         }
-        let u = (dx / len, dy / len);
+        let u = (dx / chord, dy / chord);
         let face = (u.1, -u.0);
         // The squads in order along the drag, by their middles.
         let along = |r: usize| g.middle(r).map_or(0.0, |m| (m.0 - d.at.0) * u.0 + (m.1 - d.at.1) * u.1);
@@ -1576,6 +1633,18 @@ impl App {
         // One empty file between squads.
         let between = 2 * (qs.len() - 1);
         let mut x = if d.sent > 0.0 { d.sent } else { g.spread_own(q) };
+        // Bowed, an arc (owner 2026-12-12 06:12Z card, "Draw it"): the
+        // circle through the drag's ends and the furthest its stroke bowed
+        // (`bow_bend`), its radius (fine cells), which side its focus is
+        // (1 ahead, a cup; -1 behind, a guard), its length along the curve
+        // and the bow's height off the straight way. Drawn straight, a line.
+        let mid = ((d.at.0 + end.0) / 2.0, (d.at.1 + end.1) / 2.0);
+        let bow = d.bow(end).and_then(|b| {
+            let (bend, len) = bow_bend(d.at, end, b, face, g.front_gap(x))?;
+            let s = (b.0 - mid.0) * face.0 + (b.1 - mid.1) * face.1;
+            Some((bend.abs() * g.front_gap(x), bend.signum(), len, s))
+        });
+        let len = bow.map_or(chord, |b| b.2);
         // The wheel's count abreast is the soldiers' own (`move_wheel` keeps
         // `Front::abreast`), so the empty files come off a drag's only.
         let mut abreast = if d.lock > 0 {
@@ -1597,19 +1666,39 @@ impl App {
             pers[i] -= 1;
         }
         let gap = g.front_gap(x);
+        let (shape, bend) = match bow {
+            Some((rad, sign, ..)) => (Formation::Arc, (sign * rad / gap).clamp(-ARC_BEND_MOST, ARC_BEND_MOST)),
+            None => (Formation::Line, 0.0),
+        };
+        // Its focus: the bow's top on the drag's middle, then the radius
+        // on toward the focus's side.
+        let focus = bow.map(|(rad, sign, _, s)| (mid.0 + face.0 * (s + rad * sign), mid.1 + face.1 * (s + rad * sign)));
+        // Where a stretch `c` fine cells along the rank from its middle
+        // stands, and the way it faces there: along the straight drag, or
+        // round the arc's curve, facing its focus (a cup) or away (a guard).
+        let on = |c: f32| -> ((f32, f32), (f32, f32)) {
+            match (bow, focus) {
+                (Some((rad, sign, ..)), Some(fc)) => {
+                    let t = c / rad;
+                    let v = (-face.0 * sign * t.cos() + u.0 * t.sin(), -face.1 * sign * t.cos() + u.1 * t.sin());
+                    ((fc.0 + v.0 * rad, fc.1 + v.1 * rad), (-v.0 * sign, -v.1 * sign))
+                }
+                _ => ((mid.0 + u.0 * c, mid.1 + u.1 * c), face),
+            }
+        };
         let files = pers.iter().sum::<usize>() + between;
-        let mid = ((d.at.0 + end.0) / 2.0, (d.at.1 + end.1) / 2.0);
         let mut at = -((files.max(1) - 1) as f32) / 2.0 * gap;
         let mut parts = Vec::with_capacity(qs.len());
         for (i, &r) in qs.iter().enumerate() {
             let per = pers[i];
             let c = at + (per - 1) as f32 / 2.0 * gap;
-            let m = (mid.0 + u.0 * c, mid.1 + u.1 * c);
-            parts.push(FrontPart { q: r, at: g.front_anchor(r, m, per, x, face), mid: m, per });
+            let (m, f) = on(c);
+            let lay = Lay { per, bend: if shape == Formation::Arc { arc_fit(ns[i], per, bend) } else { 0.0 } };
+            parts.push(FrontPart { q: r, at: g.front_anchor(r, m, shape, lay, x, f), mid: m, per, face: f });
             at += (per + 2) as f32 * gap;
         }
         let mine = parts.iter().find(|p| p.q == q).copied().unwrap_or(parts[0]);
-        Some(Front { at: mine.at, face, x, abreast: pers.iter().sum(), parts })
+        Some(Front { at: mine.at, face, x, abreast: pers.iter().sum(), parts, shape, bend, focus })
     }
 
     /// Where a label by the cursor at `at` (world) starts, screen pixels
@@ -1663,7 +1752,14 @@ impl App {
         let g = self.game.as_ref()?;
         let q = d.q as usize;
         if let Some(f) = self.move_front(&d) {
-            let pts = f.parts.iter().flat_map(|p| g.ghost_stands_per(p.q, p.at, f.x, f.face, p.per)).collect();
+            let pts = f
+                .parts
+                .iter()
+                .flat_map(|p| {
+                    let bend = if f.shape == Formation::Arc { arc_fit(g.members(p.q).len(), p.per, f.bend) } else { 0.0 };
+                    g.ghost_stands_per(p.q, p.at, f.x, p.face, f.shape, Lay { per: p.per, bend })
+                })
+                .collect();
             return Some((pts, f.x));
         }
         let mut pts = Vec::new();
@@ -2004,6 +2100,14 @@ impl App {
 /// of squad `q`'s middle, the way it faces, so the front ones go.
 fn split_front(g: &Game<GpuWorld>, q: usize) -> Option<(f32, f32)> {
     let m = g.middle(q)?;
+    // An arc splits by side, its left horn from its right (the design
+    // doc, 2026-12-12): a point far off its left, so the nearest are
+    // the left half, and both halves keep its focus (`Game::split_these`).
+    if g.squads[q].formation == Formation::Arc {
+        let f = g.squads[q].shape_face();
+        let far = 1000.0 * g.world.scale();
+        return Some((m.0 + f.1 * far, m.1 - f.0 * far));
+    }
     let f = g.squads[q].face;
     let reach = 20.0 * g.world.scale();
     Some((m.0 + f.0 * reach, m.1 + f.1 * reach))

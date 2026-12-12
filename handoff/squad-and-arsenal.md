@@ -93,6 +93,26 @@ memory).
 
 ## State (kept current; newest first)
 
+- 2026-12-12 (thread "Design an arc formation and its controls", branch
+  `claude/project-thread-phkfpe`): the arc formation, Scott's card "Draw
+  it" (06:12Z; doc https://claude.ai/artifact/QkXWpF8dtpBXFBJhnszwjP,
+  `Reports/arc-formation-2026-12-12/`). `Formation::Arc`: ranks bent round
+  a focus; `Lay` carries the count abreast and the bend into
+  `offset_facing_per` / `half_width_per` / `rest_pick` (`Game::lay`,
+  `lay_x`); picked, a cup at `ARC_REACH` 0.8 of `gun_range` in at most 3
+  ranks, the bend growing past that (`arc_lay`); `arc_fit` widens a guard
+  too tight for its ranks; odd ranks hold one fewer (staggered, for line
+  of fire); curved spare spots in `rest_pick`. A line's or arc's
+  front-rank drag bowed past 8% of its length bends it (`bow_bend`,
+  `MoveDrag::stroke`, `Cmd::Bend` / `Cmd::QueueBend`, replay `bend` /
+  `qbend`; straight = line). C cycles blob, line, arc, ring; page key V
+  (`F_ARC` 51). Split by side; idle halves face the old focus
+  (`Game::arc_focus`, `arc_round`). Not done: the squeeze cutting an
+  arc's wrap before its spread (it squeezes the spread as any shape);
+  the bot's two plays from the doc (guard a held crystal, cup a clump;
+  `strat.rs` is Engine's). Line of fire should read places through
+  `Game::lay`, so arcs come for free.
+
 - 2026-12-12 (lane thread): Scott 06:14Z, store turrets read under the
   starter. The shop's turret formula read 8 of 11 families under the
   Sentry and the pane weighed turrets against the squad's gun. Range box
