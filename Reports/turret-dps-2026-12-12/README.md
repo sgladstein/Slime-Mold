@@ -88,3 +88,31 @@ The Picket kills what the Sentry does up close, still trails it at 30 cells
 (its rate didn't move that number: 0.9 and 1.0 both read 2.1; the Sentry's
 spread on it didn't either), and is the aimed turret that reaches 40 cells,
 with its budget of 9. `TURRET_FIT` refit for both.
+
+## Rolls: wider, and better with depth
+
+The owner, 09:02Z: "They should vary more and be more likely to be good as
+later planets" and "Guns should also work that way".
+
+- Spreads about 1.6x: `SIGMA` [0.2, 0.25, 0.45, 0.25(, 0.25)] in both
+  `guns.rs` and `turrets.rs` (was 0.12, 0.15, 0.3, 0.15), slots 0.9 (0.7),
+  shots 1.3 (1.0).
+- `LUCK` 0.125 a planet past the first, at most 1, added to every normal
+  draw (a turret's slow-shot draw takes it the other way). The price's grade
+  takes only a quarter of it: with the whole of it a planet-9 turret's median
+  price went 480 to 790; with a quarter it stays 480 (guns 470 to 480).
+
+4,000 rolls per planet, the shop's estimate against the planet-1 rifle or
+Sentry (a probe test, not kept), before -> after:
+
+| Planet | Guns beat the rifle, stand and walk-in | Turrets beat the Sentry, near and far |
+|---|---|---|
+| 1 | 46% -> 47% | 19% -> 20% |
+| 3 | 49% -> 55% | 28% -> 30% |
+| 5 | 68% -> 71% | 33% -> 40% |
+| 7 | 72% -> 76% | 34% -> 44% |
+| 9 | 74% -> 82% | 35% -> 50% |
+
+Planet-9 medians: guns 1.34x -> 1.76x standing, 1.49x -> 2.14x walking in;
+turrets 0.64x -> 1.08x near, 5.72x -> 7.89x far. Planet-1 gun grade
+quantiles now 10% 0.84, median 0.99, 90% 1.17, 99% 1.34 (the tests pin them).

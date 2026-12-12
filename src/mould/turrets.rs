@@ -267,12 +267,22 @@ impl Family {
     }
 }
 
-/// Spread of each roll (sigma of its log), as `guns`: range, rate,
-/// spread, budget, blast.
-const SIGMA: [f32; 5] = [0.12, 0.15, 0.3, 0.15, 0.15];
-/// Spread of the slots' and the shots' rolls before rounding (as `guns`).
-const SLOT_SIGMA: f32 = 0.7;
-const SHOT_SIGMA: f32 = 1.0;
+/// Spread of each roll (sigma of its log): range, rate, spread, budget,
+/// blast. As `guns`' (0.12, 0.15, 0.3, 0.15, 0.15) until 2026-12-12, when
+/// the owner asked that turrets "should vary more and be more likely to be
+/// good as later planets": wider by about two thirds.
+const SIGMA: [f32; 5] = [0.2, 0.25, 0.45, 0.25, 0.25];
+/// Spread of the slots' and the shots' rolls before rounding (0.7 and 1.0
+/// until 12-12).
+const SLOT_SIGMA: f32 = 0.9;
+const SHOT_SIGMA: f32 = 1.3;
+/// **Luck a planet deeper** (12-12): every roll's draw moved this many of
+/// its own sigmas to the good side for each planet past the first, up to
+/// `LUCK_MAX`, so a deeper shop is more likely to sell a good design (on
+/// top of `DEPTH_STAT`'s lift of the average). Planet 5 rolls half a
+/// sigma up, planet 9 one.
+pub const LUCK: f32 = 0.125;
+pub const LUCK_MAX: f32 = 1.0;
 /// Reach and rate a planet deeper, and their cap (as `guns::DEPTH_STAT`);
 /// the budget as `guns::DEPTH_BUDGET`, slots as `guns::DEPTH_SLOTS`.
 pub const DEPTH_STAT: f32 = 0.04;
@@ -363,7 +373,11 @@ impl Turret {
         let d = depth.max(1) as f32 - 1.0;
         let lift = (1.0 + DEPTH_STAT * d).min(DEPTH_STAT_MAX);
         let blift = (1.0 + DEPTH_BUDGET * d).min(DEPTH_BUDGET_MAX);
-        let (zr, zt, zs, zb, zn, zk, zx, zo) = (normal(), normal(), normal(), normal(), normal(), normal(), normal(), u());
+        let luck = (LUCK * d).min(LUCK_MAX);
+        // Each draw on its good side by `luck`: a gun's fan is a weakness
+        // (wilder), so its spread draw goes the other way.
+        let (zr, zt, zs, zb, zn, zk, zx, zo) = (normal() + luck, normal() + luck, normal(), normal() + luck, normal() + luck, normal() + luck, normal() + luck, u());
+        let zs = if family.style() == TurretKind::Gun { zs - luck } else { zs + luck };
         let (ar, at, asp, ab) = (a.range * lift, a.rate * lift, a.spread / lift, a.budget as f32 * blift);
         let range = round2(ar * (SIGMA[0] * zr).exp());
         let rate = round2(at * (SIGMA[1] * zt).exp());
@@ -391,7 +405,11 @@ impl Turret {
         if blast != 1.0 || matches!(kind, TurretKind::Lobber | TurretKind::Hunter) {
             parts.push(blast / a.blast);
         }
-        let grade = round2((parts.iter().map(|p| p.ln()).sum::<f32>() / parts.len() as f32).exp());
+        // The grade (and so the price) against what this planet's luck
+        // rolls on average (12-12): a deeper shop sells better designs more
+        // often, not dearer ones; a lucky roll for its planet still costs
+        // more. 0.25 is about the rolls' mean sigma.
+        let grade = round2((parts.iter().map(|p| p.ln()).sum::<f32>() / parts.len() as f32 - 0.25 * luck).exp());
         Turret { kind, family, range, rate, spread, shots, blast, over, slots, budget, depth: depth.max(1), grade }
     }
 

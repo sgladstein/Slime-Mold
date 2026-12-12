@@ -93,6 +93,8 @@ memory).
 
 ## State (kept current; newest first)
 
+- 12-12 rolls PR (claude/turret-rolls-*, on #1355): gun and turret rolls wider (SIGMA ~1.6x, slots 0.9, shots 1.3) and lean better with depth (`LUCK` 0.125/planet past 1, cap 1; grade takes 0.25 of it so prices stay). Scott 09:02Z. Numbers in Reports/turret-dps-2026-12-12 *Rolls*.
+
 - 2026-12-12 (lane thread): Scott 06:14Z, store turrets read under the
   starter. The shop's turret formula read 8 of 11 families under the
   Sentry and the pane weighed turrets against the squad's gun. Range box
