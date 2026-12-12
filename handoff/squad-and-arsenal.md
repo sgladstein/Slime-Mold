@@ -93,7 +93,6 @@ memory).
 
 ## State (kept current; newest first)
 
-- 12-12 rolls PR (claude/turret-rolls-*, on #1355): gun and turret rolls wider (SIGMA ~1.6x, slots 0.9, shots 1.3) and lean better with depth (`LUCK` 0.125/planet past 1, cap 1; grade takes 0.25 of it so prices stay). Scott 09:02Z. Numbers in Reports/turret-dps-2026-12-12 *Rolls*.
 
 - 2026-12-12 (lane thread): Scott 06:14Z, store turrets read under the
   starter. The shop's turret formula read 8 of 11 families under the
@@ -106,6 +105,7 @@ memory).
   Fan 1.5 -> 2.0, `TURRET_FIT` refit, ledger row (bot 8/9 a255 -> a264).
   Open: the Picket still trails the Sentry at 30 cells (rate and spread
   don't move it); the bot's turret buying is unmeasured on the curve.
+- 12-12 rolls PR (claude/turret-rolls-*, on #1355): gun and turret rolls wider (SIGMA ~1.6x, slots 0.9, shots 1.3) and lean better with depth (`LUCK` 0.125/planet past 1, cap 1; grade takes 0.25 of it so prices stay). Scott 09:02Z. Numbers in Reports/turret-dps-2026-12-12 *Rolls*.
 - 2026-12-11 (thread "Rework the shield as a battery", branch
   `claude/project-thread-es81aq`): the energy shield is a battery Space
   turns on and off (Scott 22:53Z), drained by time only; per-squad share
