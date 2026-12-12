@@ -85,7 +85,7 @@ impl Waders {
 
     /// The planet's waders: one per 300 shallow spots, two to eight, a
     /// bird or two a stretch of shore, away from where the squad lands.
-    pub(super) fn new(land: &Land, flora: Option<u8>, seed: u64, away: &[(f32, f32)]) -> Self {
+    pub(super) fn new(land: &Land, flora: Option<u8>, seed: u64, away: &[(f32, f32)], t0: f32) -> Self {
         let mut rng = Rng::new(seed ^ 0x3AD3_5EED_0000_0002);
         let mut spots = Vec::new();
         if !matches!(flora, Some(6) | Some(7)) {
@@ -111,7 +111,7 @@ impl Waders {
                     y: p.1,
                     h: rng.f() * TAU,
                     act: Act::Still,
-                    until: 1.0 + 4.0 * rng.f(),
+                    until: t0 + 1.0 + 4.0 * rng.f(),
                     to: p,
                     neck: 1.0,
                     jab: 0.0,
@@ -129,17 +129,26 @@ impl Waders {
     }
 
     /// Shallows 50 to 220 cells off, as far as can be from `from` and
-    /// clear of the soldiers and the slime.
-    fn refuge(&mut self, at: (f32, f32), from: (f32, f32), soldiers: &Pts, slime: &Slime) -> (f32, f32) {
-        let mut best = at;
+    /// clear of the soldiers and the slime; on water with none that far
+    /// (a small lake), the best of the rest at least 12 off, or, with
+    /// none of those either, the bank 40 cells straight away from it.
+    /// (It returned its own spot: landing at once, it was put up again
+    /// the next step and fluttered in place; the 12-12 review.)
+    fn refuge(&mut self, at: (f32, f32), from: (f32, f32), land: &Land, soldiers: &Pts, slime: &Slime) -> (f32, f32) {
+        let a = (at.1 - from.1).atan2(at.0 - from.0);
+        let (w, h) = (land.w as f32 - 2.0, land.h as f32 - 2.0);
+        let mut best = ((at.0 + a.cos() * 40.0).clamp(2.0, w.max(2.0)), (at.1 + a.sin() * 40.0).clamp(2.0, h.max(2.0)));
         let mut score = f32::NEG_INFINITY;
         for _ in 0..24 {
             let p = self.spots[self.rng.int(0, self.spots.len())];
             let d = hyp(p.0 - at.0, p.1 - at.1);
-            if !(50.0..=220.0).contains(&d) {
+            if d < 12.0 {
                 continue;
             }
             let mut s = hyp(p.0 - from.0, p.1 - from.1);
+            if !(50.0..=220.0).contains(&d) {
+                s -= 1000.0;
+            }
             if soldiers.any_within(p.0, p.1, 45.0) {
                 s -= 200.0;
             }
@@ -175,7 +184,7 @@ impl Waders {
                 }
             }
             if let Some(q) = threat {
-                let to = self.refuge((x, y), q, soldiers, slime);
+                let to = self.refuge((x, y), q, land, soldiers, slime);
                 let b = &mut self.list[k];
                 b.repick = t + 2.0;
                 if b.act != Act::Fly {
@@ -218,13 +227,29 @@ impl Waders {
                                     b.act = Act::Strike;
                                     b.until = t + 0.5;
                                 } else if r < 0.75 {
-                                    // a few slow steps along the shallows
-                                    let a = b.h + (r2 - 0.5) * 2.4;
+                                    // a few slow steps along the shallows:
+                                    // ahead if it can, else any way (a
+                                    // band of shallows is a cell or two
+                                    // wide: ahead alone, most turned away)
                                     let s = 3.0 + 6.0 * r2;
-                                    let p = (b.x + a.cos() * s, b.y + a.sin() * s);
-                                    if land.inside(p.0, p.1, 1.0) && shallow(land, p.0, p.1) {
+                                    let mut p = (b.x, b.y);
+                                    for j in 0..8 {
+                                        let a = b.h + if j == 0 { (r2 - 0.5) * 2.4 } else { (self.rng.f() - 0.5) * TAU };
+                                        let q = (b.x + a.cos() * s, b.y + a.sin() * s);
+                                        if land.inside(q.0, q.1, 1.0) && shallow(land, q.0, q.1) {
+                                            p = q;
+                                            break;
+                                        }
+                                    }
+                                    if p != (b.x, b.y) {
                                         b.act = Act::Stalk;
                                         b.to = p;
+                                        // time for the steps and a
+                                        // little over (without it the
+                                        // old `until` ended the stalk
+                                        // the next step: it never
+                                        // walked; the 12-12 review)
+                                        b.until = t + s / STALK * 1.5 + 1.0;
                                     } else {
                                         b.h = wrap(b.h + (r2 - 0.5) * 2.0);
                                         b.until = t + 1.5;
@@ -352,15 +377,23 @@ mod tests {
         for b in &f.wading_birds.list {
             assert!(shallow(&f.land, b.x, b.y), "a wader placed out of the shallows at {:.0},{:.0}", b.x, b.y);
         }
-        // quiet for 30 s: they stay in the shallows
+        // quiet for 30 s: they stay in the shallows, and stalk along them
+        // (each stalk ended the step after it began until the 12-12
+        // review: none walked)
         let mut t = 0.0;
+        let mut walked = 0.0;
         while t < 30.0 {
+            let was: Vec<(f32, f32)> = f.wading_birds.places().collect();
             t += 1.0 / 30.0;
             f.step(&now(t, &[]));
-            for b in &f.wading_birds.list {
+            for (b, p) in f.wading_birds.list.iter().zip(&was) {
                 assert!(b.act == Act::Fly || f.land.wet(b.x, b.y), "a wader walked out of the water at {:.0},{:.0}", b.x, b.y);
+                if b.act == Act::Stalk {
+                    walked += hyp(b.x - p.0, b.y - p.1);
+                }
             }
         }
+        assert!(walked > 2.0 * n as f32, "{n} waders stalked {walked:.1} cells in 30 s");
         // a soldier walks up to the first: it flies, and lands in other
         // shallows well away
         let (x0, y0) = (f.wading_birds.list[0].x, f.wading_birds.list[0].y);

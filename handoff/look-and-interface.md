@@ -136,9 +136,19 @@ field), lizards on the rock's rim; each their own random numbers. Then (Scott
 the same herd rules: `an_grazer` hands kins 1-5 to `an_strider` (giraffe-like,
 its shadow its side view; claim box 1.95), `an_newt`, `an_hopper`,
 `an_rooter`, `an_woolly` (yak); the meadow keeps the shell. Barrens herds
-need `Land::lush` 0.12. Then (#1351 merged) each kind walks at its own pace (`step_grazers`, after
-the speed cap's uphill share; the hopper stops between hops, `HOP_STRIDES`).
-Open: a 1070 timing of the new shading and marks.
+need `Fauna::lush` 0.12. Then (#1351 merged) each kind walks at its own pace
+(`step_grazers`, `pace`: it scales the push too when over 1, else a higher
+cap was never reached; the hopper stops between hops, `HOP_STRIDES`, and is
+drawn by `Grazer::bound`, its will to go). Adversarial review (Scott 15:44Z,
+four reviewers; report section "Round 5"): fixed herons that never stalked,
+lizards spinning, raptors snapping a quarter turn onto a thermal, first
+timers in game time; striders' shadows go in first as their own marks
+(`draw.rs`) so they no longer cut other bodies; claim boxes 1.15 for
+grazers, the strider's stretched down the light; the heron's standing
+shadow its side view; newt four legs, bold spots; hopper darker; yak horns
+wider; jungle animals under the plant canopy are veiled by it
+(`an_canopy`). Open: a 1070 timing (his PC is paused); at zoom 6 the
+mammals are still a few pixels (the 12-05 dead end on deer-like grazers).
 WGSL reserves `throw` and `patch` as names.
 
 **Five more behaviours, 12-12** (Scott 04:03Z "Brinstorm additional animal

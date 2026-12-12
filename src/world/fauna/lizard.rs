@@ -77,7 +77,7 @@ impl Lizards {
 
     /// The planet's lizards: one per 220 cells of rock rim, three to
     /// fourteen, half as many again on the barrens and the highlands.
-    pub(super) fn new(land: &Land, flora: Option<u8>, seed: u64, away: &[(f32, f32)]) -> Self {
+    pub(super) fn new(land: &Land, flora: Option<u8>, seed: u64, away: &[(f32, f32)], t0: f32) -> Self {
         let (w, h) = (land.w, land.h);
         let mut rng = Rng::new(seed ^ 0x112A_4D50_0000_0003);
         let rim = edt(w, h, |i| !land.stone[i] || land.wet[i]);
@@ -110,7 +110,7 @@ impl Lizards {
                     y: p.1,
                     h: rng.f() * TAU,
                     act: Act::Bask,
-                    until: 1.0 + 6.0 * rng.f(),
+                    until: t0 + 1.0 + 6.0 * rng.f(),
                     to: p,
                     gait: rng.f() * TAU,
                     run: 0.0,
@@ -149,7 +149,14 @@ impl Lizards {
             let near = |r: f32| soldiers.nearest(x, y, r).map(|(p, _)| p);
             let threat = near(SHY)
                 .or_else(|| shots.iter().find(|s| s.2 > t - 1.0 && hyp(s.0 - x, s.1 - y) < SHOT_SHY).map(|s| (s.0, s.1)))
-                .or_else(|| (slime.raw_d(x, y, SLIME_SHY) <= SLIME_SHY).then_some((x + 1.0, y)));
+                .or_else(|| {
+                    // away from the walkers' middle near it (it ran west
+                    // from any slime: the 12-12 review)
+                    (slime.raw_d(x, y, SLIME_SHY) <= SLIME_SHY).then(|| {
+                        let c = slime.near(x, y, SLIME_SHY + 2.0).1;
+                        if hyp(c.0 - x, c.1 - y) > 0.1 { c } else { (x + 1.0, y) }
+                    })
+                });
             let act = self.list[k].act;
             if let Some(q) = threat {
                 if act != Act::Hide && !(act == Act::Dart && self.list[k].until.is_infinite()) {
@@ -221,12 +228,18 @@ impl Lizards {
             if b.act == Act::Dart && b.until.is_finite() && b.to == (b.x, b.y) {
                 let (x, y, h) = (b.x, b.y, b.h);
                 let to = self.run_to(x, y, h, 3.0, RUN.0, RUN.1);
+                let r = self.rng.f();
                 let b = &mut self.list[k];
                 match to {
                     Some(p) => b.to = p,
                     None => {
+                        // nowhere to run that way: it turns and basks a
+                        // while before it looks again (with `until` left
+                        // at 0 it looked again every step and spun on
+                        // the spot; the 12-12 review)
                         b.act = Act::Bask;
                         b.h = wrap(b.h + 1.5);
+                        b.until = t + 1.0 + 2.0 * r;
                     }
                 }
             }
@@ -271,6 +284,32 @@ mod tests {
 
     fn now<'a>(t: f32, soldiers: &'a [(f32, f32, bool)]) -> Now<'a> {
         Now { t, soldiers, stepped: true, shots: &[], bullets: &[], bare: None, slime: None, wall: None, front: None, turrets: &[], charge: &[] }
+    }
+
+    #[test]
+    fn a_lizard_with_nowhere_to_run_turns_now_and_then_and_never_spins() {
+        // a scrap of rock rim too small for any run (2-9 cells)
+        let (w, h) = (40, 40);
+        let mut rim = vec![0.0; w * h];
+        for y in 19..21 {
+            for x in 19..21 {
+                rim[y * w + x] = 1.0;
+            }
+        }
+        let mut z = Lizards { list: Vec::new(), rng: Rng::new(5), rim, w, h };
+        z.list.push(Lizard { x: 20.0, y: 20.0, h: 0.0, act: Act::Bask, until: 0.5, to: (20.0, 20.0), gait: 0.0, run: 0.0, curl: 0.0, show: 1.0, look: 0.0, size: 1.0 });
+        let (soldiers, slime) = (Pts::new(w, h), Slime::empty(w, h));
+        let mut turns = 0;
+        let mut t = 0.0;
+        while t < 20.0 {
+            let was = z.list[0].h;
+            z.step(1.0 / 30.0, t, &soldiers, &slime, &[]);
+            t += 1.0 / 30.0;
+            turns += usize::from(wrap(z.list[0].h - was).abs() > 1.0);
+        }
+        // a look round every 1-3 s (it turned every step, spinning, until
+        // the 12-12 review)
+        assert!((4..=20).contains(&turns), "{turns} sharp turns in 20 s");
     }
 
     #[test]
