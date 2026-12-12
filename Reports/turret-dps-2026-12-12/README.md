@@ -72,3 +72,19 @@ is its own job.
   a follow-up with bot numbers.
 
 `guns-tab-mortar.jpg`: `run=1 menu=shop-mid@Guns@Mortar at=1`.
+
+## Follow-up: the Picket and the Fan lifted
+
+Planet-1 average rate: Picket 0.45 to 1.0 (the Sentry's), Fan 1.5 to 2.0.
+Range box as above, two seeds (`raw/lift-*.txt`):
+
+| | 10 cells | 30 cells | 40 cells |
+|---|---|---|---|
+| Sentry | 11.6 | 3.4 | 0.25 |
+| Picket (was 5.5 / 1.4) | 11.6 (1.00x) | 2.1 (0.63x) | 3.0 (12x) |
+| Fan (was 9.6 / 5.3) | 13.3 (1.15x) | 6.6 (1.96x) | |
+
+The Picket kills what the Sentry does up close, still trails it at 30 cells
+(its rate didn't move that number: 0.9 and 1.0 both read 2.1; the Sentry's
+spread on it didn't either), and is the aimed turret that reaches 40 cells,
+with its budget of 9. `TURRET_FIT` refit for both.
