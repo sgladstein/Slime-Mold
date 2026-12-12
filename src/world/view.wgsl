@@ -2218,7 +2218,7 @@ const FEN_SHALLOW: vec3<f32> = vec3<f32>(36.0, 50.0, 38.0);
 // a ripple's crest takes of it.
 const WATER_BED: vec3<f32> = vec3<f32>(24.0, 46.0, 50.0);
 const WATER_SKY: vec3<f32> = vec3<f32>(0.6, 0.75, 1.1);
-const WATER_RIPPLE: f32 = 15.0;
+const WATER_RIPPLE: f32 = 10.0;
 fn wet_rgb() -> vec3<f32> { return select(WET_RGB, FEN_WET_RGB, P.flora == 2u); }
 fn deep_rgb() -> vec3<f32> { return select(DEEP_RGB, FEN_DEEP_RGB, P.flora == 2u); }
 // Weathered grey-brown, its value between rock and soft rock: gold is
@@ -5442,7 +5442,13 @@ fn soil_detail(x: f32, y: f32, bare: f32) -> vec4<f32> {
         var sky = WATER_SKY;
         if (P.sky != 0u) { sky = planet_sky(P.flora); }
         let open = smoothstep(0.1, 0.6, depth);
-        let zf = smoothstep(3.0, 7.0, P.look_zoom) * open;
+        // The ripples' crests fade in by their size in drawn pixels (12-12,
+        // Scott 05:04Z: "at some zooms it looks like it is writhing and
+        // flashing"): a crest's band repeats every 1.85 cells, so by the
+        // look zoom (3 to 7) they were 4-6 pixels apart at zoom 3 and,
+        // below 100% World detail, fewer, and aliased into crawling moire
+        // as the surface drifted. Now from 4.5 to 9 drawn pixels a cell.
+        let zf = smoothstep(4.5, 9.0, P.zoom) * open;
         let fl = flow_at(x, y);
         let bank_on = WATER_FOAM > 0.0 && depth < 0.5 && P.look_zoom > 2.0;
         let surf = water_surface(p, fl, zf > 0.0, bank_on);
@@ -5470,7 +5476,7 @@ fn soil_detail(x: f32, y: f32, bare: f32) -> vec4<f32> {
         if (bank_on) {
             let edge = 1.0 - smoothstep(0.05, 0.5, depth);
             let runs = 0.35 + 0.65 * min(length(fl) / FLOW_FULL, 1.0);
-            fleck = smoothstep(0.45, 0.72, surf.z) * edge * runs * smoothstep(2.0, 4.0, P.look_zoom) * WATER_FOAM;
+            fleck = smoothstep(0.45, 0.72, surf.z) * edge * runs * smoothstep(4.0, 7.0, P.zoom) * WATER_FOAM;
         }
         if (w.w >= 0.999) {
             want = mix(water, WATER_FOAM_RGB, fleck);
@@ -6041,7 +6047,11 @@ fn flow_at(x: f32, y: f32) -> vec2<f32> {
 // holds a whole number of them: `water_t` wraps there).
 // The sun's glint on the ripples' crests and the bank's foam (its
 // strength and colour), `soil_detail`'s water.
-const WATER_GLINT: f32 = 15.0;
+// The sun's glints on the crests: 0 since 12-12 (Scott, twice: "too
+// shimmery", then "writhing and flashing"); each glint is a short piece of
+// a crest's top that winks on and off as the two layers cross-fade, so at
+// any strength they read as flashing.
+const WATER_GLINT: f32 = 0.0;
 const WATER_FOAM: f32 = 0.7;
 const WATER_FOAM_RGB: vec3<f32> = vec3<f32>(78.0, 92.0, 94.0);
 const WATER_WIND: vec2<f32> = vec2<f32>(0.11, -0.06);
