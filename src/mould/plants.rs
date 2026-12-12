@@ -483,6 +483,7 @@ fn moisture_by(w: usize, h: usize, water: &[bool], kind: &[u8], base: f32, sprea
 /// that order: the planet keeps exactly as much dry and damp ground as
 /// before, so fire's reach moves little, but the dry ground is the crests
 /// and open sunny slopes and the damp the hollows and the woods' shade.
+#[allow(clippy::too_many_arguments)]
 pub fn moisture_on_land(w: usize, h: usize, water: &[bool], kind: &[u8], seed: u32, base: f32, spread: f32, land: &[f32]) -> Vec<f32> {
     let old: Vec<f32> = (0..w * h).map(|i| patches(i % w, i / w, seed)).collect();
     let mut values = old.clone();

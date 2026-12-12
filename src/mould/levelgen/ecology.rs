@@ -623,13 +623,13 @@ fn succeed(p: &Planet, m: &Map, land: &Land) -> (Vec<Tree>, Past) {
             let reach = hr.range(1.5, 3.0);
             past.flood = reach;
             let mut drowned = 0;
-            for s in 0..sw * sh {
+            for (s, site) in at.iter_mut().enumerate() {
                 let (sx, sy) = mid(s % sw, s / sw);
                 let b = land.block(sx, sy);
                 if land.water[b] < 48.0 && land.rise[b] < reach {
-                    if let Some(t) = at[s] {
+                    if let Some(t) = *site {
                         if t.kind == SNAG_AT || kinds[t.kind].form != WILLOW {
-                            at[s] = None;
+                            *site = None;
                             drowned += 1;
                         }
                     }
