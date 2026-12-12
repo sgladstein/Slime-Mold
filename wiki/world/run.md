@@ -230,6 +230,8 @@ pick puts it in the loadout shown (`OWNED`). Until then the loadouts were
 small buttons on the bottom bar beside Reroll and Hold, and the owned
 things were spread over Guns, Buildings and Tools.
 
+Since 2026-12-12 (the owner, 09:02Z: "They should vary more and be more likely to be good as later planets" and "Guns should also work that way") gun and turret rolls spread wider (`guns::SIGMA`, `turrets::SIGMA` about 1.6x, slot and shot spreads 0.9 and 1.3) and lean better with depth (`LUCK` 0.125 a planet, at most 1, added to every draw past planet 1; the grade that sets the price takes only a quarter of it, so a planet's prices stay where they were): at planet 9, 82% of guns beat the rifle both standing and walking in (74% before) and 50% of turret designs beat the Sentry near and far (35%) ([report](../../Reports/turret-dps-2026-12-12/README.md), *Rolls*).
+
 ## The star map
 
 Since 2026-11-26 (the owner's pick of directions 1 and 4,
