@@ -2156,3 +2156,46 @@ Predictions, written before the batch:
 Keep line (the front's own band, per step, paired maps): fell 0.75-1.5x
 `raid`'s (or within 8) and maps lost within 1. Out of band: a Hard-only
 softening (fewer holders charge, or a smaller bite) gets one batch.
+
+Scored 03:2xZ (Arms run 48917897426, all 32 games; reader
+`research/slime-model/swarm_read.py`, bursts from the play log's `fell`
+lines, by= tags):
+
+| step | arm | soldiers fell (paired more/fewer against raid) | maps lost (won, open) | fell by the front | maps with waves | biggest 5 s loss to the front |
+|---|---|---|---|---|---|---|
+| 5 | raid | 94 | 5 (0, 3) | 0 | 0 | - |
+| 5 | now | 113 (4/3) | 5 (0, 3) | 21 | 3 | 11 (seed 8) |
+| 6 | raid | 58 | 1 (0, 7) | 0 | 0 | - |
+| 6 | now | 93 (5/2) | 2 (0, 6) | 43 | 7 | 9 (seed 10) |
+
+Most of step 5's soldiers fell to plain bites, hunters and surges in both
+arms (front 21 of 113); seed 3's 13 in 5 s at 1:34 happens in both arms,
+before the first wave (2:34-2:45).
+
+1. Fell 1.0-2.0x raid's: RIGHT (1.20x, 1.60x).
+2. Lost at least raid's, at most + 2: RIGHT (5/5, 2/1).
+3. A front wave felling 8+ in 5 s on 2+ maps a step: WRONG (1 a step);
+   raids doing so on at most 1: RIGHT (none).
+
+Keep line: step 5 IN (1.20x, lost equal); step 6 OUT on fell (1.60x,
+35 more over 8 maps), lost within 1.
+
+## 2026-12-12 03:3xZ: the Swarmer's front on Hard, batch 2 (lab)
+
+One batch of a Hard softening. Arms: `now` (again, to check the games
+repeat), `f90` (`set=front=90`: the muster fills a third slower),
+`b2` (`lunge_bite=2`, half today's 4: a lunging walker bites half as
+hard). Hard steps 5-6, the same 8 maps each, 300 s. Scored against batch
+1's `raid` on paired maps.
+
+Predictions:
+1. `now` repeats batch 1's games exactly.
+2. `f90`: step 6 fell 0.75-1.5x raid's (at most 87), maps lost within 1;
+   step 5 still in band.
+3. `b2`: fell by the front at most half of `now`'s on each step; step 6
+   fell at most 80.
+
+Keep line as batch 1's. If an arm passes both steps, it lands as the
+Swarmer's Hard rule (by the pip, in `run.rs`); if none does, the front
+stays as it is on Hard (its step 5 is in band) and the numbers go to the
+bot thread.

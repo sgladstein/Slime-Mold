@@ -1,35 +1,50 @@
-# LAB (12-12, the Swarmer's front on Hard): today's front (now) against the raids it
-# replaced (raid: front 0) on Hard steps 5-6, main + #1327 + #1331 (Hard lands at half size).
-# The plan without its opening look-ahead. ARM DEPTH SEED SECS:PIP [args]; line i to shard i mod 18.
+# LAB (12-12, the Swarmer's front on Hard, batch 2): now, f90 (front 90), b2 (lunge_bite 2)
+# on Hard steps 5-6. ARM DEPTH SEED SECS:PIP [args]; line i to shard i mod 18.
 now 5 1 300:hard
-raid 5 1 300:hard set=front=0
+f90 5 1 300:hard set=front=90
+b2 5 1 300:hard lunge_bite=2
 now 5 3 300:hard
-raid 5 3 300:hard set=front=0
+f90 5 3 300:hard set=front=90
+b2 5 3 300:hard lunge_bite=2
 now 5 4 300:hard
-raid 5 4 300:hard set=front=0
+f90 5 4 300:hard set=front=90
+b2 5 4 300:hard lunge_bite=2
 now 5 5 300:hard
-raid 5 5 300:hard set=front=0
+f90 5 5 300:hard set=front=90
+b2 5 5 300:hard lunge_bite=2
 now 5 6 300:hard
-raid 5 6 300:hard set=front=0
+f90 5 6 300:hard set=front=90
+b2 5 6 300:hard lunge_bite=2
 now 5 8 300:hard
-raid 5 8 300:hard set=front=0
+f90 5 8 300:hard set=front=90
+b2 5 8 300:hard lunge_bite=2
 now 5 9 300:hard
-raid 5 9 300:hard set=front=0
+f90 5 9 300:hard set=front=90
+b2 5 9 300:hard lunge_bite=2
 now 5 10 300:hard
-raid 5 10 300:hard set=front=0
+f90 5 10 300:hard set=front=90
+b2 5 10 300:hard lunge_bite=2
 now 6 2 300:hard
-raid 6 2 300:hard set=front=0
+f90 6 2 300:hard set=front=90
+b2 6 2 300:hard lunge_bite=2
 now 6 3 300:hard
-raid 6 3 300:hard set=front=0
+f90 6 3 300:hard set=front=90
+b2 6 3 300:hard lunge_bite=2
 now 6 4 300:hard
-raid 6 4 300:hard set=front=0
+f90 6 4 300:hard set=front=90
+b2 6 4 300:hard lunge_bite=2
 now 6 5 300:hard
-raid 6 5 300:hard set=front=0
+f90 6 5 300:hard set=front=90
+b2 6 5 300:hard lunge_bite=2
 now 6 6 300:hard
-raid 6 6 300:hard set=front=0
+f90 6 6 300:hard set=front=90
+b2 6 6 300:hard lunge_bite=2
 now 6 8 300:hard
-raid 6 8 300:hard set=front=0
+f90 6 8 300:hard set=front=90
+b2 6 8 300:hard lunge_bite=2
 now 6 9 300:hard
-raid 6 9 300:hard set=front=0
+f90 6 9 300:hard set=front=90
+b2 6 9 300:hard lunge_bite=2
 now 6 10 300:hard
-raid 6 10 300:hard set=front=0
+f90 6 10 300:hard set=front=90
+b2 6 10 300:hard lunge_bite=2
