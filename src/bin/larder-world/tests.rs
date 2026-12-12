@@ -3251,6 +3251,52 @@ fn several_cards_ride_on_trial_and_only_buy_spends() {
     assert_eq!(r.cards.len(), 4);
 }
 
+/// **A tried card comes out of the gun easily** (the owner, 2026-12-11
+/// 21:15Z: "in the shop it should be easy to take test cards/bullet out
+/// of you gun. It isn't now"): its gun copy's button (or a drag off the
+/// gun) puts it back on the shelf, off the trial, nothing paid; Put back
+/// works on the gun copy too.
+#[test]
+fn a_tried_card_comes_out_of_the_gun_back_to_the_shelf() {
+    use slime_mould::mould::run::Pick;
+    use slime_mould::world::start::StartEvent;
+    let mut app = App::new(run_base());
+    app.menu = Some(start_menu(&run_base()));
+    let mut r = Run::new(9);
+    r.points = 10_000;
+    r.cards = vec![(rounds::Card::Rate, true)];
+    r.offers = vec![rounds::Card::Pierce, rounds::Card::Wide];
+    app.run = Some(r);
+    app.show_shop();
+    let before = app.run.clone().unwrap();
+    let offer_row = |app: &App, k: usize| app.trial_run().map_or(app.run.as_ref().unwrap(), |t| t).shop().iter().position(|r| r.pick == Pick::Offer(k)).unwrap();
+    // The gun copy of tried card `c`: its row in the copy's shop.
+    let gun_row = |app: &App, c: rounds::Card| {
+        let t = app.trial_run().unwrap();
+        let ci = t.cards.iter().rposition(|o| o.0 == c && o.1).unwrap();
+        t.shop().iter().position(|r| r.pick == Pick::Card(ci)).unwrap()
+    };
+    // Both dragged onto the gun: on trial.
+    app.menu_event(StartEvent::Move(offer_row(&app, 0), 0)).unwrap();
+    app.menu_event(StartEvent::Move(offer_row(&app, 1), 0)).unwrap();
+    assert_eq!(app.trial.as_ref().unwrap().offers(), [0, 1]);
+    // Pierce's gun copy taken out (its button, or dragged off the gun):
+    // off the trial and out of the gun, Wide still on.
+    let at = gun_row(&app, rounds::Card::Pierce);
+    app.menu_event(StartEvent::Buy(at)).unwrap();
+    app.sync_trial();
+    assert_eq!(app.trial.as_ref().unwrap().offers(), [1]);
+    assert!(!app.trial_run().unwrap().cards.iter().any(|o| o.0 == rounds::Card::Pierce));
+    assert_eq!(app.run.as_ref(), Some(&before), "taking it out pays nothing");
+    // Wide's gun copy Put back: the trial ends, the run as it was.
+    let at = gun_row(&app, rounds::Card::Wide);
+    app.menu_event(StartEvent::PutBack(at)).unwrap();
+    app.sync_trial();
+    assert!(app.trial.is_none());
+    assert_eq!(app.run.as_ref(), Some(&before));
+    assert_eq!(app.run.as_ref().unwrap().offers, before.offers, "both still on the shelf");
+}
+
 /// **A card tried on over a full gun** (2026-11-28): it waits in the bag,
 /// dropped on a slot it takes that slot and the card there goes to the
 /// bag; when the trial ends that card is back in its slot, and bought
@@ -3588,6 +3634,62 @@ fn a_held_move_builds_its_route_while_held() {
     assert_eq!(*pts.last().unwrap(), at, "the route ends at the point");
     app.squad_button(Button::Right, false);
     assert!(app.sq.as_ref().unwrap().route.is_none(), "the preview goes with the button");
+}
+
+/// **A move's route shows at once, paused too** (owner 2026-12-11 23:13Z:
+/// "When you first click to move, it shows the path as the birds fly and
+/// then when the squad actually starts to move then it shows the
+/// pathfinding path. It should immediately find the pathfinding path and
+/// show that even while paused"). A click past rock, the button down and
+/// up in one frame, and no game step after: the window's map is kept
+/// (`SquadInput::sent`) and built on each frame, and the route read down
+/// it walks round the rock, while the game built no map of its own.
+#[test]
+fn a_sent_move_shows_its_route_at_once_while_paused() {
+    let Some((device, queue)) = gpu() else { return };
+    let mut app = offscreen(squad_args(true), (640, 400), &device, &queue).unwrap();
+    let dt = 1.0 / 60.0;
+    app.squad_frame(dt);
+    let (m, at, maps) = {
+        let g = app.game.as_ref().unwrap();
+        let q = g.active.unwrap();
+        let m = g.middle(q).unwrap();
+        let sc = g.world.scale();
+        // The nearest standable point round the squad that it can't walk
+        // straight to.
+        let mut best = None;
+        for r in (20..120).step_by(4) {
+            for k in 0..32 {
+                let a = k as f32 / 32.0 * std::f32::consts::TAU;
+                let p = (m.0 + a.cos() * r as f32 * sc, m.1 + a.sin() * r as f32 * sc);
+                let blocked = (1..64).any(|i| {
+                    let f = i as f32 / 64.0;
+                    !g.standable(m.0 + (p.0 - m.0) * f, m.1 + (p.1 - m.1) * f)
+                });
+                if best.is_none() && g.standable(p.0, p.1) && blocked {
+                    best = Some(p);
+                }
+            }
+        }
+        (m, best.expect("a point past rock"), g.paths_built())
+    };
+    let c = app.camera.to_screen(at);
+    app.controls.cursor = Some(c);
+    app.hud.moved(Some(c));
+    assert!(app.squad_button(Button::Right, true));
+    app.squad_button(Button::Right, false);
+    let mut frames = 0;
+    while app.sq.as_ref().unwrap().sent.as_ref().is_none_or(|r| r.map.is_empty()) && frames < 60 {
+        app.squad_frame(dt);
+        frames += 1;
+    }
+    assert!(frames <= 12, "built within a few frames: {frames}");
+    let g = app.game.as_ref().unwrap();
+    assert_eq!(g.paths_built(), maps, "the game built no map: it is paused");
+    let r = app.sq.as_ref().unwrap().sent.as_ref().unwrap();
+    let pts = g.route_on(&r.map, r.goal, m, at);
+    assert!(pts.len() > 2, "the route goes round the rock, not straight: {pts:?}");
+    assert!(g.route(g.active.unwrap(), m, at, true).len() == 2, "the game's own route is still the straight line");
 }
 
 /// A run's planet is named by its step, as the landing and mission cards

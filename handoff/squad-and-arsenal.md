@@ -93,6 +93,26 @@ memory).
 
 ## State (kept current; newest first)
 
+- 2026-12-11 (thread "Rework the shield as a battery", branch
+  `claude/project-thread-es81aq`): the energy shield is a battery Space
+  turns on and off (Scott 22:53Z), drained by time only; per-squad share
+  of charge, kept on a split, size-weighted on a merge or join
+  (`shields.rs` `battery_turn`, `shield_split`, `shield_merge`; hooks in
+  `squads.rs` `split_these`, `Cmd::Join`, `Cmd::Merge`, and a link's Space
+  in `squad_cmd`). Repulse and Pulse pay charge; the bots wait for 30% and
+  turn it off after 2 s calm (`strat.rs`). Old shield: Experiments row
+  `old_shield` (`set=shield_battery=0`). Open: Scott's play notes on the
+  numbers (8 s / 30 s at level 1).
+
+- 2026-12-11 (lane thread): Scott 21:15Z, taking tried cards out of the
+  gun was hard. A tried card's gun copy now has Put back (its button),
+  and a gun card dropped anywhere off the slots comes out (`drop_at`
+  in `start.rs`; tried ones go back to the shelf via `trial_event` /
+  `App::tried_card` in the window's `menu.rs`). Test
+  `a_tried_card_comes_out_of_the_gun_back_to_the_shelf`. Headless
+  `menu=shop@Cards@A@B@gun:A` picks A's gun copy. Gotcha: `drag=` on
+  `menu=shop-mid` jumps to the star map after a trial move (that shop has
+  a route pick pending), so film trials with `@` picks on `menu=shop`.
 - 2026-12-04 (thread "Make hills slow soldiers and extend sight"): Scott's
   card 07:00Z, height changes play. `larder_world/hills.rs` (`HillRules`
   as `Rules::hill`, keys `hill_climb`, `hill_descend`, `hill_sight`, ...;

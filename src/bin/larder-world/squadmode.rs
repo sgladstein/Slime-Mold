@@ -184,7 +184,7 @@ pub(super) fn squad_help() -> Vec<(String, String)> {
         ("Ctrl + 1-9".into(), "Link that squad with yours while they touch (again: unlink); a link is commanded as one".into()),
         ("Camera".to_string(), String::new()),
         ("Wheel, middle drag".into(), "Zoom, pan; Space brings the camera back".into()),
-        ("Space".into(), "Raise the energy shield's bubble; again, its Shield pulse. With no shield: the camera back to your squad; while it follows, to the newest alert (a raid, landing ore), and again back".into()),
+        ("Space".into(), "Turn the energy shield on or off. With no shield: the camera back to your squad; while it follows, to the newest alert (a raid, landing ore), and again back".into()),
         ("Click a building".into(), "With no squad commanded: select it (its health and state; cancel, demolish, upgrade, switch)".into()),
     ]
     .into_iter()
@@ -237,6 +237,15 @@ pub(super) struct SquadInput {
     /// The walking map to the held move's point, being built
     /// (`RoutePreview`).
     pub(super) route: Option<RoutePreview>,
+    /// The last move sent's walking map, kept from the held move's
+    /// (`route`) and built on each frame, paused or not, till the squad's
+    /// own map serves its route (`draw.rs::order_path`). Owner 2026-12-11
+    /// 23:13Z: "When you first click to move, it shows the path as the
+    /// birds fly and then when the squad actually starts to move then it
+    /// shows the pathfinding path. It should immediately find the
+    /// pathfinding path and show that even while paused". The game builds
+    /// a squad's map only as it walks, never while paused.
+    pub(super) sent: Option<RoutePreview>,
     /// Held moves whose ghost has shown on this PC, read from the settings
     /// file (`HINT_KEYS`) the first time one shows: a spread drag's, then a
     /// front rank's, each its own count (review 2026-11-30: shared, three
@@ -1240,6 +1249,7 @@ impl App {
         let at = self.cursor_world();
         let between = self.between();
         self.move_drag(dt);
+        self.sent_frame();
         // A selected wall's wear read again once a game second (a read of
         // its rows on the GPU), so its panel and Repair stay current.
         if let (Some(b), Some(g)) = (self.building_sel, self.game.as_mut()) {
@@ -1346,22 +1356,10 @@ impl App {
         let mut route = self.sq.as_mut().unwrap().route.take();
         let stale = route.as_ref().is_none_or(|r| r.cell != cell);
         if stale && route.as_ref().is_none_or(|r| r.build.is_none()) {
-            let ok = g.standable_cells();
-            // A point on rock or a wall maps from the nearest standable
-            // cell, as an order's goal is moved onto ground.
-            let goal = nearest_ok(w, h, &ok, cell);
-            let old = route.take();
-            let (shown, map) = old.map_or((to, Vec::new()), |o| (o.goal, o.map));
-            route = Some(RoutePreview { cell, goal: shown, want: to, build: Some(MapBuild::new(w, h, goal, ok)), map });
+            route = Some(Self::route_to(g, to, route.take()));
         }
         if let Some(r) = route.as_mut() {
-            if let Some(b) = r.build.as_mut() {
-                b.advance(w, h, ROUTE_POPS);
-                if b.done() {
-                    r.map = r.build.take().unwrap().map();
-                    r.goal = r.want;
-                }
-            }
+            Self::route_advance(g, r);
         }
         // No cursor over the world (it is over the HUD, or a film has
         // none): the spread and the facing stay as they are.
@@ -1386,6 +1384,38 @@ impl App {
         if d.shown && self.sq.as_ref().unwrap().ghost_hints[h].is_none() {
             let saved = if self.window.is_some() { settings::get(HINT_KEYS[h]).and_then(|v| v.parse().ok()).unwrap_or(0) } else { 0 };
             self.sq.as_mut().unwrap().ghost_hints[h] = Some(saved);
+        }
+    }
+
+    /// A map to `to` begun (`RoutePreview`), from the nearest standable
+    /// cell when `to` is on rock or a wall, as an order's goal is moved
+    /// onto ground; `old`'s map still drawn till it is built.
+    fn route_to(g: &Game<GpuWorld>, to: (f32, f32), old: Option<RoutePreview>) -> RoutePreview {
+        let (w, h) = g.world.size();
+        let cell = (to.1.clamp(0.0, h as f32 - 1.0) as usize) * w + to.0.clamp(0.0, w as f32 - 1.0) as usize;
+        let ok = g.standable_cells();
+        let goal = nearest_ok(w, h, &ok, cell);
+        let (shown, map) = old.map_or((to, Vec::new()), |o| (o.goal, o.map));
+        RoutePreview { cell, goal: shown, want: to, build: Some(MapBuild::new(w, h, goal, ok)), map }
+    }
+
+    /// `ROUTE_POPS` more cells of `r`'s map; done, it is the map drawn.
+    fn route_advance(g: &Game<GpuWorld>, r: &mut RoutePreview) {
+        let (w, h) = g.world.size();
+        if let Some(b) = r.build.as_mut() {
+            b.advance(w, h, ROUTE_POPS);
+            if b.done() {
+                r.map = r.build.take().unwrap().map();
+                r.goal = r.want;
+            }
+        }
+    }
+
+    /// The kept route of the last move sent (`SquadInput::sent`), built on.
+    fn sent_frame(&mut self) {
+        let (Some(sq), Some(g)) = (self.sq.as_mut(), self.game.as_ref()) else { return };
+        if let Some(r) = sq.sent.as_mut() {
+            Self::route_advance(g, r);
         }
     }
 
@@ -1415,8 +1445,17 @@ impl App {
     pub(super) fn move_send(&mut self) {
         let Some(d) = self.sq.as_mut().and_then(|sq| sq.drag.take()) else { return };
         let h = self.hint_kind(&d);
+        // Its map is kept and built on (`SquadInput::sent`): begun here if the
+        // click came and went between frames, so none was begun yet.
+        let to = self.move_front(&d).map_or(d.at, |f| f.at);
+        let mut route = self.sq.as_mut().unwrap().route.take();
+        if d.order.is_some() && route.as_ref().is_none_or(|r| r.want != to) {
+            if let Some(g) = self.game.as_ref() {
+                route = Some(Self::route_to(g, to, route.take()));
+            }
+        }
         let sq = self.sq.as_mut().unwrap();
-        sq.route = None;
+        sq.sent = if d.order.is_some() { route } else { sq.sent.take() };
         // One more held move seen with its hint (films keep nothing).
         if let (true, Some(n)) = (d.shown, sq.ghost_hints[h].filter(|&n| n < GHOST_HINTS)) {
             sq.ghost_hints[h] = Some(n + 1);
@@ -1794,11 +1833,19 @@ impl App {
             return true;
         }
         let was_up = g.squads[q as usize].shield.is_up();
+        let killed = g.shield_killed;
         if g.apply(Cmd::Shield(q)) {
-            self.hud.alert(if was_up { "Shield pulse" } else { "Shield up" }, None, theme::TEXT);
+            let battery = g.rules.shield.battery();
+            let said = match (was_up, battery) {
+                (false, _) => "Shield up",
+                (true, false) => "Shield pulse",
+                (true, true) if g.shield_killed > killed => "Shield pulse",
+                (true, true) => "Shield off",
+            };
+            self.hud.alert(said, None, theme::TEXT);
         } else if wait > 0.0 {
             let up = g.squads[q as usize].shield.is_up();
-            self.hud.alert(&if up { format!("Shield up: {wait:.0} s left") } else { format!("Shield recharging: {wait:.0} s") }, None, theme::TEXT);
+            self.hud.alert(&if up { format!("Shield up: {wait:.0} s left") } else { format!("Shield recharging: {:.0} s", wait.ceil()) }, None, theme::TEXT);
         }
         true
     }

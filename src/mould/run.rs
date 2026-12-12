@@ -489,7 +489,10 @@ pub const SOLDIER_HP: f32 = 70.0;
 /// 11-28 step 3 one wall of 1,672 food laid at 0:04 held four soldiers
 /// safe through six raids for three minutes while the slime grew 28k to
 /// 55k. The rescue's rings keep 400 (`rescue::RING_HP`).
-const WALL_HP: [f32; 8] = [100.0, 85.0, 72.0, 62.0, 52.0, 45.0, 38.0, 33.0];
+/// **A quarter stronger** (2026-12-11, the owner: "and walls slightly
+/// stronger", with sturdier, cheaper pumps, so a base is worth holding next
+/// to draining); 100, 85, 72, 62, 52, 45, 38, 33 before.
+const WALL_HP: [f32; 8] = [125.0, 106.0, 90.0, 78.0, 65.0, 56.0, 48.0, 41.0];
 const RAID_ARMOUR: [u32; 8] = [0, 2, 3, 4, 5, 6, 7, 8];
 const SURGE_DASH: [u32; 8] = [30, 30, 30, 36, 42, 45, 45, 54];
 /// **Specks: the slime sends pieces of itself off to fresh crystals,
@@ -1448,12 +1451,12 @@ pub const ITEMS: [Item; 24] = [
     // upgraded to become more and more useful"): Space raises a bubble
     // round the squad the slime can't cross (`larder_world::shields`);
     // each level holds it longer, takes more and cools faster.
-    Item { key: "shield", name: "Energy shield", group: Group::Squad, about: "Space raises a bubble round your squad that the slime can't cross; each level holds longer and takes more", max: 4, cost: 150, needs: None },
+    Item { key: "shield", name: "Energy shield", group: Group::Squad, about: "Space turns a bubble round your squad on and off that the slime can't cross. It runs on a battery: on, it drains; off, it refills from where it stopped. Each level holds longer and refills faster", max: 4, cost: 150, needs: None },
     // The shield's own cards (the owner, 12-03 22:35Z: "pulse on break,
     // push on raise"; built 12-04): each needs the shield, and each
     // throws the slime as the mortars and burrowers do (`Burst::fling`).
-    Item { key: "shield_pulse", name: "Shield pulse", group: Group::Squad, about: "When your bubble breaks (spent, or Space while it is up) it kills the slime pressing on it, a cell deep a level, and throws the slime past that 3 cells out a level", max: 3, cost: 150, needs: Some("shield") },
-    Item { key: "shield_push", name: "Repulse", group: Group::Squad, about: "Raising your bubble throws the slime inside and round it 3 cells out a level", max: 3, cost: 120, needs: Some("shield") },
+    Item { key: "shield_pulse", name: "Shield pulse", group: Group::Squad, about: "Turning your bubble off while slime presses on it kills that slime, a cell deep a level, and throws the slime past that 3 cells out a level; costs 1.5 s of charge", max: 3, cost: 150, needs: Some("shield") },
+    Item { key: "shield_push", name: "Repulse", group: Group::Squad, about: "Raising your bubble throws the slime inside and round it 3 cells out a level; costs 1 s of charge", max: 3, cost: 120, needs: Some("shield") },
     Item { key: "walls", name: "Walls", group: Group::Build, about: "Unlocks laying walls", max: 1, cost: 100, needs: None },
     Item { key: "turret", name: "Turrets", group: Group::Build, about: "Unlocks the turret: fires its loadout's gun and cards twice as fast as a soldier, over walls", max: 1, cost: 200, needs: None },
     // The tree's first body (the turrets thread, owner 2026-11-17 00:47Z):

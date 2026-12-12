@@ -1261,8 +1261,8 @@ fn item_bars(key: &str, level: u8) -> Vec<(String, f32, String)> {
             }
             b
         }
-        // The energy shield (12-03): how long it holds and how hard it is
-        // to break, against its top level.
+        // The energy shield (12-03): how long its battery holds and how fast
+        // it refills, against its top level.
         "shield" => {
             let at = |l: u8| slime_mould::mould::larder_world::ShieldRules { level: l, ..Default::default() };
             let top = at(4);
@@ -1272,8 +1272,9 @@ fn item_bars(key: &str, level: u8) -> Vec<(String, f32, String)> {
                     continue;
                 }
                 let r = at(l);
-                b.push((format!("{name}: holds"), r.up_secs() / top.up_secs(), format!("{:.0} s", r.up_secs())));
-                b.push((format!("{name}: takes"), r.pool_full() / top.pool_full(), format!("{:.0}%", 100.0 * r.pool_full() / at(1).pool_full())));
+                // The battery (12-11): its full seconds and its refill.
+                b.push((format!("{name}: holds"), r.cap_secs() / top.cap_secs(), format!("{:.0} s", r.cap_secs())));
+                b.push((format!("{name}: refills"), top.refill_secs() / r.refill_secs(), format!("{:.0} s", r.refill_secs())));
             }
             b
         }
@@ -2112,7 +2113,11 @@ impl App {
                 return self.trial_done(note, done);
             }
             StartEvent::PutBack(i) => {
-                let k = t.run.shop().get(i).and_then(|r| if let Pick::Offer(k) = r.pick { Some(k) } else { None });
+                let k = t.run.shop().get(i).and_then(|r| match r.pick {
+                    Pick::Offer(k) => Some(k),
+                    Pick::Card(ci) => self.tried_card(&t, ci),
+                    _ => None,
+                });
                 self.trial = Some(t);
                 if let Some(k) = k {
                     self.put_back(k);
@@ -2130,6 +2135,19 @@ impl App {
             self.end_trial();
             return Some(ev);
         };
+        // A tried card in the gun taken out (its pane button, or dragged
+        // off the gun) goes back on the shelf, off the trial: the owner,
+        // 2026-12-11 21:15Z, "in the shop it should be easy to take test
+        // cards/bullet out of you gun. It isn't now". Until then taking
+        // it out only moved it to the bag, still on trial, and Put back
+        // was on the shelf's copy alone.
+        if let (StartEvent::Buy(_), Pick::Card(ci)) = (&ev, pick) {
+            if let Some(k) = self.tried_card(&t, ci).filter(|_| t.run.cards.get(ci).is_some_and(|o| o.1)) {
+                self.trial = Some(t);
+                self.put_back(k);
+                return self.trial_done(None, true);
+            }
+        }
         let mut refocus = false;
         match (ev, pick) {
             (StartEvent::Buy(_), Pick::Offer(k)) if t.has(k) => {
@@ -2183,6 +2201,12 @@ impl App {
             }
         }
         self.trial_done(note, refocus)
+    }
+
+    /// The offer whose tried card is the copy's card `ci`, if it is one.
+    fn tried_card(&self, t: &Trial, ci: usize) -> Option<usize> {
+        let real = if self.ranging() { self.range.as_ref() } else { self.run.as_ref() }?;
+        t.on.iter().find(|&&(_, c)| t.run.trial_at(c, real.in_gun(c)) == Some(ci)).map(|o| o.0)
     }
 
     /// After a trial's event: its notice, the shop drawn again. After a

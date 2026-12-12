@@ -1275,6 +1275,11 @@ impl Rules {
                 self.shield.push = v.clamp(0.0, 9.0) as u8;
                 return true;
             }
+            // The battery (12-11): 1 the default, 0 the old shield.
+            "shield_battery" => {
+                self.shield.battery = v.clamp(0.0, 1.0) as u8;
+                return true;
+            }
             _ => {}
         }
         // Mini-bosses' whole numbers (`BossRules`).
@@ -1789,6 +1794,15 @@ impl Rules {
             "shield_pulse_far" => &mut self.shield.pulse_far,
             "shield_push_far" => &mut self.shield.push_far,
             "shield_fling" => &mut self.shield.fling,
+            "shield_cap" => &mut self.shield.cap,
+            "shield_cap_per" => &mut self.shield.cap_per,
+            "shield_refill" => &mut self.shield.refill,
+            "shield_refill_per" => &mut self.shield.refill_per,
+            "shield_least" => &mut self.shield.least,
+            "shield_push_cost" => &mut self.shield.push_cost,
+            "shield_pulse_cost" => &mut self.shield.pulse_cost,
+            "shield_calm" => &mut self.shield.calm,
+            "shield_auto_least" => &mut self.shield.auto_least,
             "lead_rate" => &mut self.lead.rate,
             "lead_strike" => &mut self.lead.strike,
             "lead_auto" => &mut self.lead.auto,
