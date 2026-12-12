@@ -169,8 +169,14 @@ timers in game time; striders' shadows go in first as their own marks
 grazers, the strider's stretched down the light; the heron's standing
 shadow its side view; newt four legs, bold spots; hopper darker; yak horns
 wider; jungle animals under the plant canopy are veiled by it
-(`an_canopy`). Open: a 1070 timing (his PC is paused); at zoom 6 the
-mammals are still a few pixels (the 12-05 dead end on deer-like grazers).
+(`an_canopy`). Round 6 (reading at zoom 6, report section): zoomed out,
+animals are drawn up to 1.4 times their size (`an_far` in `half`: grazer
+box 24 px, heron 18, ground bird 15; meadow shell 1.2), ground birds in
+bands (dark head, pale breast per planet `Plume::belly`, wing bar, squared
+tail), the meadow raptor a dark red-tailed hawk, every raptor's hand four
+wide-fanned fingers, strider shadows darker when small, newts an orange flank rim,
+the jungle veil half the canopy's cover (`CANOPY_OVER`'s). Open: a 1070
+timing (his PC is paused); rooters in dense jungle only glimpsed.
 WGSL reserves `throw` and `patch` as names.
 
 **Five more behaviours, 12-12** (Scott 04:03Z "Brinstorm additional animal

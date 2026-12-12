@@ -228,3 +228,54 @@ one more mark a strider, and the jungle's animals read the plant layer
 
 Checks: 32 fauna tests (3 new), the view's shader tests, clippy; filmed on
 planets 1-6 seed 1 at zoom 12, and 2 and 4 at zoom 6.
+
+## Reading at zoom 6 (round 6, 12-12)
+
+The open items of round 5, carried on at the coordinator's ask (17:51Z):
+mammals that were a few pixels at the default zoom 6, ground birds that
+read as flat ticks, the meadow's raptor that read as a moth. Filmed on
+planets 1-6, seed 1, 8 s in, at zoom 6 (and 1 at 12), before and after on
+one build with only the shader swapped (`LARDER_VIEW_WGSL`), so each pair
+holds the same animals in the same places. Stills, before and after at 2-3
+times: `round6/` (one a planet, two for the meadow), with 2.5 s clips
+after, planet 1 at zoom 6 and 12, planet 4 at zoom 6.
+
+- **Bigger when zoomed out** (`view.wgsl` `an_far`, applied in `half`):
+  zoomed out past where an animal reads, it is drawn up to 1.4 times its
+  size, until its box reaches 24 pixels from its middle for a grazer, 18
+  for a heron, 15 for a ground bird. At zoom 6 a grown grazer (2.4-3.1
+  cells) gets 1.3-1.4, a ground bird (2) 1.25, a heron 1.1-1.4; by zoom 10
+  each is its own size. The meadow's shell, which read already, only to
+  1.2 (at 1.4 it stood as big as the trees). Its place and everything the
+  game reads are unchanged; claim box, shadow and body all take the size
+  from `half`. The strider's patches and long neck, the hopper's ears and
+  scut, the yak's horns now show at zoom 6.
+- **Ground birds** (`an_plume` gains `belly`): one brown lozenge narrowing
+  to a point read as a tick or a seed. A bird that small reads by bands
+  down its length: a dark head, a pale breast in each planet's colour
+  (meadow buff, barrens pale sand, fen white like a lapwing, valley a
+  robin's orange, jungle gold, highlands white), the folded wings with a
+  pale bar across and a dark split, a dark squared tail (a pointed rear is
+  a bug's abdomen), a pale beak.
+- **The meadow's raptor**: its pale coverts and pale hand windows (seen
+  from below on a real buzzard, not from above) and a peach tail washed it
+  into one mid-brown plank. Now a red-tailed hawk: dark brown, near-black
+  hands, a faint tawny covert bar, a tawny head, a brick-red tail (a golden
+  head was tried; the highlands' eagle has it). Every raptor's hand
+  has four fingers fanned wide enough that the ground shows between their
+  ends at zoom 6 (five close ones merged into a blunt end), and the wing is
+  a little longer and narrower (half span 1.3 lengths, was 1.2).
+- **The tall ones' shadows**: the strider's side-view shadow is darker when
+  small (0.72 at zoom 6, 0.55 at 12), so its legs and neck show.
+- **The fen's newts**: near-black on dark ground, only their yellow blotches
+  showed, a dotted line; an orange belly rim at the flanks now outlines
+  the body.
+- **Under the jungle's canopy**: the veil over its animals is half the
+  canopy's cover, as for the squad under a tree (0.7 in round 5 showed
+  little more than full cover at zoom 6).
+
+Not done: the rooters in the jungle's densest canopy are still only
+glimpsed (by design, as the squad is); a 1070 timing (his PC is paused).
+The size floor adds one word read to `half` for animal marks and about
+1.3-2 times the pixels each animal fills at zoom 6.
+
