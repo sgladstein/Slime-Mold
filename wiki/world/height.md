@@ -2,9 +2,10 @@
 title: Height (the planets' relief)
 kind: mechanism
 status: open
-updated: 2026-12-06
+updated: 2026-12-12
 sources:
   - Reports/cliffs-from-above-2026-12-04/README.md
+  - Reports/mountains-look-2026-12-12/README.md
   - Reports/planet-cliffs-2026-12-04/README.md
   - Reports/planet-crags-2026-12-04/README.md
   - Reports/planet-height-2026-12-04/README.md
@@ -97,10 +98,12 @@ Cliffs on open land (`levelgen::scarps`): escarpments in the land's own height. 
 - The steep rock's chutes and the talus at a formation's foot (`terrain_top`, `ground_cell`) are not timed on the 1070.
 - Faces on the core world and highlands run several cells wide where the land under them is gentle (the step's width is its height band over the land's slope); at zoom 3 every face reads as a thin line with its shadow.
 - Trees and boulders as map things, water flow and wakes: their own threads.
+- The look (review 2026-12-12): rock reads as smooth putty at zoom 6-12 and sits on the land with no foot; a mock-up of stream-power valleys in `crags` plus relief light and chutes in the view reads as mountains; which to build first is on the owner's card ([review](../../Reports/mountains-look-2026-12-12/README.md)).
 
 ## Sources
 
 - [Cliffs from above](../../Reports/cliffs-from-above-2026-12-04/README.md) (2026-12-04).
+- [Mountains look review](../../Reports/mountains-look-2026-12-12/README.md) (2026-12-12).
 - [Cliffs on open land](../../Reports/planet-cliffs-2026-12-04/README.md) (2026-12-04).
 - [Cliffs, one attempt](../../Reports/rock-ranges-2026-12-05/cliffs/README.md) (2026-12-05).
 - [Rock formations](../../Reports/planet-crags-2026-12-04/README.md) (2026-12-04).

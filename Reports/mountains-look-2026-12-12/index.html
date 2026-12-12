@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mountains look review</title>
+<meta name="claude:search" content="A review of how the rock formations and mountains look in the game Plasmodia today, with in-game stills at three zooms and side-by-side mock-ups of eroded valleys, stronger relief light and scree. Dark page of game screenshots with captions and a ranked list of options. Also called a before and after terrain comparison.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#111416;--band:#1a1f23;--ink:#e6e9ea;--dim:#a3abb0;--gold:#f0a020;--cyan:#3cc8e8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:0 18px 64px}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;line-height:1.08;margin:0}
+h1{font-size:clamp(32px,5vw,50px);margin:28px 0 14px}
+h2{font-size:clamp(24px,3.2vw,34px);margin:52px 0 12px}
+h3{font-size:19px;margin:26px 0 8px}
+p,li{max-width:70ch}
+.lead{font-size:18px;color:var(--ink)}
+.dim{color:var(--dim);font-size:14px}
+img,video{width:100%;display:block;border-radius:6px;background:#000}
+figure{margin:0}
+figcaption{font-size:14px;color:var(--dim);margin:6px 0 0}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin:18px 0}
+.pair,.three{display:grid;gap:10px;margin:12px 0 22px}
+.pair{grid-template-columns:repeat(2,minmax(0,1fr))}
+.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.tag{display:inline-block;font-weight:600;font-size:13px;padding:1px 8px;border-radius:4px;margin-bottom:5px}
+.t{background:#2b3238;color:var(--ink)}.m{background:var(--gold);color:#1b1300}
+.find{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;align-items:start;margin:20px 0 30px}
+.rank{list-style:none;padding:0;margin:0;display:grid;gap:12px}
+.rank li{background:var(--band);border-radius:8px;padding:14px 16px;max-width:none}
+.rank b{color:var(--gold)}
+.n{font-family:"Inter Tight";font-size:26px;color:var(--cyan);float:left;margin:-4px 14px 0 0}
+.verdict{background:var(--band);border-left:4px solid var(--gold);padding:14px 18px;border-radius:0 8px 8px 0;margin:8px 0 10px}
+nav{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;margin:6px 0 0}
+nav a,a{color:var(--cyan)}
+@media(max-width:720px){.hero,.pair,.three,.find{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<main>
+<h1>The mountains read as putty laid on the land. Water-cut valleys and stronger light make them read as rock.</h1>
+<div class="verdict">
+<p class="lead">Today, every planet's rock is smooth grey folds with soft light, a rounded edge and nothing at its foot. A mock-up running in the game shows the biggest win: the generator cuts branching valleys into each range, and the view lights the real height harder, adding fine chutes down every slope. I recommend building that first and the foot of the rock (scree and boulders) second. You can pick on the card in the thread.</p>
+</div>
+<nav><a href="#wrong">What reads wrong</a><a href="#mock">Mock-ups</a><a href="#options">Ranked options</a><a href="#how">How I looked</a></nav>
+
+<div class="hero">
+<figure><span class="tag t">Today</span><img src="today-d6-mid-z12.jpg" alt="Highlands rock at zoom 12 today: smooth grey folds"><figcaption>Highlands, zoom 12, today.</figcaption></figure>
+<figure><span class="tag m">Mock-up</span><img src="mock-d6-mid-z12.jpg" alt="The same rock with valleys cut by water and stronger light"><figcaption>The same rock: valleys cut by water in the generator, light that follows the height, eroded stone.</figcaption></figure>
+</div>
+
+<h2 id="wrong">What reads wrong</h2>
+
+<div class="find">
+<figure><img src="today-d6-mid-z12.jpg" alt="Highlands rock, zoom 12"><figcaption>Highlands (planet 6), rock nearest the map's centre, zoom 12.</figcaption></figure>
+<div><h3>1. Putty, not stone</h3>
+<p>At zoom 6 to 12 every formation is smooth, rounded folds, like grey clay or felt. There are no crisp crests or creases, and the sunlit and shaded flanks differ only a little.</p>
+<p class="dim">Why: rock's height is one sample per game cell (two map cells), smoothed by a cubic spline, so at zoom 12 one sample spans 12 pixels. The light caps rock slopes at 1.3, and sky light lifts the shaded side, so the flanks flatten. The generator's gullies cut only about a third of the height, then blur.</p></div>
+</div>
+
+<div class="find">
+<figure><img src="today-d1-massif-z6.jpg" alt="Meadow nest rim at zoom 6"><figcaption>Meadow (planet 1), the biggest massif (a nest's rim), zoom 6.</figcaption></figure>
+<div><h3>2. Cut-outs pasted on the land</h3>
+<p>The rock stops at a hard, rounded outline, and the ground runs unchanged right up to it. There are no foothills, no scree, no boulders, no talus at the gully mouths. Only a soft shadow joins rock to land, so the rock looks set down rather than grown out of the planet.</p></div>
+</div>
+
+<div class="find">
+<figure><img src="today-d8-massif-z3.jpg" alt="Core world at zoom 3: many small grey blobs"><figcaption>Core world (planet 8), zoom 3.</figcaption></figure>
+<div><h3>3. One shape and one grey everywhere</h3>
+<p>Every range is a spine with evenly sized spurs: starfish and centipedes. The core world is confetti, dozens of small blobs of the same size. Only the barrens' sandstone tint and the fen's moss make one planet's rock look different from another's.</p></div>
+</div>
+
+<div class="find">
+<figure><img src="today-d1-peak-z12.jpg" alt="Meadow cliff at zoom 12: a thin beaded line"><figcaption>Meadow, the nearest cliff, zoom 12.</figcaption></figure>
+<div><h3>4. Cliffs read as worms</h3>
+<p>A cliff face on open land is a cell wide and breaks into beads, and its shadow reads as a rut, not a drop. Beside it the land changes tone along grid-straight edges (the right angle in this still). The barrens' cliffs look the same: dark curved bands. Your keep-or-drop card on cliffs is still open, so I've only noted this and not mocked it up.</p></div>
+</div>
+
+<h3>What works</h3>
+<p>At zoom 3 the ranges already read as small mountain ranges, with a spine and spurs and a cast shadow. The nest rims read as walls round a bowl, and the barrens' sandstone gives that planet a rock of its own. The mock-ups keep all of that.</p>
+
+<h2 id="mock">Mock-ups, in the game</h2>
+<p>These are the same planets, the same spots and the same frame, rendered by the game. The left image is today's build; the right one adds the mock-up. Nothing that plays changed: the outline, the walkable cells and the cliffs are the same, and only rock's own height and how it's drawn differ.</p>
+
+<h3>Highlands, zoom 12: today, light only, light and valleys</h3>
+<div class="three">
+<figure><span class="tag t">Today</span><img src="today-d6-mid-z12.jpg" alt=""></figure>
+<figure><span class="tag m">Light + stone</span><img src="light-d6-mid-z12.jpg" alt=""></figure>
+<figure><span class="tag m">+ valleys</span><img src="mock-d6-mid-z12.jpg" alt=""></figure>
+</div>
+<p class="dim">The middle image is the view change alone. The right one adds the generator change, so most of the branching comes from the generator.</p>
+
+<h3>Moving across the highlands, zoom 6</h3>
+<video src="pan.mp4" controls muted loop playsinline autoplay></video>
+<p class="dim">The top half is today and the bottom half is the mock-up. The camera pans across one frame. The rock doesn't move, so a pan is how it reads in motion.</p>
+
+<h3>Barrens, zoom 12</h3>
+<div class="three">
+<figure><span class="tag t">Today</span><img src="today-d2-peak-z12.jpg" alt=""></figure>
+<figure><span class="tag m">Light + stone</span><img src="light-d2-peak-z12.jpg" alt=""></figure>
+<figure><span class="tag m">+ valleys</span><img src="mock-d2-peak-z12.jpg" alt=""></figure>
+</div>
+
+<div id="pairs"></div>
+
+<h3>What the mock-up does</h3>
+<ul>
+<li><b>Valleys cut by water (generator).</b> After today's gullies, 14 rounds of stream erosion run on each range's height. Water gathered down the rock cuts in by its flow and the slope, so valleys branch and ridges stand sharp between them. The outline doesn't move. Building a planet takes 0.1 to 0.8 s longer here, and the core world 1.9 s longer (12.6 s to 14.5 s); running it only round the rock would cut most of that.</li>
+<li><b>Light that follows the height (view).</b> Light now reads slopes up to 2.6 (1.3 today) with 1.5 times the relief and less sky fill. Crests are lit and gullies shaded from the height's curvature, and high rock is a little lighter than its foot.</li>
+<li><b>Eroded stone (view).</b> Fine ridges and chutes run down every slope along its fall line from zoom 4 in; today they appear only on steep slopes. They are drawn along the generator's own slope. The big forms are the generator's; only detail smaller than a cell is drawn.</li>
+<li><b>A rocky edge.</b> The outline is broken by under half a cell, as the hedges already are, so it no longer reads as a rounded cut-out.</li>
+<li><b>Scree at the foot (first try).</b> A scree apron is drawn from the rock's height. It's too faint to read here, and I'd build it in the generator instead (option 2).</li>
+</ul>
+<p class="dim">Still to tune: the shaded flanks come out darker than today's, and the fen's moss reads less. Frame cost is not timed yet. My estimate is 0.2 to 0.4 ms a frame at 4K on the 1070, from five extra height samples per rock pixel. Working out the curvature once per cell in the prep pass would remove most of it, and Engine would time it on the 1070 before it lands.</p>
+
+<h2 id="options">Ranked options</h2>
+<ol class="rank">
+<li><span class="n">1</span><b>Valleys and light (the mock-up).</b> Valleys cut by water in the generator, plus light, eroded stone and a rocky edge in the view, tuned so shade isn't darker than today. This is the biggest change, and it shows at every zoom and on every planet. It lands on by default with an Experiments row. About a day's work.</li>
+<li><span class="n">2</span><b>The foot of the rock.</b> Scree aprons and talus fans at gully mouths as real ground from the generator, the land rising a little into the rock, and boulders as map objects like the trees. This grounds the rock on the planet. If scree should play (soldiers a little slower on it), it touches the soil kinds and needs Engine and Slime fights.</li>
+<li><span class="n">3</span><b>Rock of its own on each planet.</b> Granite with snow on the high shaded slopes in the highlands, flat-topped mesas with strata in the barrens, low mossy boulders in the fen, limestone towers with trees on top in the jungle, and black glassy rock on the core world. Mostly generator shapes per planet type, plus a material each in the view.</li>
+<li><span class="n">4</span><b>The core world: fewer, bigger formations</b> instead of confetti, in the generator, keeping its rooms and passes.</li>
+<li><span class="n">5</span><b>Cliffs.</b> Either drop them (your open card), or make the face read as a drop: wider for a taller step, scree below, and the grid-straight land edges fixed. I'd wait on the keep-or-drop card before touching them.</li>
+</ol>
+
+<h2 id="how">How I looked</h2>
+<p>I used today's main (7388d98), planets 1 to 8 on seed 3, and spots picked by fixed rules, not by eye: the window with the most rock, the rock nearest the map's centre, the highest rock, and the nearest cliff face. Each spot was shot at zoom 3, 6 and 12, one second into the round, on the software renderer, with the HUD cropped. The mock-up is a copy of the view shader plus a switched-on block in the generator, on a scratch branch. Nothing has been pushed.</p>
+</main>
+<script>
+{
+const pairs=[
+ ['d2-massif-z6','Barrens nest rim, zoom 6'],
+ ['d6-mid-z6','Highlands, zoom 6'],
+ ['d6-massif-z3','Highlands, zoom 3'],
+ ['d1-massif-z6','Meadow nest rim, zoom 6'],
+ ['d5-massif-z6','Jungle, zoom 6'],
+ ['d3-peak-z12','Fen, zoom 12'],
+ ['d8-massif-z6','Core world, zoom 6']
+];
+document.getElementById('pairs').innerHTML=pairs.map(([k,t])=>`<h3>${t}</h3><div class="pair"><figure><span class="tag t">Today</span><img loading="lazy" src="today-${k}.jpg" alt=""></figure><figure><span class="tag m">Mock-up</span><img loading="lazy" src="mock-${k}.jpg" alt=""></figure></div>`).join('');
+}
+</script>
+</body>
+</html>
