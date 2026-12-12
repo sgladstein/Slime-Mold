@@ -1,0 +1,781 @@
+﻿2026-12-12T03:18:51.3092804Z Current runner version: '2.338.2'
+2026-12-12T03:18:51.3128714Z ##[group]Runner Image Provisioner
+2026-12-12T03:18:51.3129700Z Hosted Compute Agent
+2026-12-12T03:18:51.3130291Z Version: 20261111.635
+2026-12-12T03:18:51.3131001Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-12T03:18:51.3132094Z Build Date: 2026-11-11T01:49:01Z
+2026-12-12T03:18:51.3132791Z Worker ID: {bd40548d-0452-48df-9127-881f3582c5dd}
+2026-12-12T03:18:51.3133620Z Region: northcentralus
+2026-12-12T03:18:51.3134198Z Cloud: Azure
+2026-12-12T03:18:51.3134713Z ##[endgroup]
+2026-12-12T03:18:51.3136293Z ##[group]Operating System
+2026-12-12T03:18:51.3136989Z Ubuntu
+2026-12-12T03:18:51.3137633Z 26.04.1
+2026-12-12T03:18:51.3138166Z LTS
+2026-12-12T03:18:51.3138696Z ##[endgroup]
+2026-12-12T03:18:51.3139302Z ##[group]Runner Image
+2026-12-12T03:18:51.3139903Z Image: ubuntu-26.04
+2026-12-12T03:18:51.3140536Z Version: 20261129.15.1
+2026-12-12T03:18:51.3142006Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261129.15/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-12T03:18:51.3143594Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261129.15
+2026-12-12T03:18:51.3144564Z ##[endgroup]
+2026-12-12T03:18:51.3145726Z ##[group]GITHUB_TOKEN Permissions
+2026-12-12T03:18:51.3147690Z Contents: read
+2026-12-12T03:18:51.3148385Z Metadata: read
+2026-12-12T03:18:51.3148970Z ##[endgroup]
+2026-12-12T03:18:51.3151163Z Secret source: Actions
+2026-12-12T03:18:51.3152503Z Cache mode: write
+2026-12-12T03:18:51.3153294Z Prepare workflow directory
+2026-12-12T03:18:51.3501749Z Prepare all required actions
+2026-12-12T03:18:51.3599770Z Getting action download info
+2026-12-12T03:18:51.7259692Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-12T03:18:51.8187330Z Download action repository 'dtolnay/rust-toolchain@1.98' (SHA:7b25afce168f9439cf99dd4cfba0408820bf4d63)
+2026-12-12T03:18:51.9603383Z Download action repository 'Swatinem/rust-cache@v2' (SHA:d1527c8f67ef9af357290475d4af4b0fab8f12e0)
+2026-12-12T03:18:52.2308880Z Download action repository 'actions/upload-artifact@v4' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-12-12T03:18:52.4724656Z Complete job name: shard 13
+2026-12-12T03:18:52.5672261Z ##[group]Run actions/checkout@v4
+2026-12-12T03:18:52.5673278Z with:
+2026-12-12T03:18:52.5673796Z   repository: sgladstein/Slime-Mold
+2026-12-12T03:18:52.5678080Z   token: ***
+2026-12-12T03:18:52.5678571Z   ssh-strict: true
+2026-12-12T03:18:52.5679053Z   ssh-user: git
+2026-12-12T03:18:52.5679539Z   persist-credentials: true
+2026-12-12T03:18:52.5680071Z   clean: true
+2026-12-12T03:18:52.5680549Z   sparse-checkout-cone-mode: true
+2026-12-12T03:18:52.5681126Z   fetch-depth: 1
+2026-12-12T03:18:52.5681806Z   fetch-tags: false
+2026-12-12T03:18:52.5682293Z   show-progress: true
+2026-12-12T03:18:52.5682775Z   lfs: false
+2026-12-12T03:18:52.5683226Z   submodules: false
+2026-12-12T03:18:52.5683722Z   set-safe-directory: true
+2026-12-12T03:18:52.5684265Z   allow-unsafe-pr-checkout: false
+2026-12-12T03:18:52.5685146Z ##[endgroup]
+2026-12-12T03:18:52.8434888Z Syncing repository: sgladstein/Slime-Mold
+2026-12-12T03:18:52.8439175Z ##[group]Getting Git version info
+2026-12-12T03:18:52.8441198Z Working directory is '/home/runner/work/Slime-Mold/Slime-Mold'
+2026-12-12T03:18:52.8444169Z [command]/usr/bin/git version
+2026-12-12T03:18:52.8450659Z git version 2.56.1
+2026-12-12T03:18:52.8478928Z ##[endgroup]
+2026-12-12T03:18:52.8600426Z Temporarily overriding HOME='/home/runner/work/_temp/8af192eb-0641-4603-8f8e-e7a8c3a82f2b' before making global git config changes
+2026-12-12T03:18:52.8605484Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-12T03:18:52.8609209Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/Slime-Mold/Slime-Mold
+2026-12-12T03:18:52.8616087Z Deleting the contents of '/home/runner/work/Slime-Mold/Slime-Mold'
+2026-12-12T03:18:52.8619813Z ##[group]Initializing the repository
+2026-12-12T03:18:52.8622728Z [command]/usr/bin/git init /home/runner/work/Slime-Mold/Slime-Mold
+2026-12-12T03:18:52.8710421Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-12T03:18:52.8714638Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-12T03:18:52.8718089Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-12T03:18:52.8720869Z hint: call:
+2026-12-12T03:18:52.8722585Z hint:
+2026-12-12T03:18:52.8724511Z hint: 	git config --global init.defaultBranch <name>
+2026-12-12T03:18:52.8726823Z hint:
+2026-12-12T03:18:52.8729056Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-12T03:18:52.8732894Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-12T03:18:52.8735848Z hint:
+2026-12-12T03:18:52.8737441Z hint: 	git branch -m <name>
+2026-12-12T03:18:52.8739283Z hint:
+2026-12-12T03:18:52.8742200Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-12T03:18:52.8746583Z Initialized empty Git repository in /home/runner/work/Slime-Mold/Slime-Mold/.git/
+2026-12-12T03:18:52.8753354Z [command]/usr/bin/git remote add origin https://github.com/sgladstein/Slime-Mold
+2026-12-12T03:18:52.8821934Z ##[endgroup]
+2026-12-12T03:18:52.8824325Z ##[group]Disabling automatic garbage collection
+2026-12-12T03:18:52.8827714Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-12T03:18:52.8881684Z ##[endgroup]
+2026-12-12T03:18:52.8884425Z ##[group]Setting up auth
+2026-12-12T03:18:52.8892435Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-12T03:18:52.8940460Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-12T03:18:52.9456176Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-12T03:18:52.9513449Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-12T03:18:52.9798914Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-12T03:18:52.9837525Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-12T03:18:53.0120751Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-12T03:18:53.0163239Z ##[endgroup]
+2026-12-12T03:18:53.0166418Z ##[group]Fetching the repository
+2026-12-12T03:18:53.0177656Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +82ef0ab3d2664ddd7326c9e58b61b0a74164b608:refs/remotes/pull/1340/merge
+2026-12-12T03:19:14.7639398Z From https://github.com/sgladstein/Slime-Mold
+2026-12-12T03:19:14.7641037Z  * [new ref]         82ef0ab3d2664ddd7326c9e58b61b0a74164b608 -> pull/1340/merge
+2026-12-12T03:19:14.7643810Z ##[endgroup]
+2026-12-12T03:19:14.7644776Z ##[group]Determining the checkout info
+2026-12-12T03:19:14.7645586Z ##[endgroup]
+2026-12-12T03:19:14.7646102Z [command]/usr/bin/git sparse-checkout disable
+2026-12-12T03:19:14.7694726Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-12T03:19:14.7726494Z ##[group]Checking out the ref
+2026-12-12T03:19:14.7731018Z [command]/usr/bin/git checkout --progress --force refs/remotes/pull/1340/merge
+2026-12-12T03:19:15.8360662Z Updating files:  23% (2684/11575)
+2026-12-12T03:19:15.8627277Z Updating files:  24% (2778/11575)
+2026-12-12T03:19:15.8754293Z Updating files:  25% (2894/11575)
+2026-12-12T03:19:15.9836352Z Updating files:  26% (3010/11575)
+2026-12-12T03:19:16.0050062Z Updating files:  27% (3126/11575)
+2026-12-12T03:19:16.0541656Z Updating files:  28% (3241/11575)
+2026-12-12T03:19:16.0774796Z Updating files:  29% (3357/11575)
+2026-12-12T03:19:16.1146107Z Updating files:  30% (3473/11575)
+2026-12-12T03:19:16.1668642Z Updating files:  31% (3589/11575)
+2026-12-12T03:19:16.2066355Z Updating files:  32% (3704/11575)
+2026-12-12T03:19:16.2250678Z Updating files:  33% (3820/11575)
+2026-12-12T03:19:16.2458702Z Updating files:  34% (3936/11575)
+2026-12-12T03:19:16.4062765Z Updating files:  35% (4052/11575)
+2026-12-12T03:19:16.4174258Z Updating files:  36% (4167/11575)
+2026-12-12T03:19:16.4293749Z Updating files:  37% (4283/11575)
+2026-12-12T03:19:16.4420683Z Updating files:  38% (4399/11575)
+2026-12-12T03:19:16.4598411Z Updating files:  39% (4515/11575)
+2026-12-12T03:19:16.4955392Z Updating files:  40% (4630/11575)
+2026-12-12T03:19:16.5379216Z Updating files:  41% (4746/11575)
+2026-12-12T03:19:16.5949604Z Updating files:  42% (4862/11575)
+2026-12-12T03:19:16.6263268Z Updating files:  43% (4978/11575)
+2026-12-12T03:19:16.7876680Z Updating files:  44% (5093/11575)
+2026-12-12T03:19:16.8487878Z Updating files:  44% (5186/11575)
+2026-12-12T03:19:17.0497610Z Updating files:  45% (5209/11575)
+2026-12-12T03:19:17.1085654Z Updating files:  46% (5325/11575)
+2026-12-12T03:19:17.1945602Z Updating files:  47% (5441/11575)
+2026-12-12T03:19:17.2238848Z Updating files:  48% (5556/11575)
+2026-12-12T03:19:17.2278631Z Updating files:  49% (5672/11575)
+2026-12-12T03:19:17.2313989Z Updating files:  50% (5788/11575)
+2026-12-12T03:19:17.2351730Z Updating files:  51% (5904/11575)
+2026-12-12T03:19:17.2388949Z Updating files:  52% (6019/11575)
+2026-12-12T03:19:17.2425111Z Updating files:  53% (6135/11575)
+2026-12-12T03:19:17.2461773Z Updating files:  54% (6251/11575)
+2026-12-12T03:19:17.2622543Z Updating files:  55% (6367/11575)
+2026-12-12T03:19:17.3093655Z Updating files:  56% (6482/11575)
+2026-12-12T03:19:17.3166564Z Updating files:  57% (6598/11575)
+2026-12-12T03:19:17.3262281Z Updating files:  58% (6714/11575)
+2026-12-12T03:19:17.3341783Z Updating files:  59% (6830/11575)
+2026-12-12T03:19:17.3412954Z Updating files:  60% (6945/11575)
+2026-12-12T03:19:17.5242221Z Updating files:  61% (7061/11575)
+2026-12-12T03:19:17.7919476Z Updating files:  62% (7177/11575)
+2026-12-12T03:19:17.8238164Z Updating files:  62% (7219/11575)
+2026-12-12T03:19:17.8834585Z Updating files:  63% (7293/11575)
+2026-12-12T03:19:17.9159034Z Updating files:  64% (7408/11575)
+2026-12-12T03:19:17.9444303Z Updating files:  65% (7524/11575)
+2026-12-12T03:19:17.9855777Z Updating files:  66% (7640/11575)
+2026-12-12T03:19:18.1250986Z Updating files:  67% (7756/11575)
+2026-12-12T03:19:18.2385105Z Updating files:  68% (7871/11575)
+2026-12-12T03:19:18.3108063Z Updating files:  69% (7987/11575)
+2026-12-12T03:19:18.4294002Z Updating files:  70% (8103/11575)
+2026-12-12T03:19:18.4836445Z Updating files:  71% (8219/11575)
+2026-12-12T03:19:18.7889967Z Updating files:  72% (8334/11575)
+2026-12-12T03:19:18.8100035Z Updating files:  72% (8387/11575)
+2026-12-12T03:19:18.8432442Z Updating files:  73% (8450/11575)
+2026-12-12T03:19:18.8790329Z Updating files:  74% (8566/11575)
+2026-12-12T03:19:18.9374653Z Updating files:  75% (8682/11575)
+2026-12-12T03:19:19.0277455Z Updating files:  76% (8797/11575)
+2026-12-12T03:19:19.1179150Z Updating files:  77% (8913/11575)
+2026-12-12T03:19:19.1464866Z Updating files:  78% (9029/11575)
+2026-12-12T03:19:19.2062570Z Updating files:  79% (9145/11575)
+2026-12-12T03:19:19.3806135Z Updating files:  80% (9260/11575)
+2026-12-12T03:19:19.5099408Z Updating files:  81% (9376/11575)
+2026-12-12T03:19:19.6121841Z Updating files:  82% (9492/11575)
+2026-12-12T03:19:19.6730075Z Updating files:  83% (9608/11575)
+2026-12-12T03:19:19.7340102Z Updating files:  84% (9723/11575)
+2026-12-12T03:19:19.7874416Z Updating files:  85% (9839/11575)
+2026-12-12T03:19:19.7883103Z Updating files:  85% (9940/11575)
+2026-12-12T03:19:19.8182343Z Updating files:  86% (9955/11575)
+2026-12-12T03:19:19.8614865Z Updating files:  87% (10071/11575)
+2026-12-12T03:19:19.9308597Z Updating files:  88% (10186/11575)
+2026-12-12T03:19:19.9770814Z Updating files:  89% (10302/11575)
+2026-12-12T03:19:20.0181671Z Updating files:  90% (10418/11575)
+2026-12-12T03:19:20.0828402Z Updating files:  91% (10534/11575)
+2026-12-12T03:19:20.2121158Z Updating files:  92% (10649/11575)
+2026-12-12T03:19:20.2830594Z Updating files:  93% (10765/11575)
+2026-12-12T03:19:20.3790204Z Updating files:  94% (10881/11575)
+2026-12-12T03:19:20.3874169Z Updating files:  95% (10997/11575)
+2026-12-12T03:19:20.3992882Z Updating files:  96% (11112/11575)
+2026-12-12T03:19:20.4081568Z Updating files:  97% (11228/11575)
+2026-12-12T03:19:20.4358997Z Updating files:  98% (11344/11575)
+2026-12-12T03:19:20.4637868Z Updating files:  99% (11460/11575)
+2026-12-12T03:19:20.4638552Z Updating files: 100% (11575/11575)
+2026-12-12T03:19:20.4639139Z Updating files: 100% (11575/11575), done.
+2026-12-12T03:19:20.4749921Z Note: switching to 'refs/remotes/pull/1340/merge'.
+2026-12-12T03:19:20.4750381Z 
+2026-12-12T03:19:20.4750758Z You are in 'detached HEAD' state. You can look around, make experimental
+2026-12-12T03:19:20.4751825Z changes and commit them, and you can discard any commits you make in this
+2026-12-12T03:19:20.4752695Z state without impacting any branches by switching back to a branch.
+2026-12-12T03:19:20.4753180Z 
+2026-12-12T03:19:20.4753514Z If you want to create a new branch to retain commits you create, you may
+2026-12-12T03:19:20.4754312Z do so (now or later) by using -c with the switch command. Example:
+2026-12-12T03:19:20.4754783Z 
+2026-12-12T03:19:20.4754962Z   git switch -c <new-branch-name>
+2026-12-12T03:19:20.4755271Z 
+2026-12-12T03:19:20.4755440Z Or undo this operation with:
+2026-12-12T03:19:20.4755728Z 
+2026-12-12T03:19:20.4755882Z   git switch -
+2026-12-12T03:19:20.4756091Z 
+2026-12-12T03:19:20.4756492Z Turn off this advice by setting config variable advice.detachedHead to false
+2026-12-12T03:19:20.4757058Z 
+2026-12-12T03:19:20.4757704Z HEAD is now at 82ef0ab Merge 8923ebaeb8f4028f2d2c1cfec346ce417262011e into 63ab615c1ffb0754928d1ab524577302bae299b3
+2026-12-12T03:19:20.5073442Z ##[endgroup]
+2026-12-12T03:19:20.5120389Z [command]/usr/bin/git log -1 --format=%H
+2026-12-12T03:19:20.5149018Z 82ef0ab3d2664ddd7326c9e58b61b0a74164b608
+2026-12-12T03:19:20.5515737Z ##[group]Run dtolnay/rust-toolchain@1.98
+2026-12-12T03:19:20.5516061Z with:
+2026-12-12T03:19:20.5516265Z ##[endgroup]
+2026-12-12T03:19:20.5595946Z ##[start-action display=Parse toolchain version;id=__dtolnay_rust-toolchain.parse]
+2026-12-12T03:19:20.5661123Z ##[group]Run if [[ -z $toolchain ]]; then
+2026-12-12T03:19:20.5661694Z [36;1mif [[ -z $toolchain ]]; then[0m
+2026-12-12T03:19:20.5662264Z [36;1m  # GitHub does not enforce `required: true` inputs itself. https://github.com/actions/runner/issues/1070[0m
+2026-12-12T03:19:20.5662857Z [36;1m  echo "'toolchain' is a required input" >&2[0m
+2026-12-12T03:19:20.5663172Z [36;1m  exit 1[0m
+2026-12-12T03:19:20.5663534Z [36;1melif [[ $toolchain =~ ^stable' '[0-9]+' '(year|month|week|day)s?' 'ago$ ]]; then[0m
+2026-12-12T03:19:20.5663964Z [36;1m  if [[ Linux == macOS ]]; then[0m
+2026-12-12T03:19:20.5664555Z [36;1m    echo "toolchain=1.$((($(date -v-$(sed 's/stable \([0-9]*\) \(.\).*/\1\2/' <<< $toolchain) +%s)/60/60/24-16569)/7/6))" >> $GITHUB_OUTPUT[0m
+2026-12-12T03:19:20.5665101Z [36;1m  else[0m
+2026-12-12T03:19:20.5665511Z [36;1m    echo "toolchain=1.$((($(date --date "${toolchain#stable }" +%s)/60/60/24-16569)/7/6))" >> $GITHUB_OUTPUT[0m
+2026-12-12T03:19:20.5665980Z [36;1m  fi[0m
+2026-12-12T03:19:20.5666284Z [36;1melif [[ $toolchain =~ ^stable' 'minus' '[0-9]+' 'releases?$ ]]; then[0m
+2026-12-12T03:19:20.5666832Z [36;1m  echo "toolchain=1.$((($(date +%s)/60/60/24-16569)/7/6-${toolchain//[^0-9]/}))" >> $GITHUB_OUTPUT[0m
+2026-12-12T03:19:20.5667320Z [36;1melif [[ $toolchain =~ ^1\.[0-9]+$ ]]; then[0m
+2026-12-12T03:19:20.5667857Z [36;1m  echo "toolchain=1.$((i=${toolchain#1.}, c=($(date +%s)/60/60/24-16569)/7/6, i+9*i*(10*i<=c)+90*i*(100*i<=c)))" >> $GITHUB_OUTPUT[0m
+2026-12-12T03:19:20.5668374Z [36;1melse[0m
+2026-12-12T03:19:20.5668579Z [36;1m  delimiter=EOF[0m
+2026-12-12T03:19:20.5668895Z [36;1m  while [[ $toolchain == *$delimiter* ]]; do delimiter+=_; done[0m
+2026-12-12T03:19:20.5669623Z [36;1m  printf 'toolchain<<%s\n%s\n%s\n' "$delimiter" "$toolchain" "$delimiter" >> $GITHUB_OUTPUT[0m
+2026-12-12T03:19:20.5670060Z [36;1mfi[0m
+2026-12-12T03:19:20.5707716Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-12T03:19:20.5708073Z env:
+2026-12-12T03:19:20.5708279Z   toolchain: 1.98.1
+2026-12-12T03:19:20.5708490Z ##[endgroup]
+2026-12-12T03:19:20.5818832Z ##[end-action id=__dtolnay_rust-toolchain.parse;outcome=success;conclusion=success;duration_ms=22]
+2026-12-12T03:19:20.5824222Z ##[start-action display=Set $CARGO_HOME;id=__dtolnay_rust-toolchain.__run]
+2026-12-12T03:19:20.5860608Z ##[group]Run echo CARGO_HOME=${CARGO_HOME:-"$HOME/.cargo"} >> $GITHUB_ENV
+2026-12-12T03:19:20.5861106Z [36;1mecho CARGO_HOME=${CARGO_HOME:-"$HOME/.cargo"} >> $GITHUB_ENV[0m
+2026-12-12T03:19:20.5894210Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-12T03:19:20.5894571Z ##[endgroup]
+2026-12-12T03:19:20.5958290Z ##[end-action id=__dtolnay_rust-toolchain.__run;outcome=success;conclusion=success;duration_ms=13]
+2026-12-12T03:19:20.5960544Z ##[start-action display=Install rustup if needed;id=__dtolnay_rust-toolchain.__run_2]
+2026-12-12T03:19:20.5991129Z ##[group]Run if ! command -v rustup &>/dev/null; then
+2026-12-12T03:19:20.5991830Z [36;1mif ! command -v rustup &>/dev/null; then[0m
+2026-12-12T03:19:20.5992680Z [36;1m  curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused --location --silent --show-error --fail https://sh.rustup.rs | sh -s -- --default-toolchain none -y[0m
+2026-12-12T03:19:20.5993467Z [36;1m  echo "$CARGO_HOME/bin" >> $GITHUB_PATH[0m
+2026-12-12T03:19:20.5993766Z [36;1mfi[0m
+2026-12-12T03:19:20.6025777Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-12T03:19:20.6026126Z env:
+2026-12-12T03:19:20.6026334Z   CARGO_HOME: /home/runner/.cargo
+2026-12-12T03:19:20.6026599Z ##[endgroup]
+2026-12-12T03:19:20.6086158Z ##[end-action id=__dtolnay_rust-toolchain.__run_2;outcome=success;conclusion=success;duration_ms=12]
+2026-12-12T03:19:20.6088613Z ##[start-action display=Install rustup if needed on windows;id=__dtolnay_rust-toolchain.__run_3]
+2026-12-12T03:19:20.6095156Z ##[end-action id=__dtolnay_rust-toolchain.__run_3;outcome=skipped;conclusion=skipped;duration_ms=0]
+2026-12-12T03:19:20.6109768Z ##[start-action display=rustup toolchain install 1.98.1;id=__dtolnay_rust-toolchain.__run_4]
+2026-12-12T03:19:20.6157251Z ##[group]Run set -f  # split targets and components on commas and whitespace, without glob expansion
+2026-12-12T03:19:20.6157970Z [36;1mset -f  # split targets and components on commas and whitespace, without glob expansion[0m
+2026-12-12T03:19:20.6158436Z [36;1mflags=()[0m
+2026-12-12T03:19:20.6158740Z [36;1mfor t in ${targets//,/ }; do flags+=(--target "$t"); done[0m
+2026-12-12T03:19:20.6159167Z [36;1mfor c in ${components//,/ }; do flags+=(--component "$c"); done[0m
+2026-12-12T03:19:20.6159698Z [36;1mif [[ $toolchain == nightly && -n $components ]]; then flags+=(--allow-downgrade); fi[0m
+2026-12-12T03:19:20.6160147Z [36;1mlog=$(mktemp)[0m
+2026-12-12T03:19:20.6160421Z [36;1mtrap 'rm -f "$log"' EXIT[0m
+2026-12-12T03:19:20.6160695Z [36;1mfor attempt in 1 2 3 4 5; do[0m
+2026-12-12T03:19:20.6161286Z [36;1m  if rustup toolchain install "$toolchain" "${flags[@]}" --profile minimal --no-self-update --force-non-host 2>&1 | tee "$log"; then[0m
+2026-12-12T03:19:20.6162112Z [36;1m    break[0m
+2026-12-12T03:19:20.6162328Z [36;1m  else[0m
+2026-12-12T03:19:20.6162535Z [36;1m    status=$?[0m
+2026-12-12T03:19:20.6162758Z [36;1m  fi[0m
+2026-12-12T03:19:20.6163059Z [36;1m  if [[ $attempt == 5 ]] || ! grep -Fq 'checksum failed for ' "$log" \[0m
+2026-12-12T03:19:20.6163642Z [36;1m      || ! grep -Fq 'this is likely due to an ongoing update of the official release server' "$log"; then[0m
+2026-12-12T03:19:20.6164121Z [36;1m    exit "$status"[0m
+2026-12-12T03:19:20.6164355Z [36;1m  fi[0m
+2026-12-12T03:19:20.6164725Z [36;1m  echo "Retrying rustup toolchain install in 30 seconds (retry $attempt of 4)" >&2[0m
+2026-12-12T03:19:20.6165459Z [36;1m  sleep 30[0m
+2026-12-12T03:19:20.6165737Z [36;1mdone[0m
+2026-12-12T03:19:20.6198163Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-12T03:19:20.6198521Z env:
+2026-12-12T03:19:20.6198736Z   CARGO_HOME: /home/runner/.cargo
+2026-12-12T03:19:20.6199013Z   toolchain: 1.98.1
+2026-12-12T03:19:20.6199224Z   targets: 
+2026-12-12T03:19:20.6199415Z   components: 
+2026-12-12T03:19:20.6199628Z   RUSTUP_PERMIT_COPY_RENAME: 1
+2026-12-12T03:19:20.6199873Z ##[endgroup]
+2026-12-12T03:19:20.6727035Z info: syncing channel updates for 1.98.1-x86_64-unknown-linux-gnu
+2026-12-12T03:19:20.7917628Z info: latest update on 2026-09-03 for version 1.98.1 (48a229cea 2026-09-01)
+2026-12-12T03:19:20.7918214Z info: downloading 3 components
+2026-12-12T03:19:28.5640909Z 
+2026-12-12T03:19:28.5716091Z   1.98.1-x86_64-unknown-linux-gnu installed - rustc 1.98.1 (48a229cea 2026-09-01)
+2026-12-12T03:19:28.5716476Z 
+2026-12-12T03:19:28.5982163Z ##[end-action id=__dtolnay_rust-toolchain.__run_4;outcome=success;conclusion=success;duration_ms=7987]
+2026-12-12T03:19:28.5989223Z ##[start-action display=rustup default 1.98.1;id=__dtolnay_rust-toolchain.__run_5]
+2026-12-12T03:19:28.6009692Z ##[group]Run rustup default "$toolchain" --force-non-host
+2026-12-12T03:19:28.6010115Z [36;1mrustup default "$toolchain" --force-non-host[0m
+2026-12-12T03:19:28.6042618Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-12T03:19:28.6042975Z env:
+2026-12-12T03:19:28.6043191Z   CARGO_HOME: /home/runner/.cargo
+2026-12-12T03:19:28.6043460Z   toolchain: 1.98.1
+2026-12-12T03:19:28.6043672Z ##[endgroup]
+2026-12-12T03:19:28.6137738Z info: using existing install for 1.98.1-x86_64-unknown-linux-gnu
+2026-12-12T03:19:28.6146423Z info: default toolchain set to 1.98.1-x86_64-unknown-linux-gnu
+2026-12-12T03:19:28.6146750Z 
+2026-12-12T03:19:28.6214488Z   1.98.1-x86_64-unknown-linux-gnu unchanged - rustc 1.98.1 (48a229cea 2026-09-01)
+2026-12-12T03:19:28.6215113Z 
+2026-12-12T03:19:28.6217854Z info: note that the toolchain '1.98.0-x86_64-unknown-linux-gnu' is currently in use (overridden by '/home/runner/work/Slime-Mold/Slime-Mold/rust-toolchain.toml')
+2026-12-12T03:19:28.6231555Z ##[end-action id=__dtolnay_rust-toolchain.__run_5;outcome=success;conclusion=success;duration_ms=24]
+2026-12-12T03:19:28.6235270Z ##[start-action display=Create cachekey;id=__dtolnay_rust-toolchain.rustc-version]
+2026-12-12T03:19:28.6254595Z ##[group]Run DATE=$(rustc +"$toolchain" --version --verbose | sed -ne 's/^commit-date: \(20[0-9][0-9]\)-\([01][0-9]\)-\([0-3][0-9]\)$/\1\2\3/p')
+2026-12-12T03:19:28.6255500Z [36;1mDATE=$(rustc +"$toolchain" --version --verbose | sed -ne 's/^commit-date: \(20[0-9][0-9]\)-\([01][0-9]\)-\([0-3][0-9]\)$/\1\2\3/p')[0m
+2026-12-12T03:19:28.6256194Z [36;1mHASH=$(rustc +"$toolchain" --version --verbose | sed -ne 's/^commit-hash: //p')[0m
+2026-12-12T03:19:28.6256726Z [36;1mecho "cachekey=$(echo $DATE$HASH | head -c12)" >> $GITHUB_OUTPUT[0m
+2026-12-12T03:19:28.6287156Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-12T03:19:28.6287525Z env:
+2026-12-12T03:19:28.6287736Z   CARGO_HOME: /home/runner/.cargo
+2026-12-12T03:19:28.6287999Z   toolchain: 1.98.1
+2026-12-12T03:19:28.6288206Z ##[endgroup]
+2026-12-12T03:19:28.6617467Z ##[end-action id=__dtolnay_rust-toolchain.rustc-version;outcome=success;conclusion=success;duration_ms=38]
+2026-12-12T03:19:28.6620147Z ##[start-action display=Disable incremental compilation;id=__dtolnay_rust-toolchain.__run_6]
+2026-12-12T03:19:28.6640377Z ##[group]Run if [ -z "${CARGO_INCREMENTAL+set}" ]; then
+2026-12-12T03:19:28.6640782Z [36;1mif [ -z "${CARGO_INCREMENTAL+set}" ]; then[0m
+2026-12-12T03:19:28.6641137Z [36;1m  echo CARGO_INCREMENTAL=0 >> $GITHUB_ENV[0m
+2026-12-12T03:19:28.6641724Z [36;1mfi[0m
+2026-12-12T03:19:28.6673040Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-12T03:19:28.6673410Z env:
+2026-12-12T03:19:28.6673626Z   CARGO_HOME: /home/runner/.cargo
+2026-12-12T03:19:28.6673893Z ##[endgroup]
+2026-12-12T03:19:28.6727774Z ##[end-action id=__dtolnay_rust-toolchain.__run_6;outcome=success;conclusion=success;duration_ms=10]
+2026-12-12T03:19:28.6730024Z ##[start-action display=Enable colors in Cargo output;id=__dtolnay_rust-toolchain.__run_7]
+2026-12-12T03:19:28.6748409Z ##[group]Run if [ -z "${CARGO_TERM_COLOR+set}" ]; then
+2026-12-12T03:19:28.6748790Z [36;1mif [ -z "${CARGO_TERM_COLOR+set}" ]; then[0m
+2026-12-12T03:19:28.6749142Z [36;1m  echo CARGO_TERM_COLOR=always >> $GITHUB_ENV[0m
+2026-12-12T03:19:28.6749449Z [36;1mfi[0m
+2026-12-12T03:19:28.6777493Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-12T03:19:28.6777857Z env:
+2026-12-12T03:19:28.6778068Z   CARGO_HOME: /home/runner/.cargo
+2026-12-12T03:19:28.6778330Z   CARGO_INCREMENTAL: 0
+2026-12-12T03:19:28.6778551Z ##[endgroup]
+2026-12-12T03:19:28.6831578Z ##[end-action id=__dtolnay_rust-toolchain.__run_7;outcome=success;conclusion=success;duration_ms=10]
+2026-12-12T03:19:28.6834809Z ##[start-action display=Enable Cargo sparse registry;id=__dtolnay_rust-toolchain.__run_8]
+2026-12-12T03:19:28.6854279Z ##[group]Run # implemented in 1.66, stabilized in 1.68, made default in 1.70
+2026-12-12T03:19:28.6854804Z [36;1m# implemented in 1.66, stabilized in 1.68, made default in 1.70[0m
+2026-12-12T03:19:28.6855538Z [36;1mif [ -z "${CARGO_REGISTRIES_CRATES_IO_PROTOCOL+set}" -o -f "/home/runner/work/_temp"/.implicit_cargo_registries_crates_io_protocol ]; then[0m
+2026-12-12T03:19:28.6856336Z [36;1m  if rustc +"$toolchain" --version --verbose | grep -q '^release: 1\.6[89]\.'; then[0m
+2026-12-12T03:19:28.6856954Z [36;1m    touch "/home/runner/work/_temp"/.implicit_cargo_registries_crates_io_protocol || true[0m
+2026-12-12T03:19:28.6857516Z [36;1m    echo CARGO_REGISTRIES_CRATES_IO_PROTOCOL=sparse >> $GITHUB_ENV[0m
+2026-12-12T03:19:28.6858051Z [36;1m  elif rustc +"$toolchain" --version --verbose | grep -q '^release: 1\.6[67]\.'; then[0m
+2026-12-12T03:19:28.6858647Z [36;1m    touch "/home/runner/work/_temp"/.implicit_cargo_registries_crates_io_protocol || true[0m
+2026-12-12T03:19:28.6859347Z [36;1m    echo CARGO_REGISTRIES_CRATES_IO_PROTOCOL=git >> $GITHUB_ENV[0m
+2026-12-12T03:19:28.6859714Z [36;1m  fi[0m
+2026-12-12T03:19:28.6859917Z [36;1mfi[0m
+2026-12-12T03:19:28.6887828Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-12T03:19:28.6888177Z env:
+2026-12-12T03:19:28.6888384Z   CARGO_HOME: /home/runner/.cargo
+2026-12-12T03:19:28.6888652Z   CARGO_INCREMENTAL: 0
+2026-12-12T03:19:28.6888878Z   CARGO_TERM_COLOR: always
+2026-12-12T03:19:28.6889108Z   toolchain: 1.98.1
+2026-12-12T03:19:28.6889322Z ##[endgroup]
+2026-12-12T03:19:28.7177084Z ##[end-action id=__dtolnay_rust-toolchain.__run_8;outcome=success;conclusion=success;duration_ms=34]
+2026-12-12T03:19:28.7181060Z ##[start-action display=Work around spurious network errors in curl 8.0;id=__dtolnay_rust-toolchain.__run_9]
+2026-12-12T03:19:28.7200825Z ##[group]Run # https://rust-lang.zulipchat.com/#narrow/stream/246057-t-cargo/topic/timeout.20investigation
+2026-12-12T03:19:28.7201952Z [36;1m# https://rust-lang.zulipchat.com/#narrow/stream/246057-t-cargo/topic/timeout.20investigation[0m
+2026-12-12T03:19:28.7202635Z [36;1mif rustc +"$toolchain" --version --verbose | grep -q '^release: 1\.7[01]\.'; then[0m
+2026-12-12T03:19:28.7203133Z [36;1m  echo CARGO_HTTP_MULTIPLEXING=false >> $GITHUB_ENV[0m
+2026-12-12T03:19:28.7203463Z [36;1mfi[0m
+2026-12-12T03:19:28.7234899Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-12T03:19:28.7235257Z env:
+2026-12-12T03:19:28.7235471Z   CARGO_HOME: /home/runner/.cargo
+2026-12-12T03:19:28.7235743Z   CARGO_INCREMENTAL: 0
+2026-12-12T03:19:28.7235972Z   CARGO_TERM_COLOR: always
+2026-12-12T03:19:28.7236202Z   toolchain: 1.98.1
+2026-12-12T03:19:28.7236416Z ##[endgroup]
+2026-12-12T03:19:28.7404430Z ##[end-action id=__dtolnay_rust-toolchain.__run_9;outcome=success;conclusion=success;duration_ms=22]
+2026-12-12T03:19:28.7408727Z ##[start-action display=rustc +1.98.1 --version --verbose;id=__dtolnay_rust-toolchain.__run_10]
+2026-12-12T03:19:28.7427624Z ##[group]Run rustc +"$toolchain" --version --verbose
+2026-12-12T03:19:28.7428185Z [36;1mrustc +"$toolchain" --version --verbose[0m
+2026-12-12T03:19:28.7457355Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-12T03:19:28.7457709Z env:
+2026-12-12T03:19:28.7457920Z   CARGO_HOME: /home/runner/.cargo
+2026-12-12T03:19:28.7458186Z   CARGO_INCREMENTAL: 0
+2026-12-12T03:19:28.7458428Z   CARGO_TERM_COLOR: always
+2026-12-12T03:19:28.7458662Z   toolchain: 1.98.1
+2026-12-12T03:19:28.7458870Z ##[endgroup]
+2026-12-12T03:19:28.7612566Z rustc 1.98.1 (48a229cea 2026-09-01)
+2026-12-12T03:19:28.7613150Z binary: rustc
+2026-12-12T03:19:28.7613673Z commit-hash: 48a229ceaefd4985c50990b14116b6d856af0985
+2026-12-12T03:19:28.7614317Z commit-date: 2026-09-01
+2026-12-12T03:19:28.7614637Z host: x86_64-unknown-linux-gnu
+2026-12-12T03:19:28.7614957Z release: 1.98.1
+2026-12-12T03:19:28.7615228Z LLVM version: 22.1.8
+2026-12-12T03:19:28.7629173Z ##[end-action id=__dtolnay_rust-toolchain.__run_10;outcome=success;conclusion=success;duration_ms=21]
+2026-12-12T03:19:28.7772583Z ##[group]Run Swatinem/rust-cache@v2
+2026-12-12T03:19:28.7772901Z with:
+2026-12-12T03:19:28.7773113Z   key: run-bot
+2026-12-12T03:19:28.7773332Z   prefix-key: v0-rust
+2026-12-12T03:19:28.7773566Z   add-job-id-key: true
+2026-12-12T03:19:28.7773814Z   add-rust-environment-hash-key: true
+2026-12-12T03:19:28.7774112Z   cache-targets: true
+2026-12-12T03:19:28.7774345Z   cache-all-crates: false
+2026-12-12T03:19:28.7774598Z   cache-workspace-crates: false
+2026-12-12T03:19:28.7774847Z   save-if: true
+2026-12-12T03:19:28.7775057Z   cache-provider: github
+2026-12-12T03:19:28.7775286Z   cache-bin: true
+2026-12-12T03:19:28.7775491Z   lookup-only: false
+2026-12-12T03:19:28.7775706Z   cmd-format: {0}
+2026-12-12T03:19:28.7775905Z env:
+2026-12-12T03:19:28.7776105Z   CARGO_HOME: /home/runner/.cargo
+2026-12-12T03:19:28.7776375Z   CARGO_INCREMENTAL: 0
+2026-12-12T03:19:28.7776609Z   CARGO_TERM_COLOR: always
+2026-12-12T03:19:28.7776849Z ##[endgroup]
+2026-12-12T03:19:39.9260551Z ##[group]Cache Configuration
+2026-12-12T03:19:39.9261232Z Cache Provider:
+2026-12-12T03:19:39.9261948Z     github
+2026-12-12T03:19:39.9262486Z Workspaces:
+2026-12-12T03:19:39.9263024Z     /home/runner/work/Slime-Mold/Slime-Mold
+2026-12-12T03:19:39.9263663Z Cache Paths:
+2026-12-12T03:19:39.9264186Z     /home/runner/.cargo/bin
+2026-12-12T03:19:39.9264685Z     /home/runner/.cargo/.crates.toml
+2026-12-12T03:19:39.9265212Z     /home/runner/.cargo/.crates2.json
+2026-12-12T03:19:39.9265722Z     /home/runner/.cargo/registry
+2026-12-12T03:19:39.9266149Z     /home/runner/.cargo/git
+2026-12-12T03:19:39.9266644Z     /home/runner/work/Slime-Mold/Slime-Mold/target
+2026-12-12T03:19:39.9267192Z Restore Key:
+2026-12-12T03:19:39.9267607Z     v0-rust-run-bot-play-Linux-x64-71df1c76
+2026-12-12T03:19:39.9268151Z Cache Key:
+2026-12-12T03:19:39.9268609Z     v0-rust-run-bot-play-Linux-x64-71df1c76-b421137b
+2026-12-12T03:19:39.9269169Z .. Prefix:
+2026-12-12T03:19:39.9269570Z   - v0-rust-run-bot-play-Linux-x64
+2026-12-12T03:19:39.9270094Z .. Environment considered:
+2026-12-12T03:19:39.9270538Z   - Rust Versions:
+2026-12-12T03:19:39.9271178Z     - 1.100.1 x86_64-unknown-linux-gnu 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf
+2026-12-12T03:19:39.9272333Z     - 1.98.0 x86_64-unknown-linux-gnu 88d9e12ae178fab0fb5cc050a94da85685d449ea
+2026-12-12T03:19:39.9273220Z     - 1.98.1 x86_64-unknown-linux-gnu 48a229ceaefd4985c50990b14116b6d856af0985
+2026-12-12T03:19:39.9273871Z   - CARGO_HOME
+2026-12-12T03:19:39.9274221Z   - CARGO_INCREMENTAL
+2026-12-12T03:19:39.9274597Z   - CARGO_TERM_COLOR
+2026-12-12T03:19:39.9275031Z .. Lockfiles considered:
+2026-12-12T03:19:39.9275564Z   - /home/runner/work/Slime-Mold/Slime-Mold/Cargo.lock
+2026-12-12T03:19:39.9276242Z   - /home/runner/work/Slime-Mold/Slime-Mold/Cargo.toml
+2026-12-12T03:19:39.9277315Z   - /home/runner/work/Slime-Mold/Slime-Mold/Reports/rts-design-2026-11-10/red-team/harness/rust-toolchain.toml
+2026-12-12T03:19:39.9278437Z   - /home/runner/work/Slime-Mold/Slime-Mold/rust-toolchain.toml
+2026-12-12T03:19:39.9279294Z   - /home/runner/work/Slime-Mold/Slime-Mold/web/rust-toolchain.toml
+2026-12-12T03:19:39.9280682Z ##[endgroup]
+2026-12-12T03:19:39.9280911Z 
+2026-12-12T03:19:39.9281066Z ... Restoring cache ...
+2026-12-12T03:19:40.0449154Z Cache hit for: v0-rust-run-bot-play-Linux-x64-71df1c76-b421137b
+2026-12-12T03:19:41.1768730Z Received 171966464 of 237642309 (72.4%), 163.5 MBs/sec
+2026-12-12T03:19:41.4072542Z Received 237642309 of 237642309 (100.0%), 183.7 MBs/sec
+2026-12-12T03:19:41.4074165Z Cache Size: ~227 MB (237642309 B)
+2026-12-12T03:19:41.4176148Z [command]/usr/bin/tar -xf /home/runner/work/_temp/7e06b1b0-a979-4d5b-b727-c9e90599a602/cache.tzst -P -C /home/runner/work/Slime-Mold/Slime-Mold --use-compress-program unzstd
+2026-12-12T03:19:42.8799172Z Cache restored successfully
+2026-12-12T03:19:42.8898985Z Restored from cache key "v0-rust-run-bot-play-Linux-x64-71df1c76-b421137b" full match: true.
+2026-12-12T03:19:42.9276860Z ##[group]Run sudo apt-get update && sudo apt-get install -y mesa-vulkan-drivers
+2026-12-12T03:19:42.9277595Z [36;1msudo apt-get update && sudo apt-get install -y mesa-vulkan-drivers[0m
+2026-12-12T03:19:42.9313423Z shell: /usr/bin/bash -e {0}
+2026-12-12T03:19:42.9313697Z env:
+2026-12-12T03:19:42.9313910Z   CARGO_HOME: /home/runner/.cargo
+2026-12-12T03:19:42.9314191Z   CARGO_INCREMENTAL: 0
+2026-12-12T03:19:42.9314425Z   CARGO_TERM_COLOR: always
+2026-12-12T03:19:42.9314678Z   CACHE_ON_FAILURE: false
+2026-12-12T03:19:42.9314921Z ##[endgroup]
+2026-12-12T03:19:43.0427879Z Get:1 file:/etc/apt/apt-mirrors.txt Mirrorlist [144 B]
+2026-12-12T03:19:43.0715665Z Get:6 https://packages.microsoft.com/ubuntu/26.04/prod resolute InRelease [3964 B]
+2026-12-12T03:19:43.1027389Z Get:7 https://packages.microsoft.com/ubuntu/26.04/prod resolute/main amd64 Packages [213 kB]
+2026-12-12T03:19:43.1212805Z Get:8 https://packages.microsoft.com/ubuntu/26.04/prod resolute/main armhf Packages [1186 B]
+2026-12-12T03:19:43.1240998Z Get:9 https://packages.microsoft.com/ubuntu/26.04/prod resolute/main arm64 Packages [197 kB]
+2026-12-12T03:19:43.1576078Z Hit:2 http://azure.archive.ubuntu.com/ubuntu resolute InRelease
+2026-12-12T03:19:43.1602443Z Get:3 http://azure.archive.ubuntu.com/ubuntu resolute-updates InRelease [137 kB]
+2026-12-12T03:19:43.1637652Z Get:4 http://azure.archive.ubuntu.com/ubuntu resolute-backports InRelease [137 kB]
+2026-12-12T03:19:43.1668038Z Get:5 http://azure.archive.ubuntu.com/ubuntu resolute-security InRelease [137 kB]
+2026-12-12T03:19:43.1835347Z Get:10 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 Packages [992 kB]
+2026-12-12T03:19:43.1946745Z Get:11 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main Translation-en [220 kB]
+2026-12-12T03:19:43.1993064Z Get:12 http://azure.archive.ubuntu.com/ubuntu resolute-updates/universe amd64v3 Packages [478 kB]
+2026-12-12T03:19:43.2063488Z Get:13 http://azure.archive.ubuntu.com/ubuntu resolute-updates/universe Translation-en [161 kB]
+2026-12-12T03:19:43.2090061Z Get:14 http://azure.archive.ubuntu.com/ubuntu resolute-updates/restricted amd64v3 Packages [708 kB]
+2026-12-12T03:19:43.2130293Z Get:15 http://azure.archive.ubuntu.com/ubuntu resolute-updates/restricted Translation-en [145 kB]
+2026-12-12T03:19:43.2147937Z Get:16 http://azure.archive.ubuntu.com/ubuntu resolute-updates/multiverse amd64v3 Packages [18.5 kB]
+2026-12-12T03:19:43.2163799Z Get:17 http://azure.archive.ubuntu.com/ubuntu resolute-updates/multiverse Translation-en [2512 B]
+2026-12-12T03:19:43.2173620Z Get:18 http://azure.archive.ubuntu.com/ubuntu resolute-backports/universe amd64v3 Packages [3144 B]
+2026-12-12T03:19:43.2185502Z Get:19 http://azure.archive.ubuntu.com/ubuntu resolute-security/main amd64v3 Packages [857 kB]
+2026-12-12T03:19:43.2643734Z Get:20 http://azure.archive.ubuntu.com/ubuntu resolute-security/main Translation-en [185 kB]
+2026-12-12T03:19:43.2662551Z Get:21 http://azure.archive.ubuntu.com/ubuntu resolute-security/universe amd64v3 Packages [613 kB]
+2026-12-12T03:19:43.2694995Z Get:22 http://azure.archive.ubuntu.com/ubuntu resolute-security/universe Translation-en [122 kB]
+2026-12-12T03:19:43.2713983Z Get:23 http://azure.archive.ubuntu.com/ubuntu resolute-security/restricted amd64v3 Packages [684 kB]
+2026-12-12T03:19:43.2750266Z Get:24 http://azure.archive.ubuntu.com/ubuntu resolute-security/restricted Translation-en [142 kB]
+2026-12-12T03:19:43.2767523Z Get:25 http://azure.archive.ubuntu.com/ubuntu resolute-security/multiverse amd64v3 Packages [28.7 kB]
+2026-12-12T03:19:43.2779141Z Get:26 http://azure.archive.ubuntu.com/ubuntu resolute-security/multiverse Translation-en [4024 B]
+2026-12-12T03:19:46.8902079Z Fetched 6192 kB in 1s (11.7 MB/s)
+2026-12-12T03:19:47.6133004Z Reading package lists...
+2026-12-12T03:19:47.6479119Z Reading package lists...
+2026-12-12T03:19:47.8316790Z Building dependency tree...
+2026-12-12T03:19:47.8324579Z Reading state information...
+2026-12-12T03:19:47.9423278Z Solving dependencies...
+2026-12-12T03:19:48.0309415Z The following additional packages will be installed:
+2026-12-12T03:19:48.0310485Z   libdisplay-info3 libdrm-amdgpu1 libdrm-common libdrm-intel1 libdrm2 libgbm1
+2026-12-12T03:19:48.0320077Z   libgl1-mesa-dri libglx-mesa0 mesa-libgallium
+2026-12-12T03:19:48.0560923Z The following NEW packages will be installed:
+2026-12-12T03:19:48.0568678Z   libdisplay-info3 mesa-vulkan-drivers
+2026-12-12T03:19:48.0575219Z The following packages will be upgraded:
+2026-12-12T03:19:48.0576360Z   libdrm-amdgpu1 libdrm-common libdrm-intel1 libdrm2 libgbm1 libgl1-mesa-dri
+2026-12-12T03:19:48.0582561Z   libglx-mesa0 mesa-libgallium
+2026-12-12T03:19:48.0807324Z 8 upgraded, 2 newly installed, 0 to remove and 198 not upgraded.
+2026-12-12T03:19:48.0808367Z Need to get 36.0 MB of archives.
+2026-12-12T03:19:48.0809084Z After this operation, 144 MB of additional disk space will be used.
+2026-12-12T03:19:48.0809990Z Get:1 file:/etc/apt/apt-mirrors.txt Mirrorlist [144 B]
+2026-12-12T03:19:48.1969150Z Get:2 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 libdrm-common all 2.4.134-3~ubuntu0.26.04.1 [8438 B]
+2026-12-12T03:19:48.2380373Z Get:3 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 libdrm2 amd64 2.4.134-3~ubuntu0.26.04.1 [41.1 kB]
+2026-12-12T03:19:48.2890977Z Get:4 http://azure.archive.ubuntu.com/ubuntu resolute/main amd64v3 libdisplay-info3 amd64 0.3.0-1 [87.6 kB]
+2026-12-12T03:19:48.3827056Z Get:5 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 libdrm-amdgpu1 amd64 2.4.134-3~ubuntu0.26.04.1 [23.6 kB]
+2026-12-12T03:19:48.4278656Z Get:6 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 libdrm-intel1 amd64 2.4.134-3~ubuntu0.26.04.1 [67.5 kB]
+2026-12-12T03:19:48.4354050Z Get:7 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 libgl1-mesa-dri amd64 26.2.4-1ubuntu1~26.04.1 [31.5 kB]
+2026-12-12T03:19:48.4763439Z Get:8 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 libglx-mesa0 amd64 26.2.4-1ubuntu1~26.04.1 [127 kB]
+2026-12-12T03:19:48.4844934Z Get:9 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 libgbm1 amd64 26.2.4-1ubuntu1~26.04.1 [50.4 kB]
+2026-12-12T03:19:48.5234349Z Get:10 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 mesa-libgallium amd64 26.2.4-1ubuntu1~26.04.1 [12.4 MB]
+2026-12-12T03:19:48.7332964Z Get:11 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 mesa-vulkan-drivers amd64 26.2.4-1ubuntu1~26.04.1 [23.1 MB]
+2026-12-12T03:19:50.7537104Z Fetched 36.0 MB in 1s (26.5 MB/s)
+2026-12-12T03:19:50.8103079Z (Reading database ... 
+2026-12-12T03:19:50.8103773Z (Reading database ... 5%
+2026-12-12T03:19:50.8104473Z (Reading database ... 10%
+2026-12-12T03:19:50.8105067Z (Reading database ... 15%
+2026-12-12T03:19:50.8105410Z (Reading database ... 20%
+2026-12-12T03:19:50.8105730Z (Reading database ... 25%
+2026-12-12T03:19:50.8106035Z (Reading database ... 30%
+2026-12-12T03:19:50.8106330Z (Reading database ... 35%
+2026-12-12T03:19:50.8106620Z (Reading database ... 40%
+2026-12-12T03:19:50.8106954Z (Reading database ... 45%
+2026-12-12T03:19:50.8107246Z (Reading database ... 50%
+2026-12-12T03:19:50.8391509Z (Reading database ... 55%
+2026-12-12T03:19:50.8939942Z (Reading database ... 60%
+2026-12-12T03:19:50.9367537Z (Reading database ... 65%
+2026-12-12T03:19:50.9725436Z (Reading database ... 70%
+2026-12-12T03:19:51.0225487Z (Reading database ... 75%
+2026-12-12T03:19:51.1799554Z (Reading database ... 80%
+2026-12-12T03:19:51.3868073Z (Reading database ... 85%
+2026-12-12T03:19:51.5351591Z (Reading database ... 90%
+2026-12-12T03:19:51.7473513Z (Reading database ... 95%
+2026-12-12T03:19:51.7474236Z (Reading database ... 100%
+2026-12-12T03:19:51.7475154Z (Reading database ... 214387 files and directories currently installed.)
+2026-12-12T03:19:51.7515980Z Preparing to unpack .../0-libdrm-common_2.4.134-3~ubuntu0.26.04.1_all.deb ...
+2026-12-12T03:19:51.7565476Z Unpacking libdrm-common (2.4.134-3~ubuntu0.26.04.1) over (2.4.131-1) ...
+2026-12-12T03:19:51.7973753Z Preparing to unpack .../1-libdrm2_2.4.134-3~ubuntu0.26.04.1_amd64v3.deb ...
+2026-12-12T03:19:51.8013344Z Unpacking libdrm2:amd64 (2.4.134-3~ubuntu0.26.04.1) over (2.4.131-1) ...
+2026-12-12T03:19:51.8289383Z Selecting previously unselected package libdisplay-info3:amd64.
+2026-12-12T03:19:51.8432488Z Preparing to unpack .../2-libdisplay-info3_0.3.0-1_amd64v3.deb ...
+2026-12-12T03:19:51.8441050Z Unpacking libdisplay-info3:amd64 (0.3.0-1) ...
+2026-12-12T03:19:51.8902157Z Preparing to unpack .../3-libdrm-amdgpu1_2.4.134-3~ubuntu0.26.04.1_amd64v3.deb ...
+2026-12-12T03:19:51.8927934Z Unpacking libdrm-amdgpu1:amd64 (2.4.134-3~ubuntu0.26.04.1) over (2.4.131-1) ...
+2026-12-12T03:19:51.9332123Z Preparing to unpack .../4-libdrm-intel1_2.4.134-3~ubuntu0.26.04.1_amd64v3.deb ...
+2026-12-12T03:19:51.9376281Z Unpacking libdrm-intel1:amd64 (2.4.134-3~ubuntu0.26.04.1) over (2.4.131-1) ...
+2026-12-12T03:19:51.9800558Z Preparing to unpack .../5-libgl1-mesa-dri_26.2.4-1ubuntu1~26.04.1_amd64v3.deb ...
+2026-12-12T03:19:52.0014073Z Unpacking libgl1-mesa-dri:amd64 (26.2.4-1ubuntu1~26.04.1) over (26.0.8-1ubuntu0.3) ...
+2026-12-12T03:19:52.0588096Z Preparing to unpack .../6-libglx-mesa0_26.2.4-1ubuntu1~26.04.1_amd64v3.deb ...
+2026-12-12T03:19:52.0623244Z Unpacking libglx-mesa0:amd64 (26.2.4-1ubuntu1~26.04.1) over (26.0.8-1ubuntu0.3) ...
+2026-12-12T03:19:52.1048577Z Preparing to unpack .../7-libgbm1_26.2.4-1ubuntu1~26.04.1_amd64v3.deb ...
+2026-12-12T03:19:52.1097089Z Unpacking libgbm1:amd64 (26.2.4-1ubuntu1~26.04.1) over (26.0.8-1ubuntu0.3) ...
+2026-12-12T03:19:52.1526253Z Preparing to unpack .../8-mesa-libgallium_26.2.4-1ubuntu1~26.04.1_amd64v3.deb ...
+2026-12-12T03:19:52.1556077Z Unpacking mesa-libgallium:amd64 (26.2.4-1ubuntu1~26.04.1) over (26.0.8-1ubuntu0.3) ...
+2026-12-12T03:19:52.3520000Z Selecting previously unselected package mesa-vulkan-drivers:amd64.
+2026-12-12T03:19:52.3661976Z Preparing to unpack .../9-mesa-vulkan-drivers_26.2.4-1ubuntu1~26.04.1_amd64v3.deb ...
+2026-12-12T03:19:52.3671098Z Unpacking mesa-vulkan-drivers:amd64 (26.2.4-1ubuntu1~26.04.1) ...
+2026-12-12T03:19:52.8300832Z Setting up libdisplay-info3:amd64 (0.3.0-1) ...
+2026-12-12T03:19:52.8330314Z Setting up libdrm-common (2.4.134-3~ubuntu0.26.04.1) ...
+2026-12-12T03:19:52.8354250Z Setting up libdrm2:amd64 (2.4.134-3~ubuntu0.26.04.1) ...
+2026-12-12T03:19:52.8382417Z Setting up libdrm-amdgpu1:amd64 (2.4.134-3~ubuntu0.26.04.1) ...
+2026-12-12T03:19:52.8406312Z Setting up mesa-vulkan-drivers:amd64 (26.2.4-1ubuntu1~26.04.1) ...
+2026-12-12T03:19:52.8440452Z Setting up libdrm-intel1:amd64 (2.4.134-3~ubuntu0.26.04.1) ...
+2026-12-12T03:19:52.8468191Z Setting up mesa-libgallium:amd64 (26.2.4-1ubuntu1~26.04.1) ...
+2026-12-12T03:19:52.8493252Z Setting up libgbm1:amd64 (26.2.4-1ubuntu1~26.04.1) ...
+2026-12-12T03:19:52.8516866Z Setting up libgl1-mesa-dri:amd64 (26.2.4-1ubuntu1~26.04.1) ...
+2026-12-12T03:19:52.8637917Z Setting up libglx-mesa0:amd64 (26.2.4-1ubuntu1~26.04.1) ...
+2026-12-12T03:19:52.8666694Z Processing triggers for libc-bin (2.43-2ubuntu2.7) ...
+2026-12-12T03:19:53.5549581Z 
+2026-12-12T03:19:53.5550222Z Running kernel seems to be up-to-date.
+2026-12-12T03:19:53.5550791Z 
+2026-12-12T03:19:53.5551029Z Restarting services...
+2026-12-12T03:19:53.5646257Z 
+2026-12-12T03:19:53.5647035Z Service restarts being deferred:
+2026-12-12T03:19:53.5649110Z  systemctl restart hosted-compute-agent.service
+2026-12-12T03:19:53.5649396Z 
+2026-12-12T03:19:53.5650292Z No containers need to be restarted.
+2026-12-12T03:19:53.5650494Z 
+2026-12-12T03:19:53.5650641Z No user sessions are running outdated binaries.
+2026-12-12T03:19:53.5650968Z 
+2026-12-12T03:19:53.5651325Z No VM guests are running outdated hypervisor (qemu) binaries on this host.
+2026-12-12T03:19:54.7804017Z ##[group]Run cargo build --release --locked --bin larder-world
+2026-12-12T03:19:54.7804904Z [36;1mcargo build --release --locked --bin larder-world[0m
+2026-12-12T03:19:54.7837093Z shell: /usr/bin/bash -e {0}
+2026-12-12T03:19:54.7837369Z env:
+2026-12-12T03:19:54.7837588Z   CARGO_HOME: /home/runner/.cargo
+2026-12-12T03:19:54.7837874Z   CARGO_INCREMENTAL: 0
+2026-12-12T03:19:54.7838115Z   CARGO_TERM_COLOR: always
+2026-12-12T03:19:54.7838365Z   CACHE_ON_FAILURE: false
+2026-12-12T03:19:54.7838596Z ##[endgroup]
+2026-12-12T03:19:54.8488704Z [1m[92m    Updating[0m crates.io index
+2026-12-12T03:19:55.6529189Z [1m[92m   Compiling[0m slime-mould v0.1.0 (/home/runner/work/Slime-Mold/Slime-Mold)
+2026-12-12T03:22:54.7483586Z [1m[92m    Finished[0m `release` profile [optimized] target(s) in 2m 59s
+2026-12-12T03:22:54.7694245Z ##[group]Run # LAB (12-11, the Swarmer's front): the plan without the opening
+2026-12-12T03:22:54.7694864Z [36;1m# LAB (12-11, the Swarmer's front): the plan without the opening[0m
+2026-12-12T03:22:54.7695339Z [36;1m# look-ahead of steps 5-6 (#1316), which costs minutes a game[0m
+2026-12-12T03:22:54.7695795Z [36;1m# second on these runners; every arm plays the same plan.[0m
+2026-12-12T03:22:54.7696357Z [36;1mPLAN=$(grep -v '^#' scripts/run-bot-plan.txt | grep -m1 . | sed -E 's/,?ahead=[^,|]*//g')[0m
+2026-12-12T03:22:54.7696838Z [36;1mstart=$(date +%s)[0m
+2026-12-12T03:22:54.7697289Z [36;1mgrep -v '^#' scripts/arms-queue.txt | grep . | awk -v s="$SHARD" '(NR - 1) % 18 == s' > games.txt[0m
+2026-12-12T03:22:54.7697822Z [36;1mwhile read -r arm depth seed secs extra; do[0m
+2026-12-12T03:22:54.7698215Z [36;1m  if [ $(( $(date +%s) - start )) -ge $(( BUDGET * 60 )) ]; then[0m
+2026-12-12T03:22:54.7710788Z [36;1m    echo "ARMS skipped $arm $depth $seed: the shard's $BUDGET minutes are spent"[0m
+2026-12-12T03:22:54.7711239Z [36;1m    continue[0m
+2026-12-12T03:22:54.7711826Z [36;1m  fi[0m
+2026-12-12T03:22:54.7712045Z [36;1m  t0=$(date +%s)[0m
+2026-12-12T03:22:54.7712376Z [36;1m  # `dials=A=1,B=2` among the game arguments (11-28) adds those[0m
+2026-12-12T03:22:54.7712843Z [36;1m  # strategy dials to every planet's part of the plan.[0m
+2026-12-12T03:22:54.7713201Z [36;1m  plan="$PLAN"[0m
+2026-12-12T03:22:54.7713435Z [36;1m  args=""[0m
+2026-12-12T03:22:54.7713659Z [36;1m  labenv=""[0m
+2026-12-12T03:22:54.7713899Z [36;1m  for w in $extra; do[0m
+2026-12-12T03:22:54.7714149Z [36;1m    case "$w" in[0m
+2026-12-12T03:22:54.7714411Z [36;1m      LAB_*=*) labenv="$labenv $w" ;;[0m
+2026-12-12T03:22:54.7714840Z [36;1m      dials=*) d="${w#dials=}"; plan="$(echo "$plan" | sed "s/|/,$d|/g"),$d" ;;[0m
+2026-12-12T03:22:54.7715265Z [36;1m      *) args="$args $w" ;;[0m
+2026-12-12T03:22:54.7715526Z [36;1m    esac[0m
+2026-12-12T03:22:54.7715732Z [36;1m  done[0m
+2026-12-12T03:22:54.7715954Z [36;1m  extra="$args"[0m
+2026-12-12T03:22:54.7716278Z [36;1m  # $extra unquoted on purpose: one game argument a word.[0m
+2026-12-12T03:22:54.7716635Z [36;1m  case "$depth" in[0m
+2026-12-12T03:22:54.7716971Z [36;1m    # `runN.PIP`: the whole run taking that pip at every fork.[0m
+2026-12-12T03:22:54.7717459Z [36;1m    run*.*) r="${depth%%.*}"; game="league=run:$seed:${r#run}:$secs:${depth#*.}" ;;[0m
+2026-12-12T03:22:54.7717929Z [36;1m    run*) game="league=run:$seed:${depth#run}:$secs" ;;[0m
+2026-12-12T03:22:54.7718294Z [36;1m    *) game="league=$depth:$seed:$secs" ;;[0m
+2026-12-12T03:22:54.7718589Z [36;1m  esac[0m
+2026-12-12T03:22:54.7719213Z [36;1m  env $labenv LABPEAK=1 LARDER_PLAYLOG="plogs/$arm-$depth-$seed" ./target/release/larder-world "$game" "plan=$plan" $extra > out.txt 2> err.txt < /dev/null \[0m
+2026-12-12T03:22:54.7720135Z [36;1m    || echo "ARMS failed $arm $depth $seed"[0m
+2026-12-12T03:22:54.7720497Z [36;1m  grep -v '^LABPEAK' err.txt >> trace.txt || true[0m
+2026-12-12T03:22:54.7720910Z [36;1m  # LAB (12-11, planets end on a peak): the slime's mass, its[0m
+2026-12-12T03:22:54.7721300Z [36;1m  # fed walkers and its front every 5 s.[0m
+2026-12-12T03:22:54.7722079Z [36;1m  grep '^LABPEAK' err.txt | awk 'NR % 5 == 0' | sed "s/^/PEAK arm=$arm depth=$depth seed=$seed /" || true[0m
+2026-12-12T03:22:54.7722606Z [36;1m  wall=$(( $(date +%s) - t0 ))[0m
+2026-12-12T03:22:54.7723046Z [36;1m  grep '^league ' out.txt | sed "s/^/ARMS arm=$arm wall=$wall /" | tee -a rows.txt || true[0m
+2026-12-12T03:22:54.7723513Z [36;1m  # LAB (12-11): the play log's attack and[0m
+2026-12-12T03:22:54.7723914Z [36;1m  # cover lines into the job log (artifacts can't be fetched from[0m
+2026-12-12T03:22:54.7724315Z [36;1m  # the cloud sessions).[0m
+2026-12-12T03:22:54.7724627Z [36;1m  for f in plogs/$arm-$depth-$seed/*.txt; do[0m
+2026-12-12T03:22:54.7725404Z [36;1m    [ -f "$f" ] && grep -E '^(front|beaten|raid|end|fell|touch|cover|lost|stand) ' "$f" | sed "s/^/PLOG arm=$arm depth=$depth seed=$seed /"[0m
+2026-12-12T03:22:54.7725970Z [36;1m  done || true[0m
+2026-12-12T03:22:54.7726207Z [36;1mdone < games.txt[0m
+2026-12-12T03:22:54.7757801Z shell: /usr/bin/bash -e {0}
+2026-12-12T03:22:54.7758069Z env:
+2026-12-12T03:22:54.7758288Z   CARGO_HOME: /home/runner/.cargo
+2026-12-12T03:22:54.7758566Z   CARGO_INCREMENTAL: 0
+2026-12-12T03:22:54.7758800Z   CARGO_TERM_COLOR: always
+2026-12-12T03:22:54.7759043Z   CACHE_ON_FAILURE: false
+2026-12-12T03:22:54.7759279Z   WGPU_BACKEND: vulkan
+2026-12-12T03:22:54.7759505Z   SHARD: 13
+2026-12-12T03:22:54.7759697Z   BUDGET: 62
+2026-12-12T03:22:54.7759898Z ##[endgroup]
+2026-12-12T03:34:22.7795854Z ARMS arm=f90 wall=688 league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 curve=6.05 walkers=3.37 depth=5 seed=6 planet_seed=11300137240871513112 tier=swarmer pip=hard how=lost ended=squad won=0 stars=0 secs=171.6 stall=28 origin=1944/1944:1:0 killed=9900 turret_killed=0 mortar_killed=0 mould=45872 start_mould=86424 peak_mould=86424 alive=0 peak_alive=16 min_alive=1 bought=14 bank=35 income=4442 pumped=1985 harvested=4225 scavenged=217 lost_buildings=2 pumps=0 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=21 t_out=123 t_build=17 t_back=11 t_rush=0 t_regroup=0 t_burnt=8 t_cool=0 tools=0/0/0/0 drops=1/2/0/0/27/0 at150=8754/44867/15 at300=- at600=- wall=570 marks=60:1209/85092/7/287,90:4266/54561/11/17,120:5688/42183/12/153,150:6783/42762/12/303,180:7919/44424/15/361,210:9892/45804/2/35 fell=60:0/0/0,90:0/0/0,120:0/0/0,150:0/0/0,180:0/0/0,210:15/15/0 fell_end=18 bitten_end=18 burned_end=0 starfall_end=0 blasted_end=0 late=0 stand=0:0:0:0:17 rest=- waves=2/2 heap=74 peak_heap=189 think=75/5/0/90/5/0:4 fight=2/137/22/11/0 guards=0/0/0 t_bot=0.5 t_step=569.6 gpu_wait=527.3 read_wait=2.1 reads=2350 shop=Split/Rate/Range/torch.needle/range/gun.carbine@0.97/hp/hp gun=split+rate+ammo/torch/needle/3/65/200/150/50/3/100 arms=0:carbine@0.97:Split+Rate+torch.needle
+2026-12-12T03:34:22.7809802Z PLOG arm=f90 depth=5 seed=6 touch t=1.0 crystal=0 cells=805
+2026-12-12T03:34:22.7810227Z PLOG arm=f90 depth=5 seed=6 touch t=1.0 crystal=1 cells=939
+2026-12-12T03:34:22.7810625Z PLOG arm=f90 depth=5 seed=6 touch t=1.0 crystal=7 cells=58
+2026-12-12T03:34:22.7811017Z PLOG arm=f90 depth=5 seed=6 touch t=1.0 crystal=13 cells=187
+2026-12-12T03:34:22.7811647Z PLOG arm=f90 depth=5 seed=6 touch t=1.0 crystal=20 cells=187
+2026-12-12T03:34:22.7812051Z PLOG arm=f90 depth=5 seed=6 touch t=2.0 crystal=18 cells=35
+2026-12-12T03:34:22.7812434Z PLOG arm=f90 depth=5 seed=6 touch t=3.0 crystal=12 cells=20
+2026-12-12T03:34:22.7812817Z PLOG arm=f90 depth=5 seed=6 touch t=4.0 crystal=17 cells=40
+2026-12-12T03:34:22.7813196Z PLOG arm=f90 depth=5 seed=6 touch t=5.0 crystal=10 cells=49
+2026-12-12T03:34:22.7813565Z PLOG arm=f90 depth=5 seed=6 touch t=5.0 crystal=21 cells=22
+2026-12-12T03:34:22.7814143Z PLOG arm=f90 depth=5 seed=6 touch t=6.0 crystal=3 cells=23
+2026-12-12T03:34:22.7814529Z PLOG arm=f90 depth=5 seed=6 touch t=7.0 crystal=11 cells=25
+2026-12-12T03:34:22.7814911Z PLOG arm=f90 depth=5 seed=6 touch t=18.0 crystal=4 cells=35
+2026-12-12T03:34:22.7815288Z PLOG arm=f90 depth=5 seed=6 touch t=36.0 crystal=25 cells=23
+2026-12-12T03:34:22.7815686Z PLOG arm=f90 depth=5 seed=6 lost t=53.0 b=0 kind=pump at=637,390
+2026-12-12T03:34:22.7816100Z PLOG arm=f90 depth=5 seed=6 touch t=61.0 crystal=19 cells=28
+2026-12-12T03:34:22.7816494Z PLOG arm=f90 depth=5 seed=6 touch t=125.0 crystal=15 cells=27
+2026-12-12T03:34:22.7816880Z PLOG arm=f90 depth=5 seed=6 touch t=126.0 crystal=23 cells=38
+2026-12-12T03:34:22.7817261Z PLOG arm=f90 depth=5 seed=6 touch t=147.0 crystal=2 cells=24
+2026-12-12T03:34:22.7817906Z PLOG arm=f90 depth=5 seed=6 fell t=161.0 bitten=3 burned=0 starfall=0 at=832,110;825,115;826,110 squads=0,0,0 near=hunter:10 by=strikers:294
+2026-12-12T03:34:22.7818558Z PLOG arm=f90 depth=5 seed=6 lost t=161.0 b=1 kind=pump at=745,182
+2026-12-12T03:34:22.7819173Z PLOG arm=f90 depth=5 seed=6 fell t=163.0 bitten=1 burned=0 starfall=0 at=843,121 squads=0 near=hunter:159 by=hunted:12,strikers:301
+2026-12-12T03:34:22.7819968Z PLOG arm=f90 depth=5 seed=6 fell t=164.0 bitten=1 burned=0 starfall=0 at=821,134 squads=0 near=hunter:137 by=hunted:13,strikers:70
+2026-12-12T03:34:22.7820940Z PLOG arm=f90 depth=5 seed=6 fell t=170.0 bitten=10 burned=0 starfall=0 at=836,134;829,137;831,106;844,113;821,114;836,108;844,121;814,121;843,129;836,120 squads=0,0,0,0,0,0,0,0,0,0 near=hunter:17 by=hunted:8
+2026-12-12T03:34:22.7822157Z PLOG arm=f90 depth=5 seed=6 fell t=171.0 bitten=2 burned=0 starfall=0 at=825,133;825,130 squads=0,0 near=hunter:14 by=hunted:10
+2026-12-12T03:34:22.7822870Z PLOG arm=f90 depth=5 seed=6 end t=172 Your last soldier fell at 2:51 (best 7% of the goal)
+2026-12-12T03:54:28.4907936Z ARMS arm=f90 wall=1206 league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 curve=6.68 walkers=3.75 depth=6 seed=4 planet_seed=5608914026240854962 tier=swarmer pip=hard how=open ended=open won=0 stars=0 secs=300.1 stall=0 origin=1928/1928:1:0 killed=13551 turret_killed=0 mortar_killed=0 mould=81913 start_mould=58138 peak_mould=81913 alive=24 peak_alive=25 min_alive=4 bought=33 bank=105 income=15171 pumped=10732 harvested=15167 scavenged=3 lost_buildings=5 pumps=2 turrets=2 walls=0 lures=0 bodies=0/0/0/0 t_home=38 t_out=126 t_build=90 t_back=47 t_rush=0 t_regroup=0 t_burnt=46 t_cool=0 tools=0/0/0/0 drops=3/4/40/98/44/0 at150=3757/50522/21 at300=13548/81913/24 at600=- wall=1062 marks=60:0/58138/4/0,90:42/43980/8/393,120:195/37642/12/359,150:892/39390/16/135,180:2022/44129/19/55,210:3757/50522/21/275,240:4368/59108/17/271,270:5780/65393/21/68,300:9638/70960/23/21,330:11961/76467/25/112,360:13548/81913/24/103 fell=60:0/0/0,90:0/0/0,120:0/0/0,150:0/0/0,180:0/0/0,210:0/0/0,240:9/9/0,270:10/10/0,300:12/12/0,330:12/12/0,360:13/13/0 fell_end=13 bitten_end=13 burned_end=0 starfall_end=0 blasted_end=0 late=0 stand=0:0:0:0:13 rest=- waves=3/3 heap=110 peak_heap=242 think=100/20/40/105/40/0:11 fight=1/192/38/70/0 guards=4/3/101 t_bot=1.4 t_step=1059.5 gpu_wait=1006.4 read_wait=0.3 reads=3680 shop=Split/Rate/Range/torch.needle/range/gun.carbine@1.14/hp/strike/fireproof/hp gun=split+rate+range+ammo/torch/needle/3/65/200/150/50/3/100 arms=0:carbine@1.14:Split+Rate+Range+torch.needle
+2026-12-12T03:54:28.4922504Z PLOG arm=f90 depth=6 seed=4 touch t=1.0 crystal=0 cells=839
+2026-12-12T03:54:28.4923215Z PLOG arm=f90 depth=6 seed=4 touch t=1.0 crystal=1 cells=1159
+2026-12-12T03:54:28.4923916Z PLOG arm=f90 depth=6 seed=4 touch t=1.0 crystal=24 cells=144
+2026-12-12T03:54:28.4924536Z PLOG arm=f90 depth=6 seed=4 touch t=1.0 crystal=29 cells=84
+2026-12-12T03:54:28.4924977Z PLOG arm=f90 depth=6 seed=4 touch t=1.0 crystal=34 cells=147
+2026-12-12T03:54:28.4925414Z PLOG arm=f90 depth=6 seed=4 touch t=1.0 crystal=36 cells=135
+2026-12-12T03:54:28.4925821Z PLOG arm=f90 depth=6 seed=4 touch t=2.0 crystal=30 cells=20
+2026-12-12T03:54:28.4926214Z PLOG arm=f90 depth=6 seed=4 touch t=3.0 crystal=31 cells=22
+2026-12-12T03:54:28.4926608Z PLOG arm=f90 depth=6 seed=4 touch t=5.0 crystal=8 cells=22
+2026-12-12T03:54:28.4926988Z PLOG arm=f90 depth=6 seed=4 touch t=5.0 crystal=20 cells=65
+2026-12-12T03:54:28.4927367Z PLOG arm=f90 depth=6 seed=4 touch t=7.0 crystal=9 cells=34
+2026-12-12T03:54:28.4927740Z PLOG arm=f90 depth=6 seed=4 touch t=7.0 crystal=18 cells=38
+2026-12-12T03:54:28.4928127Z PLOG arm=f90 depth=6 seed=4 touch t=11.0 crystal=32 cells=26
+2026-12-12T03:54:28.4928516Z PLOG arm=f90 depth=6 seed=4 touch t=14.0 crystal=35 cells=30
+2026-12-12T03:54:28.4928900Z PLOG arm=f90 depth=6 seed=4 touch t=18.0 crystal=23 cells=23
+2026-12-12T03:54:28.4929279Z PLOG arm=f90 depth=6 seed=4 touch t=20.0 crystal=26 cells=37
+2026-12-12T03:54:28.4929664Z PLOG arm=f90 depth=6 seed=4 touch t=26.0 crystal=17 cells=32
+2026-12-12T03:54:28.4930042Z PLOG arm=f90 depth=6 seed=4 touch t=40.0 crystal=15 cells=24
+2026-12-12T03:54:28.4930416Z PLOG arm=f90 depth=6 seed=4 touch t=42.0 crystal=22 cells=29
+2026-12-12T03:54:28.4930795Z PLOG arm=f90 depth=6 seed=4 touch t=84.0 crystal=13 cells=42
+2026-12-12T03:54:28.4931193Z PLOG arm=f90 depth=6 seed=4 touch t=86.0 crystal=7 cells=24
+2026-12-12T03:54:28.4931845Z PLOG arm=f90 depth=6 seed=4 touch t=87.0 crystal=16 cells=24
+2026-12-12T03:54:28.4932247Z PLOG arm=f90 depth=6 seed=4 touch t=93.0 crystal=28 cells=28
+2026-12-12T03:54:28.4932671Z PLOG arm=f90 depth=6 seed=4 touch t=105.0 crystal=19 cells=24
+2026-12-12T03:54:28.4933091Z PLOG arm=f90 depth=6 seed=4 touch t=112.0 crystal=2 cells=46
+2026-12-12T03:54:28.4933666Z PLOG arm=f90 depth=6 seed=4 touch t=113.0 crystal=4 cells=71
+2026-12-12T03:54:28.4934054Z PLOG arm=f90 depth=6 seed=4 touch t=124.0 crystal=3 cells=30
+2026-12-12T03:54:28.4934458Z PLOG arm=f90 depth=6 seed=4 touch t=124.0 crystal=33 cells=61
+2026-12-12T03:54:28.4934869Z PLOG arm=f90 depth=6 seed=4 touch t=136.0 crystal=12 cells=27
+2026-12-12T03:54:28.4935264Z PLOG arm=f90 depth=6 seed=4 touch t=142.0 crystal=5 cells=38
+2026-12-12T03:54:28.4935657Z PLOG arm=f90 depth=6 seed=4 touch t=142.0 crystal=14 cells=39
+2026-12-12T03:54:28.4936050Z PLOG arm=f90 depth=6 seed=4 touch t=147.0 crystal=21 cells=27
+2026-12-12T03:54:28.4936478Z PLOG arm=f90 depth=6 seed=4 lost t=157.0 b=5 kind=pump at=488,492
+2026-12-12T03:54:28.4936913Z PLOG arm=f90 depth=6 seed=4 lost t=159.0 b=1 kind=pump at=940,317
+2026-12-12T03:54:28.4937345Z PLOG arm=f90 depth=6 seed=4 lost t=160.0 b=2 kind=pump at=940,236
+2026-12-12T03:54:28.4938019Z PLOG arm=f90 depth=6 seed=4 fell t=177.0 bitten=4 burned=0 starfall=0 at=720,480;728,478;724,481;723,476 squads=1,1,1,1 near=sapper:13 by=none
+2026-12-12T03:54:28.4938901Z PLOG arm=f90 depth=6 seed=4 fell t=178.0 bitten=4 burned=0 starfall=0 at=727,490;729,491;726,490;724,478 squads=0,0,0,0 near=sapper:16 by=none
+2026-12-12T03:54:28.4939797Z PLOG arm=f90 depth=6 seed=4 fell t=179.0 bitten=1 burned=0 starfall=0 at=722,485 squads=0 near=sapper:15 by=none
+2026-12-12T03:54:28.4940535Z PLOG arm=f90 depth=6 seed=4 fell t=181.0 bitten=1 burned=0 starfall=0 at=696,473 squads=0 near=sapper:22 by=hunted:107
+2026-12-12T03:54:28.4941143Z PLOG arm=f90 depth=6 seed=4 lost t=185.0 b=0 kind=pump at=701,510
+2026-12-12T03:54:28.4941800Z PLOG arm=f90 depth=6 seed=4 touch t=189.0 crystal=10 cells=20
+2026-12-12T03:54:28.4942380Z PLOG arm=f90 depth=6 seed=4 fell t=221.0 bitten=1 burned=0 starfall=0 at=665,514 squads=0 near=hunter:121 by=surge
+2026-12-12T03:54:28.4942970Z PLOG arm=f90 depth=6 seed=4 lost t=234.0 b=4 kind=pump at=638,438
+2026-12-12T03:54:28.4943573Z PLOG arm=f90 depth=6 seed=4 fell t=236.0 bitten=1 burned=0 starfall=0 at=616,550 squads=0 near=hunter:73 by=front:253,surge
+2026-12-12T03:54:28.4944146Z PLOG arm=f90 depth=6 seed=4 beaten t=240.0 n=1
+2026-12-12T03:54:28.4944526Z PLOG arm=f90 depth=6 seed=4 front t=227.0 most=5742 at=513,164
+2026-12-12T03:54:28.4944944Z PLOG arm=f90 depth=6 seed=4 touch t=244.0 crystal=6 cells=43
+2026-12-12T03:54:28.4945507Z PLOG arm=f90 depth=6 seed=4 fell t=282.0 bitten=1 burned=0 starfall=0 at=650,437 squads=0 near=hunter:69 by=hunted:116
+2026-12-12T03:54:28.4946034Z PLOG arm=f90 depth=6 seed=4 end t=300 time
+2026-12-12T03:54:28.4999228Z ##[group]Run actions/upload-artifact@v4
+2026-12-12T03:54:28.4999547Z with:
+2026-12-12T03:54:28.4999761Z   name: arms-13
+2026-12-12T03:54:28.4999993Z   path: rows.txt
+trace.txt
+
+2026-12-12T03:54:28.5000256Z   if-no-files-found: warn
+2026-12-12T03:54:28.5000502Z   compression-level: 6
+2026-12-12T03:54:28.5000741Z   overwrite: false
+2026-12-12T03:54:28.5000973Z   include-hidden-files: false
+2026-12-12T03:54:28.5001223Z env:
+2026-12-12T03:54:28.5001593Z   CARGO_HOME: /home/runner/.cargo
+2026-12-12T03:54:28.5001870Z   CARGO_INCREMENTAL: 0
+2026-12-12T03:54:28.5002102Z   CARGO_TERM_COLOR: always
+2026-12-12T03:54:28.5002367Z   CACHE_ON_FAILURE: false
+2026-12-12T03:54:28.5002616Z ##[endgroup]
+2026-12-12T03:54:28.6768261Z (node:5339) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-12T03:54:28.6769607Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-12T03:54:28.6868417Z Multiple search paths detected. Calculating the least common ancestor of all paths
+2026-12-12T03:54:28.6893399Z The least common ancestor is /home/runner/work/Slime-Mold/Slime-Mold. This will be the root directory of the artifact
+2026-12-12T03:54:28.6894554Z With the provided path, there will be 2 files uploaded
+2026-12-12T03:54:28.6895527Z Artifact name is valid!
+2026-12-12T03:54:28.6895977Z Root directory input is valid!
+2026-12-12T03:54:28.9422569Z Beginning upload of artifact content to blob storage
+2026-12-12T03:54:28.9651900Z (node:5339) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-12T03:54:29.0830813Z Uploaded bytes 2501
+2026-12-12T03:54:29.1198958Z Finished uploading artifact content to blob storage!
+2026-12-12T03:54:29.1199916Z SHA256 digest of uploaded artifact zip is d3f453857414a92d2ee1544a1c09047df164997858be5decd96cf0c3b18fd829
+2026-12-12T03:54:29.1201825Z Finalizing artifact upload
+2026-12-12T03:54:29.4392866Z Artifact arms-13.zip successfully finalized. Artifact ID 16596259288
+2026-12-12T03:54:29.4393945Z Artifact arms-13 has been successfully uploaded! Final size is 2501 bytes. Artifact ID is 16596259288
+2026-12-12T03:54:29.4400844Z Artifact download URL: https://github.com/sgladstein/Slime-Mold/actions/runs/48924236689/artifacts/16596259288
+2026-12-12T03:54:29.4609545Z Post job cleanup.
+2026-12-12T03:54:29.5857370Z Cache up-to-date.
+2026-12-12T03:54:29.6019799Z Post job cleanup.
+2026-12-12T03:54:29.7019956Z [command]/usr/bin/git version
+2026-12-12T03:54:29.7065016Z git version 2.56.1
+2026-12-12T03:54:29.7106067Z Temporarily overriding HOME='/home/runner/work/_temp/b862c7df-9406-4bc7-b133-992c4bdfc594' before making global git config changes
+2026-12-12T03:54:29.7107536Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-12T03:54:29.7113356Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/Slime-Mold/Slime-Mold
+2026-12-12T03:54:29.7156908Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-12T03:54:29.7197977Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-12T03:54:29.7549111Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-12T03:54:29.7576594Z http.https://github.com/.extraheader
+2026-12-12T03:54:29.7588749Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-12T03:54:29.7626742Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-12T03:54:29.8012508Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-12T03:54:29.8042349Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-12T03:54:29.8469810Z Cleaning up orphan processes
+2026-12-12T03:54:29.8949095Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

@@ -2199,3 +2199,30 @@ Keep line as batch 1's. If an arm passes both steps, it lands as the
 Swarmer's Hard rule (by the pip, in `run.rs`); if none does, the front
 stays as it is on Hard (its step 5 is in band) and the numbers go to the
 bot thread.
+
+Scored 04:1xZ (Arms run 48924236689, all 48 games):
+
+| step | arm | soldiers fell (raid batch 1: 94 / 58) | fell to the front | maps lost (raid: 5 / 1) |
+|---|---|---|---|---|
+| 5 | now (again) | 105 (batch 1: 113) | 29 (21) | 5 (5) |
+| 5 | f90 | 107 | 20 | 5 |
+| 5 | b2 | 116 | 14 | 6 |
+| 6 | now (again) | 146 (batch 1: 93) | 33 (43) | 3 (2) |
+| 6 | f90 | 90 | 5 | 2 |
+| 6 | b2 | 77 | 30 | 1 |
+
+1. `now` repeats batch 1: WRONG. Step 6's same build fell 93 and 146:
+   seed 2 8 -> 30, seed 4 0 -> 27, seed 8 6 -> 25, seed 5 14 -> 0. A Hard
+   squad here peaks at 10-15 soldiers, so a map is near all or nothing.
+2. `f90`: step 6 at most 87: WRONG by 3 (90), lost within 1, step 5 in
+   band: mostly right.
+3. `b2`: the front's toll halved: step 5 right (14 against 29), step 6
+   wrong (30 against 33); step 6 at most 80: right (77).
+
+Verdict: no Hard softening lands. The front's own toll on Hard is 20-43
+soldiers over 8 maps (3-5 a map) on either step; the swing between two
+runs of the same build (53 soldiers on step 6) is bigger than all of it,
+and most of the step's losses are plain bites, hunters and surges in
+every arm, the raids' included. 8 maps cannot tell the arms apart here;
+the front stays on Hard as on Fair. If Direction wants Hard steps 5-6
+softer, the lever is the Hard Swarmer as a whole, not its front.
