@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Planets with a history</title>
+<meta name="claude:search" content="Before and after stills of a game's generated planets: old forest fires grown back as birch stands, a river's flood plain of reeds, and grass moisture that follows the land. Side-by-side game screenshots at two zoom levels with short notes and tree counts.">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#111,#eee);--panel:light-dark(#d8d8d4,#2a2a28);--acc:#ffe600}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'Hanken Grotesk',system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:24px 16px 64px}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:8px 0 12px;font-weight:500}
+h2{font-size:22px;margin:40px 0 8px;font-weight:700}
+p{max-width:70ch}
+figure{margin:12px 0 28px}
+img{width:100%;height:auto;display:block;border:1px solid var(--panel)}
+figcaption{font-size:14px;margin-top:6px;max-width:90ch}
+.lead{font-size:18px}
+.key{background:var(--panel);padding:12px 16px;max-width:none}
+mark{background:var(--acc);color:#111;padding:0 3px}
+table{border-collapse:collapse;font-size:15px}td,th{padding:4px 12px 4px 0;text-align:left;border-bottom:1px solid var(--panel)}
+</style></head><body><main>
+<h1>Planets with a history</h1>
+<p class="lead">Old fires now show in the woods as even stands of birch, recent ones as grassy glades with young trees, and the Fen and Valley rivers have a flood plain of reeds and lush grass. The grass's dry and green patches follow the land. In every pair, the game as it is today is on the left and the new version on the right, 2 seconds into the game.</p>
+<p class="key">Built from your pick on 12-11 ("Planets with a history"). It is all world gen: there are no more trees than today, so it adds no frame cost. Banded scrub on dry planets is not in yet.</p>
+
+<h2>An old fire, grown back as birch (highlands, zoom 6)</h2>
+<figure><img src="highlands-birch-zoom6.jpg" alt="Before: dark firs and grey snags. After: a stand of rounded leafy birch crowns among the firs"><figcaption>Planet <code>planet:6:3852081784888266075</code>, centre 280,70. Before: dark firs with grey snags. After: a fire burnt this wood long ago and it grew back as one stand of birch, all the same age.</figcaption></figure>
+<figure><img src="highlands-birch-zoom12.jpg" alt="The same stand at zoom 12"><figcaption>The same stand at zoom 12.</figcaption></figure>
+
+<h2>The whole highlands map, as data</h2>
+<figure><img src="highlands-map.jpg" alt="Map render: dark fir woods, with two pale birch woods and a scatter of young birch after"><figcaption>Trees by kind: dark green is fir and pale yellow-green is birch. There were two old fires (round 5 of 14, 186 and 207 tree sites) and one recent fire (round 12, 228 sites). The trees no longer match today's layout one for one, because the woods' growth is random and the fires change what follows.</figcaption></figure>
+
+<h2>Valley: burns and a flood plain</h2>
+<figure><img src="valley-map.jpg" alt="Valley map render, before and after"><figcaption>Planet 5 of run 1 (Vemum). Birch patches mark old and recent burns. Floods drowned everything but the willows on the low banks.</figcaption></figure>
+<figure><img src="valley-flood-plain-zoom6.jpg" alt="Valley river at zoom 6, before and after"><figcaption>By the river (centre 364,330, zoom 6). After: reeds at the water's edge and lush grass up to the height the last flood reached, so the band follows the valley floor.</figcaption></figure>
+
+<h2>Moisture that follows the land</h2>
+<figure><img src="planet1-moisture.jpg" alt="Planet 1 whole map, before and after"><figcaption>Planet 1. Each planet keeps exactly as much dry and damp ground as before, so fire's reach changes little. The straw-dry patches move to crests and open slopes, and the green to hollows and the woods. On its own this change is subtle.</figcaption></figure>
+<figure><img src="fen-moisture.jpg" alt="Planet 4 whole map, before and after"><figcaption>Planet 4 (the Trunk's fen).</figcaption></figure>
+
+<h2>Numbers</h2>
+<table><tr><th>Biome (seed 1)</th><th>Trees today</th><th>Trees now</th></tr>
+<tr><td>Meadow</td><td>221</td><td>222</td></tr><tr><td>Barrens</td><td>84</td><td>76</td></tr><tr><td>Fen</td><td>326</td><td>318</td></tr><tr><td>Valley</td><td>608</td><td>597</td></tr><tr><td>Jungle</td><td>440</td><td>440</td></tr><tr><td>Highlands</td><td>975</td><td>921</td></tr></table>
+<p>The source and stills are in <code>Reports/planet-history-2026-12-12/</code> in the repo.</p>
+</main></body></html>
