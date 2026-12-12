@@ -2599,7 +2599,14 @@ impl Engine {
 
     /// The engine on a designed world (`BigDish::with_map`, ROADMAP WM1).
     pub fn with_map(device: &wgpu::Device, queue: &wgpu::Queue, shared: &Shared, s: &Settings, scale: usize, m: &Map) -> Self {
-        Self::made(device, queue, shared, s, scale, |p| BigDish::with_map(p, m))
+        Self::made(device, queue, shared, s, scale, |p| {
+            let mut d = BigDish::with_map(p, m);
+            // The moisture from the land read that grew the planet's
+            // trees, where the map has one (2026-12-11, "Planets with a
+            // history"): GPU only, as the CPU file is frozen.
+            crate::mould::plants::moisture_from_map(&mut d, m);
+            d
+        })
     }
 
     /// The engine on the dish `make` builds from the settings' params: a
@@ -4532,6 +4539,21 @@ impl Engine {
     pub fn allowance_of(&self) -> Vec<f32> {
         let g = floats(&read_back(&self.device, &self.queue, &self.germ[(self.done % 2) as usize]));
         g[5 * self.cells as usize..6 * self.cells as usize].to_vec()
+    }
+
+    /// Where a germ field's block `b` sits for a copy, without reading it
+    /// back: the buffer the last step left current and the block's first
+    /// byte (6 the front's muster, 7 its call, 8 its mass, 9 its go call).
+    /// The window's wildlife copies these and maps them when the GPU gets
+    /// to it (tier A, 2026-12-11), so the frame never waits.
+    pub fn germ_block(&self, b: usize) -> (&wgpu::Buffer, u64) {
+        (&self.germ[(self.done % 2) as usize], (b * self.cells as usize * 4) as u64)
+    }
+
+    /// Where plant block `b` sits in `news` for a copy (2 the density, 4
+    /// fire's heat, 6 char: `plants_of`), None without plants.
+    pub fn plant_block(&self, b: usize) -> Option<(&wgpu::Buffer, u64)> {
+        self.plants.then(|| (&self.news, self.plant_at + (4 * (PLANT_HEAD + b * self.cells as usize)) as u64))
     }
 
     /// The biting front's muster (the germ fields' seventh block).

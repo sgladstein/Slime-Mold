@@ -1884,6 +1884,11 @@ impl World for GpuWorld {
         Some(SlimeLife { born: self.life[0], starved: self.life[1], withered: self.life[2], specks: self.specks, ready: self.ready })
     }
 
+    fn germ_loose(&self) -> bool {
+        // The first germ burst sets `sick` (`burst`), and nothing clears it.
+        self.s.sick > 0
+    }
+
     fn crystals_reached(&self) -> Vec<bool> {
         self.reached.clone()
     }

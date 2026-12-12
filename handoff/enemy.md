@@ -65,6 +65,17 @@ and never resolves itself. It pulls work from the top of this list:
    as today. It missed the land line by one map (fell after the quarter
    on 3 of 7, asked 4). On planets 1-4 (Drifter, Sprawler, Trunk) since
    12-11, his card open; not the Swarmer (its own last stand), untried.
+   **The peak forgets starved walkers** (#1327, 12-11, his Adis losses):
+   `Game::peak` drops by the walkers the slime starves (`check_broken`),
+   so the late threats (strikers 0.6, fruit, the late wave 0.4, the last
+   stand 0.25, the stand) count only the squad's cut. Hunger counts in
+   10 s blocks (`HungerBlock`), and only when it outnumbers the block's
+   kills with no pump up and no germ loose (Engine's review: pumps,
+   drains and the germ starve slime too, and that is the squad's cut).
+   The landing that starved itself (Hard picks, the Sporer, the Grudge)
+   is Direction's #1331 (pip_size, tier_size) from this lane's census.
+   The Swarmer's front on Hard (12-12, lab #1340): stays; Hard steps 5-6
+   games swing more between runs of one build than the front's whole toll.
 5. The Sporer's front (week 3); the Sleeper's front and the retire-list card
    with each scripted attack's share of bites (week 4).
 6. The Grudge's and Dozer's fronts, mid-January, on his PC through Engine

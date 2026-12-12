@@ -25,7 +25,7 @@ week is re-measured or marked stale.
 | 2. A run of 2 hours or more, his own | Not shown: 124 play logs since 11-28, none past step 6. His 11-27 steps 1-6 took 55 min (about 1 h 50 m for twelve) | 12-10 | play logs |
 | 3. The curve: no step walls every plan; later steps and higher pips cost more | Not met, and the measure is flawed (a Hard loss ends early, so it counts fewer soldiers lost). Walls at steps 7, 8, 11, 12 and on Hard | 11-28, stale | [curve page](Reports/curve-2026-11-28/README.md) |
 | 4. Save and resume | Holds within one build; fails across builds (play.cmd pulls main each launch and sets another build's save aside) | 12-10 | roadmap, *Where the game stands* |
-| 5. 60 fps at 4K on the GTX 1070, World detail as shipped | 98% of his seconds at 57 fps or better, but Auto sat at its 40% floor 88% of planet seconds (a bug). Last whole-frame 1070 retime 11-24 | 12-10 (his frame lines) | roadmap |
+| 5. 60 fps at 4K on the GTX 1070, World detail as shipped | Not met. Engine's 1070 night (12-11): even on Auto, which settles at 40%, frames miss 60 fps from step 3 on; steps 5-8 and 12 run about 21-22 ms p50, worse than 11-24's P8 on Auto (14-16 ms). Engine is checking for a regression | 12-11 | Engine's 1070 night |
 | 6. Everything built is on; the pages are current | Not met: 16 Experiments rows, 9 off (most on his own asks); things-to-try from 11-27; this page rewritten 12-10 | 12-10 | `src/build/switches.rs` |
 
 ## The calendar (to Jan 7)
@@ -80,7 +80,7 @@ that remember you and the slime spreading between planets; the plumbing network.
 At most five, offers, not requests: [`news/things-to-try.txt`](news/things-to-try.txt),
 shown beside "What is new" ([`news/whats-new.txt`](news/whats-new.txt)).
 Today (12-11): the Swarmer's new waves at step 5, planet 1's biting waves,
-the Sprawler's strikes, births paid by the slime alive, and the end card's
+the Sprawler's strikes, the battery shield, and the end card's
 1-5 difficulty rating.
 
 ## Where things are

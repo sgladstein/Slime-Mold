@@ -35,9 +35,10 @@ with a neighbour's level; both lanes agreed).
    one fine cell a cell, so the walkers' crinkle blurred and the home body
    was flat. `View::fine` gives 2 from zoom 2 (`FINE2_ZOOM`, was 6); the
    crystal's seams show from zoom 2. Tried and dropped: the fed swell x4
-   as relief (rim bevel only) and as tone (duller, still flat). Open:
-   Engine's 1070 lap of `prep` at zoom 3 (no zoom has more cells than
-   zoom 1 had). Next for B: other slimes at map scale (Sprawler threads,
+   as relief (rim bevel only) and as tone (duller, still flat). 1070 (12-12):
+   `prep` +2.0 ms at zoom 3-5 (0.43 -> 2.45); zoom 3 Auto 10.5 -> 12.5 ms,
+   zoom 5 Auto 14.1 -> 13.3 (cheaper `base`). Trimmed 12-12: below zoom
+   6 only at World detail 70%+ (`FINE2_PCT`), so Auto takes the 2 ms back. Next for B: other slimes at map scale (Sprawler threads,
    Trunk) and the crystal under the film (pale mint at every zoom).
 4. Front tells, done 12-11 (stills in
    `/mnt/project-files/look-lane/front-tell-checks-2026-12-11/`): the
@@ -96,6 +97,22 @@ timing. Merged as #1243 (12-09 00:26Z). The 1070 (12-09) put the view at
 making 47-73 ms): both now on worker threads (`Makings`, `Fauna::look`),
 follow-up PR. Open: the slime eating grazers is Enemy's and Scott's call
 (`fallen.rs` path, no new slime rule).
+
+**Tier A, 12-11** (Scott 21:42Z "All tier A ideas"; 22:45Z the review's cuts
+restored "so they look right"): thread "Make wildlife feel more
+interactive", branch `claude/project-thread-bc12og`,
+[report](../Reports/wildlife-tier-a-2026-12-11/README.md). The animals read
+the front (`Engine::germ_block` 6-8 copies and `World::front_now`), live
+plants and fire heat (`plant_block` 2 and 4), height, deep water, walls,
+turrets and the squad's track; still window-only. Wading grazers go into
+`View::set_waders` with the soldiers (`main.rs`); `Marks::animal` packs a
+grazer's wet share in `extra` bits 24-31 and dampness in 10-15. Wing clatter
+`GrainKind::Wing`. 12-12 films: no animal came within the 50-cell heads-up
+or the 28-cell stir in play, so heads lift within 120 (`RIPE_R`) and a fresh
+launch is heard by the two nearest roosts within 150 (`hear_launch`). 21
+fauna tests. `LARDER_WILDLIFE_LOG=1` prints a tier A
+line every 30 frames (stirs, crossings per herd, tallies). Next: Scott's
+look notes; tier B/C wait on him.
 
 ## Food panel sources and rate (2026-12-05)
 

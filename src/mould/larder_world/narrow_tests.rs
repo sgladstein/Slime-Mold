@@ -541,3 +541,55 @@ fn a_column_steered_back_turns_about() {
     let (react, pace, against) = segs[1];
     assert!(react.is_some_and(|r| r < 0.6) && pace > 0.5 && against < 0.1, "{segs:?}");
 }
+
+/// Rock north of dish y 96 and nothing else near: `crystal_gap_map` with
+/// its crystal moved far off west (the slime's nest stays, far east).
+fn wall_map() -> map::Map {
+    let mut m = crystal_gap_map(60.0, 4.0);
+    m.items.crystals[0].x = 40.0 * map::MAP_SCALE;
+    m
+}
+
+/// **Steered slantwise into rock, a squad slides along it** (playtest
+/// pathfinding review, 2026-12-11; `Game::steer_slide`). North-east into
+/// a wall, then north-west along it. Before, pressed against the wall the
+/// anchor aimed 40 cells inside the rock and waited on a new walking map
+/// every few steps: north-west it went at 0.35 of its open pace and 6 of 8
+/// squads (1 to 40 soldiers) never got to 0.4 of it; now 0.58, all of them
+/// within 0.3 s.
+#[test]
+fn a_squad_steered_into_rock_slides_along_it() {
+    const R: f32 = std::f32::consts::FRAC_1_SQRT_2;
+    let keys = [(0.0, (R, -R)), (5.0, (-R, -R)), (9.0, (0.0, 0.0))];
+    for n in [1, 24] {
+        let (segs, _) = steer_segments(&wall_map(), 1, n, 1.0, (110.0, 112.0), &keys, 9.0);
+        let (react, pace, _) = segs[1];
+        assert!(react.is_some_and(|r| r < 0.6) && pace > 0.45, "n={n}: {segs:?}");
+    }
+}
+
+/// Review probe (2026-12-11, playtest pathfinding review): the owner's own
+/// key patterns, on open ground and along a wall (`wall_map`), the squad
+/// starting 16 cells south of it. `STEER_PAT` slide, tap, hold or swap.
+#[test]
+#[ignore]
+fn probe_steer_review() {
+    const R: f32 = std::f32::consts::FRAC_1_SQRT_2;
+    let wall = wall_map();
+    let maps = vec![("open".to_string(), door_map(0.0, 0.0, 0.0), (100.0, 114.0)), ("wall".to_string(), wall, (110.0, 112.0))];
+    let pat = std::env::var("STEER_PAT").unwrap_or("slide".into());
+    let keys: Vec<(f32, (f32, f32))> = match pat.as_str() {
+        // North-east into the wall and along it, then north-west.
+        "slide" => vec![(0.0, (R, -R)), (5.0, (-R, -R)), (10.0, (0.0, 0.0))],
+        // Taps east: 0.5 s held, 0.3 s let go.
+        "tap" => (0..10).flat_map(|i| [(i as f32 * 0.8, (1.0, 0.0)), (i as f32 * 0.8 + 0.5, (0.0, 0.0))]).collect(),
+        // Held east for comparison.
+        "hold" => vec![(0.0, (1.0, 0.0)), (8.0, (0.0, 0.0))],
+        // Quick swaps east / north-east / east.
+        "swap" => (0..10).map(|i| (i as f32 * 0.4, if i % 2 == 0 { (1.0, 0.0) } else { (R, -R) })).chain([(4.0, (0.0, 0.0))]).collect(),
+        _ => panic!("STEER_PAT"),
+    };
+    let end = keys.last().unwrap().0 + 1.0;
+    steer_probe_print(&pat, &maps, &keys, end);
+}
+
