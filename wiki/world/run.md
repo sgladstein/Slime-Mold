@@ -886,7 +886,7 @@ in the range box at 10 and 30 cells over the Sentry's at 10
 low, and they kill 5-14x a Sentry at 30 cells. A turret for sale is
 weighed against the turret in the loadout shown, else the run's Sentry
 (`Shop::turret_base`), not the squad's gun.
-[Report](../../Reports/turret-dps-2026-12-12/README.md).
+The same day the Picket's planet-1 rate went 0.45 to 1.0 (the Sentry's) and the Fan's 1.5 to 2.0, so each matches or beats the Sentry at its own range (Picket 1.00x near and 12x at 40 cells; Fan 1.15x near, 1.96x at 30). [Report](../../Reports/turret-dps-2026-12-12/README.md).
 
 **Fitted to the game, two numbers** (2026-12-01, the owner's pick of
 "Fitted formula plus a test fight" at 22:15Z, after a review found the
