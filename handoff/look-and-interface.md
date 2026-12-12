@@ -59,6 +59,9 @@ with a neighbour's level; both lanes agreed).
    first (recommended: roll each planet's biome). Record his picks in
    `wiki/decisions-game.md`. Planet variety waits for the frame budget
    (about Dec 21).
+5c. Done 12-12: the water's crests fade by `P.zoom` (4.5-9), foam by
+   `P.zoom` (4-7), glints off: at 40% detail they aliased and flashed
+   (Scott 05:04Z), `Reports/water-calm-2026-12-12/`.
 5b. Done 12-11: the water calmed (Scott 07:13Z, "water seems to be too
    shimmery or waving too fast"): `FLOW_SHOW` 0.5 (drawn current), wind
    halved, `FLOW_CYCLE` 6 s (was 2.4: its layer swap pulsed), glints and
