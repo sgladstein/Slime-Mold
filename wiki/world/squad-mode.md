@@ -53,6 +53,7 @@ code:
   - Game::volley_range
   - GunHeat
   - MAP_NEAR
+  - Rules::column_pace
   - Rules::fireway
   - Rules::funnel
   - Rules::guard
@@ -615,6 +616,19 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   an 8-cell gap went backwards and never walked the new way within 2 s;
   now they do in 0.3 s, as on open ground ([report](../../Reports/wasd-tight-2026-12-03/README.md); `probe_steer_crystal`,
   `probe_steer_tight`, `a_column_steered_back_turns_about`).
+  Since 2026-12-12 a column's head walks at a soldier's full speed
+  (`Rules::column_pace` 1; `squads::PACE`, 0.75, on open ground; owner
+  06:12Z on the caves: "improve pathfinding smoothness, wasd smoothness,
+  soldiers getting in the way of eachother"). Most cave passages are one
+  or two soldiers wide, so a big squad files through and the file moved
+  at the head's 3/4 pace: on his cave planet (`probe_cave`, 48 and 72
+  soldiers, 63 paired legs sent and steered) 55 legs were quicker and 8
+  slower (p < 0.0001), median time 0.92x, with fewer stalled steps; 24
+  through a 60-cell tunnel 19.5 -> 17.2 s
+  (`a_column_walks_a_long_tunnel_at_a_soldiers_pace`). Keeping the
+  anchor half its formation's width off rock was tried and dropped
+  ([report](../../Reports/pathfinding-playtest-2026-12-11/README.md),
+  *Caves*).
 - **Building** is shared with the RTS round: ghosts soldiers raise from reach 6,
   Shift queues, an unfinished one can be called off for the whole price
   ([report](../../Reports/build-flow-2026-11-14/README.md)). Since

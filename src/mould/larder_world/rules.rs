@@ -618,6 +618,13 @@ pub struct Rules {
     /// of a planet 1 or 8 walk as a column.
     #[serde(default = "super::yes")]
     pub squeeze: bool,
+    /// A funnelling squad's anchor goes at this share of a soldier's speed
+    /// (`squads::PACE`, 0.75, otherwise). 1 since 2026-12-12 (owner 06:12Z
+    /// on the caves, "soldiers getting in the way of eachother"): most cave
+    /// passages are one or two soldiers wide, and the file walked at its
+    /// head's 3/4 pace (`cave_tests`; `set=column_pace=0.75` for before).
+    #[serde(default = "column_pace_default")]
+    pub column_pace: f32,
     /// Which way a steered squad's formation faces (owner 2026-12-03
     /// 22:05Z, of three ways offered on a card: "I would like to test out
     /// all three of your options to compare"; the Experiments row
@@ -1226,6 +1233,10 @@ fn canopy_default() -> f32 {
 }
 
 /// `Rules::shot_spread`'s default: a quarter of the gap.
+fn column_pace_default() -> f32 {
+    1.0
+}
+
 fn shot_spread_default() -> f32 {
     0.25
 }
@@ -1345,6 +1356,10 @@ impl Rules {
         }
         if name == "squeeze" {
             self.squeeze = v > 0.0;
+            return true;
+        }
+        if name == "column_pace" {
+            self.column_pace = v.clamp(0.3, 1.0);
             return true;
         }
         if name == "steer_face" {
@@ -1504,6 +1519,7 @@ impl Rules {
             "steer" => on(self.steer),
             "funnel" => on(self.funnel),
             "squeeze" => on(self.squeeze),
+            "column_pace" => self.column_pace,
             "steer_face" => self.steer_face as f32,
             "fruit" => on(self.fruit.on),
             "star" => on(self.star.on),
@@ -1998,6 +2014,7 @@ impl Default for Rules {
             fireway: true,
             funnel: true,
             squeeze: true,
+            column_pace: column_pace_default(),
             steer_face: super::STEER_FACE_AIM,
             steer: true,
             larder: true,
