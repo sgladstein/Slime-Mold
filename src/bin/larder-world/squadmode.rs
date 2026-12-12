@@ -184,7 +184,7 @@ pub(super) fn squad_help() -> Vec<(String, String)> {
         ("Ctrl + 1-9".into(), "Link that squad with yours while they touch (again: unlink); a link is commanded as one".into()),
         ("Camera".to_string(), String::new()),
         ("Wheel, middle drag".into(), "Zoom, pan; Space brings the camera back".into()),
-        ("Space".into(), "Raise the energy shield's bubble; again, its Shield pulse. With no shield: the camera back to your squad; while it follows, to the newest alert (a raid, landing ore), and again back".into()),
+        ("Space".into(), "Turn the energy shield on or off. With no shield: the camera back to your squad; while it follows, to the newest alert (a raid, landing ore), and again back".into()),
         ("Click a building".into(), "With no squad commanded: select it (its health and state; cancel, demolish, upgrade, switch)".into()),
     ]
     .into_iter()
@@ -1833,11 +1833,19 @@ impl App {
             return true;
         }
         let was_up = g.squads[q as usize].shield.is_up();
+        let killed = g.shield_killed;
         if g.apply(Cmd::Shield(q)) {
-            self.hud.alert(if was_up { "Shield pulse" } else { "Shield up" }, None, theme::TEXT);
+            let battery = g.rules.shield.battery();
+            let said = match (was_up, battery) {
+                (false, _) => "Shield up",
+                (true, false) => "Shield pulse",
+                (true, true) if g.shield_killed > killed => "Shield pulse",
+                (true, true) => "Shield off",
+            };
+            self.hud.alert(said, None, theme::TEXT);
         } else if wait > 0.0 {
             let up = g.squads[q as usize].shield.is_up();
-            self.hud.alert(&if up { format!("Shield up: {wait:.0} s left") } else { format!("Shield recharging: {wait:.0} s") }, None, theme::TEXT);
+            self.hud.alert(&if up { format!("Shield up: {wait:.0} s left") } else { format!("Shield recharging: {:.0} s", wait.ceil()) }, None, theme::TEXT);
         }
         true
     }

@@ -1486,12 +1486,12 @@ pub const ITEMS: [Item; 24] = [
     // upgraded to become more and more useful"): Space raises a bubble
     // round the squad the slime can't cross (`larder_world::shields`);
     // each level holds it longer, takes more and cools faster.
-    Item { key: "shield", name: "Energy shield", group: Group::Squad, about: "Space raises a bubble round your squad that the slime can't cross; each level holds longer and takes more", max: 4, cost: 150, needs: None },
+    Item { key: "shield", name: "Energy shield", group: Group::Squad, about: "Space turns a bubble round your squad on and off that the slime can't cross. It runs on a battery: on, it drains; off, it refills from where it stopped. Each level holds longer and refills faster", max: 4, cost: 150, needs: None },
     // The shield's own cards (the owner, 12-03 22:35Z: "pulse on break,
     // push on raise"; built 12-04): each needs the shield, and each
     // throws the slime as the mortars and burrowers do (`Burst::fling`).
-    Item { key: "shield_pulse", name: "Shield pulse", group: Group::Squad, about: "When your bubble breaks (spent, or Space while it is up) it kills the slime pressing on it, a cell deep a level, and throws the slime past that 3 cells out a level", max: 3, cost: 150, needs: Some("shield") },
-    Item { key: "shield_push", name: "Repulse", group: Group::Squad, about: "Raising your bubble throws the slime inside and round it 3 cells out a level", max: 3, cost: 120, needs: Some("shield") },
+    Item { key: "shield_pulse", name: "Shield pulse", group: Group::Squad, about: "Turning your bubble off while slime presses on it kills that slime, a cell deep a level, and throws the slime past that 3 cells out a level; costs 1.5 s of charge", max: 3, cost: 150, needs: Some("shield") },
+    Item { key: "shield_push", name: "Repulse", group: Group::Squad, about: "Raising your bubble throws the slime inside and round it 3 cells out a level; costs 1 s of charge", max: 3, cost: 120, needs: Some("shield") },
     Item { key: "walls", name: "Walls", group: Group::Build, about: "Unlocks laying walls", max: 1, cost: 100, needs: None },
     Item { key: "turret", name: "Turrets", group: Group::Build, about: "Unlocks the turret: fires its loadout's gun and cards twice as fast as a soldier, over walls", max: 1, cost: 200, needs: None },
     // The tree's first body (the turrets thread, owner 2026-11-17 00:47Z):

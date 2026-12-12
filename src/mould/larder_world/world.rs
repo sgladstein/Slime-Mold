@@ -535,6 +535,12 @@ pub trait World {
     fn slime_life(&self) -> Option<SlimeLife> {
         None
     }
+    /// Whether the germ has been loose on this planet (a burst carried it),
+    /// so the slime's hunger may be the squad's doing (`check_broken`).
+    /// False where the world has no germ count (the CPU world).
+    fn germ_loose(&self) -> bool {
+        false
+    }
     /// Whether the slime has ever reached each crystal (laid tube on it,
     /// which turns its smell down to `fed_scent`), for the play log
     /// (2026-11-30); empty where the world doesn't say.

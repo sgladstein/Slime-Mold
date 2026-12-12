@@ -2170,12 +2170,17 @@ fn turn(g: &mut Game<GpuWorld>, spec: &str) {
     let near = aim_at(g, &sense, m, range, p.standoff);
     fire_turn(g, &p, q, m, range, &sense, true, near);
     // The shield (`Plan::shield`): up when the slime closes in, owned and
-    // cool (`Cmd::Shield` does nothing else); never broken by hand.
+    // cool (`Cmd::Shield` does nothing else). The old shield is never
+    // broken by hand; the battery (12-11) is turned off again after
+    // `ShieldRules::calm` seconds with no walker touching, to save charge.
     if p.shield > 0.0 && !g.squads[q].shield.is_up() {
         let touched: u32 = members.iter().map(|&k| g.soldiers[k].touching).sum();
-        if touched as f32 >= p.shield {
+        let r = g.rules.shield;
+        if touched as f32 >= p.shield && (!r.battery() || g.squads[q].shield.charge >= r.auto_least) {
             g.apply(Cmd::Shield(q as u8));
         }
+    } else if p.shield > 0.0 && g.rules.shield.battery() && g.squads[q].shield.calm >= g.rules.shield.calm {
+        g.apply(Cmd::Shield(q as u8));
     }
     let fresh_order = |g: &Game<GpuWorld>, o: Order| !members.iter().all(|&k| g.soldiers[k].order == o);
     let log = (t - t.round()).abs() < 0.02 && (t.round() as u64).is_multiple_of(10);

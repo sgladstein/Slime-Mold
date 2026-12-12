@@ -5949,6 +5949,8 @@ struct Covers {
     cover: Vec<usize>,
     /// What the ceiling last told it it holds (`World::set_held`).
     held: Vec<bool>,
+    /// The slime's starved walkers so far (`World::slime_life`).
+    starved: u64,
 }
 
 impl World for Covers {
@@ -6012,6 +6014,52 @@ impl World for Covers {
     fn set_held(&mut self, held: &[bool]) {
         self.held = held.to_vec();
     }
+    fn slime_life(&self) -> Option<super::world::SlimeLife> {
+        Some(super::world::SlimeLife { starved: self.starved, ..Default::default() })
+    }
+}
+
+/// **The peak forgets what the slime starved** (`check_broken`, 12-11, the
+/// owner's Adis losses): a slime that lands at 140,000 and starves to
+/// 64,000 on its own has a peak of 64,000, so its strikers and last stand
+/// wait for the squad's cut; walkers the squad kills stay on the peak.
+#[test]
+fn the_peak_forgets_walkers_the_slime_starved() {
+    let d = race_world(3, 1, 1_000);
+    let n = World::crystals(&d).len();
+    let mut g = Game::new(Covers { d, cover: vec![500; n], held: Vec::new(), starved: 0 }, Rules::default(), 3);
+    g.buildings.clear();
+    // Ten counts, the world's starved and the squad's kills set by `at`.
+    let block = |g: &mut Game<Covers>, mould: usize, starved: u64, killed: u32| {
+        for _ in 0..turn::HUNGER_BLOCK {
+            g.mould = mould;
+            g.world.starved = starved;
+            g.killed = killed;
+            g.check_broken();
+        }
+    };
+    block(&mut g, 140_000, 0, 0);
+    assert_eq!(g.peak, 140_000);
+    // It starves 76,000 of itself while the squad kills 1,200.
+    block(&mut g, 64_000, 76_000, 1_200);
+    assert_eq!(g.peak, 64_000, "its own hunger is not the squad's cut");
+    // The squad kills 30,000: those stay on the peak.
+    block(&mut g, 34_000, 76_000, 31_200);
+    assert_eq!(g.peak, 64_000, "the squad's kills count");
+    assert!((g.mould as f32) < 0.6 * g.peak as f32 && (g.mould as f32) > 0.25 * g.peak as f32, "under the strikers' line, over the last stand's");
+    // 1,000 starve while the squad kills 3,000: the squad's doing, kept.
+    block(&mut g, 30_000, 77_000, 34_200);
+    assert_eq!(g.peak, 64_000, "hunger under the block's kills stays on the peak");
+    // 3,000 starve while it is cut by 1,000: off the peak.
+    block(&mut g, 26_000, 80_000, 35_200);
+    assert_eq!(g.peak, 61_000);
+    // Starving with a pump up is the squad's doing: kept.
+    g.buildings.push(Building { kind: Kind::Pump, at: (10.0, 10.0), hp: 100.0, max_hp: 100.0, built: 1.0, alive: true, on: true, working: false, crystal: None, ready: 0, touching: 0, aim: None, dense: 0, drew: 0.0, level: 1, home: (0.0, 0.0), door: false, next: 0, deck: None, loadout: None, gun: None, slot: None });
+    block(&mut g, 26_000, 90_000, 35_200);
+    assert_eq!(g.peak, 61_000, "a pump starves it: the squad's cut");
+    g.buildings.clear();
+    block(&mut g, 26_000, 200_000, 35_200);
+    assert_eq!(g.peak, 26_000, "never under the mass it has");
 }
 
 /// **A crystal the slime took stays its own until the squad comes for it**
@@ -6026,7 +6074,7 @@ fn an_unguarded_crystal_stays_held_while_the_slime_spreads_thin_over_it() {
     let d = race_world(3, 1, 1_000);
     let n = World::crystals(&d).len();
     assert!(n >= 2, "a race world with crystals: {n}");
-    let mut g = Game::new(Covers { d, cover: vec![500; n], held: Vec::new() }, Rules { ceiling: 1.0, ..Rules::default() }, 3);
+    let mut g = Game::new(Covers { d, cover: vec![500; n], held: Vec::new(), starved: 0 }, Rules { ceiling: 1.0, ..Rules::default() }, 3);
     // No soldier anywhere near: every crystal unguarded.
     g.soldiers.iter_mut().for_each(|s| s.alive = false);
     g.mould = 20_000;
@@ -6082,7 +6130,7 @@ fn a_lost_crystal_is_quiet_20_s_from_the_let_go_with_soldiers_there_or_not() {
     let d = race_world(3, 1, 1_000);
     let n = World::crystals(&d).len();
     assert!(n >= 2, "a race world with crystals: {n}");
-    let mut g = Game::new(Covers { d, cover: vec![500; n], held: Vec::new() }, Rules { ceiling: 1.0, ..Rules::default() }, 3);
+    let mut g = Game::new(Covers { d, cover: vec![500; n], held: Vec::new(), starved: 0 }, Rules { ceiling: 1.0, ..Rules::default() }, 3);
     g.soldiers.iter_mut().for_each(|s| s.alive = false);
     g.mould = 20_000;
     g.time_ceiling();
@@ -6142,7 +6190,7 @@ fn a_big_slime_takes_an_unguarded_crystal_at_forty_cells_and_says_so() {
     assert!(n >= 2, "a race world with crystals: {n}");
     let mut cover = vec![500; n];
     cover[1] = 0;
-    let mut g = Game::new(Covers { d, cover, held: Vec::new() }, Rules { ceiling: 1.0, ..Rules::default() }, 3);
+    let mut g = Game::new(Covers { d, cover, held: Vec::new(), starved: 0 }, Rules { ceiling: 1.0, ..Rules::default() }, 3);
     g.soldiers.iter_mut().for_each(|s| s.alive = false);
     g.mould = 60_000;
     g.time_ceiling();
@@ -6707,6 +6755,8 @@ fn the_shield_is_one_bubble_till_spread_far_past_wide_and_cools_after() {
     // soldiers stood in a row at its spread's gap.
     let bubbles = |spread: f32| {
         let mut g = no_larder(if spread > 6.0 { 2 } else { 4 });
+        // The old shield's clock (the battery's: the test after this one).
+        g.rules.shield.battery = 0;
         g.rules.shield.level = 1;
         g.squads[0].spread_x = spread;
         let m = g.members(0);
@@ -6770,6 +6820,7 @@ fn the_shields_cards_throw_the_slime_out_on_raising_and_kill_it_on_breaking() {
     let on_slime = |push: u8, pulse: u8| {
         let mut g = no_larder(4);
         (g.rules.shield.level, g.rules.shield.push, g.rules.shield.pulse) = (1, push, pulse);
+        g.rules.shield.battery = 0;
         let ((w, h), sc) = (g.world.size(), g.s());
         let spots = (0..h).step_by(3).flat_map(|y| (0..w).step_by(3).map(move |x| ((x as f32 + 0.5) * sc, (y as f32 + 0.5) * sc)));
         let home = spots.max_by_key(|&p| g.world.walkers_in(p, 3.0 * sc)).unwrap();
@@ -6796,4 +6847,96 @@ fn the_shields_cards_throw_the_slime_out_on_raising_and_kill_it_on_breaking() {
     assert!((sh.cool - g.rules.shield.cool_secs() * (1.0 + g.rules.shield.broke)).abs() < 0.3, "a break's longer cooldown");
     assert!(g.shield_killed > 50, "the pulse killed {}", g.shield_killed);
     assert!(g.killed >= killed + g.shield_killed, "counted as the squad's kills");
+}
+
+/// **The battery shield** (owner 2026-12-11 22:53Z, `shields.rs`): Space
+/// turns it on and off; on, it drains by time alone, off it refills from
+/// where it stopped, and it needs `least` to go on. A split leaves both
+/// halves the share and the state; a merge (or one soldier joining) takes
+/// the size-weighted mean, so split and merge make and lose no cover.
+#[test]
+fn the_battery_shield_drains_by_time_refills_off_and_splits_and_merges_by_share() {
+    let mut g = no_larder(4);
+    g.rules.shield.level = 1;
+    let r = g.rules.shield;
+    assert!(r.battery(), "the battery is the default");
+    let (cap, refill) = (r.cap_secs(), r.refill_secs());
+    let run = |g: &mut Game<_>, secs: f32| {
+        for _ in 0..(secs / 0.25).round() as usize {
+            g.shield_turn(0.25);
+        }
+    };
+    assert_eq!(g.squads[0].shield.charge, 1.0, "a new squad's battery is full");
+    assert!(g.apply(Cmd::Shield(0)), "on");
+    run(&mut g, 2.0);
+    let c = g.squads[0].shield.charge;
+    assert!((c - (1.0 - 2.0 / cap)).abs() < 1e-3, "drained by time: {c}");
+    assert!(g.apply(Cmd::Shield(0)), "Space again: off");
+    assert!(!g.squads[0].shield.is_up());
+    assert!((g.squads[0].shield.charge - c).abs() < 1e-6, "off keeps its charge");
+    run(&mut g, 3.0);
+    assert!((g.squads[0].shield.charge - (c + 3.0 / refill)).abs() < 1e-3, "refills from where it stopped");
+    // Run dry, it drops by itself and waits for `least`.
+    assert!(g.apply(Cmd::Shield(0)));
+    run(&mut g, cap + 0.5);
+    let sh = g.squads[0].shield;
+    assert!(!sh.is_up() && sh.broke && sh.charge < r.least);
+    assert!(!g.apply(Cmd::Shield(0)), "too low to turn on");
+    assert!(g.shield_wait(0).unwrap() > 0.0);
+    run(&mut g, r.least * refill + 0.5);
+    assert!(g.apply(Cmd::Shield(0)), "back over least");
+    // Split while on: both halves on, the same share.
+    g.squads[0].shield.charge = 0.6;
+    let p = g.middle(0).unwrap();
+    let n = g.split_off(0, p, 1).expect("a split");
+    for q in [0, n] {
+        assert!(g.squads[q].shield.is_up(), "squad {q} stays on");
+        assert!((g.squads[q].shield.charge - 0.6).abs() < 1e-6);
+    }
+    // Merge: the size-weighted mean, on if either was.
+    g.apply(Cmd::Shield(0));
+    assert!(!g.squads[0].shield.is_up() && g.squads[n].shield.is_up());
+    g.squads[0].shield.charge = 0.2;
+    g.squads[n].shield.charge = 1.0;
+    let (na, nb) = (g.members(0).len(), g.members(n).len());
+    assert!(g.apply(Cmd::Merge(0, n as u8)));
+    let want = (0.2 * na as f32 + nb as f32) / (na + nb) as f32;
+    assert!((g.squads[0].shield.charge - want).abs() < 1e-5, "weighted mean {want}");
+    assert!(g.squads[0].shield.is_up(), "on: the joining squad's was");
+    // Split then merge back, in any shares: no cover made or lost.
+    let total = |g: &Game<_>| g.live_squads().iter().map(|&q| g.squads[q].shield.charge * g.members(q).len() as f32).sum::<f32>();
+    let before = total(&g);
+    let n = g.split_off(0, p, 1).unwrap();
+    g.squads[n].shield.charge = g.squads[0].shield.charge;
+    assert!((total(&g) - before).abs() < 1e-4);
+    assert!(g.apply(Cmd::Merge(0, n as u8)));
+    assert!((total(&g) - before).abs() < 1e-4, "split and merge keep the cover");
+}
+
+/// The battery's cards (12-11): Repulse pays its seconds on raising, Pulse
+/// on turning off with slime pressing; neither fires on a battery that
+/// cannot pay, and turning off in the clear costs nothing.
+#[test]
+fn the_battery_pays_for_repulse_and_pulse() {
+    let mut g = no_larder(4);
+    (g.rules.shield.level, g.rules.shield.push, g.rules.shield.pulse) = (1, 1, 1);
+    let r = g.rules.shield;
+    let cap = r.cap_secs();
+    assert!(g.apply(Cmd::Shield(0)));
+    assert!((g.squads[0].shield.charge - (1.0 - r.push_cost / cap)).abs() < 1e-5, "Repulse paid");
+    // Off in the clear: no pulse, no cost.
+    let c = g.squads[0].shield.charge;
+    g.squads[0].shield.pressed = 0;
+    assert!(g.apply(Cmd::Shield(0)));
+    assert_eq!(g.squads[0].shield.charge, c);
+    // Off with slime pressing: Pulse pays.
+    assert!(g.apply(Cmd::Shield(0)));
+    let c = g.squads[0].shield.charge;
+    g.squads[0].shield.pressed = 9;
+    assert!(g.apply(Cmd::Shield(0)));
+    assert!((g.squads[0].shield.charge - (c - r.pulse_cost / cap)).abs() < 1e-5, "Pulse paid");
+    // Too little to pay: on without Repulse.
+    g.squads[0].shield.charge = r.least + 0.01;
+    assert!(g.apply(Cmd::Shield(0)));
+    assert!((g.squads[0].shield.charge - (r.least + 0.01)).abs() < 1e-6, "Repulse not paid");
 }

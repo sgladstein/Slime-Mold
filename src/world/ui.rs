@@ -573,9 +573,13 @@ pub struct ShieldGauge {
     pub up: bool,
     /// Up: its charge left, 0 to 1 (`Shield::pool` of `full`).
     pub charge: f32,
-    /// Down: seconds before it can be raised again, of `wait_full`.
+    /// Down: seconds before it can be raised again, of `wait_full` (the
+    /// battery's, 12-11: seconds till full, so the bar is its charge).
     pub wait: f32,
     pub wait_full: f32,
+    /// Down: Space would raise it now (the battery holds enough while it
+    /// refills, so the bar is brighter than a bar that must wait).
+    pub ready: bool,
 }
 
 impl ShieldGauge {
@@ -592,10 +596,12 @@ impl ShieldGauge {
     }
 
     /// The bar's colour: the bubble's pale blue up, a dim one recharging,
-    /// a bright one ready.
+    /// a middle one recharging but ready to raise, a bright one full.
     pub fn colour(&self) -> Rgba {
         if self.up {
             [150, 215, 255, 255]
+        } else if self.wait > 0.0 && self.ready {
+            [124, 178, 222, 255]
         } else if self.wait > 0.0 {
             [92, 128, 168, 255]
         } else {
@@ -5010,9 +5016,9 @@ mod tests {
     /// the strip grows a row for it.
     #[test]
     fn the_gun_panel_shows_the_shield_under_the_heat() {
-        let up = ShieldGauge { up: true, charge: 0.25, wait: 0.0, wait_full: 30.0 };
+        let up = ShieldGauge { up: true, charge: 0.25, wait: 0.0, wait_full: 30.0, ready: false };
         assert_eq!(up.fill(), 0.25);
-        let cooling = ShieldGauge { up: false, charge: 0.0, wait: 10.0, wait_full: 40.0 };
+        let cooling = ShieldGauge { up: false, charge: 0.0, wait: 10.0, wait_full: 40.0, ready: false };
         assert!((cooling.fill() - 0.75).abs() < 1e-6);
         let ready = ShieldGauge { wait: 0.0, ..cooling.clone() };
         assert_eq!(ready.fill(), 1.0);
