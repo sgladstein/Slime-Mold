@@ -2,7 +2,7 @@
 title: Squad mode
 kind: design
 status: open
-updated: 2026-12-11
+updated: 2026-12-12
 sources:
   - Reports/auto-fire-2026-11-18/README.md
   - Reports/bug-sweep-2026-11-14.md
@@ -309,9 +309,13 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   to its spot (owner 2026-11-29 06:11Z), down a walking map the window
   builds for the point (`RoutePreview`, `Game::route_on`; the game is
   asked for none). That map is kept once the move goes and built on
-  each frame, paused too, so the route shows at once until the squad's
-  own map serves it (`SquadInput::sent`; owner 2026-12-11 23:13Z: the
-  line was straight till the squad began to walk). The first 3 held moves on a PC say "Drag to
+  each frame, paused too, so the route shows at once, and the whole walk
+  is drawn from it (`SquadInput::sent`; owner 2026-12-11 23:13Z: the
+  line was straight till the squad began to walk). It is dropped once no
+  squad is walking to near that point, and draws only the walk under way,
+  never a drain, build or queued leg (owner 2026-12-12 04:54Z: "crazy path
+  when draining"); its points sit at fixed distances from the goal, so the
+  line holds still as the squad walks (04:55Z: "shifts around"). The first 3 held moves on a PC say "Drag to
   spread, move around to turn" (settings `ghost_hints`, off with Hints). `[` and `]`
   still step the five named spreads, tight (default), close, open, loose
   and wide, 1.0 to 2.4 (`SPREADS`, `Squad::spread`). A squad standing

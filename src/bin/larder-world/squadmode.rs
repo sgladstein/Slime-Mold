@@ -1414,6 +1414,17 @@ impl App {
     /// The kept route of the last move sent (`SquadInput::sent`), built on.
     fn sent_frame(&mut self) {
         let (Some(sq), Some(g)) = (self.sq.as_mut(), self.game.as_ref()) else { return };
+        // Dropped once no squad commanded is still walking to near its
+        // point: arrived, draining, building or sent elsewhere (owner
+        // 2026-12-12 04:54Z: "crazy path when draining or other not moving
+        // things", the old map read for a drain beside where it went).
+        let near = super::draw::KEPT_NEAR * g.world.scale();
+        let live = |goal: (f32, f32)| {
+            g.active.is_some_and(|q| g.linked(q).into_iter().any(|r| g.squads[r].dest.is_some_and(|d| (d.0 - goal.0).hypot(d.1 - goal.1) <= near)))
+        };
+        if sq.sent.as_ref().is_some_and(|r| !live(r.want)) {
+            sq.sent = None;
+        }
         if let Some(r) = sq.sent.as_mut() {
             Self::route_advance(g, r);
         }

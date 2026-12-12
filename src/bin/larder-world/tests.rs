@@ -3692,6 +3692,62 @@ fn a_sent_move_shows_its_route_at_once_while_paused() {
     assert!(g.route(g.active.unwrap(), m, at, true).len() == 2, "the game's own route is still the straight line");
 }
 
+/// The kept route lives only while the squad walks to its point (owner
+/// 2026-12-12 04:54Z: "new pathfinding shows crazy path when draining or
+/// other not moving things"; 04:55Z: "or it isn't stable when moving and
+/// shifts around"). Sent past rock, it is kept and drawn from one map as
+/// the squad walks; its line's points stay put as the squad comes on a
+/// cell; and once the squad is set to drain instead, it is dropped.
+#[test]
+fn a_kept_route_is_steady_and_goes_with_a_drain() {
+    let Some((device, queue)) = gpu() else { return };
+    let mut app = offscreen(squad_args(true), (640, 400), &device, &queue).unwrap();
+    let dt = 1.0 / 60.0;
+    app.squad_frame(dt);
+    let (q, m, at) = {
+        let g = app.game.as_ref().unwrap();
+        let q = g.active.unwrap();
+        let m = g.middle(q).unwrap();
+        let sc = g.world.scale();
+        let mut best = None;
+        for r in (20..120).step_by(4) {
+            for k in 0..32 {
+                let a = k as f32 / 32.0 * std::f32::consts::TAU;
+                let p = (m.0 + a.cos() * r as f32 * sc, m.1 + a.sin() * r as f32 * sc);
+                let blocked = (1..64).any(|i| {
+                    let f = i as f32 / 64.0;
+                    !g.standable(m.0 + (p.0 - m.0) * f, m.1 + (p.1 - m.1) * f)
+                });
+                if best.is_none() && g.standable(p.0, p.1) && blocked {
+                    best = Some(p);
+                }
+            }
+        }
+        (q, m, best.expect("a point past rock"))
+    };
+    let c = app.camera.to_screen(at);
+    app.controls.cursor = Some(c);
+    app.hud.moved(Some(c));
+    assert!(app.squad_button(Button::Right, true));
+    app.squad_button(Button::Right, false);
+    for _ in 0..30 {
+        app.squad_frame(dt);
+    }
+    let r = app.sq.as_ref().unwrap().sent.as_ref().expect("kept while it walks");
+    assert!(!r.map.is_empty());
+    // Steady: a cell on, the same points past the first leg.
+    let g = app.game.as_ref().unwrap();
+    let a = g.route_on(&r.map, r.goal, m, at);
+    let b = g.route_on(&r.map, r.goal, (m.0 + 1.0, m.1), at);
+    assert!(a.len() > 3 && b.len() > 3, "round the rock: {a:?}");
+    let shared = a[2..].iter().filter(|p| b.contains(p)).count();
+    assert!(shared * 10 >= (a.len() - 2) * 9, "the line's points stay put: {a:?} vs {b:?}");
+    // Draining instead: no walk to that point, so no kept route.
+    app.game.as_mut().unwrap().apply(Cmd::SquadOrder(q as u8, Order::Clear(m.0, m.1)));
+    app.squad_frame(dt);
+    assert!(app.sq.as_ref().unwrap().sent.is_none(), "dropped once it is not walking there");
+}
+
 /// A run's planet is named by its step, as the landing and mission cards
 /// count (the roadmap review, 12-10: a step-6 planet's end card read
 /// "(PLANET 4)", its map's place on the curve); outside a run, by the

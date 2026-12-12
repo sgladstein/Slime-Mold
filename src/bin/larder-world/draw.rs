@@ -740,7 +740,7 @@ fn order_chain(marks: &mut Marks, g: &Game<GpuWorld>, from: (f32, f32), orders: 
 /// Dish cells from the last move sent's point within which a leg reads
 /// its kept map (`order_path`'s `kept`): squads sent side by side stand
 /// this far apart at most at a wide spread.
-const KEPT_NEAR: f32 = 60.0;
+pub(super) const KEPT_NEAR: f32 = 60.0;
 
 /// **A squad's planned path** (owner 2026-11-28 07:09Z: "Could we improve
 /// the visual of the squads planned path?"; of a solid route line, marching
@@ -800,15 +800,19 @@ fn order_path(marks: &mut Marks, g: &Game<GpuWorld>, q: usize, from: (f32, f32),
         let a = if later { 165.0 } else { 235.0 };
         let pts = match preview {
             Some((map, goal)) => g.route_on(map, goal, from, to),
-            None => {
-                let pts = g.route(q, from, to, !later);
-                match kept {
-                    // A squad linked to the one commanded stands off the
-                    // point (`Game::link_offsets`); `route_on` leaves the
-                    // map once it can walk straight to its own spot.
-                    Some((map, goal)) if pts.len() == 2 && (to.0 - goal.0).hypot(to.1 - goal.1) <= KEPT_NEAR * g.world.scale() => g.route_on(map, goal, from, to),
-                    _ => pts,
-                }
+            None => match kept {
+                // A squad linked to the one commanded stands off the point
+                // (`Game::link_offsets`); `route_on` leaves the map once it
+                // can walk straight to its own spot. Read down the kept map
+                // for the whole walk, not only till the game has its own:
+                // the game swaps maps as it goes (near maps, slices), and
+                // the line jumped with each swap (owner 2026-12-12 04:55Z:
+                // "it isn't stable when moving and shifts around"). Only for
+                // the walk now under way: a drain, a build or a queued leg
+                // went down the old map to its goal and then on (04:54Z:
+                // "crazy path when draining").
+                Some((map, goal)) if !later && matches!(o, Order::Move(..) | Order::Fight(..) | Order::Guard(..)) && (to.0 - goal.0).hypot(to.1 - goal.1) <= KEPT_NEAR * g.world.scale() => g.route_on(map, goal, from, to),
+                _ => g.route(q, from, to, !later),
             }
         };
         let total: f32 = pts.windows(2).map(|w| (w[1].0 - w[0].0).hypot(w[1].1 - w[0].1)).sum();
