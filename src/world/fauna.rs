@@ -43,6 +43,9 @@ const TILE: f32 = 16.0;
 const FIRE_CELL: f32 = 2.0;
 /// Longest step the animals take at once, game seconds (the mock-up's).
 const SUB: f32 = 1.0 / 30.0;
+/// A bird's drawn length for its size (12-12: the mock-up's 1.45 read
+/// as a moth at zoom 9; 1.4 times that).
+const BIRD_DRAWN: f32 = 2.0;
 /// Most game time stepped in one frame (fast forward, a hitch).
 const MOST: f32 = 0.5;
 
@@ -248,6 +251,22 @@ pub struct Drawn {
     /// wet its shell still is, 0-1 (it dries over some seconds out).
     pub wet: f32,
     pub damp: f32,
+    /// Which kind of its sort it is (2026-12-12, "improve wildlife
+    /// visuals, animation, and variety"): each planet's animals are its
+    /// biome's own (`Ground::flora`, 0-5; `view.wgsl`'s `an_kin` for a
+    /// grazer, `an_plume` for a bird).
+    pub kin: u8,
+    /// Its own markings, 0-255: the same animal keeps them all game.
+    pub id: u8,
+    /// A grazer drawn into its shell, 0-1 (the behaviour thread's tuck;
+    /// 0 for every other kind).
+    pub tuck: f32,
+}
+
+/// An animal's own markings' seed from its place in its list (animals
+/// are never removed or reordered, so it holds all game).
+fn mark_id(k: usize, salt: u32) -> u8 {
+    ((k as u32).wrapping_add(salt).wrapping_mul(2_654_435_761) >> 24) as u8
 }
 
 // ------------------------------------------------------------ numbers
@@ -1297,6 +1316,8 @@ const _: fn() = || {
 
 pub struct Fauna {
     u: f32,
+    /// The planet's kind of each animal (`Drawn::kin`).
+    kin: u8,
     fine: (usize, usize),
     land: Land,
     crowns: Crowns,
@@ -1385,6 +1406,7 @@ impl Fauna {
         let (fw, fh) = ((w as f32 / FIRE_CELL).ceil() as usize, (h as f32 / FIRE_CELL).ceil() as usize);
         let mut f = Fauna {
             u,
+            kin: g.flora.filter(|&b| b <= 5).unwrap_or(0),
             fine: (g.w, g.h),
             land,
             crowns,
@@ -1828,7 +1850,11 @@ impl Fauna {
                     fear: 0.0,
                     head: 0.0,
                     gait: self.rng.f() * TAU,
-                    size: 0.65 + 0.5 * self.rng.f(),
+                    // About one in four is young (12-12, variety): smaller,
+                    // keeping to the herd; picked from its place in the
+                    // list so the random numbers, and so the map's
+                    // animals, are as before.
+                    size: if mark_id(self.grazers.len(), 0x5ca1) < 60 { 0.42 + 0.14 * self.rng.f() } else { 0.65 + 0.5 * self.rng.f() },
                     wtx: x,
                     wty: y,
                     wt: 0.0,
@@ -4553,7 +4579,8 @@ impl Fauna {
     pub fn drawn(&self, ground: &mut Vec<Drawn>, air: &mut Vec<Drawn>) {
         let u = self.u;
         let w = |x: f32, y: f32| (x * u, y * u);
-        for f in &self.fish {
+        let kin = self.kin;
+        for (k, f) in self.fish.iter().enumerate() {
             // the bed shows near the bank and is lost by 6 cells out
             let depth = ((self.land.at(&self.land.d_in, f.x, f.y) - 3.0) / 3.0).clamp(0.0, 1.0);
             let clear = 1.0 - depth;
@@ -4563,9 +4590,11 @@ impl Fauna {
             let um = hyp(f.vx, f.vy);
             // the tail's swing, smaller in a glide (`thrust`)
             let amp = (0.07 + 0.08 * (um / 8.0).min(1.0)) * (0.3 + 0.7 * f.thrust);
-            ground.push(Drawn { kind: FISH, at: w(f.x, f.y), size: f.len * u, shadow: u, heading: f.h, p: [0.5 + f.wag.sin() * amp / 0.3, f.flash, clear, 0.0], fade: 1.0, wet: 0.0, damp: 0.0 });
+            // the tail's swing and where it is in its beat (12-12: the
+            // view runs the wave down the whole body from it)
+            ground.push(Drawn { kind: FISH, at: w(f.x, f.y), size: f.len * u, shadow: u, heading: f.h, p: [amp / 0.3, f.flash, clear, f.wag.rem_euclid(TAU) / TAU], fade: 1.0, wet: 0.0, damp: 0.0, kin, id: mark_id(k, 0x0f15), tuck: 0.0 });
         }
-        for g in &self.grazers {
+        for (k, g) in self.grazers.iter().enumerate() {
             // wholly under the leaves: not drawn (the leaves are laid back
             // over the rest, pixel by pixel)
             if self.crowns.depth(g.x, g.y) > 3.5 * g.size + 1.0 {
@@ -4573,9 +4602,9 @@ impl Fauna {
             }
             let sp = hyp(g.vx, g.vy);
             let phase = (g.gait * 2.0).rem_euclid(TAU) / TAU;
-            ground.push(Drawn { kind: GRAZER, at: w(g.x, g.y), size: 3.0 * g.size * u, shadow: 0.45 * u, heading: g.h, p: [(sp / 1.2).min(1.0), g.head, g.alarm, phase], fade: 1.0, wet: g.wet, damp: g.damp });
+            ground.push(Drawn { kind: GRAZER, at: w(g.x, g.y), size: 3.0 * g.size * u, shadow: 0.45 * u, heading: g.h, p: [(sp / 1.2).min(1.0), g.head, g.alarm, phase], fade: 1.0, wet: g.wet, damp: g.damp, kin, id: mark_id(k, 0x6a2e), tuck: 0.0 });
         }
-        for b in &self.birds {
+        for (k, b) in self.birds.iter().enumerate() {
             if b.state == Wing::Gone {
                 continue;
             }
@@ -4599,17 +4628,19 @@ impl Fauna {
                 }
                 // on open ground: a small body, the head dipping in bouts
                 // of pecks, up and looking round between them
-                let size = 1.45 * b.size;
+                // 12-12: 1.4 times the mock-up's (flying, they read as
+                // moths at zoom 9)
+                let size = BIRD_DRAWN * b.size;
                 let bout = (b.turn_t.rem_euclid(1.3)) < 0.8 && b.state == Wing::Perch;
                 let peck = if bout { 0.13 * b.phase.sin().max(0.0) } else { -0.04 };
-                ground.push(Drawn { kind: FORAGER, at: w(b.x, b.y), size: size * u, shadow: 0.3 * u, heading: b.ghd, p: [(peck + 0.1) / 0.25, 0.0, 0.0, 0.0], fade: 1.0, wet: 0.0, damp: 0.0 });
+                ground.push(Drawn { kind: FORAGER, at: w(b.x, b.y), size: size * u, shadow: 0.3 * u, heading: b.ghd, p: [(peck + 0.1) / 0.25, 0.0, 0.0, 0.0], fade: 1.0, wet: 0.0, damp: 0.0, kin, id: mark_id(k, 0xb17d), tuck: 0.0 });
                 continue;
             }
             let heading = if b.vx != 0.0 || b.vy != 0.0 { b.vy.atan2(b.vx) } else { b.phase };
             let flap = b.phase.sin() * (1.0 - b.glide) + 0.55 * b.glide;
-            let size = 1.45 * b.size * (0.9 + 0.15 * b.alt);
+            let size = BIRD_DRAWN * b.size * (0.9 + 0.15 * b.alt);
             let shade = (120.0 - 60.0 * b.alt) / 255.0;
-            air.push(Drawn { kind: BIRD, at: w(b.x, b.y), size: size * u, shadow: (2.5 + 7.0 * b.alt) * u, heading, p: [(flap + 1.0) * 0.5, b.glide, shade, 0.0], fade, wet: 0.0, damp: 0.0 });
+            air.push(Drawn { kind: BIRD, at: w(b.x, b.y), size: size * u, shadow: (2.5 + 7.0 * b.alt) * u, heading, p: [(flap + 1.0) * 0.5, b.glide, shade, 0.0], fade, wet: 0.0, damp: 0.0, kin, id: mark_id(k, 0xb17d), tuck: 0.0 });
         }
     }
 }
