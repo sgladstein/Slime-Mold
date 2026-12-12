@@ -148,11 +148,13 @@ pub(super) fn doors(g: &Game<GpuWorld>) -> Vec<slime_mould::world::view::Door> {
 /// Each cell's `wall_byte`: the level in its high nibble (above), and in
 /// the low nibble the angle of the
 /// standing wall whose footprint holds it, in sixteenths of a half turn
-/// (0 along x, 4 a diagonal, 8 along y); 0 off the walls. Worked out from
-/// the walls themselves when the ground is coded (a few footprints).
+/// (0 along x, 4 a diagonal, 8 along y). A wall cell no standing wall
+/// holds is the planet's own soft rock (the map's hedges, nest rings and
+/// gates): `SOFT_ROCK`. Worked out from the walls themselves when the
+/// ground is coded (a few footprints).
 pub(super) fn wall_dirs(g: &Game<GpuWorld>) -> Vec<u8> {
     let (w, h) = g.world.size();
-    let mut out = vec![0u8; w * h];
+    let mut out = vec![SOFT_ROCK; w * h];
     let s = g.world.scale();
     let (lo, step) = (g.wall_full(1), g.wall_full(2) - g.wall_full(1));
     for b in 0..g.buildings.len() {
@@ -168,13 +170,21 @@ pub(super) fn wall_dirs(g: &Game<GpuWorld>) -> Vec<u8> {
         // adds), so two touching level-2 walls drew a level-3 seam, and a
         // worn cell drew the level below (owner's 20:17Z ask, filmed). The
         // higher of the walls holding a cell wins.
-        let hard = if step <= 0.0 { 0 } else { ((bd.max_hp - lo) / step * 3.0).round().clamp(0.0, 15.0) as u8 };
+        let hard = if step <= 0.0 { 0 } else { ((bd.max_hp - lo) / step * 3.0).round().clamp(0.0, 14.0) as u8 };
         for i in slime_mould::mould::larder_world::wall_footprint(s, (w, h), (a.0 / s, a.1 / s), (z.0 / s, z.1 / s), g.rules.wall_width) {
-            out[i] = (out[i] >> 4).max(hard) << 4 | k;
+            let had = if out[i] == SOFT_ROCK { 0 } else { out[i] >> 4 };
+            out[i] = had.max(hard) << 4 | k;
         }
     }
     out
 }
+
+/// The planet's own soft rock in a wall cell's byte 2 (`wall_dirs`): level
+/// nibble 15, which no wall reaches (level 5 is 12). The view draws it as
+/// rock that rises out of the ground, not as a laid wall (the mountains
+/// look's reviews, 12-12: the nest rings' arcs in the slime's pools read
+/// as pill-shaped slabs stuck on).
+pub(super) const SOFT_ROCK: u8 = 0xF0;
 
 /// A crystal or wall cell's code as `ground_codes` makes it from `charge`
 /// and `health` (None: no walls), keeping `old`'s `look::FAR` bit: a
