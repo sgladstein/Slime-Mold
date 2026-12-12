@@ -501,11 +501,12 @@ struct Crown { a: f32, lit: f32, tone: f32, dome: f32, at: vec2<f32>, sh: f32 }
 // each crown's shadow falls from it, away from the light, in its own
 // radius: a plant that stands up off the ground (`sh` in `Crown`, the
 // share of the point in a crown's shadow).
-struct Form { s: f32, r0: f32, stretch: f32, lobe: f32, relief: f32, shape: u32, clump: f32, col: vec3<f32>, wet: f32, tip: vec3<f32>, fall: f32 }
+struct Form { s: f32, r0: f32, stretch: f32, lobe: f32, relief: f32, shape: u32, clump: f32, col: vec3<f32>, wet: f32, tip: vec3<f32>, fall: f32, dense: f32 }
 // `lobe` ruffles each crown's outline (five to eight lobes, so a grass tuft is
 // spiky and a tree's crown leafy, not a pebble: the first cut's round
 // domes read as cobbles, and seven deep lobes on every tuft as stars);
-// `relief` is how strongly its dome is lit.
+// `relief` is how strongly its dome is lit. `dense` (0-1) is how much the
+// clumps follow the kind's own density instead of their noise.
 // sin(n theta + phi) for the unit vector u = (cos theta, sin theta).
 fn lobe_wave(u: vec2<f32>, n: u32, phi: f32) -> f32 {
     let u2 = vec2<f32>(u.x * u.x - u.y * u.y, 2.0 * u.x * u.y);
@@ -569,6 +570,12 @@ fn crowns(x: f32, y: f32, fm: Form, dk: f32, seed: f32) -> Crown {
                 if (fm.wet > 0.0) {
                     let mo = plant_moist(i32(floor(ctr.x * s)), i32(floor(ctr.y * s * fm.stretch)));
                     g = mix(g, smoothstep(0.55, 0.95, mo) + 0.3 * (g - 0.5), fm.wet);
+                }
+                // Clumps where the stand is thick (the Barrens' scrub bands,
+                // 12-12): scrub is held to half the soil (`plants::KIND`),
+                // so 0.2-0.45 is its range.
+                if (fm.dense > 0.0) {
+                    g = mix(g, smoothstep(0.2, 0.45, dk) + 0.3 * (g - 0.5), fm.dense);
                 }
                 r *= mix(1.0, 1.45 * smoothstep(0.3, 0.7, g + 0.5 * (dk - 0.5)), fm.clump);
             }
@@ -1662,7 +1669,7 @@ const TREE_CANDS: u32 = 8u;
 fn flora_form(fl: u32, k: u32) -> Form {
     // Flora 0 (meadow), and every kind a flora leaves alone.
     var f: Form;
-    f.stretch = 1.0; f.shape = 0u; f.clump = 0.0; f.col = plant_rgb(k); f.wet = 0.0; f.tip = vec3<f32>(0.0); f.fall = 0.0;
+    f.stretch = 1.0; f.shape = 0u; f.clump = 0.0; f.col = plant_rgb(k); f.wet = 0.0; f.tip = vec3<f32>(0.0); f.fall = 0.0; f.dense = 0.0;
     // Meadow (planet 1's own trait, Look C 2026-11-20: at zoom 6 its even
     // tufts read as green felt, one tone from shore to shore): the tufts
     // gather into patches, thickest along the water (the moisture field),
@@ -1691,8 +1698,13 @@ fn flora_form(fl: u32, k: u32) -> Form {
         // olive with sun-bleached straw tips and a shadow down-light, so
         // it stands up off the dust; the oasis grass's blades bleach at
         // their tops, and palms cast a shadow too.
+        // The scrub's clumps follow its density (`dense`, 12-12): the
+        // world's generator lays the Barrens' scrub in bands along the land
+        // (`levelgen::ecology::banded`), and the clump noise alone broke
+        // each band into dotted beads (a looser clump, 0.3, kept the bands
+        // but drew them as a scatter of small bushes at zoom 12).
         if (k == 0u) { f.shape = 1u; f.s = 0.55; f.r0 = 0.7; f.relief = 0.3; f.col = vec3<f32>(52.0, 58.0, 38.0); f.tip = vec3<f32>(96.0, 92.0, 60.0); f.clump = 0.4; f.fall = 0.5; }
-        else if (k == 3u) { f.shape = 2u; f.s = 1.3; f.r0 = 0.68; f.lobe = 0.45; f.relief = 0.8; f.clump = 0.8; f.col = vec3<f32>(46.0, 44.0, 30.0); f.tip = vec3<f32>(112.0, 98.0, 62.0); f.fall = 0.55; }
+        else if (k == 3u) { f.shape = 2u; f.s = 1.3; f.r0 = 0.68; f.lobe = 0.45; f.relief = 0.8; f.clump = 0.8; f.dense = 0.75; f.col = vec3<f32>(46.0, 44.0, 30.0); f.tip = vec3<f32>(112.0, 98.0, 62.0); f.fall = 0.55; }
         else if (k == 1u) { f.shape = 2u; f.s = 1.6; f.lobe = 0.35; f.col = vec3<f32>(30.0, 48.0, 30.0); f.fall = 0.6; }
     } else if (fl == 2u) {
         // Fen: wet moss hummocks, dark olive-brown with yellow-green tips,
@@ -1879,7 +1891,7 @@ fn wood_floor(x: f32, y: f32, fl: f32) -> vec4<f32> {
     if (fd > 0.02) {
         var ff: Form;
         ff.s = 1.1; ff.r0 = 0.62; ff.stretch = 1.0; ff.lobe = 0.55; ff.relief = 0.7; ff.shape = 2u; ff.clump = 0.0;
-        ff.col = vec3<f32>(0.0); ff.wet = 0.0; ff.tip = vec3<f32>(0.0); ff.fall = 0.4;
+        ff.col = vec3<f32>(0.0); ff.wet = 0.0; ff.tip = vec3<f32>(0.0); ff.fall = 0.4; ff.dense = 0.0;
         let cr = crowns(x, y, ff, fd * 1.6, 433.0);
         let fern = select(vec3<f32>(52.0, 84.0, 40.0), vec3<f32>(40.0, 74.0, 46.0), P.flora == 4u) * cr.lit * (0.85 + 0.3 * cr.tone);
         col = mix(col * (1.0 - 0.4 * cr.sh), fern, cr.a);

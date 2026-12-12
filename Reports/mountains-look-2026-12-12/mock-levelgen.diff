@@ -1,0 +1,43 @@
+diff --git a/src/mould/levelgen.rs b/src/mould/levelgen.rs
+index 3c846b2..41e7b22 100644
+--- a/src/mould/levelgen.rs
++++ b/src/mould/levelgen.rs
+@@ -1378,6 +1378,38 @@ pub fn crags(p: &Planet, m: &Map) -> Vec<u16> {
+                 }
+             }
+         }
++        // MOCK (mountain look 12-12): stream-power erosion on the range's
++        // rock, so valleys branch and ridges stand sharp between them.
++        if let Some(kk) = std::env::var("MK_ERODE").ok().and_then(|v| v.parse::<f32>().ok()) {
++            let orig = out.clone();
++            for _ in 0..14 {
++                let a = drain_area(cw, ch, &out, |i| into[i] > 0.0);
++                let mut e = vec![0f32; cw * ch];
++                for i in 0..cw * ch {
++                    if !ranged(i) {
++                        continue;
++                    }
++                    let (x, y) = ((i % cw) as isize, (i / cw) as isize);
++                    let mut s = 0f32;
++                    for (dx, dy) in [(-1isize, -1isize), (0, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (0, 1), (1, 1)] {
++                        let (xx, yy) = (x + dx, y + dy);
++                        if xx < 0 || yy < 0 || xx >= cw as isize || yy >= ch as isize {
++                            continue;
++                        }
++                        let j = yy as usize * cw + xx as usize;
++                        let zj = if into[j] > 0.0 { out[j] } else { 0.0 };
++                        let dd = if dx != 0 && dy != 0 { 1.414 } else { 1.0 };
++                        s = s.max((out[i] - zj) / dd);
++                    }
++                    e[i] = (kk * a[i].sqrt() * s).min(0.4 * s);
++                }
++                for i in 0..cw * ch {
++                    if ranged(i) {
++                        out[i] = (out[i] - e[i]).max(0.12 * orig[i]);
++                    }
++                }
++            }
++        }
+     }
+     // To the map's rock cells, each its coarse cell's.
+     let mut full = vec![0u16; w * h];
