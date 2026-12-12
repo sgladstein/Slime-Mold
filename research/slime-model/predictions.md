@@ -2134,3 +2134,25 @@ within 8; no map lost; the slime at 2:00 1.00x and 0.99x) and lands as the
 Swarmer's `Rules::front` 60. f60far is out (2.4x and 4.7x now's, a map lost
 on each step): a gentler far charge (x4 from far, or x6 from near) is a
 later lab's question, not this landing.
+
+## 2026-12-12 02:2xZ: the Swarmer's front on Hard (lab)
+
+The bot thread (12-12 02:00Z): on Hard steps 5-6, 3600 s, with the run
+plan's look-ahead on the 1070, the bot won 0 of 10 after #1322 (front 60)
+against 2 won and 3 open before; on 5:3 one lunge put 426 walkers on 20
+soldiers at 130 s and 19 fell in 4 s. #1322's batches were Fair. Arms:
+`now` (main + #1327 + #1331, so Hard lands at half size) against `raid`
+(`set=front=0`, the raids #1322 replaced), Hard steps 5 and 6, 8 maps
+each (the seeds with a Hard planet there), 300 s, the plan without its
+opening look-ahead.
+
+Predictions, written before the batch:
+1. Soldiers fell, `now` against `raid`: 1.0-2.0x on each step.
+2. Maps lost: `now` at least `raid`'s, at most `raid`'s + 2, on each step.
+3. A wave that fells 8 or more soldiers within 5 s (by=front): on at
+   least 2 maps of each step under `now`; a raid doing so under `raid` on
+   at most 1.
+
+Keep line (the front's own band, per step, paired maps): fell 0.75-1.5x
+`raid`'s (or within 8) and maps lost within 1. Out of band: a Hard-only
+softening (fewer holders charge, or a smaller bite) gets one batch.
