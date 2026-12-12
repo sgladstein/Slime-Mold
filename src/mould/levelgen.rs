@@ -187,6 +187,13 @@ pub struct Gen {
     /// (`set`), so the rock is what the planets had before the height
     /// work (PRs #1171, #1180).
     pub slab: bool,
+    /// Rock without its foot, as before 2026-12-12: no valleys cut by
+    /// water into the ranges, the land not climbing into the rock's foot,
+    /// no notches where gullies leave it and no scree (`foot`). Its key
+    /// `bare_rock` (the Experiments row `bare_rock`). Off: the mountains
+    /// look's rock (the owner, 12-12 08:47Z: "placed on top or even
+    /// floating ... instead of integrated into the ground").
+    pub bare: bool,
 }
 
 /// How many cliffs a planet's beds raise (`scarps`, `Gen::cliffs`).
@@ -205,7 +212,7 @@ pub enum Cliffs {
 
 impl Gen {
     /// From the window keys' values (`rock_bands`, `cliffs`, `wet_rock`,
-    /// `slab_rock`):
+    /// `slab_rock`, `bare_rock`):
     /// 1 on; `cliffs` 1 many, 2 none.
     pub fn set(&mut self, name: &str, v: f32) -> bool {
         // The old rock is the whole pre-height rock (`slab`): the 12-04
@@ -224,6 +231,7 @@ impl Gen {
                     _ => Cliffs::Few,
                 }
             }
+            "bare_rock" => self.bare = v > 0.5,
             "slab_rock" => {
                 self.slab = v > 0.5;
                 if self.slab {
@@ -369,8 +377,16 @@ fn finish(p: &Planet, m: &mut Map) {
     } else {
         m.height = relief(p, m);
         m.crag = crags(p, m);
+        // Not in the caves: their rock is their walls, which the cave
+        // passages' widths are tuned to, not formations with a foot.
+        if !p.gen.bare && p.biome != Biome::Caves {
+            foot(m);
+        }
     }
     ecology::grow(p, m);
+    if !m.scree.is_empty() {
+        thin_on_scree(p, m);
+    }
 }
 
 /// The planet when every attempt fails a check (none has, over 1,600
@@ -695,8 +711,19 @@ fn relief_with(p: &Planet, m: &Map, rock_rise: bool) -> Vec<u16> {
         // Half a lift's height over 24 map cells in made a ridge's shaded
         // flank near black at zoom 12.
         let crest = if spine[i] > 0.0 && rocky(centre(y) * w + centre(x)) { 0.3 * lie.lift * ease(spine[i] * k / 40.0) } else { 0.0 };
+        // The rock's foot (the mountains look, 12-12): the land climbs the
+        // last cells into the rock, steepest at its edge, so the rock rises
+        // out of the ground rather than standing on it as a slab.
+        let apron = if !p.gen.bare {
+            let t = (1.0 - dr / 22.0).max(0.0);
+            0.4 * lie.lift * t * t + 0.35 * lie.lift * (-dr / 5.0).exp()
+        } else {
+            0.0
+        };
         if rock_rise {
-            tilt + up + held * lie.lift * lift + crest
+            // (The apron added after, so with none the sum is the old one
+            // bit for bit: the 12-04 pins hold.)
+            tilt + up + held * lie.lift * lift + held * apron + crest
         } else {
             tilt + up
         }
@@ -903,6 +930,245 @@ fn drain_area(w: usize, h: usize, z: &[f32], on: impl Fn(usize) -> bool) -> Vec<
         }
     }
     a
+}
+
+/// `drain_area` on the rock alone: the cells draining through each rock
+/// cell (`into` > 0) of `z`, the ground round the rock the outlet. The
+/// flood starts at the open cells touching rock and never walks the rest,
+/// so it costs the rock's cells, not the planet's (the erosion runs it 14
+/// times; over the whole coarse grid that cost the core world 1.9 s).
+fn rock_drain(w: usize, h: usize, z: &[f32], into: &[f32]) -> Vec<f32> {
+    use std::cmp::Reverse;
+    use std::collections::BinaryHeap;
+    let on = |c: usize| into[c] > 0.0;
+    let near = |c: usize| {
+        let (x, y) = ((c % w) as isize, (c / w) as isize);
+        [(-1isize, -1isize), (0, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (0, 1), (1, 1)]
+            .into_iter()
+            .filter(move |&(dx, dy)| x + dx >= 0 && y + dy >= 0 && x + dx < w as isize && y + dy < h as isize)
+            .map(move |(dx, dy)| ((y + dy) as usize * w + (x + dx) as usize, if dx != 0 && dy != 0 { 1.414 } else { 1.0 }))
+    };
+    let mut fill = z.to_vec();
+    let mut seen = vec![false; w * h];
+    let mut heap = BinaryHeap::new();
+    let key = |f: f32| ((f + 1e4) as f64 * 1e3) as u64;
+    for c in 0..w * h {
+        if !on(c) && near(c).any(|(j, _)| on(j)) {
+            seen[c] = true;
+            fill[c] = 0.0;
+            heap.push(Reverse((key(fill[c]), c)));
+        }
+    }
+    let mut order = Vec::new();
+    while let Some(Reverse((_, c))) = heap.pop() {
+        order.push(c);
+        for (j, _) in near(c) {
+            if !seen[j] && on(j) {
+                seen[j] = true;
+                fill[j] = fill[j].max(fill[c] + 1e-3);
+                heap.push(Reverse((key(fill[j]), j)));
+            }
+        }
+    }
+    let mut a: Vec<f32> = (0..w * h).map(|c| if on(c) { 1.0 } else { 0.0 }).collect();
+    for &c in order.iter().rev() {
+        if !on(c) {
+            continue;
+        }
+        let mut best = (0.0f32, c);
+        for (j, d) in near(c) {
+            if !seen[j] {
+                continue;
+            }
+            let s = (fill[c] - fill[j]) / d;
+            if s > best.0 {
+                best = (s, j);
+            }
+        }
+        if best.1 != c {
+            a[best.1] += a[c];
+        }
+    }
+    a
+}
+
+/// The erosion's strength and rounds (`crags`; the mountains look,
+/// 2026-12-12): tried 0.02 (valleys too shallow to read at zoom 6) and
+/// 0.04 over 14 rounds (the mock-up the reviews judged).
+const ERODE_K: f32 = 0.04;
+const ERODE_ROUNDS: usize = 14;
+
+/// **The rock's foot** (the mountains look, 2026-12-12; the owner 08:47Z:
+/// the mountains looked "placed on top or even floating a little instead
+/// of integrated into the ground"; three review rounds by an environment
+/// artist, an art director and a geomorphologist, page in
+/// `Reports/mountains-look-2026-12-12/`). On `crags`' coarse cells:
+///
+/// - **Notches**: where a gully leaves the rock (the water gathered down
+///   the rock and land together, in the top 15% of what reaches the edge),
+///   the rock's last cells are cut back into a notch up to `NOTCH_DEEP`
+///   cells deep, so the chutes run out through the outline instead of
+///   stopping at a smooth edge. Only where the formation is at least
+///   `NOTCH_THICK` cells thick there, so a notch never cuts through a rim
+///   or a wall between places (it only ever takes rock away).
+/// - **Scree** (`Map::scree`): stone shed off the rock rolls down the land:
+///   each edge cell sends out a load by its height and the water through
+///   it, which spreads to the lower cells round, a share settling each
+///   step, so it lies deepest just below the rock, runs out in fans below
+///   the gullies and notches, and hardly at all on a ridge's end or up a
+///   slope. Never on water or rock.
+fn foot(m: &mut Map) {
+    let (w, h) = (m.w, m.h);
+    let (cw, ch) = (w / COARSE, h / COARSE);
+    if cw < 3 || ch < 3 || m.crag.len() != w * h {
+        return;
+    }
+    let face = |i: usize| m.scarp.get(i).is_some_and(|&v| v & SCARP_FACE != 0);
+    let cells = |c: usize| {
+        let (x, y) = ((c % cw) * COARSE, (c / cw) * COARSE);
+        (0..COARSE * COARSE).map(move |j| (y + j / COARSE) * w + x + j % COARSE)
+    };
+    let to_h = |v: u16| v as f32 / 65535.0 * HEIGHT_FULL;
+    // A coarse cell is rock if any of its map cells is (not a scarp's face:
+    // the land's own step); its rise the most of theirs; its land the mean.
+    let rock: Vec<bool> = (0..cw * ch).map(|c| cells(c).any(|i| m.ground[i] & G_ROCK != 0 && !face(i))).collect();
+    let wet: Vec<bool> = (0..cw * ch).map(|c| cells(c).any(|i| m.ground[i] & G_WET != 0)).collect();
+    let hard: Vec<bool> = (0..cw * ch).map(|c| cells(c).any(|i| m.ground[i] & G_ROCK != 0)).collect();
+    let rise: Vec<f32> = (0..cw * ch).map(|c| if rock[c] { cells(c).map(|i| to_h(m.crag[i])).fold(0.0, f32::max).min(CRAG_TOP) } else { 0.0 }).collect();
+    let land: Vec<f32> = (0..cw * ch).map(|c| cells(c).map(|i| to_h(m.height.get(i).copied().unwrap_or(0))).sum::<f32>() / (COARSE * COARSE) as f32).collect();
+    let into = distance(cw, ch, |c| !rock[c]);
+    let into: Vec<f32> = into.iter().map(|&d| if d == f32::MAX { 0.0 } else { d }).collect();
+    let z: Vec<f32> = (0..cw * ch).map(|c| land[c] + rise[c]).collect();
+    let flow = rock_drain(cw, ch, &z, &into);
+    let near8 = |c: usize| {
+        let (x, y) = ((c % cw) as isize, (c / cw) as isize);
+        [(-1isize, -1isize), (0, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (0, 1), (1, 1)]
+            .into_iter()
+            .filter(move |&(dx, dy)| x + dx >= 0 && y + dy >= 0 && x + dx < cw as isize && y + dy < ch as isize)
+            .map(move |(dx, dy)| ((y + dy) as usize * cw + (x + dx) as usize, if dx != 0 && dy != 0 { 1.414 } else { 1.0 }))
+    };
+    let edge = |c: usize| rock[c] && near8(c).any(|(j, _)| !hard[j]);
+    // Notches: the edge cells the most water leaves by.
+    let mut out_flow: Vec<f32> = (0..cw * ch).filter(|&c| edge(c)).map(|c| flow[c]).collect();
+    out_flow.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+    let top = out_flow.get(out_flow.len() * 85 / 100).copied().unwrap_or(f32::MAX).max(NOTCH_FLOW);
+    let thick = spread_max(&into, cw, ch, 4);
+    let mut cut = vec![false; cw * ch];
+    for c in 0..cw * ch {
+        if !edge(c) || flow[c] < top || thick[c] < NOTCH_THICK {
+            continue;
+        }
+        // Up the gully from its mouth: each step to the neighbour that
+        // drains the most into it, while still near the edge.
+        let mut at = c;
+        for _ in 0..NOTCH_DEEP {
+            cut[at] = true;
+            let up = near8(at).filter(|&(j, _)| rock[j] && into[j] <= NOTCH_DEEP as f32 && thick[j] >= NOTCH_THICK && flow[j] < flow[at]).max_by(|a, b| flow[a.0].partial_cmp(&flow[b.0]).unwrap_or(std::cmp::Ordering::Equal));
+            match up {
+                Some((j, _)) if flow[j] >= 0.25 * flow[c] => at = j,
+                _ => break,
+            }
+        }
+    }
+    for c in (0..cw * ch).filter(|&c| cut[c]) {
+        for i in cells(c) {
+            if m.ground[i] & G_ROCK != 0 && !face(i) {
+                m.ground[i] &= !G_ROCK;
+                m.crag[i] = 0;
+            }
+        }
+    }
+    // Scree: a load from each edge cell (and notch) by its rise and its
+    // water, spread down the land a share at a time.
+    let open = |c: usize| !wet[c] && !(rock[c] && !cut[c]) && !hard[c] || cut[c];
+    let mut load = vec![0f32; cw * ch];
+    for c in 0..cw * ch {
+        let src = (rock[c] && !cut[c] && near8(c).any(|(j, _)| open(j))) || cut[c];
+        if src {
+            load[c] = 0.35 + 0.65 * (rise[c] / 8.0).min(1.0) + 0.3 * flow[c].sqrt().min(4.0);
+        }
+    }
+    let mut lay = vec![0f32; cw * ch];
+    for _ in 0..SCREE_STEPS {
+        let mut next = vec![0f32; cw * ch];
+        for c in 0..cw * ch {
+            if load[c] <= 1e-4 {
+                continue;
+            }
+            let zc = if rock[c] && !cut[c] { z[c] } else { land[c] + 0.5 * lay[c] };
+            let mut wsum = 0.0;
+            let mut ws = [(0usize, 0f32); 8];
+            let mut n = 0;
+            for (j, d) in near8(c) {
+                if !open(j) {
+                    continue;
+                }
+                let wj = ((zc - land[j] - 0.5 * lay[j]) / d).max(0.0) + 0.04;
+                ws[n] = (j, wj);
+                n += 1;
+                wsum += wj;
+            }
+            let keep = if open(c) { SCREE_SETTLE } else { 0.0 };
+            if open(c) {
+                lay[c] += keep * load[c];
+            }
+            if n == 0 || wsum <= 0.0 {
+                if open(c) {
+                    lay[c] += (1.0 - keep) * load[c];
+                }
+                continue;
+            }
+            let go = (1.0 - keep) * load[c];
+            for &(j, wj) in &ws[..n] {
+                next[j] += go * wj / wsum;
+            }
+        }
+        load = next;
+    }
+    // To the map's cells: 1 - e^-lay, bilinear from the coarse cells, none
+    // on water or rock.
+    let sc: Vec<f32> = lay.iter().map(|&v| 1.0 - (-v / SCREE_FULL).exp()).collect();
+    let at = |x: usize, y: usize| sc[y.min(ch - 1) * cw + x.min(cw - 1)];
+    let mut scree = vec![0u8; w * h];
+    for y in 0..h {
+        for x in 0..w {
+            let i = y * w + x;
+            if m.ground[i] & (G_ROCK | G_WET) != 0 {
+                continue;
+            }
+            let (fx, fy) = ((x as f32 + 0.5) / COARSE as f32 - 0.5, (y as f32 + 0.5) / COARSE as f32 - 0.5);
+            let (x0, y0) = (fx.floor().max(0.0), fy.floor().max(0.0));
+            let (tx, ty) = ((fx - x0).clamp(0.0, 1.0), (fy - y0).clamp(0.0, 1.0));
+            let (x0, y0) = (x0 as usize, y0 as usize);
+            let v = (at(x0, y0) * (1.0 - tx) + at(x0 + 1, y0) * tx) * (1.0 - ty) + (at(x0, y0 + 1) * (1.0 - tx) + at(x0 + 1, y0 + 1) * tx) * ty;
+            scree[i] = (v * 255.0).round().clamp(0.0, 255.0) as u8;
+        }
+    }
+    m.scree = scree;
+}
+
+/// A notch's least water (coarse cells draining through its mouth), its
+/// most depth and the least thickness of rock it may cut into (`foot`).
+const NOTCH_FLOW: f32 = 6.0;
+const NOTCH_DEEP: usize = 3;
+const NOTCH_THICK: f32 = 6.0;
+/// Scree's steps down the land, the share of the load settling each step,
+/// and the laid load that reads as a full apron (`foot`): about 3-5 game
+/// cells below a tall face, 6-8 in a fan, a cell or two off a ridge's end.
+const SCREE_STEPS: usize = 12;
+const SCREE_SETTLE: f32 = 0.33;
+const SCREE_FULL: f32 = 0.45;
+
+/// No trees grow on deep scree (`Map::scree` over half): their trunks
+/// would stand in loose stone, and the woods reached up to the rock's
+/// edge (the reviews, 12-12: the jungle's canopy ran to the rock).
+fn thin_on_scree(_p: &Planet, m: &mut Map) {
+    let (w, h) = (m.w, m.h);
+    let sc = &m.scree;
+    m.items.trees.retain(|t| {
+        let (x, y) = ((t.x as usize).min(w - 1), (t.y as usize).min(h - 1));
+        sc[y * w + x] < 128
+    });
 }
 
 /// Where `build_with` may stand rock (`ranges`' `form`, a map cell each).
@@ -1376,6 +1642,55 @@ pub fn crags(p: &Planet, m: &Map) -> Vec<u16> {
                 if into[i] > 0.0 {
                     out[i] *= 1.0 - 0.35 * cut[i].min(1.0);
                 }
+            }
+        }
+        // Valleys cut by water (the mountains look, 12-12: the rock read as
+        // smooth putty): stream-power erosion, each round cutting a ranged
+        // cell by ERODE_K times the root of the water through it times its
+        // steepest drop (at most 0.4 of the drop a round, never below 0.12
+        // of where it began), so valleys branch up into the range and
+        // ridges stand sharp between them; the outline does not move. On
+        // the rock alone (`rock_drain`): over the whole grid it cost the
+        // core world 1.9 s.
+        if !p.gen.bare {
+            let kk = ERODE_K;
+            let orig = out.clone();
+            for _ in 0..ERODE_ROUNDS {
+                let a = rock_drain(cw, ch, &out, &into);
+                let mut e = vec![0f32; cw * ch];
+                for i in 0..cw * ch {
+                    if !ranged(i) {
+                        continue;
+                    }
+                    let (x, y) = ((i % cw) as isize, (i / cw) as isize);
+                    let mut s = 0f32;
+                    for (dx, dy) in [(-1isize, -1isize), (0, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (0, 1), (1, 1)] {
+                        let (xx, yy) = (x + dx, y + dy);
+                        if xx < 0 || yy < 0 || xx >= cw as isize || yy >= ch as isize {
+                            continue;
+                        }
+                        let j = yy as usize * cw + xx as usize;
+                        let zj = if into[j] > 0.0 { out[j] } else { 0.0 };
+                        let dd = if dx != 0 && dy != 0 { 1.414 } else { 1.0 };
+                        s = s.max((out[i] - zj) / dd);
+                    }
+                    e[i] = (kk * a[i].sqrt() * s).min(0.4 * s);
+                }
+                for i in 0..cw * ch {
+                    if ranged(i) {
+                        out[i] = (out[i] - e[i]).max(0.12 * orig[i]);
+                    }
+                }
+            }
+        }
+    }
+    // The rock rises from the land at its edge, over its first 7 coarse
+    // cells in, rather than stepping up as a slab (the reviews' sticker).
+    if !p.gen.bare {
+        for i in 0..cw * ch {
+            if into[i] > 0.0 {
+                let t = (d_at[i] / 7.0).clamp(0.0, 1.0);
+                out[i] *= 0.08 + 0.92 * ease(t);
             }
         }
     }
@@ -2075,7 +2390,7 @@ fn scarps(p: &Planet, attempt: u32, w: usize, h: usize, land: &[u16], ground: &m
     if let Some(&(landing, _)) = level.first() {
         let targets: Vec<((f32, f32), f32)> = items.crystals.iter().map(|c| ((c.x, c.y), c.r)).chain(items.moulds.iter().map(|&q| (q, 8.0))).collect();
         let walk = |ground: Vec<u8>| {
-            let m = Map { w, h, ground, plants: Vec::new(), height: Vec::new(), crag: Vec::new(), scarp: Vec::new(), damp: Vec::new(), items: items.clone() };
+            let m = Map { w, h, ground, plants: Vec::new(), height: Vec::new(), crag: Vec::new(), scarp: Vec::new(), damp: Vec::new(), scree: Vec::new(), items: items.clone() };
             let (bw, bh, open) = walkable(&m, (w, h), true);
             let d = walk_from(bw, bh, &open, landing);
             (bw, bh, open, d)
@@ -4762,13 +5077,13 @@ fn build_with(p: &Planet, attempt: u32, recipe: Option<Recipe>) -> Map {
     // to rock (the same field `relief` makes after `check`, which adds
     // their step on top). With the rise, every bed ringed every rock at
     // its foot, a moat of cliff round each formation.
-    let land = relief_with(p, &Map { w, h, ground: ground.clone(), plants: Vec::new(), height: Vec::new(), crag: Vec::new(), scarp: Vec::new(), damp: Vec::new(), items: items.clone() }, false);
+    let land = relief_with(p, &Map { w, h, ground: ground.clone(), plants: Vec::new(), height: Vec::new(), crag: Vec::new(), scarp: Vec::new(), damp: Vec::new(), scree: Vec::new(), items: items.clone() }, false);
     // The fords first, so the scarps keep the ways through them open.
     cut_fords(w, h, &mut ground, &items, landing);
     let scarp = scarps(p, attempt, w, h, &land, &mut ground, &keep_off, &level, &items);
     let canopy = Field::new(w, h, |x, y| noise(7).fbm(x + 4111.0, y - 2377.0, 140.0));
     let plants = sow(&Sow::of(p.biome, &rc), w, h, &ground, &items, landing, &canopy, &fine);
-    Map { w, h, ground, plants, height: Vec::new(), crag: lift, scarp, damp: Vec::new(), items }
+    Map { w, h, ground, plants, height: Vec::new(), crag: lift, scarp, damp: Vec::new(), scree: Vec::new(), items }
 }
 
 /// Fords where deep water cuts the squad off. For each crystal or nest the
@@ -4785,7 +5100,7 @@ fn cut_fords(w: usize, h: usize, ground: &mut [u8], items: &Items, landing: (f32
     let targets: Vec<((f32, f32), f32)> = items.crystals.iter().map(|c| ((c.x, c.y), c.r)).chain(items.moulds.iter().map(|&q| (q, 8.0))).collect();
     let mut skip = vec![false; targets.len()];
     for _ in 0..12 {
-        let m = Map { w, h, ground: ground.to_vec(), plants: Vec::new(), height: Vec::new(), crag: Vec::new(), scarp: Vec::new(), damp: Vec::new(), items: items.clone() };
+        let m = Map { w, h, ground: ground.to_vec(), plants: Vec::new(), height: Vec::new(), crag: Vec::new(), scarp: Vec::new(), damp: Vec::new(), scree: Vec::new(), items: items.clone() };
         let (bw, bh, open) = walkable(&m, (w, h), false);
         let d = walk_from(bw, bh, &open, landing);
         let Some(t) = (0..targets.len()).find(|&t| !skip[t] && reach(bw, bh, &d, targets[t].0, targets[t].1) == u32::MAX) else { return };
@@ -5609,7 +5924,10 @@ mod tests {
     // Then every planet for the trees contest's stack (12-05): woods grown
     // by succession on the land (team B's `ecology::grow`) and team A's
     // understory round them; the ground, height and rock unmoved.
-    const PINNED: [u64; 8] = [0xc9c2d95eb155e591, 0x8a1a52ed0382da1d, 0x222f24bb4edfd27e, 0xfd8c714e0c6fc6fe, 0x57b8d268651ea165, 0x1fe91752d9565bde, 0x3efc8c1b9f85ea05, 0x90b3f260586703b4];
+    // Then every planet for the mountains' foot (2026-12-12, `foot`): valleys
+    // cut by water into the ranges, the land's apron, notches where the
+    // gullies leave the rock, scree, no trees on deep scree.
+    const PINNED: [u64; 8] = [0xd83a0e97c8bc6f48, 0x94ff6c1bd007c09b, 0xa7656d7c0d118fef, 0x20ff2d92b8236369, 0x8901f6c32f66c44c, 0x52c89fbcb4c61676, 0x7bfea55c1f139afe, 0x279660b0154def11];
 
     /// **Every planet stands trees, one a site, on dry open ground** (the
     /// trees thread, 2026-12-04): planets 1-8, seeds 1-3, each has trees,
@@ -5667,7 +5985,7 @@ mod tests {
         let got: Vec<u64> = (1..=8).map(|d| print_height(&level(1, d))).collect();
         assert_eq!(got, PINNED_HEIGHT, "{got:#x?}");
     }
-    const PINNED_HEIGHT: [u64; 8] = [0xec2f7df7bb8cca62, 0x5ab111917e33d0f1, 0x88479dea37d7caad, 0x586c88d0fa53c30e, 0x610ae9a222a1a49d, 0xad57087c3c087744, 0x93d8e90aeb996fec, 0x5d0efd6cc3cbfd1d];
+    const PINNED_HEIGHT: [u64; 8] = [0x603ee9a15678f4a0, 0x1c1ef2b60c127f4a, 0xdc8a10b16ccfd4cd, 0x8ec2e5cf5a19fdf7, 0x56e732a2713e9ef1, 0x1b492c197266b2f0, 0xfcb96e83232ba206, 0x4925dae67489d484];
 
     fn print_crag(m: &Map) -> u64 {
         let mut h = 0xcbf2_9ce4_8422_2325u64;
@@ -5784,7 +6102,7 @@ mod tests {
         assert_eq!(got, PINNED_CRAG, "{got:#x?}");
     }
 
-    const PINNED_CRAG: [u64; 8] = [0x75e5b4ef44566a34, 0x936f291a6d3a8dd, 0x66747d16cfdb9f18, 0x323278ea4a34a82, 0x64839b40ed6cdad5, 0x4ac405215f27eac1, 0xfaf61afff058edd4, 0x7df6b0d3434e0027];
+    const PINNED_CRAG: [u64; 8] = [0x7050fa722e00cacc, 0xc9fa56c75c25db2e, 0x68c2730d3a16231c, 0x7a3cfe5d600a4880, 0xc56af402d56af990, 0xab3277f6f2d488de, 0x467b7e1cf7b54df5, 0x6da388d7cb9eacf9];
 
     /// **The 12-04 choices build the 12-04 planets** (the owner's 12-05
     /// 15:47Z ask, the day's changes as Experiments rows, `Gen`): with the
@@ -5794,7 +6112,7 @@ mod tests {
     /// then, after the trees contest's stack).
     #[test]
     fn the_12_04_choices_build_the_12_04_planets() {
-        let old = Gen { bands: true, cliffs: Cliffs::Many, wet_rock: true, slab: false };
+        let old = Gen { bands: true, cliffs: Cliffs::Many, wet_rock: true, slab: false, bare: true };
         let maps: Vec<Map> = (1..=8).map(|d| level_with(1, d, old)).collect();
         let got: Vec<[u64; 3]> = maps.iter().map(|m| [print(m), print_height(m), print_crag(m)]).collect();
         let want: Vec<[u64; 3]> = (0..8).map(|k| [PINNED_12_04[k], PINNED_HEIGHT_12_04[k], PINNED_CRAG_12_04[k]]).collect();
@@ -5812,7 +6130,7 @@ mod tests {
     /// (the window sets the rows' keys in the order they were picked).
     #[test]
     fn the_old_rock_key_wins_in_either_order() {
-        let old = Gen { bands: true, cliffs: Cliffs::None, wet_rock: true, slab: true };
+        let old = Gen { bands: true, cliffs: Cliffs::None, wet_rock: true, slab: true, bare: false };
         let mut a = Gen::default();
         a.set("cliffs", 1.0);
         a.set("slab_rock", 1.0);
@@ -5829,13 +6147,15 @@ mod tests {
         for bands in [false, true] {
             for cliffs in [Cliffs::Few, Cliffs::Many, Cliffs::None] {
                 for wet_rock in [false, true] {
-                    mixes.push(Gen { bands, cliffs, wet_rock, slab: false });
+                    mixes.push(Gen { bands, cliffs, wet_rock, slab: false, bare: false });
                 }
             }
         }
         // The old rock row's (`old_rock`): the 12-04 bands as slabs, no
         // cliffs, rock in water.
-        mixes.push(Gen { bands: true, cliffs: Cliffs::None, wet_rock: true, slab: true });
+        mixes.push(Gen { bands: true, cliffs: Cliffs::None, wet_rock: true, slab: true, bare: false });
+        // Its "no foot" (`bare_rock`): today's ranges without the foot.
+        mixes.push(Gen { bare: true, ..Gen::default() });
         let worst: Vec<String> = std::thread::scope(|sc| {
             let runs: Vec<_> = mixes
                 .iter()
@@ -5888,7 +6208,10 @@ mod tests {
                 assert!(q(0.98) > 1.5 * q(0.5), "planet {d}: rock's rise p50 {:.1}, p98 {:.1} map cells", q(0.5), q(0.98));
             }
             if matches!(planet(1, d).biome, Biome::Highlands | Biome::Core) {
-                assert!(q(0.9) > 12.0, "planet {d}: highland rock's p90 rise {:.1} map cells", q(0.9));
+                // 9 since the valleys and the eased foot (the mountains look,
+                // 12-12: p90 10.5 on the highlands, was over 12); the old
+                // slab stood 6.
+                assert!(q(0.9) > 9.0, "planet {d}: highland rock's p90 rise {:.1} map cells", q(0.9));
             }
         }
     }
@@ -5974,7 +6297,7 @@ mod tests {
     // `scarps`), and again for escarpments in the land's own height (the
     // same day).
     // All re-pinned for the trees contest's stack (12-05).
-    const MORE_PINNED: [(u32, u64, u64); 6] = [(1, 17, 0xbc51254a6dc6d28), (2, 7, 0x0d447584d708a9e4), (3, 3, 0x747735106e144060), (4, 2, 0x5b5d79fe47b0063e), (7, 2, 0x3258b82bb68c0f0c), (8, 3, 0xfd978822ea0f5c55)];
+    const MORE_PINNED: [(u32, u64, u64); 6] = [(1, 17, 0xf5fd713ea1244979), (2, 7, 0x4b5c0effb1116d76), (3, 3, 0x280accc400de6f47), (4, 2, 0xa9b71cf6396a7e6f), (7, 2, 0x47dce4b9e7a77c0e), (8, 3, 0x94a68dfe972e3f55)];
 
     /// Each biome opens its own way (`Opening`): three small crystals close
     /// by in the jungle, a rich one a climb away in the highlands, a rich
@@ -6212,7 +6535,7 @@ mod tests {
             }
             let crystals = (0..6).map(|k| Crystal { x: 400.0 + 12.0 * k as f32, y: 200.0, r: 6.0, charge: 100.0 }).collect();
             let items = Items { crystals, moulds: vec![(450.0, 100.0)], landing: Some((100.0, 160.0)), walls: Vec::new(), moisture: None, flora: None, trees: Vec::new() };
-            Map { w, h, ground, plants: Vec::new(), height: Vec::new(), crag: Vec::new(), scarp: Vec::new(), damp: Vec::new(), items }
+            Map { w, h, ground, plants: Vec::new(), height: Vec::new(), crag: Vec::new(), scarp: Vec::new(), damp: Vec::new(), scree: Vec::new(), items }
         };
         let open = |m: &Map| {
             let (bw, bh, ok) = walkable(m, (w, h), false);
