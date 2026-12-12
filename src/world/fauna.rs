@@ -4664,7 +4664,7 @@ impl Fauna {
                 2 => (1.3, 2.0),  // the bog newt: long, wriggling
                 3 => (1.0, 1.5),  // the hopper: a bound a cycle
                 4 => (1.2, 2.75), // the rooter: a quick trot
-                5 => (1.3, 2.5),  // the woolly crawler: legs rippling
+                5 => (1.3, 2.5),  // the yak: a short plod
                 _ => (1.0, 2.0),
             };
             let phase = (g.gait * strides).rem_euclid(TAU) / TAU;
