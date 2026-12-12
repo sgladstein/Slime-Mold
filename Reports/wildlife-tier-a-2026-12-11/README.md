@@ -23,7 +23,7 @@ are unchanged. On by default.
 
 | Idea | What the animals read | What you see |
 |---|---|---|
-| Animals sense the wave | the front's fields (muster, call, mass: `Engine::germ_block` 6-8) and its readout (`World::front_now`) | birds burst from crowns where the body fires or holders gather, with a wing clatter; herds bolt away, uphill; herds lift heads and face a muster ripening fast; fish dart from a launch at the bank |
+| Animals sense the wave | the front's fields (muster, call, mass: `Engine::germ_block` 6-8) and its readout (`World::front_now`) | birds burst from crowns where the body fires or holders gather, with a wing clatter, and the two roosts nearest a launch hear it and go up; herds bolt away, uphill; herds within 120 cells lift heads and face a muster ripening fast; fish dart from a launch at the bank |
 | Hills and rivers | the land's height (`BigDish::elev`), water, current, deep water | herds slow uphill; herds walk to the water to drink every 3-5 minutes; herds wade across shallow fords one at a time; fish swim in still water; roosts prefer higher crowns |
 | What the squad makes | walls, turrets, shots, the squad's track, live plants (`plant_block` 2), fire heat (`plant_block` 4) | birds sit on quiet walls and leave at a shot; herds graze the live grass and leave burnt ground; fire puts herds and roosts to flight; herds trail a moving squad at 55 cells and watch it |
 | Birds circle over hidden slime | the slime under a roost's own crown | a roost the hidden slime puts up circles its crown once or twice before leaving |
@@ -83,6 +83,20 @@ found four blocking faults; the build follows its fixes:
 | Drink from 80 cells every 90-180 s | herds would commute half their lives | banks within 40 by passable ground, every 3-5 minutes |
 | Perch on walls and turrets | specks burst over every assault; a bird on a turret is drawn under it | walls only, quiet ones |
 
+## Found in the films (12-12)
+
+On planet 1 (seed 1, greedy) no herd ever lifted its head and no bird left
+a crown for the wave: the nearest grazer sat 75-127 cells from the
+muster's top square all game (herds keep off the slime, and the muster
+sits in its heart), and the nearest roost 100-280 cells from where the
+body launched; planet 2 the same (75-127). The 50-cell heads-up and the
+28-cell stir never reached an animal. Now a herd lifts its head for a
+muster ripening within 120 cells, and a fresh launch is heard: the two
+nearest roosts within 150 cells go up away from it, with the clatter
+(skipping any nearer the squad than the launch, as the stirs do). On the
+same seed: heads up in 6-12 grazers from 105 s to the wave at 157 s, and
+two flocks up at the launch.
+
 The review's three "would look wrong" cuts and two "unseen" cuts were
 restored at Scott's ask (above). Found while building them: a herd could
 not get past members already over (their spacing held the wader in the
@@ -91,8 +105,13 @@ a wall could settle a cell off it (now it alights on the wall).
 
 ## Cost
 
-Unit tests: 20 in `world::fauna` (12 new for tier A and the restored ideas).
-Cloud CPU (not timing), planet 1: COST_LINE. Making the animals: 60-110 ms on
+Unit tests: 21 in `world::fauna` (13 new for tier A, the restored ideas and the heard launch).
+Cloud CPU (not timing), planet 1, seed 1, greedy, 640x400 at zoom 6, the
+build before tier A and after it run side by side: stepping and drawing the
+animals 0.75 / 1.05 / 0.87 ms a frame mean before over each 50-second span to
+150 s, 0.88 / 1.28 / 1.07 after (+0.13 to +0.23 ms). The worst frame in a span
+was 6-8 ms before and 6-14 ms after with other jobs on the 4 cores, so those
+are the machine; the 1070 batch should confirm. Making the animals: 60-110 ms on
 a worker thread (planets 1-8, seed 1). GPU timing on the 1070 is Engine's
 batch.
 

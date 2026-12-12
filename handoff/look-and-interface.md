@@ -106,7 +106,10 @@ plants and fire heat (`plant_block` 2 and 4), height, deep water, walls,
 turrets and the squad's track; still window-only. Wading grazers go into
 `View::set_waders` with the soldiers (`main.rs`); `Marks::animal` packs a
 grazer's wet share in `extra` bits 24-31 and dampness in 10-15. Wing clatter
-`GrainKind::Wing`. 20 fauna tests. `LARDER_WILDLIFE_LOG=1` prints a tier A
+`GrainKind::Wing`. 12-12 films: no animal came within the 50-cell heads-up
+or the 28-cell stir in play, so heads lift within 120 (`RIPE_R`) and a fresh
+launch is heard by the two nearest roosts within 150 (`hear_launch`). 21
+fauna tests. `LARDER_WILDLIFE_LOG=1` prints a tier A
 line every 30 frames (stirs, crossings per herd, tallies). Next: Scott's
 look notes; tier B/C wait on him.
 

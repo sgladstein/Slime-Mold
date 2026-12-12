@@ -163,6 +163,17 @@ const RIPE_RISE: f32 = 0.03;
 const RIPE_SPAN: f32 = 10.0;
 /// Heads stay up this long after a ripening is seen.
 const RIPE_HOLD: f32 = 5.0;
+/// A ripening square this near turns a grazer's head, animal cells. 50
+/// at first; the 12-12 films found herds keep 75-127 cells from the
+/// muster's top square (they keep off the slime, and the muster sits in
+/// its heart), so at 50 no head ever came up in play.
+const RIPE_R: f32 = 120.0;
+/// A launch is heard: the roosts nearest a fresh launch go up, at most
+/// `HEARD_FLOCKS` of them within `LAUNCH_HEAR` cells (12-12). The stir
+/// alone (`STIR_R`) never reached a bird in the films: roosts sat 100-280
+/// cells from where the body launched.
+const LAUNCH_HEAR: f32 = 150.0;
+const HEARD_FLOCKS: usize = 2;
 /// A cell burning (`plants::Fire` heat, 0-1) that frightens animals.
 const HEAT_BURN: f32 = 0.25;
 /// Burning ground this near puts a herd to flight, animal cells.
@@ -1331,6 +1342,8 @@ pub struct Fauna {
     /// squares seen (centre, until).
     tops: Vec<(f32, Vec<f32>)>,
     ripe: Vec<(f32, f32, f32)>,
+    /// Flocks that heard a launch: flock, where it was, until when.
+    heard: Vec<(usize, f32, f32, f32)>,
     /// Ground burning now (squares' centres), and whether any.
     heat: Pts,
     /// Each herd's thirst.
@@ -1404,6 +1417,7 @@ impl Fauna {
             stirs: Vec::new(),
             tops: Vec::new(),
             ripe: Vec::new(),
+            heard: Vec::new(),
             heat: Pts::new(w, h),
             herds: Vec::new(),
             cross_ways: Vec::new(),
@@ -1939,6 +1953,9 @@ impl Fauna {
     pub fn see_front(&mut self, f: FrontLook) {
         let t = self.t;
         if !f.launch.is_empty() {
+            if t - self.launch_t >= LAUNCH_KEEP {
+                self.hear_launch(&f.launch);
+            }
             self.launch = f.launch;
             self.launch_t = t;
         }
@@ -1958,6 +1975,33 @@ impl Fauna {
             }
         }
         self.tops.push((t, f.top));
+    }
+
+    /// A fresh launch heard: the `HEARD_FLOCKS` flocks with a bird sitting
+    /// nearest a launch square, within `LAUNCH_HEAR`, go up away from it
+    /// (`step_birds`), as the slime's: their clatter is heard.
+    fn hear_launch(&mut self, at: &[(f32, f32)]) {
+        let t = self.t;
+        self.heard.retain(|h| h.3 > t);
+        let sd = |x: f32, y: f32| self.soldiers.nearest(x, y, 400.0).map_or(1e9, |p| p.1);
+        let mut near: Vec<(f32, usize, (f32, f32))> = Vec::new();
+        for b in self.birds.iter().filter(|b| b.sitting()) {
+            let Some((d, p)) = at.iter().map(|&p| (hyp(p.0 - b.x, p.1 - b.y), p)).min_by(|a, b| a.0.total_cmp(&b.0)) else { continue };
+            // as a stir: a roost nearer the squad than the launch is passed
+            // by (put up, it would fly into the fight)
+            if d >= LAUNCH_HEAR || sd(b.x, b.y) < sd(p.0, p.1) {
+                continue;
+            }
+            match near.iter_mut().find(|n| n.1 == b.flock) {
+                Some(n) if n.0 > d => *n = (d, b.flock, p),
+                Some(_) => {}
+                None => near.push((d, b.flock, p)),
+            }
+        }
+        near.sort_by(|a, b| a.0.total_cmp(&b.0));
+        for &(_, fl, (x, y)) in near.iter().take(HEARD_FLOCKS) {
+            self.heard.push((fl, x, y, t + LAUNCH_KEEP));
+        }
     }
 
     pub fn see_holds(&mut self, h: HoldLook) {
@@ -2282,7 +2326,17 @@ impl Fauna {
                 continue;
             }
             let alt = if b.flying() { b.alt } else { 0.0 };
-            let (f, away, slimy) = self.threat(b.x, b.y, alt, b.ground && b.sitting());
+            let (mut f, mut away, mut slimy) = self.threat(b.x, b.y, alt, b.ground && b.sitting());
+            // Its flock heard a launch: up, away from it.
+            if b.sitting() {
+                if let Some(h) = self.heard.iter().find(|h| h.0 == b.flock && h.3 > t) {
+                    let (dx, dy) = (b.x - h.1, b.y - h.2);
+                    let n = hyp(dx, dy).max(1e-3);
+                    f = f.max(1.3);
+                    away = (dx / n * 10.0, dy / n * 10.0);
+                    slimy = slimy.max(1.0);
+                }
+            }
             // A roost that burns lifts its birds.
             let burnt = b.sitting() && b.roost.and_then(|r| r.tree).is_some_and(|k| self.crowns.trees[k].bare);
             let b = &mut self.birds[i];
@@ -4003,8 +4057,8 @@ impl Fauna {
                 ty += hy * w * 4.0;
             }
             let slime_part = fear - squad_part;
-            // A muster ripening fast within 50 cells: heads up, facing it.
-            let watch = self.ripe.iter().map(|r| (r, hyp(r.0 - gx, r.1 - gy))).filter(|x| x.1 < 50.0).min_by(|a, b| a.1.total_cmp(&b.1)).map(|(r, _)| *r);
+            // A muster ripening fast within `RIPE_R`: heads up, facing it.
+            let watch = self.ripe.iter().map(|r| (r, hyp(r.0 - gx, r.1 - gy))).filter(|x| x.1 < RIPE_R).min_by(|a, b| a.1.total_cmp(&b.1)).map(|(r, _)| *r);
             // gunfire within 45: away from the shooters
             let (mut shx, mut shy_, mut shn) = (0.0f32, 0.0f32, 0.0f32);
             self.shooter_pts.within(gx, gy, 45.0, |(qx, qy), _| {
@@ -4717,6 +4771,45 @@ mod tests {
         run(&mut f, 4.0, 0.5, &[]);
         let darted = f.fish.iter().filter(|x| x.shoal == k && x.fear > 0.6).count();
         assert!(darted as f32 >= c * 0.5, "{darted} of {c} took fright");
+    }
+
+    /// A fresh launch is heard far off: the two nearest roosts within
+    /// `LAUNCH_HEAR` go up, away from it, with one clatter; a third stays.
+    #[test]
+    fn a_launch_is_heard_by_the_nearest_roosts_only() {
+        let m = map(400, 300, None);
+        let mut f = Fauna::new(&ground(&m), &now(0.0, &[]));
+        let s: [(f32, f32, bool); 0] = [];
+        run(&mut f, 0.0, 1.0, &s);
+        // a launch 60 cells each way off the first roost
+        let fl = f.birds.iter().find(|b| !b.ground && b.sitting()).map(|b| b.flock).expect("a roost");
+        let r = f.birds.iter().find(|b| b.flock == fl).unwrap().roost.unwrap();
+        let off = |v: f32, most: f32| if v > 70.0 { v - 60.0 } else { (v + 60.0).min(most) };
+        let at = (off(r.x, 396.0), off(r.y, 296.0));
+        let near = |f: &Fauna, fl: usize| f.birds.iter().filter(|b| b.flock == fl).map(|b| hyp(b.x - at.0, b.y - at.1)).fold(f32::INFINITY, f32::min);
+        let mut flocks: Vec<usize> = f.birds.iter().filter(|b| b.sitting()).map(|b| b.flock).collect();
+        flocks.sort_unstable();
+        flocks.dedup();
+        flocks.sort_by(|&a, &b| near(&f, a).total_cmp(&near(&f, b)));
+        assert!(near(&f, flocks[0]) > STIR_R, "a roost within the stir's reach");
+        assert!(flocks.len() >= 3 && near(&f, flocks[1]) < LAUNCH_HEAR, "two roosts within hearing");
+        let was: Vec<(f32, f32)> = f.birds.iter().map(|b| (b.x, b.y)).collect();
+        f.see_front(FrontLook { launch: vec![at], top: Vec::new(), sq: (0, 0) });
+        run(&mut f, 1.0, 1.5, &s);
+        for &fl in &flocks[..2] {
+            let all = f.birds.iter().filter(|b| b.flock == fl).count();
+            let up = f.birds.iter().filter(|b| b.flock == fl && !b.sitting()).count();
+            assert!(up * 10 >= all * 8, "flock {fl}: {up} of {all} went up");
+            let off = f.birds.iter().enumerate().filter(|(_, b)| b.flock == fl && !b.sitting()).filter(|(i, b)| hyp(b.x - at.0, b.y - at.1) > hyp(was[*i].0 - at.0, was[*i].1 - at.1)).count();
+            assert!(off * 10 >= up * 8, "flock {fl}: {off} of {up} flew away from the launch");
+        }
+        assert_eq!(f.birds.iter().filter(|b| b.flock == flocks[2] && !b.sitting()).count(), 0, "a third roost went up");
+        assert_eq!(f.tally[0], 1, "one clatter heard");
+        // a second launch while the first is fresh is not heard again
+        let still: Vec<usize> = flocks[2..].to_vec();
+        f.see_front(FrontLook { launch: vec![at], top: Vec::new(), sq: (0, 0) });
+        run(&mut f, 2.5, 0.5, &s);
+        assert!(still.iter().all(|&fl| f.birds.iter().filter(|b| b.flock == fl && !b.sitting()).count() == 0), "a fresh launch's echo flushed more");
     }
 
     #[test]
