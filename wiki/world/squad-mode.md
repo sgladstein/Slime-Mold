@@ -29,8 +29,10 @@ sources:
   - Reports/squad-movement-2026-11-16/README.md
   - Reports/wasd-tight-2026-12-03/README.md
 code:
+  - Burst::sight
   - Cmd::FormFace
   - Cmd::Spread
+  - Engine::fling_slide
   - Formation::Column
   - Formation::Line
   - Formation::Ring
