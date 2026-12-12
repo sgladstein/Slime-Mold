@@ -23,6 +23,8 @@ Thread: "Shape the run and set direction". Never renamed or resolved by itself.
 
 Done 12-11: ledger on main (#1285); planet 2's landing card reworded on Squad's numbers (fire alone lost 11 of 12).
 
+Done 12-11 evening: landing sizes, Sporer 0.75 and Grudge 0.5 (`tier_size`), on Slime fights' census (lab #1328); Scott's Hard planet 5 Swarmer (136,876 landed, 53% starved by 1:30) still to explain: a Hard pick's bigger map and curve, not the species.
+
 Gaps found: his "Keep at Hard" pick (12-10 03:57Z, bot thread) is not yet in `wiki/decisions-game.md`.
 
 ## State (2026-11-28 03:30Z), read this first
