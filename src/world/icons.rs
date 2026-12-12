@@ -128,6 +128,9 @@ pub enum Icon {
     // they face the way they are sent.
     FormLine,
     FormColumn,
+    // The arc (owner 2026-12-12): a cup of two staggered ranks, its horns
+    // up the screen the way it faces.
+    FormArc,
     HoldFire,
     Formation,
     // A door in the Build page (controls review, 11-21: Wall and Door
@@ -188,8 +191,8 @@ pub enum Icon {
 
 impl Icon {
     /// The formation tile for shape `shape` (0 blob, 1 ring, 2 line, 3
-    /// column) at spread step `step` (0 the tightest); a line and a column
-    /// have one tile.
+    /// column, 4 arc) at spread step `step` (0 the tightest); a line, a
+    /// column and an arc have one tile.
     pub fn form(shape: u8, step: u8) -> Icon {
         const BLOB: [Icon; 5] = [Icon::FormBlob1, Icon::FormBlob2, Icon::FormBlob3, Icon::FormBlob4, Icon::FormBlob5];
         const RING: [Icon; 5] = [Icon::FormRing1, Icon::FormRing2, Icon::FormRing3, Icon::FormRing4, Icon::FormRing5];
@@ -197,6 +200,7 @@ impl Icon {
             1 => RING[(step as usize).min(4)],
             2 => Icon::FormLine,
             3 => Icon::FormColumn,
+            4 => Icon::FormArc,
             _ => BLOB[(step as usize).min(4)],
         }
     }
@@ -315,6 +319,7 @@ impl Icon {
             Icon::FormRing4 => &["FO12.00 3.40 1.7", "FO18.08 5.92 1.7", "FO20.60 12.00 1.7", "FO18.08 18.08 1.7", "FO12.00 20.60 1.7", "FO5.92 18.08 1.7", "FO3.40 12.00 1.7", "FO5.92 5.92 1.7"],
             Icon::FormRing5 => &["FO12.00 2.20 1.7", "FO18.93 5.07 1.7", "FO21.80 12.00 1.7", "FO18.93 18.93 1.7", "FO12.00 21.80 1.7", "FO5.07 18.93 1.7", "FO2.20 12.00 1.7", "FO5.07 5.07 1.7"],
             Icon::FormLine => &["FO3.60 9.50 1.7", "FO7.80 9.50 1.7", "FO12.00 9.50 1.7", "FO16.20 9.50 1.7", "FO20.40 9.50 1.7", "FO7.80 14.50 1.7", "FO12.00 14.50 1.7", "FO16.20 14.50 1.7"],
+            Icon::FormArc => &["FO2.86 8.07 1.7", "FO5.05 11.19 1.7", "FO8.25 13.27 1.7", "FO12.00 14.00 1.7", "FO15.75 13.27 1.7", "FO18.95 11.19 1.7", "FO21.14 8.07 1.7", "FO5.19 17.37 1.7", "FO9.65 18.81 1.7", "FO14.35 18.81 1.7", "FO18.81 17.37 1.7"],
             Icon::FormColumn => &["FO9.50 3.00 1.7", "FO14.50 3.00 1.7", "FO9.50 8.80 1.7", "FO14.50 8.80 1.7", "FO9.50 14.60 1.7", "FO14.50 14.60 1.7", "FO9.50 20.40 1.7", "FO14.50 20.40 1.7"],
             Icon::HoldFire => &["O12 12 7", "M12 2 L12 6", "M12 18 L12 22", "M2 12 L6 12", "M18 12 L22 12", "M4.5 19.5 L19.5 4.5"],
             // The Formation button: a small wedge and a line behind it.

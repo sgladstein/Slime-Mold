@@ -2334,6 +2334,10 @@ fn squad_commands_round_trip_as_lines() {
         Cmd::QueueForm(3, 2.5, 0.0, -1.0),
         Cmd::Frontage(2, 7),
         Cmd::QueueFront(1, 5),
+        Cmd::Formation(2, Formation::Arc, 0),
+        Cmd::Bend(2, 7.25),
+        Cmd::Bend(1, -9.5),
+        Cmd::QueueBend(3, 0.0),
         Cmd::PartOrder(2, Order::Move(1.5, 2.5), true),
         Cmd::PartOrder(0, Order::Fight(3.0, 4.0), false),
         Cmd::Arm(1, Some(Gun::roll(11, 3))),
@@ -5770,6 +5774,82 @@ fn a_line_and_a_column_stand_across_and_along_their_facing() {
     assert_eq!(Formation::Ring.offset_facing(3, 8, 1.0, north), Formation::Ring.offset(3, 8, 1.0));
     let (e, n) = (Formation::Blob.offset(3, 8, 1.0), Formation::Blob.offset_facing(3, 8, 1.0, north));
     assert!((n.0 - e.1).abs() < 1e-5 && (n.1 + e.0).abs() < 1e-5, "{e:?} turned to face north is {n:?}");
+}
+
+/// **The arc** (owner 2026-12-12, his card "Draw it"): ranks bent round
+/// a focus. A cup's front rank stands its bend from a focus ahead, a gap
+/// apart along the curve, the next rank a gap further out holding one
+/// fewer; a guard is its mirror, the focus behind and its front rank the
+/// outermost; picked, it stands in at most `ARC_RANKS` ranks and wraps at
+/// most `ARC_WRAP`, its bend growing past that.
+#[test]
+fn an_arc_bends_its_ranks_round_its_focus() {
+    use super::squads::{arc_lay, arc_ranks, Lay, ARC_BEND, ARC_RANKS, ARC_WRAP};
+    let east = (1.0, 0.0);
+    let at = |n: usize, lay: Lay| (0..n).map(|r| Formation::Arc.offset_facing_per(r, n, lay, 1.0, east)).collect::<Vec<_>>();
+    let from = |p: &[(f32, f32)], c: (f32, f32)| p.iter().map(|p| (p.0 - c.0).hypot(p.1 - c.1)).collect::<Vec<_>>();
+    // A cup of 12, one rank on a bend of 6: every place 6 from a focus 6
+    // ahead, neighbours a gap apart along the curve, its horns forward.
+    let lay = Lay { per: 12, bend: 6.0 };
+    assert_eq!(Formation::Arc.front_ahead(12, lay), 0.0);
+    let p = at(12, lay);
+    assert!(from(&p, (6.0, 0.0)).iter().all(|d| (d - 6.0).abs() < 1e-3), "{p:?}");
+    assert!(p.iter().all(|p| p.0 >= -1e-4) && p[0].0 > 1.0, "its horns curve forward of its middle: {p:?}");
+    for w in p.windows(2) {
+        let d = (w[0].0 - w[1].0).hypot(w[0].1 - w[1].1);
+        assert!(d > 0.98 && d <= 1.0 + 1e-4, "neighbours a gap apart: {d}");
+    }
+    // 25 in two ranks: 13 on the bend, 12 a gap further out.
+    let lay = Lay { per: 13, bend: 6.0 };
+    assert_eq!(arc_ranks(25, lay), 2);
+    let d = from(&at(25, lay), (6.5, 0.0));
+    assert_eq!(d.iter().filter(|&&d| (d - 6.0).abs() < 1e-3).count(), 13, "{d:?}");
+    assert_eq!(d.iter().filter(|&&d| (d - 7.0).abs() < 1e-3).count(), 12, "{d:?}");
+    // A guard of 25: the focus behind, its 13 outermost, the rest inside.
+    let lay = Lay { per: 13, bend: -6.0 };
+    let mid = Formation::Arc.front_ahead(25, lay);
+    let p = at(25, lay);
+    let d = from(&p, (mid - 6.0, 0.0));
+    assert_eq!(d.iter().filter(|&&d| (d - 6.0).abs() < 1e-3).count(), 13, "{d:?}");
+    assert!(d.iter().all(|&d| (1.0 - 1e-3..=6.0 + 1e-3).contains(&d)), "{d:?}");
+    assert!(p.iter().all(|p| p.0 <= mid + 1e-4), "nothing ahead of its front rank's middle: {p:?}");
+    // Turned to face north, the same places a quarter turn round.
+    let north = (0.0, -1.0);
+    let (e, n) = (Formation::Arc.offset_facing_per(3, 25, lay, 1.0, east), Formation::Arc.offset_facing_per(3, 25, lay, 1.0, north));
+    assert!((n.0 - e.1).abs() < 1e-5 && (n.1 + e.0).abs() < 1e-5, "{e:?} turned north is {n:?}");
+    // Picked: 40 at the rifle's bend stand in two ranks, every place in a
+    // gun's reach (ARC_BEND + a rank, 0.8 of the reach and a gap) of the
+    // focus; 200 stand in three, on a wider bend.
+    let l40 = arc_lay(40, ARC_BEND);
+    assert_eq!((arc_ranks(40, l40), l40.bend), (2, ARC_BEND), "{l40:?}");
+    assert!((l40.per - 1) as f32 / l40.bend <= ARC_WRAP);
+    let l200 = arc_lay(200, ARC_BEND);
+    assert_eq!(arc_ranks(200, l200), ARC_RANKS, "{l200:?}");
+    assert!(l200.bend > 13.0 && l200.bend < 15.0, "200 bend about 14 gaps: {l200:?}");
+    let g200 = arc_lay(200, -ARC_BEND);
+    assert!(g200.bend < 0.0 && arc_ranks(200, g200) <= ARC_RANKS, "a guard of 200: {g200:?}");
+}
+
+/// A front rank dragged straight is a line, bowed an arc (his card "Draw
+/// it", 2026-12-12): bowed away from the way it faces a cup, toward it a
+/// guard, on the circle through the drag's ends and its bow.
+#[test]
+fn a_bowed_drag_is_an_arc_and_a_straight_one_a_line() {
+    use crate::mould::larder_world::bow_bend;
+    // Dragged east, so it faces north (to its right as it goes, y down).
+    let (a, b, face) = ((0.0, 0.0), (20.0, 0.0), (0.0, -1.0));
+    assert!(bow_bend(a, b, (10.0, 0.0), face, 1.0).is_none(), "straight");
+    assert!(bow_bend(a, b, (10.0, 1.2), face, 1.0).is_none(), "a hand's wobble is a line");
+    // Bowed 10 south, away from its facing: a half circle round a point
+    // on the drag's middle, a cup of bend 10, 10 pi long.
+    let (bend, len) = bow_bend(a, b, (10.0, 10.0), face, 1.0).unwrap();
+    assert!((bend - 10.0).abs() < 1e-3 && (len - 10.0 * std::f32::consts::PI).abs() < 1e-2, "{bend} {len}");
+    // Toward its facing, in gaps of 2: a guard.
+    let (bend, _) = bow_bend(a, b, (10.0, -10.0), face, 2.0).unwrap();
+    assert!((bend + 5.0).abs() < 1e-3, "{bend}");
+    // Shallow: chord 20, bowed 2: radius (100 + 4) / 4.
+    let (bend, len) = bow_bend(a, b, (3.0, 2.0), face, 1.0).unwrap();
+    assert!((bend - 26.0).abs() < 1e-3 && len > 20.0 && len < 21.0, "{bend} {len}");
 }
 
 /// A line sent somewhere faces the way it went, and stands across it.

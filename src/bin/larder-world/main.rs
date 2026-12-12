@@ -481,6 +481,8 @@ commands! {
     REPAIR = 48,
     REFIT = 49,
     EDIT_LOADOUT = 50,
+    // The Formation page's arc (owner 2026-12-12, his card "Draw it").
+    F_ARC = 51,
 }
 
 /// The formation a Formation page button picks.
@@ -491,6 +493,7 @@ fn form_of(id: u32) -> Option<slime_mould::mould::larder_world::Formation> {
         F_RING => Formation::Ring,
         F_LINE => Formation::Line,
         F_COLUMN => Formation::Column,
+        F_ARC => Formation::Arc,
         _ => return None,
     })
 }

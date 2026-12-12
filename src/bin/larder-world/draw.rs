@@ -2520,13 +2520,30 @@ impl App {
                 for part in &f.parts {
                     let n = g.members(part.q).len();
                     for &(p, _) in pts.iter().skip(i).take(n) {
-                        if (p.0 - part.mid.0) * f.face.0 + (p.1 - part.mid.1) * f.face.1 > -0.5 * gap {
-                            let a = (p.0 + f.face.0 * tick * 0.6, p.1 + f.face.1 * tick * 0.6);
-                            let b = (p.0 + f.face.0 * tick * 1.3, p.1 + f.face.1 * tick * 1.3);
+                        // An arc's front rank is the one on the drawn curve,
+                        // each tick toward its focus (a cup) or away (a
+                        // guard); a line's, the rank ahead.
+                        let (front, way) = match f.focus {
+                            Some(c) => {
+                                let (dx, dy) = (c.0 - p.0, c.1 - p.1);
+                                let d = dx.hypot(dy).max(1e-3);
+                                let s = f.bend.signum();
+                                ((d - f.bend.abs() * gap) * s < 0.5 * gap, (dx / d * s, dy / d * s))
+                            }
+                            None => ((p.0 - part.mid.0) * part.face.0 + (p.1 - part.mid.1) * part.face.1 > -0.5 * gap, part.face),
+                        };
+                        if front {
+                            let a = (p.0 + way.0 * tick * 0.6, p.1 + way.1 * tick * 0.6);
+                            let b = (p.0 + way.0 * tick * 1.3, p.1 + way.1 * tick * 1.3);
                             self.marks.stroke(a, b, 2, theme::ACCENT);
                         }
                     }
                     i += n;
+                }
+                // A cup's focus: the point every gun on its front rank
+                // stands the same distance from.
+                if let (Some(c), true) = (f.focus, f.bend > 0.0) {
+                    self.marks.ring_thin(c, px * 1.6, 1.2, theme::ACCENT);
                 }
             }
             for (p, ok) in pts {
@@ -2545,6 +2562,8 @@ impl App {
                 let name = slime_mould::mould::larder_world::SPREAD_NAMES[i];
                 // A front rank dragged: how many stand abreast too.
                 let label = match &front {
+                    Some(f) if f.bend > 0.0 => format!("Cup, {} abreast, {name} ({x:.1}x)", f.abreast),
+                    Some(f) if f.bend < 0.0 => format!("Guard, {} abreast, {name} ({x:.1}x)", f.abreast),
                     Some(f) => format!("{} abreast, {name} ({x:.1}x)", f.abreast),
                     None => format!("{name} ({x:.1}x)"),
                 };
@@ -3031,7 +3050,7 @@ impl App {
                 let f = super::form_of(id).unwrap_or_default();
                 let mut name = f.name().to_string();
                 name[..1].make_ascii_uppercase();
-                let about = if id == F_LINE { about.to_string() } else { format!("{about} Hold the right button to see it where you send the squad; drag to spread it out or close it in.") };
+                let about = if id == F_LINE || id == F_ARC { about.to_string() } else { format!("{about} Hold the right button to see it where you send the squad; drag to spread it out or close it in.") };
                 Command { ready: now.is_some(), on: now.map(|n| n.0) == Some(f), why_not: no_sel(), about, ..Command::new(id, slot, form_icon(f, step), &name, key) }
             };
             cmds = vec![
@@ -3040,7 +3059,10 @@ impl App {
                 // Line and column are one shape (owner 2026-11-29 21:12Z
                 // card, "Drag the front rank"): a drag one or two abreast is
                 // the column. `Formation::Column` stays for old replays.
-                form(F_LINE, (0, 2), KeyCode::KeyC, "Ranks with every gun to the front, for a slime coming from one side. Hold the right button and drag along where the front rank should stand: the longer the drag, the more stand abreast (drag short for a column through a door), and the ranks fill in behind it. Roll the wheel while holding to space them out or close them in."),
+                form(F_LINE, (0, 2), KeyCode::KeyC, "Ranks with every gun to the front, for a slime coming from one side. Hold the right button and drag along where the front rank should stand: the longer the drag, the more stand abreast (drag short for a column through a door), and the ranks fill in behind it. Bow the drag and it bends into an arc. Roll the wheel while holding to space them out or close them in."),
+                // The arc (owner 2026-12-12, his card "Draw it"): a line's
+                // drag, bowed. Its key is free on the page (Z, X, C taken).
+                form(F_ARC, (0, 3), KeyCode::KeyV, "Ranks bent round a point. Bowed away from the slime it is a cup: every gun on its front rank stands as far from the point it curves round, so all of them reach a clump, a mini-boss or a gap's mouth at once. Bowed toward the slime it is a guard, a slice of a ring round a crystal or a pump. Hold the right button and drag along where the front rank should stand, bowing the drag to bend it; drawn straight it is a line again. Picked here or with C it is a cup round a point just inside its guns' reach."),
             ];
             cmds.push(Command { about: "Back to the squad's commands.".into(), ..Command::new(F_BACK, (1, 5), Icon::Back, "Back", super::squadmode::FORMATION) });
         }
@@ -4286,6 +4308,7 @@ fn form_icon(f: slime_mould::mould::larder_world::Formation, step: u8) -> Icon {
         Formation::Ring => 1,
         Formation::Line => 2,
         Formation::Column => 3,
+        Formation::Arc => 4,
     };
     Icon::form(shape, step)
 }

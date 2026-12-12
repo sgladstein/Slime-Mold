@@ -835,7 +835,7 @@ fn hold_fire_toggles_apart_from_the_fire_mode_and_the_formation_page_picks() {
     // drag of the move button's).
     app.hud_event(HudEvent::Command { id: FORM_PAGE }).unwrap();
     let m = app.model(None, None);
-    for id in [F_BLOB, F_RING, F_LINE, F_BACK] {
+    for id in [F_BLOB, F_RING, F_LINE, F_ARC, F_BACK] {
         assert!(m.commands.iter().any(|c| c.id == id), "the page has {id}");
     }
     // Line and column are one shape (owner 2026-11-29 21:12Z card): a
@@ -853,6 +853,8 @@ fn hold_fire_toggles_apart_from_the_fire_mode_and_the_formation_page_picks() {
     assert!(app.form_page, "a pick keeps the page open");
     app.hud_event(HudEvent::Command { id: F_LINE }).unwrap();
     assert_eq!(sq(&app), (Formation::Line, 0));
+    app.hud_event(HudEvent::Command { id: F_ARC }).unwrap();
+    assert_eq!(sq(&app), (Formation::Arc, 0));
     app.hud_event(HudEvent::Command { id: F_RING }).unwrap();
     // The brackets step the spread from the main card, within the steps.
     app.hud_event(HudEvent::Command { id: F_BACK }).unwrap();
@@ -3495,6 +3497,92 @@ fn a_line_drags_its_front_rank_and_the_wheel_spaces_it() {
     assert!((g.spread_own(q) - f2.x).abs() < 1e-4, "at the wheel's spread");
     let to = g.squads[q].dest.unwrap();
     assert!((to.0 - f2.at.0).hypot(to.1 - f2.at.1) < 1e-3, "sent behind the front rank: {to:?}, want {:?}", f2.at);
+}
+
+/// A line's front-rank drag, bowed, is an arc (owner 2026-12-12 06:12Z
+/// card, "Draw it"): bowed away from the way it faces a cup round a focus
+/// ahead, its front rank's places on the drawn curve; let go, the squad
+/// goes as an arc with that bend; drawn straight again, a line.
+#[test]
+fn a_bowed_front_drag_draws_an_arc() {
+    use slime_mould::mould::larder_world::Formation;
+    let Some((device, queue)) = gpu() else { return };
+    let mut app = offscreen(squad_args(true), (640, 400), &device, &queue).unwrap();
+    let dt = 1.0 / 60.0;
+    app.squad_frame(dt);
+    let (q, m, sc) = {
+        let g = app.game.as_ref().unwrap();
+        let q = g.active.unwrap();
+        (q, g.middle(q).unwrap(), g.world.scale())
+    };
+    {
+        let g = app.game.as_mut().unwrap();
+        g.bank = 1e6;
+        while g.members(q).len() < 16 {
+            assert!(g.apply(Cmd::BuyNow));
+        }
+        g.apply(Cmd::Formation(q as u8, Formation::Line, 0));
+    }
+    let point = |app: &mut App, p: (f32, f32)| {
+        let s = app.camera.to_screen(p);
+        app.controls.cursor = Some(s);
+        app.hud.moved(Some(s));
+    };
+    // Open ground beside the squad (as `a_line_drags_its_front_rank...`),
+    // a drag 20 cells across the way to it, bowed 6 cells back toward
+    // the squad as it goes: it faces away from the squad, so the bow is
+    // away from its facing.
+    let (u, dist) = {
+        let g = app.game.as_ref().unwrap();
+        let open = |c: (f32, f32)| (-10..=10).all(|i| (-10..=10).all(|j| g.standable(c.0 + i as f32 * sc, c.1 + j as f32 * sc)));
+        (0..16)
+            .flat_map(|k| (14..40).map(move |r| (k, r)))
+            .map(|(k, r)| {
+                let a = k as f32 * std::f32::consts::TAU / 16.0;
+                ((a.cos(), a.sin()), r as f32)
+            })
+            .find(|&(u, r)| open((m.0 + u.0 * r * sc, m.1 + u.1 * r * sc)))
+            .expect("open ground near the squad")
+    };
+    let c = (m.0 + u.0 * dist * sc, m.1 + u.1 * dist * sc);
+    let at = (c.0 + u.1 * 10.0 * sc, c.1 - u.0 * 10.0 * sc);
+    let end = (c.0 - u.1 * 10.0 * sc, c.1 + u.0 * 10.0 * sc);
+    point(&mut app, at);
+    assert!(app.squad_button(Button::Right, true));
+    for i in 0..=30 {
+        let t = i as f32 / 30.0;
+        let k = -6.0 * sc * (std::f32::consts::PI * t).sin();
+        point(&mut app, (at.0 + (end.0 - at.0) * t + u.0 * k, at.1 + (end.1 - at.1) * t + u.1 * k));
+        app.squad_frame(dt);
+    }
+    let d = app.sq.as_ref().unwrap().drag.unwrap();
+    let f = app.move_front(&d).expect("a front rank");
+    assert_eq!(f.shape, Formation::Arc);
+    assert!(f.bend > 0.0, "bowed away from its facing, a cup: {}", f.bend);
+    let fc = f.focus.expect("its focus");
+    assert!((fc.0 - c.0) * u.0 + (fc.1 - c.1) * u.1 > 0.0, "the cup's focus lies past the drag: {fc:?}");
+    let g = app.game.as_ref().unwrap();
+    let rad = f.bend * g.front_gap(f.x);
+    // The circle through the ends and a bow of 6: radius (100 + 36) / 12 cells.
+    assert!((rad / sc - 136.0 / 12.0).abs() < 1.0, "radius {} cells", rad / sc);
+    let (pts, _) = app.move_ghost().expect("the ghost shows");
+    let on = pts.iter().filter(|(p, _)| ((p.0 - fc.0).hypot(p.1 - fc.1) - rad).abs() < 0.3 * sc).count();
+    assert!(on + 1 >= f.abreast, "{on} of {} on the drawn curve", f.abreast);
+    app.squad_button(Button::Right, false);
+    let g = app.game.as_ref().unwrap();
+    assert_eq!(g.squads[q].formation, Formation::Arc, "let go, it goes as an arc");
+    assert!((g.squads[q].arc_bend - f.bend).abs() < 1e-4);
+    assert_eq!(g.frontage(q, g.members(q).len()), f.abreast);
+    // Drawn straight, a line again.
+    point(&mut app, at);
+    assert!(app.squad_button(Button::Right, true));
+    for i in 0..=30 {
+        let t = i as f32 / 30.0;
+        point(&mut app, (at.0 + (end.0 - at.0) * t, at.1 + (end.1 - at.1) * t));
+        app.squad_frame(dt);
+    }
+    app.squad_button(Button::Right, false);
+    assert_eq!(app.game.as_ref().unwrap().squads[q].formation, Formation::Line);
 }
 
 /// Two lines commanded together share one front (review 2026-11-30): the
