@@ -2075,7 +2075,7 @@ fn scarps(p: &Planet, attempt: u32, w: usize, h: usize, land: &[u16], ground: &m
     if let Some(&(landing, _)) = level.first() {
         let targets: Vec<((f32, f32), f32)> = items.crystals.iter().map(|c| ((c.x, c.y), c.r)).chain(items.moulds.iter().map(|&q| (q, 8.0))).collect();
         let walk = |ground: Vec<u8>| {
-            let m = Map { w, h, ground, plants: Vec::new(), height: Vec::new(), crag: Vec::new(), scarp: Vec::new(), items: items.clone() };
+            let m = Map { w, h, ground, plants: Vec::new(), height: Vec::new(), crag: Vec::new(), scarp: Vec::new(), damp: Vec::new(), items: items.clone() };
             let (bw, bh, open) = walkable(&m, (w, h), true);
             let d = walk_from(bw, bh, &open, landing);
             (bw, bh, open, d)
@@ -4762,13 +4762,13 @@ fn build_with(p: &Planet, attempt: u32, recipe: Option<Recipe>) -> Map {
     // to rock (the same field `relief` makes after `check`, which adds
     // their step on top). With the rise, every bed ringed every rock at
     // its foot, a moat of cliff round each formation.
-    let land = relief_with(p, &Map { w, h, ground: ground.clone(), plants: Vec::new(), height: Vec::new(), crag: Vec::new(), scarp: Vec::new(), items: items.clone() }, false);
+    let land = relief_with(p, &Map { w, h, ground: ground.clone(), plants: Vec::new(), height: Vec::new(), crag: Vec::new(), scarp: Vec::new(), damp: Vec::new(), items: items.clone() }, false);
     // The fords first, so the scarps keep the ways through them open.
     cut_fords(w, h, &mut ground, &items, landing);
     let scarp = scarps(p, attempt, w, h, &land, &mut ground, &keep_off, &level, &items);
     let canopy = Field::new(w, h, |x, y| noise(7).fbm(x + 4111.0, y - 2377.0, 140.0));
     let plants = sow(&Sow::of(p.biome, &rc), w, h, &ground, &items, landing, &canopy, &fine);
-    Map { w, h, ground, plants, height: Vec::new(), crag: lift, scarp, items }
+    Map { w, h, ground, plants, height: Vec::new(), crag: lift, scarp, damp: Vec::new(), items }
 }
 
 /// Fords where deep water cuts the squad off. For each crystal or nest the
@@ -4785,7 +4785,7 @@ fn cut_fords(w: usize, h: usize, ground: &mut [u8], items: &Items, landing: (f32
     let targets: Vec<((f32, f32), f32)> = items.crystals.iter().map(|c| ((c.x, c.y), c.r)).chain(items.moulds.iter().map(|&q| (q, 8.0))).collect();
     let mut skip = vec![false; targets.len()];
     for _ in 0..12 {
-        let m = Map { w, h, ground: ground.to_vec(), plants: Vec::new(), height: Vec::new(), crag: Vec::new(), scarp: Vec::new(), items: items.clone() };
+        let m = Map { w, h, ground: ground.to_vec(), plants: Vec::new(), height: Vec::new(), crag: Vec::new(), scarp: Vec::new(), damp: Vec::new(), items: items.clone() };
         let (bw, bh, open) = walkable(&m, (w, h), false);
         let d = walk_from(bw, bh, &open, landing);
         let Some(t) = (0..targets.len()).find(|&t| !skip[t] && reach(bw, bh, &d, targets[t].0, targets[t].1) == u32::MAX) else { return };
@@ -5609,7 +5609,7 @@ mod tests {
     // Then every planet for the trees contest's stack (12-05): woods grown
     // by succession on the land (team B's `ecology::grow`) and team A's
     // understory round them; the ground, height and rock unmoved.
-    const PINNED: [u64; 8] = [0x858947a180d78c0, 0x5ed4a2d8594ba3c5, 0x16e451323a7a24a1, 0x83d8ae932ef67088, 0x57b8d268651ea165, 0x33fddf17dfcf81a9, 0x3efc8c1b9f85ea05, 0x90b3f260586703b4];
+    const PINNED: [u64; 8] = [0xc9c2d95eb155e591, 0x6d0cd4c5945b773, 0x222f24bb4edfd27e, 0xfd8c714e0c6fc6fe, 0x57b8d268651ea165, 0x1fe91752d9565bde, 0x3efc8c1b9f85ea05, 0x90b3f260586703b4];
 
     /// **Every planet stands trees, one a site, on dry open ground** (the
     /// trees thread, 2026-12-04): planets 1-8, seeds 1-3, each has trees,
@@ -5800,7 +5800,7 @@ mod tests {
         let want: Vec<[u64; 3]> = (0..8).map(|k| [PINNED_12_04[k], PINNED_HEIGHT_12_04[k], PINNED_CRAG_12_04[k]]).collect();
         assert_eq!(got, want, "{got:#x?}");
     }
-    const PINNED_12_04: [u64; 8] = [0x45d5be2c44f4ad13, 0x857216506284d3bd, 0x9a1ae4c8751e4609, 0xb73bafdc3e86b48e, 0x73ba06bd33aeb1d6, 0xf36773bd96f1b647, 0xa81df30d2d229752, 0xd751eb3115fe5412];
+    const PINNED_12_04: [u64; 8] = [0x18306ec6706eadac, 0xa841d6c577445f9a, 0xd287d67bd41caa71, 0xb87ae3980b73b5d4, 0x73ba06bd33aeb1d6, 0xb9b010bc80b3a8db, 0xa81df30d2d229752, 0xd751eb3115fe5412];
     const PINNED_HEIGHT_12_04: [u64; 8] = [0x1cbaa0677257b23d, 0x2af93da0e4284974, 0x78b434dc57c0662, 0x4467da39bbecd768, 0xa9b6dd37e06f40e6, 0xd656fc48e8546a7e, 0x91af74b624f45824, 0x3c7b6a8d144a7bc0];
     const PINNED_CRAG_12_04: [u64; 8] = [0x88b3f82fc6322e45, 0x40931fb29c5ff624, 0x97fc4ab2ddbed0e9, 0x985d3c8348f0ac88, 0x5cbe38e5554380f3, 0x1b9af23fd5be1aa9, 0x61ccdb5250aab4b, 0xe457ec9dd70b25b0];
 
@@ -5974,7 +5974,7 @@ mod tests {
     // `scarps`), and again for escarpments in the land's own height (the
     // same day).
     // All re-pinned for the trees contest's stack (12-05).
-    const MORE_PINNED: [(u32, u64, u64); 6] = [(1, 17, 0xd0ef6131dc36bfe2), (2, 7, 0xbb2ab0bcf014be38), (3, 3, 0x679e45aa8eb8825f), (4, 2, 0x2160e3bd75abd78c), (7, 2, 0x3258b82bb68c0f0c), (8, 3, 0xfd978822ea0f5c55)];
+    const MORE_PINNED: [(u32, u64, u64); 6] = [(1, 17, 0xbc51254a6dc6d28), (2, 7, 0xca3ee1b9a7c10b7c), (3, 3, 0x747735106e144060), (4, 2, 0x5b5d79fe47b0063e), (7, 2, 0x3258b82bb68c0f0c), (8, 3, 0xfd978822ea0f5c55)];
 
     /// Each biome opens its own way (`Opening`): three small crystals close
     /// by in the jungle, a rich one a climb away in the highlands, a rich
@@ -6212,7 +6212,7 @@ mod tests {
             }
             let crystals = (0..6).map(|k| Crystal { x: 400.0 + 12.0 * k as f32, y: 200.0, r: 6.0, charge: 100.0 }).collect();
             let items = Items { crystals, moulds: vec![(450.0, 100.0)], landing: Some((100.0, 160.0)), walls: Vec::new(), moisture: None, flora: None, trees: Vec::new() };
-            Map { w, h, ground, plants: Vec::new(), height: Vec::new(), crag: Vec::new(), scarp: Vec::new(), items }
+            Map { w, h, ground, plants: Vec::new(), height: Vec::new(), crag: Vec::new(), scarp: Vec::new(), damp: Vec::new(), items }
         };
         let open = |m: &Map| {
             let (bw, bh, ok) = walkable(m, (w, h), false);
