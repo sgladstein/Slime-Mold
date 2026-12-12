@@ -893,7 +893,7 @@ pub(super) fn play(base: &Args, r: &Run, spec: &str, secs: f32, device: &wgpu::D
     let line = if spec.contains("think=1") || spec.contains("think=2") { format!("{line} think={}", strat::thought()) } else { line };
     // Turns in each fire mode and spread changes (`Plan::stance`,
     // `Plan::spread`): volley/free/defend/hold/spreads.
-    let line = if spec.contains("stance=1") || spec.contains("spread=1") { format!("{line} fight={}", strat::fire_modes()) } else { line };
+    let line = if spec.contains("stance=1") || spec.contains("spread=1") || spec.contains("arc=1") { format!("{line} fight={}", strat::fire_modes()) } else { line };
     let line = if spec.contains("dodge=") { format!("{line} dodged={}", strat::dodged()) } else { line };
     let line = if spec.contains("sidestep=") { format!("{line} sidestepped={}", strat::sidestepped()) } else { line };
     // The guard squads (`Plan::jobs`): sent/merged back/seconds out.

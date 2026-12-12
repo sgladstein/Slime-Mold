@@ -116,8 +116,16 @@ memory).
   `Game::pinch_turn`, floor `pinch_least` = ceil sqrt n, opens at
   `PINCH_OPEN` 4 a second, held like the squeeze in a column or till
   `clear_of_gap`; `rank_pinch` re-matches places as it changes; `rests`
-  waits for it). Not built: the bot's plays from the doc (cup a clump,
-  guard a held crystal).
+  waits for it). The bot's cup is a plan dial `arc=1` (off; Engine's
+  `strat.rs`, agreed with the bot thread 12-12 07:13Z): `arc_turn` cups
+  facing the slime's weighted middle in reach (`Sense::mass_way`) when
+  75% of it is within 60 degrees of that way (`ahead_share`), 40+
+  walkers, squad 12+, under a quarter bitten; holds at 65% and 20; shape
+  changes at most every 3 s; `fight=` gains a 6th field, turns in a cup;
+  `ARC_DBG` prints each turn. Keying off the volley's mark cupped 6 turns
+  a game (the mark was missing most turns). Measured by a branch drill
+  (`MOVES=-;arc=1`). Not built: the guard play (a held crystal, slime
+  from one side).
 
 - 2026-12-11 (thread "Rework the shield as a battery", branch
   `claude/project-thread-es81aq`): the energy shield is a battery Space

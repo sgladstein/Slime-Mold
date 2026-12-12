@@ -621,6 +621,18 @@ pub(super) struct Plan {
     /// (`fire_turn`); the squeeze (`Rules::squeeze`) still narrows it in
     /// gaps. 0 (the default): the squad's spread as it is.
     pub spread: u32,
+    /// **The cup by situation** (12-12, Scott's arc formation, #1349: the
+    /// bot never picked a shape): 1 stands a squad of `ARC_LEAST` or more
+    /// in a cup (a picked `Formation::Arc`: its ranks bent round a point
+    /// 0.8 of its reach ahead, so every gun reaches a clump there) facing
+    /// its volley's mark while `ARC_AHEAD` of the slime in reach is within
+    /// 60 degrees of it, and in a blob again once slime comes round its
+    /// sides, a quarter of it is bitten or there is no mark
+    /// (`fire_turn`), at most every 3 s. 0 (the default): the squad's
+    /// shape as it is. Judged on its own short outcome (health lost by
+    /// the squad over +20 s, kills; Scott's 12-02 rule), by a branch drill
+    /// (`MOVES=-;arc=1`, `research/drills/moves.sh`).
+    pub arc: u32,
     /// The volley's clump under `stance`: walkers a soldier in the 3x3
     /// squares round the volley's mark (a square is 4 cells); below it
     /// the volley is let go, and taken again at 1.5 times it.
@@ -725,6 +737,7 @@ impl Default for Plan {
             jobs: 0,
             stance: 0,
             spread: 0,
+            arc: 0,
             clump: 15.0,
             shield: 3.0,
         }
@@ -755,7 +768,7 @@ pub(super) const PRESETS: [(&str, &str); 8] = [
 
 impl Plan {
     /// Every dial's key, for the search and the docs.
-    pub const DIALS: [&'static str; 87] = ["pumps", "walk", "up", "guard", "turrets", "walls", "lure", "first", "hold", "go", "cap", "back", "per", "defend", "more", "take", "shop", "cards", "own", "name", "aim", "kite", "split", "group", "want", "mop", "grow", "regroup", "spare", "shelf", "starve", "deep", "points", "fire", "standoff", "mines", "blast", "gun", "arm", "want2", "tcards", "order", "drops", "cool", "broke", "siege", "brace", "storm", "mortars", "sprayers", "hunters", "body", "army", "clock", "push", "wallin", "counter", "think", "explore", "learn", "edge", "front", "bunker", "fallkite", "press", "flee", "bleed", "rebuilt", "lose", "minarmy", "homearmy", "mover", "choke", "jobs", "stance", "spread", "clump", "shield", "stormfirst", "stormarmy", "dodge", "distil", "sidestep", "stormlow", "stormbig", "ahead", "stormwalk"];
+    pub const DIALS: [&'static str; 88] = ["pumps", "walk", "up", "guard", "turrets", "walls", "lure", "first", "hold", "go", "cap", "back", "per", "defend", "more", "take", "shop", "cards", "own", "name", "aim", "kite", "split", "group", "want", "mop", "grow", "regroup", "spare", "shelf", "starve", "deep", "points", "fire", "standoff", "mines", "blast", "gun", "arm", "want2", "tcards", "order", "drops", "cool", "broke", "siege", "brace", "storm", "mortars", "sprayers", "hunters", "body", "army", "clock", "push", "wallin", "counter", "think", "explore", "learn", "edge", "front", "bunker", "fallkite", "press", "flee", "bleed", "rebuilt", "lose", "minarmy", "homearmy", "mover", "choke", "jobs", "stance", "spread", "arc", "clump", "shield", "stormfirst", "stormarmy", "dodge", "distil", "sidestep", "stormlow", "stormbig", "ahead", "stormwalk"];
 
     /// `PRESET,key=value,...` (either part may be missing).
     pub fn parse(spec: &str) -> Result<Plan, String> {
@@ -881,6 +894,7 @@ impl Plan {
             "jobs" => self.jobs = whole(v)?.min(2),
             "stance" => self.stance = whole(v)?.min(1),
             "spread" => self.spread = whole(v)?.min(1),
+            "arc" => self.arc = whole(v)?.min(1),
             "clump" => self.clump = num(v)?.max(0.0),
             "shield" => self.shield = num(v)?.max(0.0),
             // A label for the league's rows; the hand ignores it.
@@ -1037,6 +1051,12 @@ struct Fight {
     /// changes, for the league's row.
     secs: [u32; 4],
     spreads: u32,
+    /// When the shape was last set (`Plan::arc`), and turns stood in a
+    /// cup, for the league's row.
+    #[serde(default)]
+    arc_at: f32,
+    #[serde(default)]
+    cups: u32,
 }
 
 /// Where the wall across the choke stands (`Plan::choke`).
@@ -1279,6 +1299,68 @@ impl Sense {
     /// `mass_near` by testing every square: what it must equal.
     fn mass_near_scan(&self, p: (f32, f32), r: f32) -> u32 {
         self.grid.iter().enumerate().filter(|&(i, _)| dist(self.centre(i), p) <= r).map(|(_, &c)| c).sum()
+    }
+
+    /// Where the walkers within `r` of `p` are, from `p`: the unit way to
+    /// their weighted middle and how many there are (`Plan::arc`); None
+    /// with none, or with their middle on `p`.
+    pub(super) fn mass_way(&self, p: (f32, f32), r: f32) -> Option<((f32, f32), u64)> {
+        let (gw, b) = (self.gw, self.bin as f32);
+        if gw == 0 || b <= 0.0 || !(p.0.is_finite() && p.1.is_finite() && r.is_finite()) {
+            return None;
+        }
+        let rows = self.grid.len().div_ceil(gw);
+        let span = |c: f32, n: usize| (((c - r) / b).floor().max(0.0) as usize, (((c + r) / b).ceil().max(0.0) as usize).min(n));
+        let ((x0, x1), (y0, y1)) = (span(p.0, gw), span(p.1, rows));
+        let (mut sx, mut sy, mut all) = (0.0f64, 0.0f64, 0u64);
+        for y in y0..y1 {
+            for x in x0..x1 {
+                let i = y * gw + x;
+                let Some(&c) = self.grid.get(i) else { continue };
+                let o = self.centre(i);
+                let (dx, dy) = (o.0 - p.0, o.1 - p.1);
+                if c == 0 || dx.hypot(dy) > r {
+                    continue;
+                }
+                sx += f64::from(dx) * f64::from(c);
+                sy += f64::from(dy) * f64::from(c);
+                all += u64::from(c);
+            }
+        }
+        let d = sx.hypot(sy);
+        (all > 0 && d > 1e-6).then(|| (((sx / d) as f32, (sy / d) as f32), all))
+    }
+
+    /// The share of the walkers within `r` of `p` whose squares lie within
+    /// the cone round `dir` (a unit vector) whose half-angle's cosine is
+    /// `cos` (`Plan::arc`); 0 with none in reach. Only the squares in
+    /// `r`'s box are read.
+    pub(super) fn ahead_share(&self, p: (f32, f32), dir: (f32, f32), r: f32, cos: f32) -> f32 {
+        let (gw, b) = (self.gw, self.bin as f32);
+        if gw == 0 || b <= 0.0 || !(p.0.is_finite() && p.1.is_finite() && r.is_finite()) {
+            return 0.0;
+        }
+        let rows = self.grid.len().div_ceil(gw);
+        let span = |c: f32, n: usize| (((c - r) / b).floor().max(0.0) as usize, (((c + r) / b).ceil().max(0.0) as usize).min(n));
+        let ((x0, x1), (y0, y1)) = (span(p.0, gw), span(p.1, rows));
+        let (mut all, mut front) = (0u64, 0u64);
+        for y in y0..y1 {
+            for x in x0..x1 {
+                let i = y * gw + x;
+                let Some(&c) = self.grid.get(i) else { continue };
+                let o = self.centre(i);
+                let (dx, dy) = (o.0 - p.0, o.1 - p.1);
+                let d = dx.hypot(dy);
+                if c == 0 || d > r {
+                    continue;
+                }
+                all += u64::from(c);
+                if d < 1e-3 || (dx * dir.0 + dy * dir.1) >= cos * d {
+                    front += u64::from(c);
+                }
+            }
+        }
+        if all == 0 { 0.0 } else { front as f32 / all as f32 }
     }
 
     /// The slime's middle, by weight.
@@ -1534,14 +1616,30 @@ pub(super) fn tools_used() -> [u32; 2] {
     MEM.with_borrow(|mm| mm.tools)
 }
 
-/// Turns in each fire mode (volley, free, defend, hold) and spread
-/// changes (`fire_turn`), for the league's row.
+/// Turns in each fire mode (volley, free, defend, hold), spread
+/// changes and turns in a cup (`fire_turn`), for the league's row.
 pub(super) fn fire_modes() -> String {
     MEM.with_borrow(|m| {
         let f = m.fight;
-        format!("{}/{}/{}/{}/{}", f.secs[0], f.secs[1], f.secs[2], f.secs[3], f.spreads)
+        format!("{}/{}/{}/{}/{}/{}", f.secs[0], f.secs[1], f.secs[2], f.secs[3], f.spreads, f.cups)
     })
 }
+
+/// The fewest soldiers `Plan::arc` cups: below it a line or a blob has
+/// every gun in reach of a point 19 cells out (the arc's design doc,
+/// 2026-12-12: 12 soldiers, line 100%, blob 83%).
+const ARC_LEAST: usize = 12;
+/// The share of the slime in reach within 60 degrees of the mark that
+/// stands a squad in a cup (`Plan::arc`).
+const ARC_AHEAD: f32 = 0.75;
+/// The cosine of the cone `ARC_AHEAD` counts in (60 degrees).
+const ARC_CONE: f32 = 0.5;
+/// The fewest walkers in reach a squad cups against (`Plan::arc`): a few
+/// stragglers are no clump.
+const ARC_MASS: u64 = 40;
+/// A cup whose facing is this far off the mark (the cosine: about 30
+/// degrees) is turned to it (`Plan::arc`); nearer, it keeps its places.
+const ARC_TURN: f32 = 0.87;
 
 /// The tightest spread and the two the rules stand at (`SPREADS`: 1.0,
 /// then "loose" and "wide").
@@ -1586,7 +1684,7 @@ const LOOSE_NEAR: u32 = 20;
 /// against loose slime, tight otherwise (the default it had).
 #[allow(clippy::too_many_arguments)]
 fn fire_turn(g: &mut Game<GpuWorld>, p: &Plan, q: usize, m: (f32, f32), range: f32, sense: &Sense, turn: bool, aim: Option<(f32, f32)>) {
-    if p.stance == 0 && (p.spread == 0 || !turn) {
+    if p.stance == 0 && ((p.spread == 0 && p.arc == 0) || !turn) {
         g.apply(Cmd::Fire(q as u8, g.cool(q, aim)));
         return;
     }
@@ -1656,7 +1754,51 @@ fn fire_turn(g: &mut Game<GpuWorld>, p: &Plan, q: usize, m: (f32, f32), range: f
             f.spreads += 1;
         }
     }
+    if turn && p.arc > 0 {
+        arc_turn(g, q, m, range, sense, n, bitten, t, &mut f);
+    }
     MEM.with_borrow_mut(|mm| mm.fight = f);
+}
+
+/// **The cup** (`Plan::arc`), a turn: squad `q` (`n` members, `bitten` of
+/// them bitten, its middle `m`) stands in a cup facing the walkers within
+/// its `range` while most of them are within 60 degrees of their middle's
+/// way (a clump or a front ahead, not slime all round), in a blob
+/// otherwise, changing shape at most every 3 s; a cup more than 30
+/// degrees off them is turned (on its way, it turns on arriving). The
+/// volley's mark, tried first, was missing most turns (the squad let the
+/// volley go and fired free: step 3 seed 1, 132 of 151 turns), so it cupped
+/// 6 turns a game.
+#[allow(clippy::too_many_arguments)]
+fn arc_turn(g: &mut Game<GpuWorld>, q: usize, m: (f32, f32), range: f32, sense: &Sense, n: usize, bitten: usize, t: f32, f: &mut Fight) {
+    use slime_mould::mould::larder_world::Formation;
+    let sq = g.squads[q];
+    // A cup holds on a little less than it takes to stand in one, so it
+    // doesn't flicker on a clump at the edge of `ARC_MASS` (step 3 seed 1:
+    // 29-64 walkers in reach a turn).
+    let held = sq.formation == Formation::Arc;
+    let (least, most) = if held { (ARC_MASS / 2, ARC_AHEAD - 0.1) } else { (ARC_MASS, ARC_AHEAD) };
+    let way = sense.mass_way(m, range).filter(|&(_, all)| n >= ARC_LEAST && bitten < (n / 4).max(2) && all >= least);
+    let share = way.map_or(0.0, |(dir, _)| sense.ahead_share(m, dir, range, ARC_CONE));
+    let cup = share >= most;
+    let ahead = way.map(|(dir, _)| dir);
+    if std::env::var_os("ARC_DBG").is_some() {
+        eprintln!("ARC t {t:.0} n {n} bitten {bitten} mass {} share60 {share:.2} cup {cup}", way.map_or(0, |w| w.1));
+    }
+    if let (true, Some(dir)) = (cup, ahead) {
+        let face = sq.shape_face();
+        if sq.formation != Formation::Arc || face.0 * dir.0 + face.1 * dir.1 < ARC_TURN {
+            g.apply(Cmd::FormFace(q as u8, dir.0, dir.1));
+        }
+    }
+    let want = if cup { Formation::Arc } else { Formation::Blob };
+    if sq.formation != want && (sq.formation == Formation::Arc || sq.formation == Formation::Blob) && t - f.arc_at >= 3.0 {
+        g.apply(Cmd::Formation(q as u8, want, sq.spread));
+        f.arc_at = t;
+    }
+    if g.squads[q].formation == Formation::Arc {
+        f.cups += 1;
+    }
 }
 
 fn aim_at(g: &Game<GpuWorld>, sense: &Sense, m: (f32, f32), range: f32, standoff: f32) -> Option<(f32, f32)> {
@@ -3130,5 +3272,28 @@ mod tests {
         assert_eq!((p.stance, p.spread, p.clump), (1, 1, 9.0));
         assert_eq!((Plan::default().stance, Plan::default().spread), (0, 0));
         assert_eq!(Plan::parse("stance=5").unwrap().stance, 1);
+        // The cup (`Plan::arc`) is off by default too.
+        assert_eq!((Plan::default().arc, Plan::parse("rush,arc=1").unwrap().arc, Plan::parse("arc=3").unwrap().arc), (0, 1, 1));
+    }
+
+    /// `Sense::ahead_share`: the walkers in reach within the cone, over
+    /// all in reach.
+    #[test]
+    fn ahead_share_counts_the_slime_in_front() {
+        let (bin, gw, rows) = (4, 20, 20);
+        let mut grid = vec![0u32; gw * rows];
+        // From the middle square (10, 10): 30 walkers 3 squares east, 10
+        // 3 squares north (y down), 60 far east, out of reach.
+        grid[10 * gw + 13] = 30;
+        grid[7 * gw + 10] = 10;
+        grid[10 * gw + 19] = 60;
+        let pre = Rc::new(row_sums(&grid, gw));
+        let s = Sense { grid: Rc::new(grid), pre, bin, gw, w: gw * bin, set: Vec::new(), floor: 8 };
+        let m = s.centre(10 * gw + 10);
+        let r = 5.0 * bin as f32;
+        assert!((s.ahead_share(m, (1.0, 0.0), r, ARC_CONE) - 0.75).abs() < 1e-6);
+        assert!((s.ahead_share(m, (0.0, -1.0), r, ARC_CONE) - 0.25).abs() < 1e-6);
+        assert_eq!(s.ahead_share(m, (-1.0, 0.0), r, ARC_CONE), 0.0);
+        assert_eq!(s.ahead_share((0.0, 300.0), (1.0, 0.0), r, ARC_CONE), 0.0);
     }
 }

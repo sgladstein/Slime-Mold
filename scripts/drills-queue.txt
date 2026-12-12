@@ -4,54 +4,33 @@
 # this file runs every line, one job a game, about two runner hours a late
 # game on Mesa. A step with no such game just prints no rows.
 #
-# 12-01 moves2: steps 5-8, seeds 3-6, every pip, 48 games, about 240
-# moments of the plan against 9 forced moves (level 3's first mover; the
-# PC's driver is paused until 12-04).
-5:3:hard
-5:3:fair
-5:3:safe
-6:3:hard
-6:3:fair
-6:3:safe
-7:3:hard
-7:3:fair
-7:3:safe
-8:3:hard
-8:3:fair
-8:3:safe
-5:4:hard
-5:4:fair
-5:4:safe
-6:4:hard
-6:4:fair
-6:4:safe
-7:4:hard
-7:4:fair
-7:4:safe
-8:4:hard
-8:4:fair
-8:4:safe
-5:5:hard
-5:5:fair
-5:5:safe
-6:5:hard
-6:5:fair
-6:5:safe
-7:5:hard
-7:5:fair
-7:5:safe
-8:5:hard
-8:5:fair
-8:5:safe
-5:6:hard
-5:6:fair
-5:6:safe
-6:6:hard
-6:6:fair
-6:6:safe
-7:6:hard
-7:6:fair
-7:6:safe
-8:6:hard
-8:6:fair
-8:6:safe
+# 12-12 cup1 (the arc thread, Scott's arc formation #1349): the bot's
+# cup dial `arc=1` against the plan as is from the same moment, steps 3-4
+# Fair and Hard, seeds 1-6, saves at 90-180 s (squads of 12-25), 30 s
+# each. Judged by the main squad's health lost at +20 s (`branch-squad`
+# hurt), kills beside it (Scott's 12-02 rule: a choice by its own short
+# outcome). The look-ahead off (DIALS=ahead=0; it only rides steps 5-6).
+3:1:fair MOVES=-;arc=1 H=30 AT=90/120/150/180 DIALS=ahead=0
+3:2:fair MOVES=-;arc=1 H=30 AT=90/120/150/180 DIALS=ahead=0
+3:3:fair MOVES=-;arc=1 H=30 AT=90/120/150/180 DIALS=ahead=0
+3:4:fair MOVES=-;arc=1 H=30 AT=90/120/150/180 DIALS=ahead=0
+3:5:fair MOVES=-;arc=1 H=30 AT=90/120/150/180 DIALS=ahead=0
+3:6:fair MOVES=-;arc=1 H=30 AT=90/120/150/180 DIALS=ahead=0
+3:1:hard MOVES=-;arc=1 H=30 AT=90/120/150/180 DIALS=ahead=0
+3:2:hard MOVES=-;arc=1 H=30 AT=90/120/150/180 DIALS=ahead=0
+3:3:hard MOVES=-;arc=1 H=30 AT=90/120/150/180 DIALS=ahead=0
+3:4:hard MOVES=-;arc=1 H=30 AT=90/120/150/180 DIALS=ahead=0
+3:5:hard MOVES=-;arc=1 H=30 AT=90/120/150/180 DIALS=ahead=0
+3:6:hard MOVES=-;arc=1 H=30 AT=90/120/150/180 DIALS=ahead=0
+4:1:fair MOVES=-;arc=1 H=30 AT=90/120/150/180 DIALS=ahead=0
+4:2:fair MOVES=-;arc=1 H=30 AT=90/120/150/180 DIALS=ahead=0
+4:3:fair MOVES=-;arc=1 H=30 AT=90/120/150/180 DIALS=ahead=0
+4:4:fair MOVES=-;arc=1 H=30 AT=90/120/150/180 DIALS=ahead=0
+4:5:fair MOVES=-;arc=1 H=30 AT=90/120/150/180 DIALS=ahead=0
+4:6:fair MOVES=-;arc=1 H=30 AT=90/120/150/180 DIALS=ahead=0
+4:1:hard MOVES=-;arc=1 H=30 AT=90/120/150/180 DIALS=ahead=0
+4:2:hard MOVES=-;arc=1 H=30 AT=90/120/150/180 DIALS=ahead=0
+4:3:hard MOVES=-;arc=1 H=30 AT=90/120/150/180 DIALS=ahead=0
+4:4:hard MOVES=-;arc=1 H=30 AT=90/120/150/180 DIALS=ahead=0
+4:5:hard MOVES=-;arc=1 H=30 AT=90/120/150/180 DIALS=ahead=0
+4:6:hard MOVES=-;arc=1 H=30 AT=90/120/150/180 DIALS=ahead=0
