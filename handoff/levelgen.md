@@ -318,11 +318,21 @@ Scott's card 12-11 23:48Z picked world gen first. Built on branch
   48 map cells of water drown non-willows; the last flood's plain is reeds
   under 0.35 of its reach and lush grass above.
 - `LARDER_HISTORY_LOG=1` prints each fire and flood while a planet is made.
-- Open: banded scrub on the Barrens and Highlands (a Klausmeier model in
-  Python did not band in three tries; a contour-band fallback from the
-  relief is the next thing to try), the Jungle's windthrow thickets, and
-  the parked in-play prototype (burns heal in stages, the patch in the
-  project files `flora-ecosystem/`).
+- Banded scrub (`ecology::banded`, Barrens only, second PR): bands where
+  the blurred height over a step of `BAND` (36) x the planet's median
+  slope has phase under `BAND_ON` (0.36), bent by two slow noises, broken
+  by a third, thinned on slopes over twice the median; a maze of strips
+  where the slope is under about half the median. Scrub densities are a
+  share of `KIND[SCRUB].cap` x `SOIL_CAP` (the load clips to them).
+  view.wgsl: `Form::dense` makes the Barrens' scrub clumps follow the
+  density (0.75), so a band draws as a thicket and its edge thins.
+  Tried and dropped: wider bands (44 or 56, 0.42 of the step) read as
+  blobs; the Highlands banded read as noise; clump 0.3 drew a scatter.
+  In play nothing keeps the crust bare: scrub creeps out from the bands
+  at its pace (bands still clear at 3:00).
+- Open: the Jungle's windthrow thickets, and the parked in-play prototype
+  (burns heal in stages, the patch in the project files
+  `flora-ecosystem/`).
 
 ## Waiting on the owner
 
