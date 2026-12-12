@@ -21,8 +21,15 @@ mark{background:var(--acc);color:#111;padding:0 3px}
 table{border-collapse:collapse;font-size:15px}td,th{padding:4px 12px 4px 0;text-align:left;border-bottom:1px solid var(--panel)}
 </style></head><body><main>
 <h1>Planets with a history</h1>
-<p class="lead">Old fires now show in the woods as even stands of birch, recent ones as grassy glades with young trees, and the Fen and Valley rivers have a flood plain of reeds and lush grass. The grass's dry and green patches follow the land. In every pair, the game as it is today is on the left and the new version on the right, 2 seconds into the game.</p>
-<p class="key">Built from your pick on 12-11 ("Planets with a history"). It is all world gen: there are no more trees than today, so it adds no frame cost. Banded scrub on dry planets is not in yet.</p>
+<p class="lead">The Barrens' scrub grows in bands along the land. Old fires now show in the woods as even stands of birch, recent ones as grassy glades with young trees, and the Fen and Valley rivers have a flood plain of reeds and lush grass. The grass's dry and green patches follow the land. In every pair, the game as it is today is on the left and the new version on the right, 2 seconds into the game.</p>
+<p class="key">Built from your pick on 12-11 ("Planets with a history"). It is all world gen: there are no more trees than today, so it adds no frame cost. The fires, floods and moisture are merged (PR #1334). Banded scrub on the Barrens comes in a second PR, in the first section.</p>
+
+<h2>Banded scrub on the Barrens (zoom 6)</h2>
+<figure><img src="barrens-bands-zoom6.jpg" alt="Before: scattered clumps of thorn scrub on the crust. After: the scrub in curving bands and strips"><figcaption>Run 1 planet 2 (Munus, the Sprawler), centre 400,250. Before: scrub in scattered clumps. After: the scrub stands in bands along the land with bare crust between, as dry-country brush does where rain runs off the crust into the band below, and in a maze of strips on the flats. Each band is thickest at its upslope edge.</figcaption></figure>
+<figure><img src="barrens-bands-zoom12.jpg" alt="The same ground at zoom 12: thorn thickets in arcs"><figcaption>Zoom 12, centre 430,230: each band draws as a thicket of thorn bushes that thins at its edge.</figcaption></figure>
+<figure><img src="barrens-bands-whole.jpg" alt="The whole barrens planet, before and after"><figcaption>The whole planet: the bands follow the land's contours.</figcaption></figure>
+<figure><img src="barrens-bands-later.jpg" alt="After, at 0:02 and at 2:30"><figcaption>After, at 0:02 (left) and 2:30 (right), idle squad, centre 300,330: the bands hold and grow thicker. Nothing keeps the crust bare in play, so the scrub creeps out from each band at its own slow pace and the bands widen over a long game. A fire needs plants to catch, so it runs along a band and stops at the crust.</figcaption></figure>
+
 
 <h2>An old fire, grown back as birch (highlands, zoom 6)</h2>
 <figure><img src="highlands-birch-zoom6.jpg" alt="Before: dark firs and grey snags. After: a stand of rounded leafy birch crowns among the firs"><figcaption>Planet <code>planet:6:3852081784888266075</code>, centre 280,70. Before: dark firs with grey snags. After: a fire burnt this wood long ago and it grew back as one stand of birch, all the same age.</figcaption></figure>
@@ -42,5 +49,6 @@ table{border-collapse:collapse;font-size:15px}td,th{padding:4px 12px 4px 0;text-
 <h2>Numbers</h2>
 <table><tr><th>Biome (seed 1)</th><th>Trees today</th><th>Trees now</th></tr>
 <tr><td>Meadow</td><td>221</td><td>222</td></tr><tr><td>Barrens</td><td>84</td><td>76</td></tr><tr><td>Fen</td><td>326</td><td>318</td></tr><tr><td>Valley</td><td>608</td><td>597</td></tr><tr><td>Jungle</td><td>440</td><td>440</td></tr><tr><td>Highlands</td><td>975</td><td>921</td></tr></table>
+<p>Barrens scrub, seed 1: 61,203 map cells at mean density 0.41 before, 74,405 cells in bands after (the game holds scrub to 0.5). No trees change with the bands.</p>
 <p>The source and stills are in <code>Reports/planet-history-2026-12-12/</code> in the repo.</p>
 </main></body></html>
