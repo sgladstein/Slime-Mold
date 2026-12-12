@@ -114,6 +114,20 @@ fauna tests. `LARDER_WILDLIFE_LOG=1` prints a tier A
 line every 30 frames (stirs, crossings per herd, tallies). Next: Scott's
 look notes; tier B/C wait on him.
 
+**Round 2 looks, 12-12** (Scott 04:01Z "improve wildlife visuals,
+animation, and variety"; thread "Improve wildlife looks, animation and
+variety", branch `claude/project-thread-2m0hck`,
+[report](../Reports/wildlife-looks-2026-12-12/README.md)): each planet's
+grazers and birds are its biome's kind (`Drawn::kin`, `view.wgsl` `an_kin`,
+`an_plume`), each animal its own markings (`Drawn::id`); grazers are lit
+tortoise-like shells with planted-foot steps and cropping heads, birds have
+long pointed wings whose beat shows in the light, ground birds sit folded,
+fish ripple the whole body (`an_fish_wave`), one grazer in four is young.
+`Drawn::tuck` (the behaviour thread's "into its shell") is drawn; that thread
+sets it. `Marks::animal` packs kin, id and tuck in the second colour word.
+Open: Scott's card on new kinds (raptors, waders, rock lizards; all three
+recommended); a 1070 timing of the new shading.
+
 ## Food panel sources and rate (2026-12-05)
 
 Scott 12-05 asked what the Food panel's "Other" was and why the top bar
