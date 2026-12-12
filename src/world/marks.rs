@@ -77,7 +77,7 @@ pub enum Shape {
     /// shader (`view.wgsl`, `star_at`).
     Star = 11,
     /// An animal (wildlife, 2026-12-08; `world::fauna`): `extra` its kind
-    /// (`fauna::GRAZER`, `BIRD`, `FORAGER`, `FISH`), `colour` four shares
+    /// (`fauna::GRAZER`, `BIRD`, `FORAGER`, `FISH`, `RAPTOR`), `colour` four shares
     /// (0-255) the kind reads, `fill` its heading (as `Soldier`), `hw` its
     /// size and `hh` how far down the light its shadow falls, world cells.
     /// `extra`'s bits 8-9 draw only its shadow or only its body
