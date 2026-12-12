@@ -116,6 +116,11 @@ half the shell's for the strider, three quarters for the hopper (long
 bounds), 1.25-1.4 times for the yak and rooter (short quick steps). How fast each herd walks is still the
 herd rules' (the behaviour thread's `step_grazers`), the same for all six.
 
+Cornered by the slime (`Drawn::tuck`, the behaviour thread's "into its
+shell", #1350) the shell grazer draws in, the strider stands its neck up,
+the newt and rooter fold their legs under, the hopper freezes flat with its
+ears pressed down and the yak drops its head into its fringe.
+
 Looks that did not read at zoom 14: a small high body on four spider-jointed
 legs (a tick), a body of five humps on many short legs (a maggot), the yak's
 hair as even stripes swept back from a dark spine (a feather, then a

@@ -10587,7 +10587,8 @@ fn an_hopper(q0: vec2<f32>, hd: vec2<f32>, L: f32, g: Gz) -> Beast {
     let hq = an_local(q - hc, vec2<f32>(cos(g.yaw), sin(g.yaw)));
     for (var s = 0u; s < 2u; s++) {
         let side = select(-1.0, 1.0, s == 0u);
-        let up_e = max(g.head, g.alarm);
+        // (cornered, `tuck`, it freezes flat, ears pressed down its back)
+        let up_e = max(g.head, g.alarm) * (1.0 - g.tuck);
         let ec = mix(vec2<f32>(-0.14 * L, side * 0.045 * L), vec2<f32>(-0.06 * L, side * 0.08 * L), up_e);
         let er = mix(vec2<f32>(0.14 * L, 0.032 * L), vec2<f32>(0.08 * L, 0.035 * L), up_e);
         let eq = an_local(hq - ec, normalize(vec2<f32>(1.0, -side * mix(0.12, 0.5, up_e))));
@@ -10700,7 +10701,8 @@ fn an_woolly(q: vec2<f32>, qs: vec2<f32>, hd: vec2<f32>, L: f32, g: Gz) -> Beast
     let tt = an_seg_t(q, bc - vec2<f32>(0.32 * L, 0.0), bc - vec2<f32>(0.46 * L, -sway * 2.0));
     o = an_over(o, vec3<f32>(70.0, 58.0, 46.0), an_cov(tt.x - 0.04 * L * (0.5 + tt.y)));
     // the head, low and swinging as it grazes; wide horns
-    let hc = vec2<f32>(0.36 * L + 0.03 * L * g.bite, 0.0) + vec2<f32>(0.0, 0.06 * L) * g.yaw;
+    // cornered (`tuck`), it drops its head into the fringe, horns out
+    let hc = vec2<f32>((0.36 - 0.06 * g.tuck) * L + 0.03 * L * g.bite, 0.0) + vec2<f32>(0.0, 0.06 * L) * g.yaw;
     for (var s = 0u; s < 2u; s++) {
         let side = select(-1.0, 1.0, s == 0u);
         // out from the poll, then round forward and in: first drawn
