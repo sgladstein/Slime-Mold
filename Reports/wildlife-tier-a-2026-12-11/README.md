@@ -117,7 +117,15 @@ batch.
 
 ## Films
 
-FILMS_LINE
+Page: https://claude.ai/artifact/YSGFSvgkwzAQet9ysvaRKn (copy in `page/`).
+Planet 1, seed 1, greedy, the same game before (main at 128a10d) and after:
+a herd at the wood's edge stands facing the slime from 2:20 to the wave at
+2:37 (11-12 heads up; before, a few grazers graze on), and at the launch two
+flocks, 19 birds, leave their crowns (before none). Planet 4: a herd wades a
+ford one at a time (zoom 12, 1:20-1:50) and a shoal cruises a still pool
+(zoom 12, 0:20-0:35). Herds trailing the squad were filmed but did not read:
+the greedy bot's squad rarely leaves a herd calm, and the squad is off screen
+when the herd follows; not shown.
 
 ## Not built
 
