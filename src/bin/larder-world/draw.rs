@@ -1183,16 +1183,26 @@ impl App {
         // Only those on screen (each animal's body and shadow within it).
         let cam = &self.camera;
         let seen = |a: &slime_mould::world::fauna::Drawn| {
-            // 2.0: a raptor's fingers reach 1.35 body lengths out, a flying
-            // wader's legs 1.6, the strider's side-view shadow 1.95 (12-12)
+            // 2.0: a raptor's fingers reach 1.35 body lengths out, a
+            // standing wader's bill 1.45, the strider's side-view shadow
+            // 1.95 (12-12)
             let m = 2.0 * a.size + a.shadow + 2.0;
             let (x1, y1) = (cam.x + cam.screen.0 / cam.zoom, cam.y + cam.screen.1 / cam.zoom);
             a.at.0 > cam.x - m && a.at.0 < x1 + m && a.at.1 > cam.y - m && a.at.1 < y1 + m
         };
         if let Some(w) = &self.wildlife {
             use slime_mould::world::marks::AnimalPart;
+            // The barrens' striders' long side-view shadows first, under
+            // every body: a mark claims its pixels whole, shadow and
+            // body, so drawn with its body a strider's shadow cut away
+            // the grazers it fell over (the 12-12 review).
+            use slime_mould::world::fauna::GRAZER;
+            let strider = |a: &slime_mould::world::fauna::Drawn| a.kind == GRAZER && a.kin == 1;
+            for a in w.ground.iter().filter(|a| strider(a) && seen(a)) {
+                self.marks.animal(a, AnimalPart::Shadow, w.fade);
+            }
             for a in w.ground.iter().filter(|a| seen(a)) {
-                self.marks.animal(a, AnimalPart::Whole, w.fade);
+                self.marks.animal(a, if strider(a) { AnimalPart::Body } else { AnimalPart::Whole }, w.fade);
             }
             // The birds' shadows on the ground, under the squad.
             for a in w.air.iter().filter(|a| seen(a)) {

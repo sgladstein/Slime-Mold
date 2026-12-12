@@ -333,8 +333,10 @@ pub struct Drawn {
     /// How much of it shows, 0-1 (a bird dropping into the leaves or
     /// rising out of them).
     pub fade: f32,
-    /// A grazer wading (12-11): how far down in the water, 0-1, and how
-    /// wet its shell still is, 0-1 (it dries over some seconds out).
+    /// A grazer (12-11) or a wader (12-12) in the water: how far down
+    /// in it, 0-1, the grazer's eased in and out over a quarter second;
+    /// and how wet a grazer's shell still is, 0-1 (it dries over some
+    /// seconds out).
     pub wet: f32,
     pub damp: f32,
     /// Which kind of its sort it is (2026-12-12, "improve wildlife
@@ -1440,6 +1442,10 @@ struct Grazer {
     fear: f32,
     head: f32,
     gait: f32,
+    /// Whether it means to go, 0-1, eased: the hopper is drawn bounding
+    /// by it (by its speed alone, nearly still between hops, each bound
+    /// lifted late and low; the 12-12 review).
+    bound: f32,
     size: f32,
     wtx: f32,
     wty: f32,
@@ -1632,7 +1638,7 @@ impl Fauna {
             used: Vec::new(),
             fish: Vec::new(),
             grazers: Vec::new(),
-            raptors: raptor::Raptors::new(w, h, Some(6), g.seed, &[]),
+            raptors: raptor::Raptors::new(w, h, Some(6), g.seed, &[], now.t),
             wading_birds: wader::Waders::empty(),
             lizards: lizard::Lizards::empty(),
             rng: Rng::new(g.seed),
@@ -1687,9 +1693,9 @@ impl Fauna {
         for &(x, y) in g.nests {
             away.push((x / u, y / u));
         }
-        f.raptors = raptor::Raptors::new(w, h, g.flora, g.seed, &away);
-        f.wading_birds = wader::Waders::new(&f.land, g.flora, g.seed, &away);
-        f.lizards = lizard::Lizards::new(&f.land, g.flora, g.seed, &away);
+        f.raptors = raptor::Raptors::new(w, h, g.flora, g.seed, &away, now.t);
+        f.wading_birds = wader::Waders::new(&f.land, g.flora, g.seed, &away, now.t);
+        f.lizards = lizard::Lizards::new(&f.land, g.flora, g.seed, &away, now.t);
         f.nests = g.nests.iter().map(|&(x, y)| (x / u, y / u)).collect();
         f.place_birds(&away);
         f.place_fish(&away);
@@ -2052,7 +2058,7 @@ impl Fauna {
         }
     }
 
-    /// Cells of open grass: dry, plants 0.35 and up.
+    /// Cells of open grass: dry, plants over `lush` (0.35; the barrens 0.12).
     fn grass_cells(&self) -> usize {
         let l = &self.land;
         let lush = self.lush();
@@ -2121,6 +2127,7 @@ impl Fauna {
                     fear: 0.0,
                     head: 0.0,
                     gait: self.rng.f() * TAU,
+                    bound: 0.0,
                     // About one in four is young (12-12, variety): smaller,
                     // keeping to the herd; picked from its place in the
                     // list so the random numbers, and so the map's
@@ -5293,32 +5300,24 @@ impl Fauna {
                     ay += gy * 30.0;
                 }
             }
-            g.vx += ax * dt;
-            g.vy += ay * dt;
-            g.vx *= (-dt * 2.5).exp();
-            g.vy *= (-dt * 2.5).exp();
-            let sp = hyp(g.vx, g.vy);
-            // Uphill is slow, as for soldiers (`hills.rs`, climb 2): a herd
-            // strings out up a slope.
-            if sp > 0.3 {
-                let rise = self.land.rise(g.x, g.y, g.vx / sp, g.vy / sp, self.u);
-                if rise > 0.0 {
-                    top /= 1.0 + 2.0 * rise;
-                }
-            }
             // Each planet's animal its own pace (Scott 12-12 06:33Z: "different
             // body shape, walking animation, maybe movement differences"):
             // the strider's long legs carry it faster, the yak and the newt
-            // slower (the newt quicker swimming), the rooter bolts. The
-            // hopper goes in bounds: held nearly still for the part of a
-            // hop its feet are down (`view.wgsl` `an_hopper`, ground 0.4 of
-            // the cycle) and quick in the air, so it moves hop, pause, hop
-            // at a graze and in long even bounds when it runs.
+            // slower (the newt quicker swimming, as `an_newt` draws it
+            // swimming), the rooter bolts. The hopper goes in bounds: held
+            // nearly still for the part of a hop its feet are down
+            // (`view.wgsl` `an_hopper`, ground 0.4 of the cycle) and quick
+            // in the air, so it moves hop, pause, hop at a graze and in
+            // long even bounds when it runs.
             let running = top > 4.0;
             let want = top;
-            top *= match self.kin {
+            let pace = match self.kin {
                 1 => if running { 1.3 } else { 1.2 },
-                2 => if g.wet > 0.5 { 1.1 } else if running { 0.6 } else { 0.7 },
+                2 => {
+                    let k = ((g.wet - 0.25) / 0.35).clamp(0.0, 1.0);
+                    let swim = k * k * (3.0 - 2.0 * k);
+                    lerp(if running { 0.6 } else { 0.7 }, 1.1, swim)
+                }
                 3 => {
                     let hop = (g.gait * HOP_STRIDES).rem_euclid(TAU) / TAU;
                     match (hop < 0.4, running) {
@@ -5332,6 +5331,26 @@ impl Fauna {
                 5 => if running { 0.85 } else { 0.8 },
                 _ => 1.0,
             };
+            // A quicker pace pushes harder too: the drag holds a walk at
+            // its push over 2.5, which is its top (1.6 at a graze), so a
+            // higher top alone was never reached (the 12-12 review: the
+            // strider grazed no faster, the hopper's bounds were slow).
+            let push = pace.max(1.0);
+            g.vx += ax * push * dt;
+            g.vy += ay * push * dt;
+            g.vx *= (-dt * 2.5).exp();
+            g.vy *= (-dt * 2.5).exp();
+            let sp = hyp(g.vx, g.vy);
+            // Uphill is slow, as for soldiers (`hills.rs`, climb 2): a herd
+            // strings out up a slope.
+            if sp > 0.3 {
+                let rise = self.land.rise(g.x, g.y, g.vx / sp, g.vy / sp, self.u);
+                if rise > 0.0 {
+                    top /= 1.0 + 2.0 * rise;
+                }
+            }
+            // (each planet's pace, above)
+            top *= pace;
             top = top.max(0.0);
             if sp > top {
                 g.vx = g.vx / sp * top;
@@ -5384,6 +5403,7 @@ impl Fauna {
             // through the hop while it means to go: `want`)
             let rate = if self.kin == 3 { 0.6 * sp + if sp > 0.15 || want > 0.5 { 2.5 } else { 0.0 } } else { 1.2 * sp + if sp > 0.15 { 0.4 } else { 0.0 } };
             g.gait = (g.gait + dt * rate) % (TAU * 64.0);
+            g.bound = lerp(g.bound, if want > 0.5 { 1.0 } else { 0.0 }, 1.0 - (-dt * 4.0).exp());
             let trailing = g.fear < 0.5 && self.herds.get(g.herd).is_some_and(|h| h.follow.is_some());
             let up = (g.fear > 0.35 || sp > 2.0 || (g.watch.is_some() && !g.drinking) || g.wade == WADE_IN || trailing || on_watch) && g.tucked.is_none();
             g.head = lerp(g.head, if up { 1.0 } else { 0.0 }, 1.0 - (-dt * 5.0).exp());
@@ -5450,7 +5470,7 @@ impl Fauna {
             let (scale, strides) = match kin {
                 1 => (1.2, 1.0),  // the strider: long slow stilt strides
                 2 => (1.3, 2.0),  // the bog newt: long, wriggling
-                3 => (1.0, HOP_STRIDES), // the hopper: a bound a cycle
+                3 => (1.15, HOP_STRIDES), // the hopper: a bound a cycle (1.0 until the review: a speck at zoom 6)
                 4 => (1.2, 2.75), // the rooter: a quick trot
                 5 => (1.3, 2.5),  // the yak: a short plod
                 _ => (1.0, 2.0),
@@ -5458,7 +5478,7 @@ impl Fauna {
             let phase = (g.gait * strides).rem_euclid(TAU) / TAU;
             // the young carry it in their markings' top bit
             let id = (mark_id(k, 0x6a2e) & 127) | if g.size < 0.6 { 128 } else { 0 };
-            ground.push(Drawn { kind: GRAZER, at: w(g.x, g.y), size: 3.0 * scale * g.size * u, shadow: 0.45 * u, heading: g.h, p: [(sp / 1.2).min(1.0), g.head, g.alarm, phase], fade: 1.0, wet: g.wet, damp: g.damp, kin, id, tuck: g.tuck });
+            ground.push(Drawn { kind: GRAZER, at: w(g.x, g.y), size: 3.0 * scale * g.size * u, shadow: 0.45 * u, heading: g.h, p: [(if kin == 3 { (sp / 1.2).max(g.bound) } else { sp / 1.2 }).min(1.0), g.head, g.alarm, phase], fade: 1.0, wet: g.wet, damp: g.damp, kin, id, tuck: g.tuck });
         }
         for (k, b) in self.birds.iter().enumerate() {
             if b.state == Wing::Gone {
