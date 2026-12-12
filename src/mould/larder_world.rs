@@ -432,6 +432,22 @@ pub struct Recruit {
     pub paid: f32,
 }
 
+/// **Ten seconds of the slime's hunger** (`Game::check_broken`,
+/// 2026-12-11): the walkers it starved and the squad killed since the
+/// block began, and whether a pump stood or the germ was loose in it.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(serde::Serialize, serde::Deserialize)]
+pub struct HungerBlock {
+    /// `SlimeLife::starved` when the block began.
+    pub starved: u64,
+    /// `Game::killed` when the block began.
+    pub killed: u32,
+    /// A pump stood, or the germ was loose, at a count in the block.
+    pub squad: bool,
+    /// Counts in the block so far.
+    pub secs: u32,
+}
+
 #[derive(serde::Serialize, serde::Deserialize)]
 #[serde(bound(serialize = "", deserialize = "W: 'static"))]
 pub struct Game<W: World> {
@@ -647,8 +663,15 @@ pub struct Game<W: World> {
     pub releases: u32,
     /// Walkers alive at the last count (once a game second).
     pub mould: usize,
-    /// The most walkers the mould has had at a count (`Rules::broken`).
+    /// The most walkers the mould has had at a count (`Rules::broken`),
+    /// less every walker it has starved since (`check_broken`): the late
+    /// threats (strikers, fruit, the late wave, the last stand, the stand)
+    /// count only what the squad cut from it.
     pub peak: usize,
+    /// The ten seconds of hunger `check_broken` weighs against the squad's
+    /// cut, for `peak`.
+    #[serde(default)]
+    pub hunger: HungerBlock,
     /// **The match's curve** (2026-11-21, the owner after a planet 1 he
     /// beat down several times: "I would be curious to see slime
     /// population overtime after each match"): the walkers and the
@@ -1023,6 +1046,7 @@ impl<W: World> Game<W> {
             releases: 0,
             mould,
             peak: mould,
+            hunger: HungerBlock::default(),
             curve: Vec::new(),
             broken: None,
             ceiling: Default::default(),

@@ -55,7 +55,22 @@ and never resolves itself. It pulls work from the top of this list:
    opening look-ahead (#1316): it costs minutes a game second on runners.
 4. **Planets end on a peak** (week 2): the cornered remnant fights back
    (his 12-06 note: "most of the game having the same feeling clearing out
-   area after area").
+   area after area"). Lab #1324 (branch `claude/peak-lab-1797019560`): the
+   front gathers faster as the squad cuts the slime (`front_corner`); batch
+   1 moved the whole game (step 1 lost 3-4 maps of 8); batch 2 waits for an
+   onset under 0.4 or 0.25. Scott, 12-11 20:12Z: the slime must not kill
+   itself by starving, nor throw itself at a squad that is not attacking.
+   **The peak forgets starved walkers** (12-11, his Adis losses):
+   `Game::peak` drops by the walkers the slime starves (`check_broken`),
+   so the late threats (strikers 0.6, fruit, the late wave 0.4, the last
+   stand 0.25, the stand) count only the squad's cut. Hunger counts in
+   10 s blocks (`HungerBlock`), and only when it outnumbers the block's
+   kills with no pump up and no germ loose (Engine's review: pumps,
+   drains and the germ starve slime too, and that is the squad's cut). His Adis (planet 5
+   of a 12-planet run, 856 x 536) landed 136,876 and starved to 64,000 by
+   1:30; league steps 5-6 land 42-68k on smaller maps, so bot batches
+   barely see it. The landing that starves itself is still open (slime
+   size: Direction's numbers).
 5. The Sporer's front (week 3); the Sleeper's front and the retire-list card
    with each scripted attack's share of bites (week 4).
 6. The Grudge's and Dozer's fronts, mid-January, on his PC through Engine
