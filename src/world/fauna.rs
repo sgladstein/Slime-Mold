@@ -33,6 +33,9 @@ use std::f32::consts::{PI, TAU};
 
 /// The kinds `Drawn` carries (`view.wgsl`'s `AN_*`).
 pub const GRAZER: u8 = 0;
+/// The valley's hopper: hops a gait cycle, as drawn and as it moves
+/// (`step_grazers`' pace by kind).
+const HOP_STRIDES: f32 = 1.5;
 pub const BIRD: u8 = 1;
 pub const FORAGER: u8 = 2;
 pub const FISH: u8 = 3;
@@ -5303,6 +5306,32 @@ impl Fauna {
                     top /= 1.0 + 2.0 * rise;
                 }
             }
+            // Each planet's animal its own pace (Scott 12-12 06:33Z: "different
+            // body shape, walking animation, maybe movement differences"):
+            // the strider's long legs carry it faster, the yak and the newt
+            // slower (the newt quicker swimming), the rooter bolts. The
+            // hopper goes in bounds: held nearly still for the part of a
+            // hop its feet are down (`view.wgsl` `an_hopper`, ground 0.4 of
+            // the cycle) and quick in the air, so it moves hop, pause, hop
+            // at a graze and in long even bounds when it runs.
+            let running = top > 4.0;
+            let want = top;
+            top *= match self.kin {
+                1 => if running { 1.3 } else { 1.2 },
+                2 => if g.wet > 0.5 { 1.1 } else if running { 0.6 } else { 0.7 },
+                3 => {
+                    let hop = (g.gait * HOP_STRIDES).rem_euclid(TAU) / TAU;
+                    match (hop < 0.4, running) {
+                        (true, true) => 0.8,
+                        (true, false) => 0.08,
+                        (false, true) => 1.25,
+                        (false, false) => 1.5,
+                    }
+                }
+                4 => if running { 1.15 } else { 1.0 },
+                5 => if running { 0.85 } else { 0.8 },
+                _ => 1.0,
+            };
             top = top.max(0.0);
             if sp > top {
                 g.vx = g.vx / sp * top;
@@ -5348,7 +5377,13 @@ impl Fauna {
                 let dh = wrap(g.vy.atan2(g.vx) - g.h);
                 g.h = wrap(g.h + dh * (dt * if alarmed { 8.0 } else { 2.5 }).min(1.0));
             }
-            g.gait = (g.gait + dt * (1.2 * sp + if sp > 0.15 { 0.4 } else { 0.0 })) % (TAU * 64.0);
+            // (the hopper's bounds come quicker at a graze and slower in a
+            // run than strides would: with the strides' rate a hop at a
+            // graze hung in the air 1.5 s)
+            // (and, held still on the ground between hops, it keeps on
+            // through the hop while it means to go: `want`)
+            let rate = if self.kin == 3 { 0.6 * sp + if sp > 0.15 || want > 0.5 { 2.5 } else { 0.0 } } else { 1.2 * sp + if sp > 0.15 { 0.4 } else { 0.0 } };
+            g.gait = (g.gait + dt * rate) % (TAU * 64.0);
             let trailing = g.fear < 0.5 && self.herds.get(g.herd).is_some_and(|h| h.follow.is_some());
             let up = (g.fear > 0.35 || sp > 2.0 || (g.watch.is_some() && !g.drinking) || g.wade == WADE_IN || trailing || on_watch) && g.tucked.is_none();
             g.head = lerp(g.head, if up { 1.0 } else { 0.0 }, 1.0 - (-dt * 5.0).exp());
@@ -5415,7 +5450,7 @@ impl Fauna {
             let (scale, strides) = match kin {
                 1 => (1.2, 1.0),  // the strider: long slow stilt strides
                 2 => (1.3, 2.0),  // the bog newt: long, wriggling
-                3 => (1.0, 1.5),  // the hopper: a bound a cycle
+                3 => (1.0, HOP_STRIDES), // the hopper: a bound a cycle
                 4 => (1.2, 2.75), // the rooter: a quick trot
                 5 => (1.3, 2.5),  // the yak: a short plod
                 _ => (1.0, 2.0),

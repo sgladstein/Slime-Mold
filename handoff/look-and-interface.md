@@ -136,8 +136,9 @@ field), lizards on the rock's rim; each their own random numbers. Then (Scott
 the same herd rules: `an_grazer` hands kins 1-5 to `an_strider` (giraffe-like,
 its shadow its side view; claim box 1.95), `an_newt`, `an_hopper`,
 `an_rooter`, `an_woolly` (yak); the meadow keeps the shell. Barrens herds
-need `Land::lush` 0.12. Open: walking speed per kind (the herd rules' pace,
-with the behaviour thread), a 1070 timing of the new shading and marks.
+need `Land::lush` 0.12. Then (#1351 merged) each kind walks at its own pace (`step_grazers`, after
+the speed cap's uphill share; the hopper stops between hops, `HOP_STRIDES`).
+Open: a 1070 timing of the new shading and marks.
 WGSL reserves `throw` and `patch` as names.
 
 **Five more behaviours, 12-12** (Scott 04:03Z "Brinstorm additional animal
