@@ -108,9 +108,21 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   is up; before, the band only turned walkers out and a crowd kept them in,
   so a moving bubble ran over slime: [count and clips](../../Reports/shield-push-2026-12-04/README.md)),
   so a rising or moving bubble plows.
-  Up 6 s (+2 a level) or till spent (it bursts, and cools half again
-  longer), then 30 s to recharge (-4 a level). In the filmed planet 2 fight
-  the slime pressed up to 84 times a step and spent 4,000 in 6 s. Cost: the
+  **A battery** since 2026-12-11 (the owner: "not relate to damage at
+  all ... a battery that recharges so I can turn it on and off";
+  `ShieldRules::battery`): Space turns it on and off; on, it drains a
+  second a second (`cap` 8 s at level 1, +3 a level), off it refills from
+  where it stopped (`refill` 30 s from empty, -4 a level); it needs `least`
+  10% to go on and drops by itself only when empty. Each squad has its own
+  (`Shield::charge`, a share of full): a split leaves both halves on with
+  the same share, a merge or a soldier joining takes the mean weighted by
+  soldiers (`shield_split`, `shield_merge`), so splitting and merging make
+  and lose no cover. A link's Space turns every bubble the commanded one's
+  way. The HUD bar is the charge, on or off ([clips](../../Reports/shield-battery-2026-12-11/README.md)). Before it (the Experiments row
+  `old_shield`): up 6 s (+2 a level) or till the slime's presses spent it
+  (it burst, and cooled half again longer), then 30 s to recharge (-4 a
+  level); in the filmed planet 2 fight the slime pressed up to 84 times a
+  step and spent 4,000 in 6 s. Cost: the
   CPU shapes it in 0.15 ms a step for 3-5 soldiers in the cloud (0.03 ms on
   the 1070's PC, #1160's re-time); the GPU reads one word a walker a step
   only while one is up, and the view draws it only while one is up or
@@ -120,15 +132,19 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   **Its cards** (2026-12-04, the owner's "pulse on break, push on raise"),
   two Squad items that need the shield (listed once it is owned), three levels each, each a real
   throw (`Burst::fling`, as a mortar's or a burrower's): **Shield pulse**
-  (150): when the bubble breaks, spent or by Space while it is up, the
-  slime inside and pressing on it dies, a dish cell past the skin a level,
+  (150): when Space turns the bubble off with slime pressing on it, paying
+  1.5 s of charge (`pulse_cost`; with the old shield, when it broke, spent
+  or by Space), the slime inside and pressing on it dies, a dish cell past the skin a level,
   and the slime past that is thrown out 3 cells a level (planet 2's film:
   128 killed, 277 thrown at level 2). **Repulse** (120): raising it throws
   the slime inside and round it out 3 cells a level past the skin, killing
   none (476 thrown in the film, and the slime it threw pressed on the
-  bubble no more). Keys `set=shield_pulse=N`, `set=shield_push=N`. The run
+  bubble no more), paying 1 s of charge (`push_cost`). Either fires only
+  if the battery can pay. Keys `set=shield_pulse=N`, `set=shield_push=N`. The run
   bot buys the shield after its other five upgrades and raises it when 3
-  walkers touch its squad (the strategy bot's `shield` dial, on at 3).
+  walkers touch its squad and the battery holds 30% (`auto_least`), and
+  turns it off after 2 s with none touching (`calm`; the strategy bot's
+  `shield` dial, on at 3).
   Clips: [the shield's cards](../../Reports/shield-cards-2026-12-04/README.md).
 
 - **Firing on its own** (2026-11-18). Not volleying, the commanded squad
@@ -292,7 +308,10 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   While held, each squad in the ghost already draws its route chevrons
   to its spot (owner 2026-11-29 06:11Z), down a walking map the window
   builds for the point (`RoutePreview`, `Game::route_on`; the game is
-  asked for none), and the first 3 held moves on a PC say "Drag to
+  asked for none). That map is kept once the move goes and built on
+  each frame, paused too, so the route shows at once until the squad's
+  own map serves it (`SquadInput::sent`; owner 2026-12-11 23:13Z: the
+  line was straight till the squad began to walk). The first 3 held moves on a PC say "Drag to
   spread, move around to turn" (settings `ghost_hints`, off with Hints). `[` and `]`
   still step the five named spreads, tight (default), close, open, loose
   and wide, 1.0 to 2.4 (`SPREADS`, `Squad::spread`). A squad standing

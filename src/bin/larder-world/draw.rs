@@ -737,6 +737,11 @@ fn order_chain(marks: &mut Marks, g: &Game<GpuWorld>, from: (f32, f32), orders: 
     }
 }
 
+/// Dish cells from the last move sent's point within which a leg reads
+/// its kept map (`order_path`'s `kept`): squads sent side by side stand
+/// this far apart at most at a wide spread.
+const KEPT_NEAR: f32 = 60.0;
+
 /// **A squad's planned path** (owner 2026-11-28 07:09Z: "Could we improve
 /// the visual of the squads planned path?"; of a solid route line, marching
 /// chevrons and dots a walking second apart, all filmed in the game, he
@@ -756,8 +761,13 @@ fn order_chain(marks: &mut Marks, g: &Game<GpuWorld>, from: (f32, f32), orders: 
 /// owner 2026-11-29 06:11Z: "Show the route line while the button is held,
 /// not only after letting go."), which the route is read down instead of
 /// the game's maps (`Game::route_on`).
+///
+/// `kept`: the last move sent's map and its point (`SquadInput::sent`), read
+/// down for a leg to near that point that the game's maps don't serve yet
+/// (owner 2026-12-11 23:13Z: the route showed as the crow flies till the
+/// squad began to walk, and not at all while paused).
 #[allow(clippy::too_many_arguments)]
-fn order_path(marks: &mut Marks, g: &Game<GpuWorld>, q: usize, from: (f32, f32), orders: impl Iterator<Item = (Order, bool)>, zoom: f32, ui: f32, preview: Option<(&[u32], (f32, f32))>) {
+fn order_path(marks: &mut Marks, g: &Game<GpuWorld>, q: usize, from: (f32, f32), orders: impl Iterator<Item = (Order, bool)>, zoom: f32, ui: f32, preview: Option<(&[u32], (f32, f32))>, kept: Option<(&[u32], (f32, f32))>) {
     let sc = g.world.scale();
     // Screen pixels between chevrons, and how fast they drift, at 100%.
     const GAP: f32 = 22.0;
@@ -790,7 +800,16 @@ fn order_path(marks: &mut Marks, g: &Game<GpuWorld>, q: usize, from: (f32, f32),
         let a = if later { 165.0 } else { 235.0 };
         let pts = match preview {
             Some((map, goal)) => g.route_on(map, goal, from, to),
-            None => g.route(q, from, to, !later),
+            None => {
+                let pts = g.route(q, from, to, !later);
+                match kept {
+                    // A squad linked to the one commanded stands off the
+                    // point (`Game::link_offsets`); `route_on` leaves the
+                    // map once it can walk straight to its own spot.
+                    Some((map, goal)) if pts.len() == 2 && (to.0 - goal.0).hypot(to.1 - goal.1) <= KEPT_NEAR * g.world.scale() => g.route_on(map, goal, from, to),
+                    _ => pts,
+                }
+            }
         };
         let total: f32 = pts.windows(2).map(|w| (w[1].0 - w[0].0).hypot(w[1].1 - w[0].1)).sum();
         let gap = (GAP * ui * px).max(total / MOST);
@@ -1886,7 +1905,7 @@ impl App {
                     Order::Guard(..) => Order::Guard(to.0, to.1),
                     _ => Order::Move(to.0, to.1),
                 };
-                order_path(&mut self.marks, g, r, mid, std::iter::once((o, false)), self.camera.zoom, self.hud.scale.max(1.0), Some(preview));
+                order_path(&mut self.marks, g, r, mid, std::iter::once((o, false)), self.camera.zoom, self.hud.scale.max(1.0), Some(preview), None);
             }
         } else if let Some(q) = g.active.filter(|_| g.rules.squads) {
             for r in g.linked(q) {
@@ -1899,7 +1918,7 @@ impl App {
                     _ => None,
                 };
                 let orders = now.map(|o| (o, false)).into_iter().chain(sq.queue[..sq.queued as usize].iter().map(|&o| (o, true)));
-                order_path(&mut self.marks, g, r, mid, orders, self.camera.zoom, self.hud.scale.max(1.0), None);
+                order_path(&mut self.marks, g, r, mid, orders, self.camera.zoom, self.hud.scale.max(1.0), None, self.sq.as_ref().and_then(|sq| sq.sent.as_ref()).filter(|r| !r.map.is_empty()).map(|r| (r.map.as_slice(), r.goal)));
             }
         }
         // A shot's line, only while shots are rays: with bullets flying
@@ -3685,11 +3704,20 @@ impl App {
             shield: g.active.filter(|_| g.rules.shield.level > 0).and_then(|q| g.squads.get(q)).map(|sq| {
                 let sh = &sq.shield;
                 let r = &g.rules.shield;
-                ShieldGauge {
-                    up: sh.is_up(),
-                    charge: if sh.full > 0.0 { sh.pool / sh.full } else { 0.0 },
-                    wait: sh.cool,
-                    wait_full: r.cool_secs() * if sh.broke { 1.0 + r.broke } else { 1.0 },
+                if r.battery() {
+                    // The battery (12-11): the bar is its charge, on or off;
+                    // off and short of `least`, it is dim.
+                    let c = sh.charge.clamp(0.0, 1.0);
+                    let refill = r.refill_secs();
+                    ShieldGauge { up: sh.is_up(), charge: c, wait: (1.0 - c) * refill, wait_full: refill, ready: c >= r.least }
+                } else {
+                    ShieldGauge {
+                        up: sh.is_up(),
+                        charge: if sh.full > 0.0 { sh.pool / sh.full } else { 0.0 },
+                        wait: sh.cool,
+                        wait_full: r.cool_secs() * if sh.broke { 1.0 + r.broke } else { 1.0 },
+                        ready: sh.cool <= 0.0,
+                    }
                 }
             }),
         }
