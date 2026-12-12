@@ -5949,6 +5949,8 @@ struct Covers {
     cover: Vec<usize>,
     /// What the ceiling last told it it holds (`World::set_held`).
     held: Vec<bool>,
+    /// The slime's starved walkers so far (`World::slime_life`).
+    starved: u64,
 }
 
 impl World for Covers {
@@ -6012,6 +6014,52 @@ impl World for Covers {
     fn set_held(&mut self, held: &[bool]) {
         self.held = held.to_vec();
     }
+    fn slime_life(&self) -> Option<super::world::SlimeLife> {
+        Some(super::world::SlimeLife { starved: self.starved, ..Default::default() })
+    }
+}
+
+/// **The peak forgets what the slime starved** (`check_broken`, 12-11, the
+/// owner's Adis losses): a slime that lands at 140,000 and starves to
+/// 64,000 on its own has a peak of 64,000, so its strikers and last stand
+/// wait for the squad's cut; walkers the squad kills stay on the peak.
+#[test]
+fn the_peak_forgets_walkers_the_slime_starved() {
+    let d = race_world(3, 1, 1_000);
+    let n = World::crystals(&d).len();
+    let mut g = Game::new(Covers { d, cover: vec![500; n], held: Vec::new(), starved: 0 }, Rules::default(), 3);
+    g.buildings.clear();
+    // Ten counts, the world's starved and the squad's kills set by `at`.
+    let block = |g: &mut Game<Covers>, mould: usize, starved: u64, killed: u32| {
+        for _ in 0..turn::HUNGER_BLOCK {
+            g.mould = mould;
+            g.world.starved = starved;
+            g.killed = killed;
+            g.check_broken();
+        }
+    };
+    block(&mut g, 140_000, 0, 0);
+    assert_eq!(g.peak, 140_000);
+    // It starves 76,000 of itself while the squad kills 1,200.
+    block(&mut g, 64_000, 76_000, 1_200);
+    assert_eq!(g.peak, 64_000, "its own hunger is not the squad's cut");
+    // The squad kills 30,000: those stay on the peak.
+    block(&mut g, 34_000, 76_000, 31_200);
+    assert_eq!(g.peak, 64_000, "the squad's kills count");
+    assert!((g.mould as f32) < 0.6 * g.peak as f32 && (g.mould as f32) > 0.25 * g.peak as f32, "under the strikers' line, over the last stand's");
+    // 1,000 starve while the squad kills 3,000: the squad's doing, kept.
+    block(&mut g, 30_000, 77_000, 34_200);
+    assert_eq!(g.peak, 64_000, "hunger under the block's kills stays on the peak");
+    // 3,000 starve while it is cut by 1,000: off the peak.
+    block(&mut g, 26_000, 80_000, 35_200);
+    assert_eq!(g.peak, 61_000);
+    // Starving with a pump up is the squad's doing: kept.
+    g.buildings.push(Building { kind: Kind::Pump, at: (10.0, 10.0), hp: 100.0, max_hp: 100.0, built: 1.0, alive: true, on: true, working: false, crystal: None, ready: 0, touching: 0, aim: None, dense: 0, drew: 0.0, level: 1, home: (0.0, 0.0), door: false, next: 0, deck: None, loadout: None, gun: None, slot: None });
+    block(&mut g, 26_000, 90_000, 35_200);
+    assert_eq!(g.peak, 61_000, "a pump starves it: the squad's cut");
+    g.buildings.clear();
+    block(&mut g, 26_000, 200_000, 35_200);
+    assert_eq!(g.peak, 26_000, "never under the mass it has");
 }
 
 /// **A crystal the slime took stays its own until the squad comes for it**
@@ -6026,7 +6074,7 @@ fn an_unguarded_crystal_stays_held_while_the_slime_spreads_thin_over_it() {
     let d = race_world(3, 1, 1_000);
     let n = World::crystals(&d).len();
     assert!(n >= 2, "a race world with crystals: {n}");
-    let mut g = Game::new(Covers { d, cover: vec![500; n], held: Vec::new() }, Rules { ceiling: 1.0, ..Rules::default() }, 3);
+    let mut g = Game::new(Covers { d, cover: vec![500; n], held: Vec::new(), starved: 0 }, Rules { ceiling: 1.0, ..Rules::default() }, 3);
     // No soldier anywhere near: every crystal unguarded.
     g.soldiers.iter_mut().for_each(|s| s.alive = false);
     g.mould = 20_000;
@@ -6082,7 +6130,7 @@ fn a_lost_crystal_is_quiet_20_s_from_the_let_go_with_soldiers_there_or_not() {
     let d = race_world(3, 1, 1_000);
     let n = World::crystals(&d).len();
     assert!(n >= 2, "a race world with crystals: {n}");
-    let mut g = Game::new(Covers { d, cover: vec![500; n], held: Vec::new() }, Rules { ceiling: 1.0, ..Rules::default() }, 3);
+    let mut g = Game::new(Covers { d, cover: vec![500; n], held: Vec::new(), starved: 0 }, Rules { ceiling: 1.0, ..Rules::default() }, 3);
     g.soldiers.iter_mut().for_each(|s| s.alive = false);
     g.mould = 20_000;
     g.time_ceiling();
@@ -6142,7 +6190,7 @@ fn a_big_slime_takes_an_unguarded_crystal_at_forty_cells_and_says_so() {
     assert!(n >= 2, "a race world with crystals: {n}");
     let mut cover = vec![500; n];
     cover[1] = 0;
-    let mut g = Game::new(Covers { d, cover, held: Vec::new() }, Rules { ceiling: 1.0, ..Rules::default() }, 3);
+    let mut g = Game::new(Covers { d, cover, held: Vec::new(), starved: 0 }, Rules { ceiling: 1.0, ..Rules::default() }, 3);
     g.soldiers.iter_mut().for_each(|s| s.alive = false);
     g.mould = 60_000;
     g.time_ceiling();
