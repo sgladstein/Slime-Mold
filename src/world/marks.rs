@@ -337,7 +337,9 @@ impl Marks {
     pub fn animal(&mut self, a: &super::fauna::Drawn, part: AnimalPart, fade: f32) {
         let share = |v: f32| (v.clamp(0.0, 1.0) * 255.0).round() as u32;
         let colour = [a.p[0], a.p[1], a.p[2], a.p[3]].map(|v| share(v) as u8);
-        let extra = a.kind as u32 | (part as u32) << 8 | share(a.fade * fade) << 16;
+        // bits 0-3 the kind, 8-9 the part, 10-15 how wet the shell is
+        // (0-63), 16-23 the fade, 24-31 how far down in water it wades
+        let extra = a.kind as u32 | (part as u32) << 8 | (share(a.damp) >> 2) << 10 | share(a.fade * fade) << 16 | share(a.wet) << 24;
         self.push(Mark { fill: a.heading, flags: WORLD, extra, ..Mark::new(Shape::Animal, a.at, (a.size, a.shadow), colour) });
     }
 

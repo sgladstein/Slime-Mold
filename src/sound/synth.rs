@@ -402,6 +402,20 @@ fn recipe(kind: GrainKind, rng: &mut Xs) -> Spec {
             lp_hz: 3000.0,
             ..base
         },
+        // A bird's wingbeat taking off (the wildlife's clatter, 12-11): a
+        // short soft burst of mid noise, papery, no tone, its band a
+        // little different each beat so a flock's burst flutters.
+        GrainKind::Wing => Spec {
+            len: rng.range(0.035, 0.06),
+            attack: 0.004,
+            noise: 0.55,
+            noise_tau: rng.range(0.012, 0.02),
+            band: rng.range(900.0, 1700.0),
+            q: 0.7,
+            band_end: 0.8,
+            lp_hz: 4500.0,
+            ..base
+        },
         // A walker killed (`TextureKind::Kill`, 2026-11-20): a tiny wet
         // pop, a sine blip whose pitch jumps up as it bursts (a bubble's
         // way) with a breath of noise. Replaced the starving crackle in a
@@ -844,7 +858,7 @@ impl Reverb {
 
 /// What the voice bank did: the counters a listening page puts beside each
 /// recording, because "did it fire" needs a number, not a recording.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct SynthStats {
     pub grains: u64,
     pub grains_by_texture: [u64; TextureKind::COUNT],
@@ -869,6 +883,29 @@ pub struct SynthStats {
     /// finite and cleared itself (`VoiceBank::recover`). Both should stay 0.
     pub refused: u64,
     pub recovers: u64,
+}
+
+// By hand: the mix meter's sources passed 32 with the wingbeat (12-11),
+// past what `Default` derives for an array.
+impl Default for SynthStats {
+    fn default() -> Self {
+        SynthStats {
+            grains: 0,
+            grains_by_texture: [0; TextureKind::COUNT],
+            verb_grains: 0,
+            bursts: 0,
+            alerts: 0,
+            heartbeats: 0,
+            stings: 0,
+            steals: 0,
+            samples: 0,
+            energy: [0.0; MIX_SOURCES],
+            limited: 0,
+            limit_min: 0.0,
+            refused: 0,
+            recovers: 0,
+        }
+    }
 }
 
 /// The mix meter's sources past the grains (`SynthStats::energy`).
