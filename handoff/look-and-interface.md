@@ -114,6 +114,20 @@ fauna tests. `LARDER_WILDLIFE_LOG=1` prints a tier A
 line every 30 frames (stirs, crossings per herd, tallies). Next: Scott's
 look notes; tier B/C wait on him.
 
+**Round 2 looks, 12-12** (Scott 04:01Z "improve wildlife visuals,
+animation, and variety"; thread "Improve wildlife looks, animation and
+variety", branch `claude/project-thread-2m0hck`,
+[report](../Reports/wildlife-looks-2026-12-12/README.md)): each planet's
+grazers and birds are its biome's kind (`Drawn::kin`, `view.wgsl` `an_kin`,
+`an_plume`), each animal its own markings (`Drawn::id`); grazers are lit
+tortoise-like shells with planted-foot steps and cropping heads, birds have
+long pointed wings whose beat shows in the light, ground birds sit folded,
+fish ripple the whole body (`an_fish_wave`), one grazer in four is young.
+`Drawn::tuck` (the behaviour thread's "into its shell") is drawn; that thread
+sets it. `Marks::animal` packs kin, id and tuck in the second colour word.
+Open: Scott's card on new kinds (raptors, waders, rock lizards; all three
+recommended); a 1070 timing of the new shading.
+
 **Five more behaviours, 12-12** (Scott 04:03Z "Brinstorm additional animal
 behaviors"; card 04:09Z "Top five together";
 [doc](https://claude.ai/artifact/Es91sovKFjmaprWpdgcA6c)): same thread and
@@ -121,7 +135,7 @@ branch, [report](../Reports/wildlife-behaviours-2026-12-12/README.md). Life
 comes back (`coming_back`, `back_spots`: ground the slime left 20-300 s
 ago and drained crystals, from `Now::charge`), birds mob a lone slime
 piece (`Slime::lone`, `Circle::mob`), into the shell (`Grazer::tucked`,
-`Drawn::tuck`, the pose drawn by the looks thread's #1343), sentinels
+`Drawn::tuck`, the pose drawn by round 2 looks), sentinels
 (`Herd::sentinel`, `SENT_REACH`) and the alarm between kinds (`head_calls`,
 `bird_calls`, `hooves`). 26 fauna tests. The tier A log line adds mobbing,
 in shells, on watch and five tallies. Split with the thread "Improve
