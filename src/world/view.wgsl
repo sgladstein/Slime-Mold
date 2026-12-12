@@ -10179,7 +10179,15 @@ fn animal_whole(b: u32, d: vec2<f32>, world: vec3<f32>, x: u32, y: u32) -> Beast
         // legs splayed out from under it in a tripod gait, a small head.
         let L = sz; let wd = 0.78 * sz;
         let moving = sp.x; let head = sp.y; let alarm = sp.z; let ph0 = p3 * 6.2831853;
-        o.shade = 120.0 / 255.0 * an_soft(an_ell(qs, vec2<f32>(0.62 * L, 0.62 * wd)));
+        // Wading a ford (12-11, Scott 22:45Z: "make a good looking shell
+        // that crossed the river"): `wet` how far down in the water (0
+        // dry), `damp` how wet the shell still is; bits 24-31 and 10-15 of
+        // `extra` (`Marks::animal`).
+        let wet = f32(marks[b + 11u] >> 24u) / 255.0;
+        let damp = f32((marks[b + 11u] >> 10u) & 63u) / 63.0;
+        // In the water its shadow falls on the surface, broken: mostly
+        // gone; its legs are under it, out of sight.
+        o.shade = 120.0 / 255.0 * an_soft(an_ell(qs, vec2<f32>(0.62 * L, 0.62 * wd))) * (1.0 - 0.85 * wet);
         let wl = max(0.6, 0.075 * sz);
         var leg = 1e9;
         for (var i = 0; i < 3; i++) {
@@ -10198,7 +10206,7 @@ fn animal_whole(b: u32, d: vec2<f32>, world: vec3<f32>, x: u32, y: u32) -> Beast
                 leg = min(leg, min(an_seg(q, root, knee), an_seg(q, knee, foot)));
             }
         }
-        o = an_over(o, GRAZER_LEG, an_cov(leg - 0.5 * wl));
+        o = an_over(o, GRAZER_LEG, an_cov(leg - 0.5 * wl) * (1.0 - wet));
         let hp = vec2<f32>(0.56 * L, 0.0);
         let hr = 0.2 * sz;
         o = an_over(o, GRAZER_HEAD, an_cov(an_ell(q - hp, vec2<f32>(hr * 1.1, hr * 0.95))));
@@ -10208,19 +10216,35 @@ fn animal_whole(b: u32, d: vec2<f32>, world: vec3<f32>, x: u32, y: u32) -> Beast
             let fe = min(an_seg(q, f0, hp + vec2<f32>(hr * 2.0, hr)), an_seg(q, f0, hp + vec2<f32>(hr * 2.0, -hr)));
             o = an_over(o, GRAZER_FEELER, an_cov(fe - 0.5 * fw) * min(1.0, head));
         }
-        o = an_over(o, SHELL * 0.55, an_cov(an_ell(q, vec2<f32>(0.5 * L, 0.5 * wd))));
+        // A wet shell is darker, and its lit dome glints.
+        let wk = 1.0 - 0.25 * damp;
+        o = an_over(o, SHELL * 0.55 * wk, an_cov(an_ell(q, vec2<f32>(0.5 * L, 0.5 * wd))));
         let inner = an_ell(q, vec2<f32>(0.45 * L, 0.45 * wd));
-        o = an_over(o, SHELL, an_cov(inner));
+        o = an_over(o, SHELL * wk, an_cov(inner));
         // The lit dome toward the light (screen top left).
         let lo = an_local(vec2<f32>(-0.12 * L, -0.12 * L), hd);
-        o = an_over(o, mix(SHELL, SHELL_LIT, 0.35), an_cov(an_ell(q - lo, vec2<f32>(0.22 * L, 0.2 * wd))));
+        o = an_over(o, mix(SHELL * wk, SHELL_LIT, 0.35 + 0.3 * damp), an_cov(an_ell(q - lo, vec2<f32>(0.22 * L, 0.2 * wd))));
+        if (damp > 0.05) {
+            o = an_over(o, SHELL_ALARM, an_cov(an_ell(q - lo * 1.3, vec2<f32>(0.07 * L, 0.05 * wd))) * 0.7 * damp);
+        }
         let pw = max(0.5, 0.05 * sz);
         var pl = 1e9;
         for (var k = 0; k < 2; k++) {
             let u = select(-0.15, 0.12, k == 1);
             pl = min(pl, an_seg(q, vec2<f32>(u * L, 0.42 * wd), vec2<f32>((u + 0.05) * L, -0.42 * wd)));
         }
-        o = an_over(o, SHELL * 0.55, an_cov(pl - 0.5 * pw) * an_cov(inner));
+        o = an_over(o, SHELL * 0.55 * wk, an_cov(pl - 0.5 * pw) * an_cov(inner));
+        if (wet > 0.0) {
+            // The water over its skirt: the lit water under the pixel
+            // (ripples and all) laid back over the shell's rim, the deeper
+            // it wades the more of the shell under it; and the bright line
+            // where the surface meets the shell.
+            let lw = 1.0 - 0.35 * wet;
+            let line = an_ell(q, vec2<f32>(0.5 * L * lw, 0.5 * wd * lw));
+            let skirt = smoothstep(-0.8, 0.8, line) * an_cov(an_ell(q, vec2<f32>(0.5 * L, 0.5 * wd)));
+            o = an_over(o, world * 0.9, skirt * min(1.0, 0.6 + 0.4 * wet));
+            o = an_over(o, min(world * 1.5 + vec3<f32>(30.0), vec3<f32>(235.0)), an_cov(abs(line) - 0.45) * 0.55 * min(1.0, 2.0 * wet));
+        }
         // Alarm: the shell's pale fringe flares (a real state, the fear).
         if (alarm > 0.05) {
             o = an_over(o, mix(SHELL, SHELL_ALARM, alarm), an_cov(an_ell(q - vec2<f32>(-0.4 * L, 0.0), vec2<f32>(0.12 * L, 0.34 * wd))));

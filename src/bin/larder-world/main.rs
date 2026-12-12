@@ -3082,12 +3082,16 @@ impl App {
             // The soldiers in water press it down where they stand, so the
             // ones walking through it leave wakes (`View::set_waders`).
             let d = &g.world.e.dish;
-            let waders: Vec<(f32, f32, f32)> = g
+            let mut waders: Vec<(f32, f32, f32)> = g
                 .soldiers
                 .iter()
                 .filter(|s| s.alive && s.x >= 0.0 && s.y >= 0.0 && s.x < d.w as f32 && s.y < d.h as f32 && d.wet.get(s.y as usize * d.w + s.x as usize).copied().unwrap_or(false))
                 .map(|s| (s.x, s.y, WADER_R))
                 .collect();
+            // and the grazers wading a ford (`wildlife.rs`, 12-11)
+            if let Some(w) = self.wildlife.as_ref() {
+                waders.extend_from_slice(&w.waders);
+            }
             v.set_waders(&waders);
             v.set_alarm_side((g.world.e.done % 2) as u32);
             // The lure's field as rings on the ground (Look and

@@ -286,6 +286,7 @@ struct Makings {
     trees: Vec<((f32, f32), f32)>,
     landing: Option<(f32, f32)>,
     elev: Vec<u16>,
+    deep: Vec<bool>,
     nests: Vec<(f32, f32)>,
     flora: Option<u8>,
     seed: u64,
@@ -311,6 +312,7 @@ impl Makings {
             trees: d.trunks(),
             landing: g.world.landing(),
             elev: d.elev.clone(),
+            deep: if d.soil.is_empty() { Vec::new() } else { (0..d.w * d.h).map(|i| d.deep(i)).collect() },
             // the slime's starts are dish cells
             nests: d.homes.iter().map(|&(x, y)| (x * scale, y * scale)).collect(),
             flora: d.flora_of,
@@ -339,6 +341,7 @@ impl Makings {
             trees: &self.trees,
             landing: self.landing,
             elev: &self.elev,
+            deep: &self.deep,
             nests: &self.nests,
             flora: self.flora,
             seed: self.seed,
@@ -388,6 +391,9 @@ pub(super) struct Wildlife {
     /// Flocks put up by the slime, its front or a fire, for the sound:
     /// where (world cells) and how many birds (`App::hear` takes them).
     pub(super) wings: Vec<((f32, f32), u32)>,
+    /// Grazers wading a ford (world cells, reach), pressed into the
+    /// water's ripples with the soldiers (`View::set_waders`).
+    pub(super) waders: Vec<(f32, f32, f32)>,
     /// Shots and bullets as `Now` takes them (kept to save allocating).
     shots: Vec<Shot>,
     bullets: Vec<Bullet>,
@@ -457,6 +463,7 @@ pub(super) fn frame(w: &mut Option<Wildlife>, g: &Game<GpuWorld>, depth: &[u8], 
         senses: Senses::new(),
         turrets: Vec::new(),
         wings: Vec::new(),
+        waders: Vec::new(),
         shots: Vec::new(),
         bullets: Vec::new(),
         soldiers: Vec::new(),
@@ -584,6 +591,8 @@ fn draw(x: &mut Wildlife, t: f32, t0: std::time::Instant) {
     x.ground.clear();
     x.air.clear();
     fauna.drawn(&mut x.ground, &mut x.air);
+    x.waders.clear();
+    fauna.waders(&mut x.waders);
     // Each frame's animals as drawn, one line a frame (`LARDER_WILDLIFE_DUMP=FILE`:
     // for checking a film; kind x y heading size p0..p3, world cells).
     if let Some(path) = &env().dump {

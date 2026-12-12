@@ -68,6 +68,9 @@ pub struct Ground<'a> {
     /// The land's height a fine cell (`BigDish::elev`: 0-65535 for 0 to
     /// `ELEV`), empty when flat.
     pub elev: &'a [u16],
+    /// Deep water a fine cell (`BigDish::deep`; empty: none): no ford
+    /// crosses it, as no soldier stands in it.
+    pub deep: &'a [bool],
     /// Where the slime starts (its nests), fine cells: animals are not
     /// put where it will be in the first seconds.
     pub nests: &'a [(f32, f32)],
@@ -230,6 +233,10 @@ pub struct Drawn {
     /// How much of it shows, 0-1 (a bird dropping into the leaves or
     /// rising out of them).
     pub fade: f32,
+    /// A grazer wading (12-11): how far down in the water, 0-1, and how
+    /// wet its shell still is, 0-1 (it dries over some seconds out).
+    pub wet: f32,
+    pub damp: f32,
 }
 
 // ------------------------------------------------------------ numbers
@@ -360,14 +367,8 @@ fn edt(w: usize, h: usize, feature: impl Fn(usize) -> bool) -> Vec<f32> {
 /// 12-11: a straight-line distance pinned herds against cliffs with the
 /// river behind them).
 fn walk_to_water(w: usize, h: usize, wet: &[bool], rock: &[bool], most: f32) -> Vec<f32> {
-    use std::cmp::Reverse;
-    use std::collections::BinaryHeap;
-    let mut d = vec![f32::INFINITY; w * h];
-    if !wet.iter().any(|&x| x) {
-        return d;
-    }
-    let mut heap = BinaryHeap::new();
     let open = |i: usize| !wet[i] && !rock[i];
+    let mut from = Vec::new();
     for y in 0..h {
         for x in 0..w {
             let i = y * w + x;
@@ -376,9 +377,25 @@ fn walk_to_water(w: usize, h: usize, wet: &[bool], rock: &[bool], most: f32) -> 
             }
             let by = (x > 0 && wet[i - 1]) || (x + 1 < w && wet[i + 1]) || (y > 0 && wet[i - w]) || (y + 1 < h && wet[i + w]);
             if by {
-                d[i] = 0.0;
-                heap.push(Reverse((0u32, i as u32)));
+                from.push(i);
             }
+        }
+    }
+    walk_from(w, h, wet, rock, &from, most)
+}
+
+/// How far each cell is from the nearest of `from` by dry, open ground
+/// (8-way), out to `most` (beyond: infinite).
+fn walk_from(w: usize, h: usize, wet: &[bool], rock: &[bool], from: &[usize], most: f32) -> Vec<f32> {
+    use std::cmp::Reverse;
+    use std::collections::BinaryHeap;
+    let mut d = vec![f32::INFINITY; w * h];
+    let mut heap = BinaryHeap::new();
+    let open = |i: usize| !wet[i] && !rock[i];
+    for &i in from {
+        if i < w * h && open(i) {
+            d[i] = 0.0;
+            heap.push(Reverse((0u32, i as u32)));
         }
     }
     const STEPS: [(i32, i32, f32); 8] = [(1, 0, 1.0), (-1, 0, 1.0), (0, 1, 1.0), (0, -1, 1.0), (1, 1, 1.414), (1, -1, 1.414), (-1, 1, 1.414), (-1, -1, 1.414)];
@@ -456,6 +473,108 @@ struct Land {
     /// How far to the water's edge by dry, open ground, animal cells, out
     /// to `DRINK_R` + 10 (beyond: infinite); empty without water.
     d_drink: Vec<f32>,
+    /// Where a herd can wade across (12-11, restored at Scott's 22:45Z
+    /// "why you couldn't make a good looking shell that crossed the
+    /// river"), and the water cells of their lines, a cell and a half
+    /// either side.
+    fords: Vec<Ford>,
+    ford: Vec<bool>,
+}
+
+/// A shallow crossing: dry, open bank at `a` and `b`, three cells back
+/// from the water, the water between no wider than `FORD_W`, slow, not
+/// deep and with no stone in it.
+#[derive(Clone, Copy, Debug)]
+struct Ford {
+    a: (f32, f32),
+    b: (f32, f32),
+    mid: (f32, f32),
+}
+
+/// The widest water a herd wades, animal cells (a shell is 2-3.5 long),
+/// and the fastest current (`look::river_flow`'s level 4 of 7).
+const FORD_W: f32 = 7.0;
+const FORD_CUR: f32 = 1.6;
+
+/// The fords of a map: from water cells every three, the shortest way
+/// across to dry ground, kept when it is narrow, slow and shallow, with
+/// open bank five cells deep both sides, 16 cells and more from another.
+fn fords_of(w: usize, h: usize, wet: &[bool], rock: &[bool], deep: &[bool], cur: &[(f32, f32)]) -> (Vec<Ford>, Vec<bool>) {
+    let mut out: Vec<Ford> = Vec::new();
+    let mut mask = vec![false; w * h];
+    let at = |x: f32, y: f32| -> Option<usize> { (x >= 1.0 && y >= 1.0 && x < w as f32 - 1.0 && y < h as f32 - 1.0).then(|| y as usize * w + x as usize) };
+    let bad = |i: usize| rock[i] || deep.get(i).copied().unwrap_or(false) || hyp(cur[i].0, cur[i].1) > FORD_CUR;
+    for y in (2..h.saturating_sub(2)).step_by(3) {
+        for x in (2..w.saturating_sub(2)).step_by(3) {
+            let i = y * w + x;
+            if !wet[i] || bad(i) {
+                continue;
+            }
+            let (cx, cy) = (x as f32 + 0.5, y as f32 + 0.5);
+            let mut best: Option<(f32, f32, f32, f32)> = None;
+            for k in 0..8 {
+                let a = k as f32 * PI / 8.0;
+                let (ca, sa) = (a.cos(), a.sin());
+                let mut span = [0.0f32; 2];
+                let mut ok = true;
+                for (side, sg) in [1.0f32, -1.0].into_iter().enumerate() {
+                    let mut r = 0.5;
+                    loop {
+                        let Some(j) = at(cx + ca * r * sg, cy + sa * r * sg) else {
+                            ok = false;
+                            break;
+                        };
+                        if !wet[j] {
+                            break;
+                        }
+                        if bad(j) || r > FORD_W {
+                            ok = false;
+                            break;
+                        }
+                        r += 0.5;
+                    }
+                    span[side] = r;
+                    if !ok {
+                        break;
+                    }
+                }
+                if ok && span[0] + span[1] <= FORD_W && best.is_none_or(|b| span[0] + span[1] < b.0 + b.1) {
+                    best = Some((span[0], span[1], ca, sa));
+                }
+            }
+            let Some((s0, s1, ca, sa)) = best else { continue };
+            // open, dry bank five cells deep on both sides: a crossing, not
+            // a step onto a spit
+            let dry = |r: f32, sg: f32| at(cx + ca * r * sg, cy + sa * r * sg).is_some_and(|j| !wet[j] && !rock[j]);
+            if !(dry(s0 + 1.5, 1.0) && dry(s0 + 3.0, 1.0) && dry(s0 + 5.0, 1.0) && dry(s1 + 1.5, -1.0) && dry(s1 + 3.0, -1.0) && dry(s1 + 5.0, -1.0)) {
+                continue;
+            }
+            let mid = (cx + ca * (s0 - s1) * 0.5, cy + sa * (s0 - s1) * 0.5);
+            if out.iter().any(|f| hyp(f.mid.0 - mid.0, f.mid.1 - mid.1) < 16.0) {
+                continue;
+            }
+            let a = (cx + ca * (s0 + 3.0), cy + sa * (s0 + 3.0));
+            let b = (cx - ca * (s1 + 3.0), cy - sa * (s1 + 3.0));
+            out.push(Ford { a, b, mid });
+            // its line's water, a cell and a half either side
+            let n = (hyp(b.0 - a.0, b.1 - a.1) * 2.0) as usize + 1;
+            for k in 0..=n {
+                let f = k as f32 / n as f32;
+                let (px, py) = (a.0 + (b.0 - a.0) * f, a.1 + (b.1 - a.1) * f);
+                for oy in -2..=2 {
+                    for ox in -2..=2 {
+                        let (qx, qy) = (px + ox as f32 * 0.75, py + oy as f32 * 0.75);
+                        if let Some(j) = at(qx, qy) {
+                            if wet[j] && !bad(j) {
+                                mask[j] = true;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    (out, mask)
 }
 
 impl Land {
@@ -533,7 +652,9 @@ impl Land {
         let d_crys = edt(w, h, |i| crys[i]);
         let elev: Vec<f32> = if g.elev.is_empty() { Vec::new() } else { (0..w * h).map(|i| g.elev.get(fine[i]).copied().unwrap_or(0) as f32 / 65535.0 * ELEV).collect() };
         let d_drink = walk_to_water(w, h, &wet, &rock, DRINK_R + 10.0);
-        Land { w, h, wet, rock, d_in, d_out, d_rock, d_crys, plant_s, cur, stone, plant, elev, d_drink }
+        let deep: Vec<bool> = if g.deep.is_empty() { Vec::new() } else { (0..w * h).map(|i| get(g.deep, i)).collect() };
+        let (fords, ford) = fords_of(w, h, &wet, &rock, &deep, &cur);
+        Land { w, h, wet, rock, d_in, d_out, d_rock, d_crys, plant_s, cur, stone, plant, elev, d_drink, fords, ford }
     }
 
     /// The land's height at (x, y), fine cells (0 when flat).
@@ -1029,7 +1150,30 @@ const CIRCLE_PACE: f32 = 27.0;
 struct Herd {
     thirst_at: f32,
     drink: Option<Drink>,
+    /// A crossing under way (`Fauna::crossing`), and when to look for one.
+    cross: Option<Cross>,
+    cross_at: f32,
+    /// Trailing the squad (`Fauna::trailing`) until when, and when it may
+    /// next.
+    follow: Option<f32>,
+    follow_at: f32,
 }
+
+/// A herd's crossing: ford `k` (from its `b` side when `flip`), begun at
+/// `from`.
+#[derive(Clone, Copy, Debug)]
+struct Cross {
+    k: usize,
+    flip: bool,
+    from: f32,
+}
+
+/// A grazer's part in its herd's crossing: none; on its way to the near
+/// bank; in the water (or on the last of the line); over.
+const WADE_NONE: u8 = 0;
+const WADE_TO: u8 = 1;
+const WADE_IN: u8 = 2;
+const WADE_OVER: u8 = 3;
 
 #[derive(Clone, Copy, Debug)]
 struct Drink {
@@ -1068,7 +1212,20 @@ struct Fish {
     rise: f32,
     after: f32,
     drop: f32,
+    /// In still water (12-11): its own forward speed, cells a second; the
+    /// stroke it is in (`STROKE_BEAT`, `_GLIDE`, `_HOVER`) and the seconds
+    /// left of it; the heading it is turning to; and how hard its tail
+    /// beats, 0-1 (1 always in a current, where it swims to hold).
+    spd: f32,
+    stroke: u8,
+    stroke_t: f32,
+    aim: f32,
+    thrust: f32,
 }
+
+const STROKE_BEAT: u8 = 0;
+const STROKE_GLIDE: u8 = 1;
+const STROKE_HOVER: u8 = 2;
 
 // ---------------------------------------------------------------- grazers
 #[derive(Clone)]
@@ -1105,6 +1262,14 @@ struct Grazer {
     watch: Option<(f32, f32, f32)>,
     /// At the water's edge, drinking.
     drinking: bool,
+    /// Its part in a crossing (`WADE_*`), the ford it is wading (and
+    /// from which side), its pause at the edge, s, and how far down in the
+    /// water and how wet it is (`Drawn::wet`, `damp`).
+    wade: u8,
+    ford: Option<(usize, bool)>,
+    pause: f32,
+    wet: f32,
+    damp: f32,
 }
 
 // ------------------------------------------------------------- the whole
@@ -1130,6 +1295,9 @@ pub struct Fauna {
     wading: Vec<(f32, f32, f32)>,
     prev: Vec<Option<(f32, f32)>>,
     moving: Vec<bool>,
+    /// Where the squad's middle has been (animal cells, when), a sample
+    /// each 2 s over the last 40, for a herd that trails it.
+    trail: Vec<(f32, f32, f32)>,
     prev_t: f32,
     /// Who fired lately (shot origins and when).
     shooters: Vec<(f32, f32, f32)>,
@@ -1167,6 +1335,8 @@ pub struct Fauna {
     heat: Pts,
     /// Each herd's thirst.
     herds: Vec<Herd>,
+    /// For a herd crossing: the walk to its ford's near bank (`walk_from`).
+    cross_ways: Vec<Option<Vec<f32>>>,
     /// Turrets standing, animal cells.
     turrets: Vec<(f32, f32)>,
     /// Where shots were fired or landed lately (animal cells, when), for
@@ -1179,6 +1349,10 @@ pub struct Fauna {
     /// last was.
     flushes: Vec<((f32, f32), u32)>,
     clatter_t: f32,
+    /// Counts for the log: clatters, circles begun, drinks taken, wall
+    /// sittings, herds driven by the front, by fire, crossings made,
+    /// trails followed.
+    tally: [u32; 8],
 }
 
 impl Fauna {
@@ -1206,6 +1380,7 @@ impl Fauna {
             wading: Vec::new(),
             prev: Vec::new(),
             moving: Vec::new(),
+            trail: Vec::new(),
             prev_t: now.t,
             shooters: Vec::new(),
             shooter_pts: Pts::new(w, h),
@@ -1231,12 +1406,14 @@ impl Fauna {
             ripe: Vec::new(),
             heat: Pts::new(w, h),
             herds: Vec::new(),
+            cross_ways: Vec::new(),
             turrets: Vec::new(),
             shot_log: Vec::new(),
             wall_cells: Vec::new(),
             wall_ban: Vec::new(),
             flushes: Vec::new(),
             clatter_t: f32::NEG_INFINITY,
+            tally: [0; 8],
         };
         f.wall_cells = f.walls_of();
         if let Some(bare) = now.bare {
@@ -1262,7 +1439,9 @@ impl Fauna {
         let herds = f.grazers.iter().map(|g| g.herd + 1).max().unwrap_or(0);
         for _ in 0..herds {
             let at = now.t + 40.0 + 140.0 * f.rng.f();
-            f.herds.push(Herd { thirst_at: at, drink: None });
+            let cross_at = now.t + 30.0 + 120.0 * f.rng.f();
+            let follow_at = now.t + 20.0 + 60.0 * f.rng.f();
+            f.herds.push(Herd { thirst_at: at, drink: None, cross: None, cross_at, follow: None, follow_at });
         }
         f
     }
@@ -1300,7 +1479,7 @@ impl Fauna {
         p.sort_by(|a, b| a.partial_cmp(b).unwrap());
         let q = |k: f32| p[((p.len() - 1) as f32 * k) as usize];
         format!(
-            "plant_s p10 {:.2} p50 {:.2} p90 {:.2}; >0.35 {:.2}; dry {:.2}; d_out>2 {:.2}; d_rock>3 {:.2}; d_crys>10 {:.2}; wet {:.3}; moving {:.3}; shallow+moving {:.4}; slime cells {:.3}",
+            "plant_s p10 {:.2} p50 {:.2} p90 {:.2}; >0.35 {:.2}; dry {:.2}; d_out>2 {:.2}; d_rock>3 {:.2}; d_crys>10 {:.2}; wet {:.3}; moving {:.3}; shallow+moving {:.4}; slime cells {:.3}; fords {}; fish in still water {}",
             q(0.1), q(0.5), q(0.9),
             share(&|i| l.plant_s[i] > 0.35),
             share(&|i| !l.wet[i] && !l.rock[i]),
@@ -1311,6 +1490,8 @@ impl Fauna {
             share(&|i| hyp(l.cur[i].0, l.cur[i].1) > 0.3),
             share(&|i| l.d_in[i] > 1.5 && l.d_in[i] < 3.0 && hyp(l.cur[i].0, l.cur[i].1) > 0.3),
             share(&|i| self.slime.walk.get(i).is_some_and(|&v| v > 0.0)),
+            l.fords.len(),
+            self.fish.iter().filter(|f| hyp(l.cur(f.x, f.y).0, l.cur(f.x, f.y).1) <= 0.1).count(),
         )
     }
 
@@ -1325,13 +1506,48 @@ impl Fauna {
         let circling = self.flocks.iter().filter(|f| f.circle.is_some()).count();
         let walls = self.birds.iter().filter(|b| b.on_wall.is_some()).count();
         let watching = self.grazers.iter().filter(|g| g.watch.is_some()).count();
+        let u = self.u;
+        let mid = |p: &mut dyn Iterator<Item = (f32, f32)>| {
+            let (mut x, mut y, mut n) = (0.0f32, 0.0f32, 0.0f32);
+            for q in p {
+                x += q.0;
+                y += q.1;
+                n += 1.0;
+            }
+            if n > 0.0 {
+                format!(" @{:.0},{:.0}", x / n * u, y / n * u)
+            } else {
+                String::new()
+            }
+        };
+        let l = if launch > 0 { mid(&mut self.launch.iter().copied()) } else { String::new() };
+        let r = mid(&mut self.ripe.iter().map(|r| (r.0, r.1)));
+        let wb = mid(&mut self.birds.iter().filter(|b| b.on_wall.is_some()).map(|b| (b.x, b.y)));
+        let dr = mid(&mut self.grazers.iter().filter(|g| self.herds.get(g.herd).is_some_and(|h| h.drink.is_some())).map(|g| (g.x, g.y)));
+        let ci = mid(&mut self.flocks.iter().filter_map(|f| f.circle).map(|c| (c.x, c.y)));
+        let wading = self.grazers.iter().filter(|g| g.wade == WADE_IN).count();
+        let wd = mid(&mut self.grazers.iter().filter(|g| g.wade == WADE_IN).map(|g| (g.x, g.y)));
+        let crossing = self.herds.iter().filter(|h| h.cross.is_some()).count();
+        let mut cross_seen = String::new();
+        for (hk, h) in self.herds.iter().enumerate() {
+            if let Some(c) = h.cross {
+                let (s0, _) = self.ford_ends(c.k, c.flip);
+                cross_seen += &format!(" [herd {hk} ford {} at {:.0},{:.0}:", c.k, s0.0 * u, s0.1 * u);
+                for g in self.grazers.iter().filter(|g| g.herd == hk) {
+                    cross_seen += &format!(" {}/{:.1}/{:.0}", g.wade, g.fear, hyp(g.x - s0.0, g.y - s0.1));
+                }
+                cross_seen += "]";
+            }
+        }
         format!(
-            "tier A: launch {launch}, holds {}, lunge {}, ripe {}, heads up {watching}, burning {}, herds drinking {drinking} ({at_water} at the water), circling {circling}, on walls {walls}, wall cells {}",
+            "tier A: launch {launch}{l}, holds {}, lunge {}, ripe {}{r}, heads up {watching}, burning {}, herds drinking {drinking}{dr} ({at_water} at the water), crossing {crossing}{cross_seen} ({wading} wading{wd}) of {} fords, circling {circling}{ci}, on walls {walls}{wb}, wall cells {}; so far {:?} (clatters, circles, drinks, wall sittings, grazers bolting from the front, from fire, crossings, trails)",
             self.holds.len(),
             self.lunge.is_some() as u8,
             self.ripe.len(),
             self.heat.pts.len(),
-            self.wall_cells.len()
+            self.land.fords.len(),
+            self.wall_cells.len(),
+            self.tally
         )
     }
 
@@ -1442,29 +1658,42 @@ impl Fauna {
 
     fn place_fish(&mut self, away: &[(f32, f32)]) {
         let (w, h) = (self.land.w, self.land.h);
-        // Fish lie in the shallows of moving water, out of the strongest run.
-        let mut cells: Vec<(f32, f32)> = Vec::new();
-        for y in (0..h).step_by(2) {
-            for x in (0..w).step_by(2) {
-                let i = y * w + x;
-                let d = self.land.d_in[i];
-                let (cx, cy) = self.land.cur[i];
-                if d > 1.5 && d < 3.0 && hyp(cx, cy) > 0.3 {
-                    let (px, py) = (x as f32 + 0.5, y as f32 + 0.5);
-                    if Self::far_from(away, px, py, 20.0) && self.land.inside(px, py, 4.0) {
-                        cells.push((px, py));
+        // Fish lie in the shallows of moving water, out of the strongest
+        // run; and (12-11, Scott 22:45Z: "I don't understand why a fish
+        // couldn't swim in slack water") in the shallows of still water,
+        // where they swim about in beat and glide (`step_fish`). Fewer
+        // there: a pond is not a river's run of lies.
+        let mut centres: Vec<(f32, f32)> = Vec::new();
+        for still in [false, true] {
+            let mut cells: Vec<(f32, f32)> = Vec::new();
+            for y in (0..h).step_by(2) {
+                for x in (0..w).step_by(2) {
+                    let i = y * w + x;
+                    let d = self.land.d_in[i];
+                    let c = hyp(self.land.cur[i].0, self.land.cur[i].1);
+                    if d > 1.5 && d < 3.0 && if still { c <= 0.1 } else { c > 0.3 } {
+                        let (px, py) = (x as f32 + 0.5, y as f32 + 0.5);
+                        if Self::far_from(away, px, py, 20.0) && self.land.inside(px, py, 4.0) {
+                            cells.push((px, py));
+                        }
                     }
                 }
             }
+            if cells.is_empty() {
+                continue;
+            }
+            self.place_shoals(&cells, &mut centres, still);
         }
-        if cells.is_empty() {
-            return;
-        }
+    }
+
+    /// Shoals in `cells` (every fourth shallow cell), 18 cells apart.
+    fn place_shoals(&mut self, cells: &[(f32, f32)], centres: &mut Vec<(f32, f32)>, still: bool) {
         // The mock-up put 2 to 5 shoals in a view's stretch of river; these
-        // cells are every fourth, so one for each 200 shallow cells.
-        let shoals = (cells.len() / 50).clamp(1, 40);
-        let mut centres: Vec<(f32, f32)> = Vec::new();
-        for k in 0..shoals {
+        // cells are every fourth, so one for each 200 shallow cells (each
+        // 400 in still water, at most 12).
+        let shoals = if still { (cells.len() / 100).clamp(1, 12) } else { (cells.len() / 50).clamp(1, 40) };
+        for _ in 0..shoals {
+            let k = self.fish.iter().map(|f| f.shoal + 1).max().unwrap_or(0);
             let mut c = None;
             for _ in 0..40 {
                 let p = cells[self.rng.int(0, cells.len())];
@@ -1513,6 +1742,11 @@ impl Fauna {
                     rise: 0.0,
                     after: 0.0,
                     drop: 0.0,
+                    spd: 0.0,
+                    stroke: STROKE_GLIDE,
+                    stroke_t: self.rng.f() * 1.5,
+                    aim: h,
+                    thrust: 1.0,
                 };
                 self.fish.push(fish);
             }
@@ -1595,6 +1829,11 @@ impl Fauna {
                     stirred: false,
                     watch: None,
                     drinking: false,
+                    wade: WADE_NONE,
+                    ford: None,
+                    pause: 0.0,
+                    wet: 0.0,
+                    damp: 0.0,
                 };
                 self.grazers.push(g);
             }
@@ -1823,6 +2062,16 @@ impl Fauna {
             }
         }
         self.soldiers.set(now.soldiers.iter().filter(|s| s.2).map(|s| (s.0 / u, s.1 / u)));
+        if self.trail.last().is_none_or(|p| now.t - p.2 >= 2.0 || now.t < p.2) {
+            let alive: Vec<(f32, f32)> = now.soldiers.iter().filter(|s| s.2).map(|s| (s.0 / u, s.1 / u)).collect();
+            if alive.is_empty() {
+                self.trail.clear();
+            } else {
+                let k = alive.len() as f32;
+                self.trail.push((alive.iter().map(|p| p.0).sum::<f32>() / k, alive.iter().map(|p| p.1).sum::<f32>() / k, now.t));
+                self.trail.retain(|p| now.t - p.2 <= 40.0 && p.2 <= now.t);
+            }
+        }
         // Who splashes along: soldiers that moved over 2 cells a second
         // since the last step (the window draws several frames a step).
         if self.prev.len() != now.soldiers.len() {
@@ -1850,6 +2099,12 @@ impl Fauna {
             let p = (s.0 / u, s.1 / u);
             if s.2 && self.land.wet(p.0, p.1) {
                 self.wading.push((p.0, p.1, if self.moving[k] { 1.0 } else { 0.45 }));
+            }
+        }
+        // a herd wading a ford puts the fish off it too
+        for g in &self.grazers {
+            if g.wade == WADE_IN && self.land.wet(g.x, g.y) {
+                self.wading.push((g.x, g.y, 0.6));
             }
         }
         let t1 = now.t;
@@ -2099,6 +2354,7 @@ impl Fauna {
             if n >= 3 {
                 self.flushes.push(((bx * self.u, by * self.u), n));
                 self.clatter_t = t;
+                self.tally[0] += 1;
             }
         }
         let Some(k) = b.roost.and_then(|r| r.tree) else { return };
@@ -2118,6 +2374,7 @@ impl Fauna {
         let way = if self.rng.f() < 0.5 { 1.0 } else { -1.0 };
         let until = t + 1.5 + passes * TAU * r / CIRCLE_PACE;
         self.flocks[fl].circle = Some(Circle { x: tr.x, y: tr.y, r, way, until });
+        self.tally[1] += 1;
     }
 
     /// Circles end on time, or at once when a soldier comes within 45 of
@@ -2255,6 +2512,7 @@ impl Fauna {
                     let mut pick = mem.clone();
                     let mut taken: Vec<(f32, f32)> = Vec::new();
                     let stay = 25.0 + 20.0 * self.rng.f();
+                    self.tally[3] += 1;
                     for j in 0..go {
                         let r = self.rng.int(j, pick.len());
                         pick.swap(j, r);
@@ -2299,8 +2557,10 @@ impl Fauna {
                 if !self.line_clear((hx, hy), (tr.x, tr.y), 30.0) {
                     continue;
                 }
-                // a crown not landed in yet before one that has
-                let sc = self.used[tk] as f32 + self.rng.f();
+                // a crown not landed in yet before one that has, and a
+                // higher one before a lower (12-11)
+                let ridge = 0.6 * ((self.land.elev(tr.x, tr.y) - self.land.elev(hx, hy)) / 8.0).clamp(-1.0, 1.0);
+                let sc = self.used[tk] as f32 + self.rng.f() - ridge;
                 if best.is_none_or(|b| sc < b.1) {
                     best = Some((tk, sc));
                 }
@@ -2692,7 +2952,9 @@ impl Fauna {
             let want = b.cruise.min(2.0 + d * 1.1);
             ax += (dx / d.max(0.5) * want - b.vx) * 2.2;
             ay += (dy / d.max(0.5) * want - b.vy) * 2.2;
-            if d < 1.5 {
+            // into the leaves anywhere near its spot; onto a wall's top,
+            // on it (a wall is two cells across)
+            if d < if b.on_wall.is_some() { 0.35 } else { 1.5 } {
                 b.state = Wing::Perch;
                 b.vx = 0.0;
                 b.vy = 0.0;
@@ -2794,7 +3056,11 @@ impl Fauna {
             if self.stirs.iter().any(|s| hyp(s.x - tr.x, s.y - tr.y) < STIR_R * 1.5) || self.heat_near(tr.x, tr.y, 20.0).is_some() {
                 continue;
             }
-            let sc = n_s + d * 0.4 + self.rng.f() * 10.0 + 25.0 * self.used[tk] as f32;
+            // and from high crowns, where they see far (12-11, restored
+            // from the review's cut): a crown 8 cells up the slope is worth
+            // flying 25 cells further for
+            let ridge = 10.0 * ((self.land.elev(tr.x, tr.y) - self.land.elev(b.x, b.y)) / 8.0).clamp(-1.0, 1.0);
+            let sc = n_s + d * 0.4 + self.rng.f() * 10.0 + 25.0 * self.used[tk] as f32 - ridge;
             if best.is_none_or(|x| sc < x.1) {
                 best = Some((tk, sc));
             }
@@ -2953,6 +3219,138 @@ impl Fauna {
         self.land.inside(x, y, 0.0) && self.land.wet(x, y) && !self.land.rock(x, y) && self.land.at(&self.land.d_in, x, y) >= deep
     }
 
+    /// A fish in still water (12-11; Scott 22:49Z: "That doesn't sound
+    /// realistic for how a fish should swim in still or moving water"):
+    /// with no current to face, it swims where it points, in beat and
+    /// glide as small fish do: a few quick tail beats up to 2.6-3.6 cells
+    /// a second, then a coast that slows, its turns gentle curves, quicker
+    /// the faster it goes; now and then it stops to hover, sculling, and
+    /// turns slowly on the spot. Its shoal keeps loosely together and heads
+    /// much the same way, in the shallows near the bank where the bed
+    /// shows. Its way over the bed is along its heading: it never drifts
+    /// sideways. The velocity it wants, and how fast it takes it.
+    fn slack(&mut self, i: usize, f: &mut Fish, dt: f32) -> ((f32, f32), f32) {
+        // no lie to hold: one taken where it is, should it swim into a
+        // current
+        f.sx = f.x;
+        f.sy = f.y;
+        f.surge = 0.0;
+        f.drop = 0.0;
+        f.rise = 0.0;
+        f.stroke_t -= dt;
+        if f.stroke_t <= 0.0 {
+            if f.stroke == STROKE_BEAT {
+                f.stroke = STROKE_GLIDE;
+                f.stroke_t = 0.6 + 0.9 * self.rng.f();
+            } else if f.stroke == STROKE_GLIDE && self.rng.f() < 0.12 {
+                f.stroke = STROKE_HOVER;
+                f.stroke_t = 1.5 + 2.0 * self.rng.f();
+                f.aim = self.slack_aim(i, f);
+            } else {
+                f.stroke = STROKE_BEAT;
+                f.stroke_t = 0.25 + 0.35 * self.rng.f();
+                f.aim = self.slack_aim(i, f);
+            }
+        }
+        // the bank, a stone or the deep ahead on its way: it curves off
+        // now, not at its next beat
+        if let Some(a) = self.slack_line(f.x, f.y, f.aim) {
+            f.aim = a;
+        }
+        match f.stroke {
+            STROKE_BEAT => {
+                let top = 2.6 + ((f.len - 1.9) / 0.9).clamp(0.0, 1.0);
+                f.spd += (top - f.spd) * (5.0 * dt).min(1.0);
+                f.thrust = (f.thrust + 6.0 * dt).min(1.0);
+            }
+            STROKE_GLIDE => {
+                f.spd *= (-dt / 0.9).exp();
+                f.thrust = (f.thrust - 4.0 * dt).max(0.12);
+            }
+            _ => {
+                f.spd *= (-dt / 0.35).exp();
+                f.thrust = (f.thrust - 4.0 * dt).max(0.2);
+            }
+        }
+        // a shoal mate close ahead: it eases off rather than pass through
+        let (ca, sa) = (f.h.cos(), f.h.sin());
+        for (j, o) in self.fish.iter().enumerate() {
+            if j == i {
+                continue;
+            }
+            let (dx, dy) = (o.x - f.x, o.y - f.y);
+            let along = dx * ca + dy * sa;
+            if along > 0.0 && along < 2.4 && (dx * -sa + dy * ca).abs() < 1.0 {
+                f.spd = f.spd.min(hyp(o.vx, o.vy).max(0.4));
+            }
+        }
+        let dh = wrap(f.aim - f.h);
+        let rate = if f.stroke == STROKE_HOVER { 0.9 } else { 0.6 + 0.7 * f.spd };
+        f.h = wrap(f.h + dh.clamp(-rate * dt, rate * dt));
+        ((f.h.cos() * f.spd, f.h.sin() * f.spd), 20.0)
+    }
+
+    /// The way a fish in still water turns to at a beat: its own way a
+    /// little off where it heads, its shoal's way and middle, and back
+    /// toward its home water when far from it; then the nearest clear line.
+    fn slack_aim(&mut self, i: usize, f: &Fish) -> f32 {
+        let a = f.h + self.rng.normal() * 0.45;
+        let (mut wx, mut wy) = (a.cos(), a.sin());
+        let (mut hx, mut hy, mut cx, mut cy, mut k) = (0.0f32, 0.0f32, 0.0f32, 0.0f32, 0.0f32);
+        for (j, o) in self.fish.iter().enumerate() {
+            if j == i || o.shoal != f.shoal {
+                continue;
+            }
+            let (dx, dy) = (o.x - f.x, o.y - f.y);
+            let d = hyp(dx, dy);
+            if d < 12.0 {
+                hx += o.h.cos();
+                hy += o.h.sin();
+                cx += o.x;
+                cy += o.y;
+                k += 1.0;
+                if d < 2.6 {
+                    wx -= dx / d.max(0.2) * (2.6 - d) * 0.6;
+                    wy -= dy / d.max(0.2) * (2.6 - d) * 0.6;
+                }
+            }
+        }
+        if k > 0.0 {
+            wx += hx / k * 0.8;
+            wy += hy / k * 0.8;
+            let (dx, dy) = (cx / k - f.x, cy / k - f.y);
+            let d = hyp(dx, dy);
+            if d > 4.0 {
+                let pull = 0.6 * ((d - 4.0) / 6.0).min(1.0);
+                wx += dx / d * pull;
+                wy += dy / d * pull;
+            }
+        }
+        let (dx, dy) = (f.hx - f.x, f.hy - f.y);
+        let d = hyp(dx, dy);
+        if d > 20.0 {
+            let pull = ((d - 20.0) / 10.0).min(1.5);
+            wx += dx / d * pull;
+            wy += dy / d * pull;
+        }
+        let a0 = wy.atan2(wx);
+        self.slack_line(f.x, f.y, a0).unwrap_or(wrap(f.h + PI))
+    }
+
+    /// The nearest way to `a0` with four cells of water ahead, a cell
+    /// and more from the bank, ending in the shallows (4 cells out at
+    /// most).
+    fn slack_line(&self, x: f32, y: f32, a0: f32) -> Option<f32> {
+        for off in [0.0f32, 0.4, -0.4, 0.8, -0.8, 1.3, -1.3, 1.9, -1.9, 2.6, -2.6, PI] {
+            let a = a0 + off;
+            let (ca, sa) = (a.cos(), a.sin());
+            if (1..=4).all(|r| self.swim(x + ca * r as f32, y + sa * r as f32, 1.2)) && self.land.at(&self.land.d_in, x + ca * 4.0, y + sa * 4.0) <= 4.0 {
+                return Some(wrap(a));
+            }
+        }
+        None
+    }
+
     fn step_fish(&mut self, dt: f32) {
         let t = self.t;
         let n = self.fish.len();
@@ -2974,6 +3372,16 @@ impl Fauna {
                 fear += w;
                 tx += (fx - sx) * w * 0.3;
                 ty += (fy - sy) * w * 0.3;
+            }
+            // The front launching or holding at the bank (12-11, restored
+            // from the review's cut): the shoal darts off along the water,
+            // away from it, as from a wader.
+            let (sf, (sax, say)) = self.stirred(fx, fy);
+            if sf > 0.5 {
+                let k = hyp(sax, say).max(1e-6);
+                fear += sf;
+                tx += sax / k * sf * 3.0;
+                ty += say / k * sf * 3.0;
             }
             let f = &mut self.fish[i];
             f.fear = (f.fear * (-dt / 1.2).exp()).max(fear);
@@ -3035,9 +3443,12 @@ impl Fauna {
             let (cx, cy) = self.land.cur(f.x, f.y);
             let mut f = f;
             let (want, k);
+            // Still water: no current to hold against (`slack`).
+            let still = hyp(cx, cy) <= 0.1;
             if f.dart > 0.0 {
                 f.drop = 0.0;
                 f.dart -= dt;
+                f.thrust = 1.0;
                 want = (f.dx * 15.0, f.dy * 15.0);
                 k = 9.0;
                 if f.dart <= 0.0 {
@@ -3045,8 +3456,16 @@ impl Fauna {
                     f.sy = f.y;
                     f.after = 0.3; // and swing back into the current fast
                     f.surge = 0.0;
+                    // in still water it coasts out of the dart
+                    f.spd = hyp(f.vx, f.vy);
+                    f.aim = f.vy.atan2(f.vx);
+                    f.stroke = STROKE_GLIDE;
+                    f.stroke_t = 0.8 + 0.6 * self.rng.f();
                 }
+            } else if still {
+                (want, k) = self.slack(i, &mut f, dt);
             } else {
+                f.thrust = 1.0;
                 // Hold station, but never frozen: a slow sway across the
                 // current, a new lie a couple of cells off every few
                 // seconds, now and then a rise up into the current and a
@@ -3188,7 +3607,10 @@ impl Fauna {
             let (ux, uy) = (f.vx - cx, f.vy - cy);
             let um = hyp(ux, uy);
             let turn;
-            if f.drop > 0.0 && f.dart <= 0.0 && hyp(cx, cy) > 0.1 {
+            if still && f.dart <= 0.0 {
+                // `slack` turned it: it swims where it points
+                turn = wrap(f.h - self.fish[i].h);
+            } else if f.drop > 0.0 && f.dart <= 0.0 && hyp(cx, cy) > 0.1 {
                 // dropping back: head downstream (the turn comes first)
                 let dh = wrap(cy.atan2(cx) - f.h);
                 turn = dh.clamp(-12.0 * dt, 12.0 * dt);
@@ -3215,7 +3637,9 @@ impl Fauna {
                 f.flash = 1.0;
             }
             f.flash *= (-dt / 0.09).exp();
-            f.wag += dt * TAU * (1.6 + 0.45 * um);
+            // the tail: steady holding in a current; in still water quick
+            // on the beat, slow sculling in the glide and the hover
+            f.wag += dt * TAU * if still && f.dart <= 0.0 { 0.6 + 2.6 * f.thrust + 0.3 * um } else { 1.6 + 0.45 * um };
             f.wag %= TAU * 64.0;
             self.fish[i] = f;
         }
@@ -3251,7 +3675,7 @@ impl Fauna {
             let near_squad = self.soldiers.any_within(mx, my, 60.0);
             match self.herds[hk].drink {
                 None => {
-                    if t < self.herds[hk].thirst_at {
+                    if t < self.herds[hk].thirst_at || self.herds[hk].cross.is_some() || self.herds[hk].follow.is_some() {
                         continue;
                     }
                     let ok = calm
@@ -3277,6 +3701,9 @@ impl Fauna {
                     }
                     let done = d.until.is_some_and(|u| t >= u);
                     let quit = scared || near_squad || (d.until.is_none() && t - d.best_t > 30.0) || t - d.from > 120.0;
+                    if done {
+                        self.tally[2] += 1;
+                    }
                     if done || quit {
                         self.herds[hk].drink = None;
                         self.herds[hk].thirst_at = t + if done { 180.0 + 120.0 * self.rng.f() } else { 60.0 };
@@ -3292,6 +3719,181 @@ impl Fauna {
         }
     }
 
+    /// Each herd's crossings (12-11, restored at Scott's 22:45Z ask, "why
+    /// you couldn't make a good looking shell that crossed the river"):
+    /// now and then a calm herd with a ford's bank within 90 cells' walk,
+    /// and no soldier, slime, front or fire near the ford, walks to the
+    /// near bank (by open ground, round rock and water),
+    /// pauses at the edge and wades across one at a time, then grazes on
+    /// the far side; in 2-5 minutes it may cross again. A fright on the
+    /// near bank before any is over calls it off for a minute; one already
+    /// in the water goes on across, and the rest follow when calm again.
+    fn crossing(&mut self) {
+        if self.land.fords.is_empty() {
+            return;
+        }
+        let t = self.t;
+        self.cross_ways.resize(self.herds.len(), None);
+        for hk in 0..self.herds.len() {
+            let mem: Vec<usize> = (0..self.grazers.len()).filter(|&i| self.grazers[i].herd == hk).collect();
+            if mem.is_empty() {
+                continue;
+            }
+            let k = mem.len() as f32;
+            let (mx, my) = (mem.iter().map(|&i| self.grazers[i].x).sum::<f32>() / k, mem.iter().map(|&i| self.grazers[i].y).sum::<f32>() / k);
+            let calm = mem.iter().all(|&i| self.grazers[i].fear < 0.3);
+            let scared = mem.iter().any(|&i| self.grazers[i].fear > 0.7);
+            match self.herds[hk].cross {
+                None => {
+                    if t < self.herds[hk].cross_at || self.herds[hk].drink.is_some() || self.herds[hk].follow.is_some() {
+                        continue;
+                    }
+                    // the nearest two quiet fords' banks within 90 cells,
+                    // then the walk there from the nearer bank
+                    let mut near: Vec<(usize, bool, f32)> = Vec::new();
+                    if calm {
+                        for (fk, f) in self.land.fords.iter().enumerate() {
+                            let (da, db) = (hyp(f.a.0 - mx, f.a.1 - my), hyp(f.b.0 - mx, f.b.1 - my));
+                            if da.min(db) <= 90.0 {
+                                near.push((fk, db < da, da.min(db)));
+                            }
+                        }
+                    }
+                    near.sort_by(|a, b| a.2.total_cmp(&b.2));
+                    let mut found = None;
+                    for &(fk, flip, _) in near.iter().filter(|p| self.ford_clear(p.0)).take(2) {
+                        let (s0, _) = self.ford_ends(fk, flip);
+                        let l = &self.land;
+                        let way = walk_from(l.w, l.h, &l.wet, &l.rock, &[l.idx(s0.0, s0.1)], 120.0);
+                        if l.at(&way, mx, my) <= 110.0 {
+                            found = Some((fk, flip, way));
+                            break;
+                        }
+                    }
+                    match found {
+                        Some((fk, flip, way)) => {
+                            self.herds[hk].cross = Some(Cross { k: fk, flip, from: t });
+                            self.cross_ways[hk] = Some(way);
+                            for &i in &mem {
+                                self.grazers[i].wade = WADE_TO;
+                                self.grazers[i].pause = 0.0;
+                            }
+                        }
+                        None => self.herds[hk].cross_at = t + 20.0,
+                    }
+                }
+                Some(c) => {
+                    let wading = mem.iter().any(|&i| self.grazers[i].wade == WADE_IN);
+                    let any_over = mem.iter().any(|&i| self.grazers[i].wade == WADE_OVER);
+                    let all_over = mem.iter().all(|&i| self.grazers[i].wade == WADE_OVER);
+                    let quit = (!wading && !any_over && (scared || !self.ford_clear(c.k) || t - c.from > 120.0)) || (!wading && t - c.from > 240.0);
+                    if all_over {
+                        self.tally[6] += 1;
+                    }
+                    if all_over || quit {
+                        self.herds[hk].cross = None;
+                        self.cross_ways[hk] = None;
+                        self.herds[hk].cross_at = t + if all_over { 120.0 + 180.0 * self.rng.f() } else { 60.0 };
+                        for &i in &mem {
+                            self.grazers[i].wade = WADE_NONE;
+                            self.grazers[i].pause = 0.0;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// Herds trailing the squad (12-11, restored at Scott's 22:45Z ask):
+    /// now and then a calm herd 50-110 cells from a squad on the move,
+    /// with no slime near it and no shot fired near it for 10 s, follows
+    /// the squad's track for 20-40 s, walking where the squad was 8-20 s
+    /// ago and never nearer a soldier than 55 cells; there it stops, heads
+    /// up, and watches. Any fright, slime, front or fire ends it, and it is
+    /// a minute or two before it may again.
+    fn trailing(&mut self) {
+        let t = self.t;
+        let on_move = self.trail.len() >= 2 && {
+            let (a, b) = (self.trail[self.trail.len() - 2], self.trail[self.trail.len() - 1]);
+            hyp(b.0 - a.0, b.1 - a.1) > 3.0
+        };
+        for hk in 0..self.herds.len() {
+            let mem: Vec<usize> = (0..self.grazers.len()).filter(|&i| self.grazers[i].herd == hk).collect();
+            if mem.is_empty() {
+                continue;
+            }
+            let k = mem.len() as f32;
+            let (mx, my) = (mem.iter().map(|&i| self.grazers[i].x).sum::<f32>() / k, mem.iter().map(|&i| self.grazers[i].y).sum::<f32>() / k);
+            let calm = mem.iter().all(|&i| self.grazers[i].fear < 0.3);
+            let quiet = self.slime.near(mx, my, 30.0).0 <= 0.0
+                && self.stirred(mx, my).0 <= 0.0
+                && self.heat_near(mx, my, 30.0).is_none()
+                && !self.shot_log.iter().any(|q| t - q.2 < 10.0 && hyp(q.0 - mx, q.1 - my) < 60.0);
+            let h = &self.herds[hk];
+            match h.follow {
+                None => {
+                    if t < h.follow_at || h.drink.is_some() || h.cross.is_some() {
+                        continue;
+                    }
+                    let near = self.soldiers.nearest(mx, my, 110.0).map(|p| p.1);
+                    if calm && quiet && on_move && near.is_some_and(|d| d >= 50.0) {
+                        self.herds[hk].follow = Some(t + 20.0 + 20.0 * self.rng.f());
+                        self.tally[7] += 1;
+                    } else {
+                        self.herds[hk].follow_at = t + 6.0;
+                    }
+                }
+                Some(until) => {
+                    let scared = mem.iter().any(|&i| self.grazers[i].fear > 0.5);
+                    if t >= until || scared || !quiet || h.drink.is_some() || h.cross.is_some() || self.trail.is_empty() {
+                        self.herds[hk].follow = None;
+                        self.herds[hk].follow_at = t + 60.0 + 60.0 * self.rng.f();
+                    }
+                }
+            }
+        }
+    }
+
+    /// Where a trailing grazer walks to: the newest point of the squad's
+    /// track 8-20 s old that is 55 cells and more from every soldier.
+    fn trail_point(&self) -> Option<(f32, f32)> {
+        self.trail
+            .iter()
+            .rev()
+            .filter(|p| (8.0..=20.0).contains(&(self.t - p.2)))
+            .find(|p| !self.soldiers.any_within(p.0, p.1, 55.0))
+            .map(|p| (p.0, p.1))
+    }
+
+    /// Ford `k` is quiet: no soldier within 60 cells, no slime within 20,
+    /// no front stirring, no fire within 30; its banks open (no wall).
+    fn ford_clear(&self, k: usize) -> bool {
+        let f = self.land.fords[k];
+        !self.soldiers.any_within(f.mid.0, f.mid.1, 60.0)
+            && self.slime.near(f.mid.0, f.mid.1, 20.0).0 <= 0.0
+            && self.stirred(f.mid.0, f.mid.1).0 <= 0.0
+            && self.heat_near(f.mid.0, f.mid.1, 30.0).is_none()
+            && !self.land.rock(f.a.0, f.a.1)
+            && !self.land.rock(f.b.0, f.b.1)
+    }
+
+    /// Ford `k`'s near and far bank, from its `b` side when `flip`.
+    fn ford_ends(&self, k: usize, flip: bool) -> ((f32, f32), (f32, f32)) {
+        let f = self.land.fords[k];
+        if flip {
+            (f.b, f.a)
+        } else {
+            (f.a, f.b)
+        }
+    }
+
+    /// The grazers wading, world cells, and their reach in the water's
+    /// ripples (`View::set_waders`): they leave wakes as soldiers do.
+    pub fn waders(&self, out: &mut Vec<(f32, f32, f32)>) {
+        let u = self.u;
+        out.extend(self.grazers.iter().filter(|g| g.wade == WADE_IN && self.land.wet(g.x, g.y)).map(|g| (g.x * u, g.y * u, 1.2 * g.size * u)));
+    }
+
     fn step_grazers(&mut self, dt: f32) {
         let t = self.t;
         let n = self.grazers.len();
@@ -3299,6 +3901,9 @@ impl Fauna {
             return;
         }
         self.thirst();
+        self.crossing();
+        self.trailing();
+        let trail_to = self.trail_point();
         // The lines of fire near each herd, their mean way and where they
         // come from: a herd breaks to its own side of them, not half each
         // way.
@@ -3425,6 +4030,15 @@ impl Fauna {
             let (fd, fway) = self.fire_d(gx, gy);
             let g = &mut self.grazers[i];
             g.shy = shy;
+            if fear > 0.7 && g.fear <= 0.7 {
+                if sf > 0.0 {
+                    self.tally[4] += 1;
+                }
+                if self.heat_near(gx, gy, HEAT_R).is_some() {
+                    self.tally[5] += 1;
+                }
+            }
+            let g = &mut self.grazers[i];
             if fear > 0.5 {
                 g.slimed = slime_part > fear - slime_part;
                 g.stirred = sf > 0.0;
@@ -3502,10 +4116,17 @@ impl Fauna {
             }
             let alarmed = g.fear > 0.7 && g.go.is_some_and(|go| t >= go);
             g.alarmed = alarmed;
-            // herd spacing and pull
+            // herd spacing and pull; while a herd crosses, each side keeps
+            // to its own (the ones over do not pull the rest into the
+            // water, nor stand in the way of the one wading out)
             let (mut cx, mut cy, mut k, mut sepx, mut sepy, mut vx, mut vy) = (0.0f32, 0.0f32, 0usize, 0.0f32, 0.0f32, 0.0f32, 0.0f32);
+            let side = |w: u8| match w {
+                WADE_OVER => 1,
+                WADE_IN => 2,
+                _ => 0,
+            };
             for (j, o) in self.grazers.iter().enumerate() {
-                if j == i {
+                if j == i || (o.herd == g.herd && side(o.wade) != side(g.wade)) {
                     continue;
                 }
                 let (dx, dy) = (o.x - g.x, o.y - g.y);
@@ -3536,7 +4157,35 @@ impl Fauna {
             ay += sepy * 10.0;
             let mut top;
             let mut face: Option<f32> = None;
-            if alarmed {
+            let cross = self.herds.get(g.herd).and_then(|h| h.cross);
+            if let (WADE_IN, Some((fk, flip))) = (g.wade, g.ford) {
+                // In the water: on across along the ford's line, slower than
+                // on land (faster when frightened), keeping its spacing
+                // from the one ahead and not pulled to the herd off the
+                // line.
+                g.drinking = false;
+                g.watch = None;
+                let (s0, e) = self.ford_ends(fk, flip);
+                let len = hyp(e.0 - s0.0, e.1 - s0.1).max(1e-3);
+                let (ux, uy) = ((e.0 - s0.0) / len, (e.1 - s0.1) / len);
+                let along = (g.x - s0.0) * ux + (g.y - s0.1) * uy;
+                let (px, py) = (s0.0 + ux * (along + 3.0), s0.1 + uy * (along + 3.0));
+                let (dx, dy) = (px - g.x, py - g.y);
+                let d = hyp(dx, dy).max(1e-3);
+                ax = sepx * 3.0 + dx / d * 8.0;
+                ay = sepy * 3.0 + dy / d * 8.0;
+                top = if alarmed { 2.4 } else { 1.0 };
+                g.pause += dt; // its time on the ford
+                if along >= len - 1.0 {
+                    g.wade = WADE_OVER;
+                    g.ford = None;
+                    g.pause = 0.0;
+                    // on up the far bank to graze, clear of the landing
+                    g.wtx = e.0 + ux * 6.0;
+                    g.wty = e.1 + uy * 6.0;
+                    g.wt = 3.0;
+                }
+            } else if alarmed {
                 g.drinking = false;
                 // a line out, chosen twice a second: away from the fright,
                 // clear of the lines of fire, water, rock, crystals and
@@ -3603,6 +4252,50 @@ impl Fauna {
                 ay += h.sin() * 40.0;
                 // its own pace, surging with its stride
                 top = g.run * (1.0 + 0.08 * (g.gait * 2.0).sin());
+            } else if let (WADE_TO, Some(c), true) = (g.wade, cross, g.fear < 0.5) {
+                // To the near bank of the ford; at it, a pause facing the
+                // far side, then in, one at a time.
+                g.drinking = false;
+                g.watch = None;
+                let (s0, e) = self.ford_ends(c.k, c.flip);
+                let (dx, dy) = (s0.0 - g.x, s0.1 - g.y);
+                let d = hyp(dx, dy);
+                // near the bank, waiting its turn behind the others
+                if d < 8.0 {
+                    g.pause += dt;
+                }
+                if d > 2.5 && g.pause < 25.0 {
+                    // down the walk to the bank, round rock and water
+                    // (straight at it once near, or off the walk)
+                    let way = self.cross_ways.get(g.herd).and_then(|w| w.as_ref());
+                    let here = way.map_or(f32::INFINITY, |w| self.land.at(w, g.x, g.y));
+                    let mut go = (dx / d, dy / d);
+                    if let (Some(w), true) = (way, here.is_finite() && d > 4.0) {
+                        let mut best = here;
+                        for k2 in 0..8 {
+                            let a = k2 as f32 * PI / 4.0;
+                            let v = self.land.at(w, g.x + 2.0 * a.cos(), g.y + 2.0 * a.sin());
+                            if v < best {
+                                best = v;
+                                go = (a.cos(), a.sin());
+                            }
+                        }
+                    }
+                    ax += go.0 * 6.0;
+                    ay += go.1 * 6.0;
+                    top = 2.0;
+                } else {
+                    ax -= g.vx * 4.0;
+                    ay -= g.vy * 4.0;
+                    face = Some((e.1 - s0.1).atan2(e.0 - s0.0));
+                    top = 0.3;
+                    let busy = self.grazers.iter().any(|o| o.wade == WADE_IN && hyp(o.x - s0.0, o.y - s0.1) < 6.0);
+                    if g.pause > 0.8 + g.size && !busy {
+                        g.wade = WADE_IN;
+                        g.ford = Some((c.k, c.flip));
+                        g.pause = 0.0;
+                    }
+                }
             } else if self.herds.get(g.herd).is_some_and(|h| h.drink.is_some()) && g.fear < 0.5 {
                 // thirsty: down to the water by open ground, at a walk;
                 // at its edge, stand and drink facing it
@@ -3630,6 +4323,30 @@ impl Fauna {
                     ax += best.0 * 6.0;
                     ay += best.1 * 6.0;
                     top = 3.0;
+                }
+            } else if let (Some(_), true) = (self.herds.get(g.herd).and_then(|h| h.follow), g.fear < 0.5) {
+                // Trailing the squad: to where it was a little while ago,
+                // heads up; within 55 cells of a soldier it stops and
+                // watches.
+                g.drinking = false;
+                g.watch = None;
+                let near = self.soldiers.nearest(g.x, g.y, 55.0);
+                match (near, trail_to) {
+                    (None, Some((px, py))) if hyp(px - g.x, py - g.y) > 4.0 => {
+                        let (dx, dy) = (px - g.x, py - g.y);
+                        let d = hyp(dx, dy);
+                        ax += dx / d * 6.0;
+                        ay += dy / d * 6.0;
+                        top = 2.6;
+                    }
+                    _ => {
+                        ax -= g.vx * 3.0;
+                        ay -= g.vy * 3.0;
+                        if let Some(((qx, qy), _)) = near.or_else(|| self.soldiers.nearest(g.x, g.y, 150.0)) {
+                            face = Some((qy - g.y).atan2(qx - g.x));
+                        }
+                        top = 0.3;
+                    }
                 }
             } else if let Some(w) = g.watch.filter(|_| g.fear < 0.5) {
                 // a muster ripening: stop and face it, head up
@@ -3669,7 +4386,15 @@ impl Fauna {
                 top = 1.6;
             }
             // keep out of water and rock, off crystals
-            let wet_pad = if self.herds.get(g.herd).is_some_and(|h| h.drink.is_some()) { 1.2 } else { 2.5 };
+            let wet_pad = if g.wade == WADE_IN {
+                0.0
+            } else if g.wade == WADE_TO {
+                1.0
+            } else if self.herds.get(g.herd).is_some_and(|h| h.drink.is_some()) {
+                1.2
+            } else {
+                2.5
+            };
             for (arr, pad) in [(&self.land.d_out, wet_pad), (&self.land.d_rock, 2.5), (&self.land.d_crys, 4.0)] {
                 if self.land.at(arr, g.x, g.y) < pad {
                     let (gx, gy) = self.land.grad(arr, g.x, g.y);
@@ -3701,8 +4426,16 @@ impl Fauna {
             // droplet as the frame draws it froze grazers or steered them
             // into bolts; `Reports/fauna-2026-12-05/README.md`.)
             let here_slime = self.slime.raw_d(g.x, g.y, 1.0) < 1.0;
+            // wading: the ford's water too (any shallow water, should it
+            // have been pushed off the line for 30 s, so none is stranded)
+            let fording = g.wade == WADE_IN;
+            let loose = fording && g.pause > 30.0;
             let free = |x: f32, y: f32| {
-                self.land.inside(x, y, 1.0) && !self.land.wet(x, y) && !self.land.rock(x, y) && self.land.at(&self.land.d_crys, x, y) > 1.5 && (here_slime || self.slime.raw_d(x, y, 1.0) >= 1.0)
+                self.land.inside(x, y, 1.0)
+                    && (!self.land.wet(x, y) || (fording && self.land.ford[self.land.idx(x, y)]) || (loose && self.land.at(&self.land.d_in, x, y) < 4.0))
+                    && !self.land.rock(x, y)
+                    && self.land.at(&self.land.d_crys, x, y) > 1.5
+                    && (here_slime || self.slime.raw_d(x, y, 1.0) >= 1.0)
             };
             if free(nx, ny) {
                 g.x = nx;
@@ -3728,8 +4461,26 @@ impl Fauna {
                 g.h = wrap(g.h + dh * (dt * if alarmed { 8.0 } else { 2.5 }).min(1.0));
             }
             g.gait = (g.gait + dt * (1.2 * sp + if sp > 0.15 { 0.4 } else { 0.0 })) % (TAU * 64.0);
-            let up = g.fear > 0.35 || sp > 2.0 || (g.watch.is_some() && !g.drinking);
+            let trailing = g.fear < 0.5 && self.herds.get(g.herd).is_some_and(|h| h.follow.is_some());
+            let up = g.fear > 0.35 || sp > 2.0 || (g.watch.is_some() && !g.drinking) || g.wade == WADE_IN || trailing;
             g.head = lerp(g.head, if up { 1.0 } else { 0.0 }, 1.0 - (-dt * 5.0).exp());
+            // How far down it is in the water: by its distance in from
+            // the nearer bank along the ford, half a shell at the edge to
+            // most of it mid-stream; and its shell wet, drying over some
+            // seconds out of it.
+            let in_water = self.land.wet(g.x, g.y);
+            let deep = match (in_water, g.ford) {
+                (true, Some((fk, flip))) => {
+                    let (s0, e) = self.ford_ends(fk, flip);
+                    let len = hyp(e.0 - s0.0, e.1 - s0.1);
+                    let along = hyp(g.x - s0.0, g.y - s0.1);
+                    0.35 + 0.65 * ((along - 3.0).min(len - 3.0 - along).max(0.0) / 2.0).min(1.0)
+                }
+                (true, None) => 0.5,
+                _ => 0.0,
+            };
+            g.wet += (deep - g.wet) * (1.0 - (-dt * 4.0).exp());
+            g.damp = if in_water { 1.0 } else { g.damp * (-dt / 8.0).exp() };
             g.alarm = (g.fear - 0.5).clamp(0.0, 1.0);
             self.grazers[i] = g;
         }
@@ -3749,8 +4500,9 @@ impl Fauna {
                 continue;
             }
             let um = hyp(f.vx, f.vy);
-            let amp = 0.07 + 0.08 * (um / 8.0).min(1.0);
-            ground.push(Drawn { kind: FISH, at: w(f.x, f.y), size: f.len * u, shadow: u, heading: f.h, p: [0.5 + f.wag.sin() * amp / 0.3, f.flash, clear, 0.0], fade: 1.0 });
+            // the tail's swing, smaller in a glide (`thrust`)
+            let amp = (0.07 + 0.08 * (um / 8.0).min(1.0)) * (0.3 + 0.7 * f.thrust);
+            ground.push(Drawn { kind: FISH, at: w(f.x, f.y), size: f.len * u, shadow: u, heading: f.h, p: [0.5 + f.wag.sin() * amp / 0.3, f.flash, clear, 0.0], fade: 1.0, wet: 0.0, damp: 0.0 });
         }
         for g in &self.grazers {
             // wholly under the leaves: not drawn (the leaves are laid back
@@ -3760,7 +4512,7 @@ impl Fauna {
             }
             let sp = hyp(g.vx, g.vy);
             let phase = (g.gait * 2.0).rem_euclid(TAU) / TAU;
-            ground.push(Drawn { kind: GRAZER, at: w(g.x, g.y), size: 3.0 * g.size * u, shadow: 0.45 * u, heading: g.h, p: [(sp / 1.2).min(1.0), g.head, g.alarm, phase], fade: 1.0 });
+            ground.push(Drawn { kind: GRAZER, at: w(g.x, g.y), size: 3.0 * g.size * u, shadow: 0.45 * u, heading: g.h, p: [(sp / 1.2).min(1.0), g.head, g.alarm, phase], fade: 1.0, wet: g.wet, damp: g.damp });
         }
         for b in &self.birds {
             if b.state == Wing::Gone {
@@ -3789,14 +4541,14 @@ impl Fauna {
                 let size = 1.45 * b.size;
                 let bout = (b.turn_t.rem_euclid(1.3)) < 0.8 && b.state == Wing::Perch;
                 let peck = if bout { 0.13 * b.phase.sin().max(0.0) } else { -0.04 };
-                ground.push(Drawn { kind: FORAGER, at: w(b.x, b.y), size: size * u, shadow: 0.3 * u, heading: b.ghd, p: [(peck + 0.1) / 0.25, 0.0, 0.0, 0.0], fade: 1.0 });
+                ground.push(Drawn { kind: FORAGER, at: w(b.x, b.y), size: size * u, shadow: 0.3 * u, heading: b.ghd, p: [(peck + 0.1) / 0.25, 0.0, 0.0, 0.0], fade: 1.0, wet: 0.0, damp: 0.0 });
                 continue;
             }
             let heading = if b.vx != 0.0 || b.vy != 0.0 { b.vy.atan2(b.vx) } else { b.phase };
             let flap = b.phase.sin() * (1.0 - b.glide) + 0.55 * b.glide;
             let size = 1.45 * b.size * (0.9 + 0.15 * b.alt);
             let shade = (120.0 - 60.0 * b.alt) / 255.0;
-            air.push(Drawn { kind: BIRD, at: w(b.x, b.y), size: size * u, shadow: (2.5 + 7.0 * b.alt) * u, heading, p: [(flap + 1.0) * 0.5, b.glide, shade, 0.0], fade });
+            air.push(Drawn { kind: BIRD, at: w(b.x, b.y), size: size * u, shadow: (2.5 + 7.0 * b.alt) * u, heading, p: [(flap + 1.0) * 0.5, b.glide, shade, 0.0], fade, wet: 0.0, damp: 0.0 });
         }
     }
 }
@@ -3835,7 +4587,7 @@ mod tests {
     }
 
     fn ground(m: &Map) -> Ground<'_> {
-        Ground { w: m.w, h: m.h, u: 1.0, wet: &m.wet, rock: &m.rock, wall: &m.wall, plant: &m.plant, flow: &m.flow, crystals: &[], trees: &m.trees, landing: Some((5.0, 5.0)), elev: &[], nests: &[], flora: Some(0), seed: 7 }
+        Ground { w: m.w, h: m.h, u: 1.0, wet: &m.wet, rock: &m.rock, wall: &m.wall, plant: &m.plant, flow: &m.flow, crystals: &[], trees: &m.trees, landing: Some((5.0, 5.0)), elev: &[], deep: &[], nests: &[], flora: Some(0), seed: 7 }
     }
 
     fn now(t: f32, soldiers: &[(f32, f32, bool)]) -> Now<'_> {
@@ -3887,6 +4639,156 @@ mod tests {
         let mut caves = ground(&m);
         caves.flora = Some(6);
         assert_eq!(Fauna::new(&caves, &now(0.0, &[])).counts(), (0, 0, 0));
+    }
+
+    /// A still pond (no current), clear of the test map's trees.
+    fn pond_map() -> Map {
+        let mut m = map(240, 160, None);
+        for y in 110..150 {
+            for x in 60..180 {
+                m.wet[y * m.w + x] = true;
+                m.plant[y * m.w + x] = 0.0;
+            }
+        }
+        m
+    }
+
+    #[test]
+    fn still_water_fish_swim_where_they_point_and_never_hang() {
+        let m = pond_map();
+        let mut f = Fauna::new(&ground(&m), &now(0.0, &[]));
+        let n = f.fish.len();
+        assert!(n >= 3, "{n} fish in the pond");
+        let (mut moving, mut along, mut hovers) = (0usize, 0usize, 0usize);
+        let (mut windows, mut hung) = (0usize, 0usize);
+        let mut was: Vec<(f32, f32)> = f.fish.iter().map(|x| (x.x, x.y)).collect();
+        let mut t = 0.0f32;
+        for k in 1..=60 * 60 {
+            t += 1.0 / 60.0;
+            f.step(&now(t, &[]));
+            for x in &f.fish {
+                assert!(f.land.wet(x.x, x.y), "a fish left the water");
+                let sp = hyp(x.vx, x.vy);
+                if sp > 0.8 {
+                    moving += 1;
+                    if (x.vy.atan2(x.vx) - x.h).cos() > 0.9 {
+                        along += 1;
+                    }
+                }
+                hovers += usize::from(x.stroke == STROKE_HOVER);
+            }
+            if k % (60 * 4) == 0 {
+                for (j, x) in f.fish.iter().enumerate() {
+                    windows += 1;
+                    hung += usize::from(hyp(x.x - was[j].0, x.y - was[j].1) < 0.5);
+                    was[j] = (x.x, x.y);
+                }
+            }
+        }
+        assert!(along * 10 >= moving * 9, "{along} of {moving} moving frames swam along the heading");
+        assert!(hung * 10 <= windows, "{hung} of {windows} four-second windows hung still");
+        assert!(hovers > 0, "never a hover");
+        // they keep to the shallows where the bed shows
+        let deep = f.fish.iter().filter(|x| f.land.at(&f.land.d_in, x.x, x.y) > 6.0).count();
+        assert!(deep == 0, "{deep} of {n} fish out past the shallows");
+    }
+
+    #[test]
+    fn fish_dart_from_a_launch_at_the_bank() {
+        let m = map(240, 160, Some((100, 112)));
+        let mut f = Fauna::new(&ground(&m), &now(0.0, &[]));
+        run(&mut f, 0.0, 4.0, &[]);
+        let k = f.fish[0].shoal;
+        let (cx, cy) = f.fish.iter().filter(|x| x.shoal == k).fold((0.0, 0.0), |a, x| (a.0 + x.x, a.1 + x.y));
+        let c = f.fish.iter().filter(|x| x.shoal == k).count() as f32;
+        let (cx, cy) = (cx / c, cy / c);
+        assert!(f.fish.iter().all(|x| x.dart <= 0.0), "a fish darting before the launch");
+        // the front launches on the bank beside the shoal
+        let bank = if cy - 100.0 < 112.0 - cy { 97.0 } else { 115.0 };
+        f.launch = vec![(cx, bank)];
+        f.launch_t = 4.0;
+        run(&mut f, 4.0, 0.5, &[]);
+        let darted = f.fish.iter().filter(|x| x.shoal == k && x.fear > 0.6).count();
+        assert!(darted as f32 >= c * 0.5, "{darted} of {c} took fright");
+    }
+
+    #[test]
+    fn a_herd_wades_a_narrow_ford_one_at_a_time_and_none_stand_in_other_water() {
+        // a stream five cells wide, slow (level 2), across the map
+        let mut m = map(240, 160, Some((100, 105)));
+        for v in m.flow.iter_mut().filter(|v| **v != 0) {
+            *v = 2 << 5;
+        }
+        let mut f = Fauna::new(&ground(&m), &now(0.0, &[]));
+        assert!(!f.land.fords.is_empty(), "no ford found on a narrow stream");
+        // a wide river has none
+        let wide = map(240, 160, Some((96, 112)));
+        assert!(Fauna::new(&ground(&wide), &now(0.0, &[])).land.fords.is_empty(), "a ford on a wide river");
+        for h in &mut f.herds {
+            h.cross_at = 0.0;
+            h.thirst_at = 1e9;
+        }
+        let mut t = 0.0f32;
+        let (mut most_in, mut wet_seen) = (0usize, 0.0f32);
+        for _ in 0..60 * 240 {
+            t += 1.0 / 60.0;
+            f.step(&now(t, &[]));
+            for g in &f.grazers {
+                if f.land.wet(g.x, g.y) {
+                    assert!(g.wade == WADE_IN && f.land.ford[f.land.idx(g.x, g.y)], "a grazer in the water off a ford");
+                    wet_seen = wet_seen.max(g.wet);
+                }
+            }
+            // one at a time: the herd strung out, never bunched in the water
+            let mut ins: Vec<&Grazer> = f.grazers.iter().filter(|g| g.wade == WADE_IN && f.land.wet(g.x, g.y)).collect();
+            most_in = most_in.max(ins.len());
+            ins.sort_by(|a, b| a.x.total_cmp(&b.x));
+            for p in ins.windows(2) {
+                assert!(hyp(p[0].x - p[1].x, p[0].y - p[1].y) > 2.0, "two wading grazers on top of each other");
+            }
+        }
+        assert!(f.tally[6] >= 1, "no herd crossed in four minutes (fords {})", f.land.fords.len());
+        assert!(wet_seen > 0.5, "a wading grazer was never down in the water ({wet_seen})");
+        assert!(most_in >= 1);
+    }
+
+    #[test]
+    fn a_herd_trails_a_moving_squad_and_keeps_its_distance() {
+        let m = map(400, 300, None);
+        let mut f = Fauna::new(&ground(&m), &now(0.0, &[]));
+        for h in &mut f.herds {
+            h.follow_at = 3.0; // once the squad's track has two points
+            h.thirst_at = 1e9;
+            h.cross_at = 1e9;
+        }
+        let mem = |f: &Fauna| -> (f32, f32) {
+            let g: Vec<&Grazer> = f.grazers.iter().filter(|g| g.herd == 0).collect();
+            let k = g.len() as f32;
+            (g.iter().map(|g| g.x).sum::<f32>() / k, g.iter().map(|g| g.y).sum::<f32>() / k)
+        };
+        let (mx, my) = mem(&f);
+        // the squad walks away from herd 0 at 4 cells a second, from 80
+        // cells off
+        let way = if mx < 200.0 { 1.0 } else { -1.0 };
+        let squad = |t: f32| -> Vec<(f32, f32, bool)> { (0..4).map(|k| (mx + way * (80.0 + 4.0 * t), my + k as f32 * 3.0 - 4.5, true)).collect() };
+        let (mut t, mut followed, mut closest) = (0.0f32, false, 1e9f32);
+        while t < 40.0 {
+            t += 1.0 / 60.0;
+            let s = squad(t);
+            f.step(&now(t, &s));
+            if f.herds[0].follow.is_some() {
+                followed = true;
+                for g in f.grazers.iter().filter(|g| g.herd == 0) {
+                    for q in &s {
+                        closest = closest.min(hyp(q.0 - g.x, q.1 - g.y));
+                    }
+                }
+            }
+        }
+        assert!(followed && f.tally[7] >= 1, "herd 0 never trailed the squad");
+        let (nx, _) = mem(&f);
+        assert!((nx - mx) * way > 10.0, "herd 0 moved {:.1} cells after the squad", (nx - mx) * way);
+        assert!(closest >= 45.0, "a trailing grazer came within {closest:.1} cells of a soldier");
     }
 
     #[test]
