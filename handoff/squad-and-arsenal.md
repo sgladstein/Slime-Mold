@@ -100,8 +100,10 @@ memory).
   2 seeds): lobbers/sprayers/hunters 5-14x a Sentry at 30 cells, weaker
   close; Picket weaker at both; Fan 0.84x close. Shop now near / far
   (`dps::turret_pair`, `TURRET_FIT`) and `Shop::turret_base`. Report
-  `Reports/turret-dps-2026-12-12/`. NEXT: lift Picket (rate) and Fan
-  (rate) with bot numbers + ledger row; refit `TURRET_FIT` after.
+  `Reports/turret-dps-2026-12-12/`. Then #1355: Picket rate 0.45 -> 1.0,
+  Fan 1.5 -> 2.0, `TURRET_FIT` refit, ledger row (bot 8/9 a255 -> a264).
+  Open: the Picket still trails the Sentry at 30 cells (rate and spread
+  don't move it); the bot's turret buying is unmeasured on the curve.
 - 2026-12-11 (thread "Rework the shield as a battery", branch
   `claude/project-thread-es81aq`): the energy shield is a battery Space
   turns on and off (Scott 22:53Z), drained by time only; per-squad share
