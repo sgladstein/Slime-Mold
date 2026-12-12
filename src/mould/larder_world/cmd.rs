@@ -101,6 +101,14 @@ pub enum Cmd {
     /// The frontage a drag along the front rank gave the order squad u8
     /// just queued (`Squad::queue_front`). Replay word `qfront`.
     QueueFront(u8, u16),
+    /// Squad `q`'s front rank bowed by a drag along it (owner 2026-12-12
+    /// 06:12Z card, "Draw it"): a line or an arc becomes an arc bent so
+    /// (`Squad::arc_bend`, gaps: more than 0 a cup, less a guard), or a
+    /// line at 0, a drag drawn straight. Replay word `bend`.
+    Bend(u8, f32),
+    /// The bend a drag along the front rank gave the order squad u8 just
+    /// queued (`Squad::queue_bend`), as `QueueFront`. Replay word `qbend`.
+    QueueBend(u8, f32),
     /// Squad `q`'s own part of a front several linked squads share (review
     /// 2026-11-30): the order, queued if true, to it alone, where
     /// `SquadOrder` and `SquadQueue` reach every squad linked with it and
@@ -212,6 +220,8 @@ impl Cmd {
             Cmd::QueueForm(q, x, fx, fy) => format!("qform {q} {x} {fx} {fy}"),
             Cmd::Frontage(q, per) => format!("frontage {q} {per}"),
             Cmd::QueueFront(q, per) => format!("qfront {q} {per}"),
+            Cmd::Bend(q, b) => format!("bend {q} {b}"),
+            Cmd::QueueBend(q, b) => format!("qbend {q} {b}"),
             Cmd::PartOrder(q, o, queued) => format!("porder {q} {}{}", queued as u8, &super::super::larder::Cmd::Order(0, o).to_line()["order 0".len()..]),
             Cmd::SquadQueue(q, o) => format!("squeue {q}{}", &super::super::larder::Cmd::Order(0, o).to_line()["order 0".len()..]),
             Cmd::Link(a, b) => format!("link {a} {b}"),
@@ -281,6 +291,8 @@ impl Cmd {
             "qform" => return Some(Cmd::QueueForm(w.get(1)?.parse().ok()?, f(2)?, f(3)?, f(4)?)),
             "frontage" => return Some(Cmd::Frontage(w.get(1)?.parse().ok()?, w.get(2)?.parse().ok()?)),
             "qfront" => return Some(Cmd::QueueFront(w.get(1)?.parse().ok()?, w.get(2)?.parse().ok()?)),
+            "bend" => return Some(Cmd::Bend(w.get(1)?.parse().ok()?, f(2)?)),
+            "qbend" => return Some(Cmd::QueueBend(w.get(1)?.parse().ok()?, f(2)?)),
             "link" => return Some(Cmd::Link(w.get(1)?.parse().ok()?, w.get(2)?.parse().ok()?)),
             "unlink" => return Some(Cmd::Unlink(w.get(1)?.parse().ok()?)),
             "band" => return Some(Cmd::Band(w.get(1)?.parse().ok()?)),
@@ -485,7 +497,7 @@ impl<W: World> Game<W> {
             },
             Cmd::Refit(b, slot) => self.refit(b as usize, slot as usize),
             Cmd::Repair(b, on) => self.set_repair(b as usize, on),
-            Cmd::Steer(..) | Cmd::SquadOrder(..) | Cmd::GroupOrder(..) | Cmd::Fire(..) | Cmd::Face(..) | Cmd::Split(..) | Cmd::SplitOff(..) | Cmd::SplitHurt(..) | Cmd::Join(..) | Cmd::Merge(..) | Cmd::Active(..) | Cmd::Formation(..) | Cmd::Spread(..) | Cmd::FormFace(..) | Cmd::QueueForm(..) | Cmd::Frontage(..) | Cmd::QueueFront(..) | Cmd::PartOrder(..) | Cmd::SquadQueue(..) | Cmd::Link(..) | Cmd::Unlink(..) | Cmd::Band(..) | Cmd::Heal(..) | Cmd::Shield(..) => self.squad_cmd(c),
+            Cmd::Steer(..) | Cmd::SquadOrder(..) | Cmd::GroupOrder(..) | Cmd::Fire(..) | Cmd::Face(..) | Cmd::Split(..) | Cmd::SplitOff(..) | Cmd::SplitHurt(..) | Cmd::Join(..) | Cmd::Merge(..) | Cmd::Active(..) | Cmd::Formation(..) | Cmd::Spread(..) | Cmd::FormFace(..) | Cmd::QueueForm(..) | Cmd::Frontage(..) | Cmd::QueueFront(..) | Cmd::Bend(..) | Cmd::QueueBend(..) | Cmd::PartOrder(..) | Cmd::SquadQueue(..) | Cmd::Link(..) | Cmd::Unlink(..) | Cmd::Band(..) | Cmd::Heal(..) | Cmd::Shield(..) => self.squad_cmd(c),
             Cmd::Device(q, t) => self.device(q as usize, t),
             Cmd::Auto(m) => {
                 self.autocast = m;

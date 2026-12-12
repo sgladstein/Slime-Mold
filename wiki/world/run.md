@@ -2,7 +2,7 @@
 title: The roguelike run
 kind: design
 status: open
-updated: 2026-12-11
+updated: 2026-12-12
 sources:
   - Reports/balance-review-2026-11-20/README.md
   - Reports/balance-review-2026-11-24/README.md
@@ -66,6 +66,7 @@ sources:
   - Reports/tower-defense-2026-12-01/README.md
   - Reports/trunk-fort-2026-11-18/README.md
   - Reports/trunk-hardening-2026-12-01/README.md
+  - Reports/turret-dps-2026-12-12/README.md
   - Reports/whole-game-review-2026-11-15/README.md
 code:
   - BossRules::for_depth
@@ -228,6 +229,8 @@ sits on one Owned tab, tagged with the loadout it is in or Spare, and a
 pick puts it in the loadout shown (`OWNED`). Until then the loadouts were
 small buttons on the bottom bar beside Reroll and Hold, and the owned
 things were spread over Guns, Buildings and Tools.
+
+Since 2026-12-12 (the owner, 09:02Z: "They should vary more and be more likely to be good as later planets" and "Guns should also work that way") gun and turret rolls spread wider (`guns::SIGMA`, `turrets::SIGMA` about 1.6x, slot and shot spreads 0.9 and 1.3) and lean better with depth (`LUCK` 0.125 a planet, at most 1, added to every draw past planet 1; the grade that sets the price takes only a quarter of it, so a planet's prices stay where they were): at planet 9, 82% of guns beat the rifle both standing and walking in (74% before) and 50% of turret designs beat the Sentry near and far (35%) ([report](../../Reports/turret-dps-2026-12-12/README.md), *Rolls*).
 
 ## The star map
 
@@ -874,7 +877,16 @@ bullet at `turret_every` over its rate roll times its fan; lobbed and the
 hunter, its shells a volley each a strike of its blast (a Mortar's 3-cell
 shell is 14.4); sprayed, its spots a sweep each struck at
 `sprayer_plain`. A turret loadout's "est. DPS a turret" over the slots
-is the same number (it read the rifle's before).
+is the same number (it read the rifle's before). Since 2026-12-12 (the
+owner: "the turret guns should be better to buy in the store. they are
+almost always lower dps than the starter") a turret shows two numbers,
+near / far (`dps::turret_pair`): that estimate scaled by its family's kills
+in the range box at 10 and 30 cells over the Sentry's at 10
+(`TURRET_FIT`); the estimate read the lobbers, sprayers and hunters 2-10x
+low, and they kill 5-14x a Sentry at 30 cells. A turret for sale is
+weighed against the turret in the loadout shown, else the run's Sentry
+(`Shop::turret_base`), not the squad's gun.
+The same day the Picket's planet-1 rate went 0.45 to 1.0 (the Sentry's) and the Fan's 1.5 to 2.0, so each matches or beats the Sentry at its own range (Picket 1.00x near and 12x at 40 cells; Fan 1.15x near, 1.96x at 30). [Report](../../Reports/turret-dps-2026-12-12/README.md).
 
 **Fitted to the game, two numbers** (2026-12-01, the owner's pick of
 "Fitted formula plus a test fight" at 22:15Z, after a review found the

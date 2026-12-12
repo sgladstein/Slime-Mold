@@ -490,7 +490,7 @@ impl App {
                     HEAL_ORDER => self.squad_heal(),
                     FORM_PAGE => (self.form_page, self.build_page, self.tools_page) = (true, false, false),
                     F_BACK => self.form_page = false,
-                    F_BLOB..=F_COLUMN => {
+                    F_BLOB..=F_COLUMN | F_ARC => {
                         // A shape: the page stays open, so each can be tried
                         // in turn (T, Esc or Back close it).
                         if let Some(f) = form_of(id) {

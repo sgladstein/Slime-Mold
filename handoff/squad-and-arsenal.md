@@ -93,6 +93,55 @@ memory).
 
 ## State (kept current; newest first)
 
+- 2026-12-12 (thread "Design an arc formation and its controls", branch
+  `claude/project-thread-phkfpe`): the arc formation, Scott's card "Draw
+  it" (06:12Z; doc https://claude.ai/artifact/QkXWpF8dtpBXFBJhnszwjP,
+  `Reports/arc-formation-2026-12-12/`). `Formation::Arc`: ranks bent round
+  a focus; `Lay` carries the count abreast and the bend into
+  `offset_facing_per` / `half_width_per` / `rest_pick` (`Game::lay`,
+  `lay_x`); picked, a cup at `ARC_REACH` 0.8 of `gun_range` in at most 3
+  ranks, the bend growing past that (`arc_lay`); `arc_fit` widens a guard
+  too tight for its ranks; odd ranks hold one fewer (staggered, for line
+  of fire); curved spare spots in `rest_pick`. A line's or arc's
+  front-rank drag bowed past 8% of its length bends it (`bow_bend`,
+  `MoveDrag::stroke`, `Cmd::Bend` / `Cmd::QueueBend`, replay `bend` /
+  `qbend`; straight = line). C cycles blob, line, arc, ring; page key V
+  (`F_ARC` 51). Split by side; idle halves face the old focus
+  (`Game::arc_focus`, `arc_round`). Line of fire should read places
+  through `Game::lay`, so arcs come for free. `Game::middle` leaves out
+  members past `STRAY`, a wide cup's horns: measure an arc's spread from
+  the plain mean.
+  Follow-up (same day): a walking line or arc on narrow ground stands
+  fewer abreast before squeezing its spread or filing (`Squad::pinch`,
+  `Game::pinch_turn`, floor `pinch_least` = ceil sqrt n, opens at
+  `PINCH_OPEN` 4 a second, held like the squeeze in a column or till
+  `clear_of_gap`; `rank_pinch` re-matches places as it changes; `rests`
+  waits for it). The bot's cup is a plan dial `arc=1` (off; Engine's
+  `strat.rs`, agreed with the bot thread 12-12 07:13Z): `arc_turn` cups
+  facing the slime's weighted middle in reach (`Sense::mass_way`) when
+  75% of it is within 60 degrees of that way (`ahead_share`), 40+
+  walkers, squad 12+, under a quarter bitten; holds at 65% and 20; shape
+  changes at most every 3 s; `fight=` gains a 6th field, turns in a cup;
+  `ARC_DBG` prints each turn. Keying off the volley's mark cupped 6 turns
+  a game (the mark was missing most turns). Branch drill cup1 (#1354,
+  steps 3-4 F/H seeds 1-6, saves 90-180 s, 70 moments): hurt at +20 s
+  less 25, more 30, same 15 (p 0.59), kills 31:33; stays off
+  (`Reports/dead-ends.md`, re-test with line of fire). The drill's queue
+  lines: `S:SEED:PIP MOVES=-;arc=1 H=30 AT=90/120/150/180 DIALS=ahead=0`.
+  Not built: the guard play (a held crystal, slime from one side).
+
+- 2026-12-12 (lane thread): Scott 06:14Z, store turrets read under the
+  starter. The shop's turret formula read 8 of 11 families under the
+  Sentry and the pane weighed turrets against the squad's gun. Range box
+  (`rangebox::measure_turret_families`, ignored; still slime 10/30 cells,
+  2 seeds): lobbers/sprayers/hunters 5-14x a Sentry at 30 cells, weaker
+  close; Picket weaker at both; Fan 0.84x close. Shop now near / far
+  (`dps::turret_pair`, `TURRET_FIT`) and `Shop::turret_base`. Report
+  `Reports/turret-dps-2026-12-12/`. Then #1355: Picket rate 0.45 -> 1.0,
+  Fan 1.5 -> 2.0, `TURRET_FIT` refit, ledger row (bot 8/9 a255 -> a264).
+  Open: the Picket still trails the Sentry at 30 cells (rate and spread
+  don't move it); the bot's turret buying is unmeasured on the curve.
+- 12-12 rolls PR (claude/turret-rolls-*, on #1355): gun and turret rolls wider (SIGMA ~1.6x, slots 0.9, shots 1.3) and lean better with depth (`LUCK` 0.125/planet past 1, cap 1; grade takes 0.25 of it so prices stay). Scott 09:02Z. Numbers in Reports/turret-dps-2026-12-12 *Rolls*.
 - 2026-12-11 (thread "Rework the shield as a battery", branch
   `claude/project-thread-es81aq`): the energy shield is a battery Space
   turns on and off (Scott 22:53Z), drained by time only; per-squad share

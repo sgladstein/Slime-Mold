@@ -90,6 +90,192 @@ pub enum Formation {
     Line,
     /// Two abreast along the way it was sent: narrow, for lanes and doors.
     Column,
+    /// Ranks bent round a point, its focus (owner 2026-12-12 05:43Z: "we
+    /// need to develop an arc formation"; his card "Draw it", 06:12Z): a
+    /// cup when the focus is ahead, so every gun in a rank stands as far
+    /// from it as the next and all of them reach it at once; a guard when
+    /// it is behind, a slice of a ring facing out round what it holds. A
+    /// move dragged along the front rank and bowed draws one
+    /// (`Squad::arc_bend`); picked, it is a cup round a point
+    /// `ARC_REACH` of its gun's reach ahead (`Game::lay`).
+    Arc,
+}
+
+/// How a shape lays out beyond its count (`Formation::offset_facing_per`):
+/// how many stand abreast in a line's or an arc's front rank, and how far
+/// an arc's front rank stands from its focus, in gaps: more than 0 a cup
+/// (the focus ahead), less a guard (the focus behind). Other shapes read
+/// neither.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Lay {
+    pub per: usize,
+    pub bend: f32,
+}
+
+impl From<usize> for Lay {
+    /// `per` abreast; an arc a cup at `ARC_BEND`.
+    fn from(per: usize) -> Lay {
+        Lay { per, bend: ARC_BEND }
+    }
+}
+
+/// A picked cup's focus stands this share of its squad's reach ahead of
+/// its front rank (`Game::lay`), so every gun in a cup of up to about 50
+/// reaches it (the design doc's geometry, 2026-12-12: 40 soldiers and a
+/// point 19 cells out, a blob had 30% of its guns in reach, a line 50%,
+/// the cup all).
+pub const ARC_REACH: f32 = 0.8;
+/// A cup's bend at `ARC_REACH` of the rifle's 24 cells at the tightest
+/// gap (2.52 cells), in gaps: the bend of a shape with no squad to ask.
+pub const ARC_BEND: f32 = 7.6;
+/// The furthest an arc's front rank wraps round its focus, radians (three
+/// quarters of a circle); a picked arc with more stands in ranks.
+pub const ARC_WRAP: f32 = 0.75 * std::f32::consts::TAU;
+/// A picked arc stands in at most this many ranks; more soldiers bend it
+/// wider instead (`arc_lay`): 200 round a focus 14 gaps (35 cells) out,
+/// 400 round one 28 gaps (71 cells) out, a crescent about 150 cells
+/// across.
+pub const ARC_RANKS: usize = 3;
+/// A guard's inmost rank stands at least this many gaps from its focus;
+/// a guard too tight to hold its squad so bends wider (`arc_fit`).
+const ARC_INNER: f32 = 1.0;
+/// A bowed drag is an arc once its bow is this share of its length or
+/// more, and at least `BOW_LEAST` gaps; flatter, it is a line (`bow_bend`):
+/// a hand dragging straight wanders a little.
+pub const BOW_SHARE: f32 = 0.08;
+pub const BOW_LEAST: f32 = 1.0;
+/// The widest bend a drag sets, gaps (a bow a hair off straight is a
+/// circle thousands of cells round).
+pub const ARC_BEND_MOST: f32 = 400.0;
+
+/// How many stand in rank `k` of an arc whose front rank holds `per` on a
+/// bend of `b` gaps, and that rank's radius round the focus: a cup's ranks
+/// behind stand further out, a guard's further in. Every second rank holds
+/// one fewer, so it stands in the gaps of the rank ahead (for line of
+/// fire, the Squad lane's next formation rule). A guard's inner ranks hold
+/// no more than fit the front rank's angle. None past a guard's inmost.
+fn arc_rank(k: usize, per: usize, b: f32, guard: bool) -> Option<(usize, f32)> {
+    let per = per.max(1);
+    let rho = if guard { b - k as f32 } else { b + k as f32 };
+    if guard && k > 0 && rho < ARC_INNER {
+        return None;
+    }
+    let mut cap = if per > 1 && k % 2 == 1 { per - 1 } else { per };
+    if guard {
+        let span = (per - 1) as f32 / b;
+        cap = cap.min((span * rho + 1e-3).floor() as usize + 1);
+    }
+    Some((cap.max(1), rho))
+}
+
+/// How many an arc `per` abreast on a bend of `b` gaps holds in its first
+/// `ranks` ranks (a guard's, at most all it has).
+fn arc_holds(per: usize, b: f32, guard: bool, ranks: usize) -> usize {
+    (0..ranks).map_while(|k| arc_rank(k, per, b, guard)).map(|(c, _)| c).sum()
+}
+
+/// How many ranks an arc of `n` laid `lay` stands in.
+pub fn arc_ranks(n: usize, lay: Lay) -> usize {
+    let (n, per, guard, b) = (n.max(1), lay.per.clamp(1, n.max(1)), lay.bend < 0.0, lay.bend.abs().max(1.0));
+    let (mut k, mut held) = (0, 0);
+    while held < n {
+        held += arc_rank(k, per, b, guard).map_or(per, |(c, _)| c);
+        k += 1;
+    }
+    k.max(1)
+}
+
+/// An arc of `n` picked rather than drawn, round a focus `bend` gaps out
+/// (`Game::lay`): the fewest ranks, up to `ARC_RANKS`, whose front rank
+/// wraps no further than `ARC_WRAP`; past that the bend grows.
+pub fn arc_lay(n: usize, bend: f32) -> Lay {
+    let n = n.max(1);
+    let guard = bend < 0.0;
+    let mut b = bend.abs().max(1.0);
+    loop {
+        let most = ((ARC_WRAP * b).floor() as usize + 1).min(n);
+        for ranks in 1..=ARC_RANKS {
+            // A cup's ranks hold `per` and `per - 1` in turn; a guard's
+            // inner ones may hold fewer, so it counts on from there.
+            let mut per = (n + ranks / 2).div_ceil(ranks).max(1);
+            while per <= most && arc_holds(per, b, guard, ranks) < n {
+                per += 1;
+            }
+            if per <= most {
+                return Lay { per, bend: b.copysign(bend) };
+            }
+        }
+        b = (b * 1.05).max(b + 0.25);
+    }
+}
+
+/// A drawn arc's bend for `n` soldiers `per` abreast (`Game::lay`): its
+/// own, or, for a guard too tight to hold them in ranks no nearer its
+/// focus than `ARC_INNER`, the least wider one that does.
+pub fn arc_fit(n: usize, per: usize, bend: f32) -> f32 {
+    if bend >= 0.0 {
+        return bend.max(1.0);
+    }
+    let mut b = bend.abs().max(1.0);
+    while arc_holds(per, b, true, n.max(1)) < n {
+        b = (b * 1.05).max(b + 0.25);
+    }
+    -b
+}
+
+/// Place `r` of an arc of `n` laid `lay`, at a gap of 1 (local x along the
+/// facing, y across it): its middle file centred on the anchor, as a
+/// line's ranks are, and the focus `bend` gaps ahead of the front rank's
+/// middle (a cup) or behind it (a guard). Each rank stands a gap apart
+/// along its own curve, centred on the middle file.
+fn arc_unit(r: usize, n: usize, lay: Lay) -> (f32, f32) {
+    let n = n.max(1);
+    let (per, guard, b) = (lay.per.clamp(1, n), lay.bend < 0.0, lay.bend.abs().max(1.0));
+    let (mut k, mut start, mut mine) = (0, 0, (0, 0, per, b));
+    while start < n {
+        // Past a guard's inmost rank (`arc_fit` keeps a squad's clear of
+        // it): the rest stand on its last radius.
+        let (cap, rho) = arc_rank(k, per, b, guard).unwrap_or((per, ARC_INNER.min(b)));
+        if r >= start && r < start + cap {
+            mine = (k, start, cap, rho);
+        }
+        start += cap;
+        k += 1;
+    }
+    let mid = (k.max(1) as f32 - 1.0) / 2.0;
+    let (_, start, cap, rho) = mine;
+    let in_row = cap.min(n - start.min(n)).max(1);
+    let c = r.saturating_sub(start) as f32 - (in_row as f32 - 1.0) / 2.0;
+    let a = (c / rho).clamp(-std::f32::consts::PI, std::f32::consts::PI);
+    if guard {
+        (rho * a.cos() - (b - mid), rho * a.sin())
+    } else {
+        (b + mid - rho * a.cos(), rho * a.sin())
+    }
+}
+
+/// The bend of a front rank dragged from `a` to `b` through `bow` (fine
+/// cells), facing `face` (to the right of the drag's way, as a line's
+/// front-rank drag): the circle through the three, in gaps of `gap` fine
+/// cells. More than 0 a cup (the rank bowed away from the way it faces,
+/// its focus ahead), less a guard (bowed toward it); None a line, a bow
+/// under `BOW_SHARE` of the drag's length or `BOW_LEAST` gaps. Also the
+/// front rank's length along the curve, fine cells.
+pub fn bow_bend(a: (f32, f32), b: (f32, f32), bow: (f32, f32), face: (f32, f32), gap: f32) -> Option<(f32, f32)> {
+    let chord = (b.0 - a.0).hypot(b.1 - a.1);
+    let mid = ((a.0 + b.0) / 2.0, (a.1 + b.1) / 2.0);
+    // The bow's height off the chord, toward the facing.
+    let s = (bow.0 - mid.0) * face.0 + (bow.1 - mid.1) * face.1;
+    if chord < 1e-3 || gap <= 0.0 || s.abs() < (BOW_SHARE * chord).max(BOW_LEAST * gap) {
+        return None;
+    }
+    let h = s.abs();
+    let rad = (chord * chord / 4.0 + h * h) / (2.0 * h);
+    // Its angle: past a half circle once the bow is higher than the
+    // radius.
+    let half = (chord / 2.0 / rad).clamp(-1.0, 1.0).asin();
+    let span = if h > rad { std::f32::consts::TAU - 2.0 * half } else { 2.0 * half };
+    Some((-s.signum() * rad / gap, rad * span))
 }
 
 /// The most soldiers abreast in a line; more stand in ranks behind it.
@@ -163,6 +349,27 @@ const FORM_FAR: f32 = 30.0;
 /// (`Game::squeeze_turn`): its spread, against the tightest, a game
 /// second (from the widest to the tightest in about 2.3 s).
 pub const WIDEN: f32 = 0.6;
+/// How fast a line or an arc cut to fewer abreast on narrow ground
+/// (`Squad::pinch`) opens up again past it: soldiers abreast a game
+/// second (a cup of 40 from 7 abreast back to 20 in about 3 s).
+pub const PINCH_OPEN: f32 = 4.0;
+/// The fewest abreast narrow ground cuts a line or an arc to
+/// (`Game::pinch_turn`): about the square root of its count, a block as
+/// wide as the blob it would be. Narrower ground than that files it, as
+/// it does a blob (`funnel`).
+pub fn pinch_least(n: usize) -> usize {
+    ((n.max(1) as f32).sqrt().ceil() as usize).max(2)
+}
+/// A line's or an arc's lay cut to `per` abreast from its own (`own`,
+/// `Game::lay`): an arc keeps its bend (a guard bends wider if its inner
+/// ranks can't hold the rest, `arc_fit`). Other shapes keep their own.
+fn pinch_lay(f: Formation, n: usize, own: Lay, per: usize) -> Lay {
+    match f {
+        Formation::Arc => Lay { per, bend: arc_fit(n, per, own.bend) },
+        Formation::Line => Lay { per, bend: own.bend },
+        _ => own,
+    }
+}
 /// The spread step nearest exact spread `x` (`Cmd::Spread`).
 pub fn nearest_step(x: f32) -> u8 {
     (0..SPREADS.len()).min_by(|&a, &b| (SPREADS[a] - x).abs().total_cmp(&(SPREADS[b] - x).abs())).unwrap_or(0) as u8
@@ -316,7 +523,7 @@ impl Formation {
     /// The shapes (owner 2026-11-28 06:12Z: "go back to the old formation
     /// list that is just shapes", 07:09Z: "add column to the list"; line
     /// came back with it, as the thread recommended).
-    pub const ALL: [Formation; 4] = [Formation::Blob, Formation::Ring, Formation::Line, Formation::Column];
+    pub const ALL: [Formation; 5] = [Formation::Blob, Formation::Ring, Formation::Line, Formation::Column, Formation::Arc];
 
     pub fn name(self) -> &'static str {
         match self {
@@ -324,6 +531,7 @@ impl Formation {
             Formation::Ring => "ring",
             Formation::Line => "line",
             Formation::Column => "column",
+            Formation::Arc => "arc",
         }
     }
 
@@ -344,7 +552,7 @@ impl Formation {
     /// Whether the shape faces a way (`Squad::form_face`): a line and a
     /// column do, a blob and a ring look the same any way round.
     pub fn faces(self) -> bool {
-        matches!(self, Formation::Line | Formation::Column)
+        matches!(self, Formation::Line | Formation::Column | Formation::Arc)
     }
 
     /// Whether its places turn with a facing (`offset_facing_per`): a line
@@ -362,13 +570,21 @@ impl Formation {
     /// squad reshuffled as the mouse moved; now it faces the way the squad
     /// was last sent, which only an order changes.
     pub fn offset_facing(self, r: usize, n: usize, gap: f32, face: (f32, f32)) -> (f32, f32) {
-        self.offset_facing_per(r, n, line_per(n), gap, face)
+        self.offset_facing_per(r, n, self.own_lay(n), gap, face)
     }
 
-    /// `offset_facing` with a line `per` abreast (`Game::frontage`); the
-    /// other shapes ignore it.
-    pub fn offset_facing_per(self, r: usize, n: usize, per: usize, gap: f32, face: (f32, f32)) -> (f32, f32) {
-        let (x, y) = self.unit_offset_per(r, n, per);
+    /// How `n` of this shape lay out with no squad to ask (`Game::lay`
+    /// has a squad's): a line's count abreast, an arc a cup at
+    /// `ARC_BEND`.
+    pub fn own_lay(self, n: usize) -> Lay {
+        if self == Formation::Arc { arc_lay(n, ARC_BEND) } else { line_per(n).into() }
+    }
+
+    /// `offset_facing` laid out `lay`: a line `per` abreast
+    /// (`Game::frontage`), an arc on its bend too (`Game::lay`); the
+    /// other shapes read neither.
+    pub fn offset_facing_per(self, r: usize, n: usize, lay: impl Into<Lay>, gap: f32, face: (f32, f32)) -> (f32, f32) {
+        let (x, y) = self.unit_offset_per(r, n, lay.into());
         let (x, y) = (x * gap, y * gap);
         if !self.turns() {
             return (x, y);
@@ -382,12 +598,13 @@ impl Formation {
     /// ring (any way round), the furthest to either side for a line or a
     /// column.
     pub fn half_width(self, n: usize) -> f32 {
-        self.half_width_per(n, line_per(n))
+        self.half_width_per(n, self.own_lay(n))
     }
 
-    /// `half_width` with a line `per` abreast (`Game::frontage`).
-    pub fn half_width_per(self, n: usize, per: usize) -> f32 {
-        (0..n).map(|r| self.unit_offset_per(r, n, per)).map(|o| if self.faces() { o.1.abs() } else { o.0.hypot(o.1) }).fold(0.0, f32::max)
+    /// `half_width` laid out `lay` (`Game::lay`).
+    pub fn half_width_per(self, n: usize, lay: impl Into<Lay>) -> f32 {
+        let lay = lay.into();
+        (0..n).map(|r| self.unit_offset_per(r, n, lay)).map(|o| if self.faces() { o.1.abs() } else { o.0.hypot(o.1) }).fold(0.0, f32::max)
     }
 
     /// Ranks `per` abreast, centred on the anchor, the front rank ahead
@@ -420,15 +637,29 @@ impl Formation {
     }
 
     fn unit_offset(self, r: usize, n: usize) -> (f32, f32) {
-        self.unit_offset_per(r, n, line_per(n))
+        self.unit_offset_per(r, n, self.own_lay(n))
     }
 
-    fn unit_offset_per(self, r: usize, n: usize, per: usize) -> (f32, f32) {
+    /// How far ahead of the anchor its front rank's middle stands, at a
+    /// gap of 1: half its ranks' depth for a line or an arc
+    /// (`Game::front_anchor`), 0 for the others.
+    pub fn front_ahead(self, n: usize, lay: Lay) -> f32 {
+        let n = n.max(1);
+        match self {
+            Formation::Line => (n.div_ceil(lay.per.clamp(1, n)) as f32 - 1.0) / 2.0,
+            Formation::Arc => (arc_ranks(n, lay) as f32 - 1.0) / 2.0,
+            _ => 0.0,
+        }
+    }
+
+    fn unit_offset_per(self, r: usize, n: usize, lay: Lay) -> (f32, f32) {
         let gap = 1.0;
+        let per = lay.per;
         match self {
             Formation::Blob => hex_place(r, n).unwrap_or_else(|| slot(r, gap)),
             Formation::Line => Formation::ranks(r, n, per.min(n.max(1))),
             Formation::Column => Formation::ranks(r, n, 2),
+            Formation::Arc => arc_unit(r, n, lay),
             Formation::Ring => {
                 if n <= 1 {
                     return (0.0, 0.0);
@@ -590,6 +821,13 @@ pub struct Squad {
     /// soldier walked to a new place mid-fight.
     #[serde(default)]
     pub frontage: (u16, u16),
+    /// An arc's bend from a bowed drag along its front rank (`Cmd::Bend`),
+    /// gaps from its front rank's middle to its focus: more than 0 a cup,
+    /// less a guard; 0 a picked arc's own, a cup at `ARC_REACH` of its
+    /// reach (`Game::lay`). Kept through later sends, as a dragged
+    /// frontage is, till the shape is picked again.
+    #[serde(default)]
+    pub arc_bend: f32,
     /// The spread it walks at now, against the blob's tightest (as a
     /// `SPREADS` entry), while the ground is narrower than its own spread
     /// (`Rules::squeeze`, `Game::squeeze_turn`); 0 when it stands at its
@@ -597,6 +835,20 @@ pub struct Squad {
     /// at `WIDEN` a second past it.
     #[serde(default)]
     pub squeeze: f32,
+    /// A line's or an arc's count abreast while the ground is narrower
+    /// than its front (`Game::pinch_turn`), 0 when it stands at its own:
+    /// its horns fold back into ranks behind, so an arc keeps its bend
+    /// and its members their gap, before its spread is squeezed and
+    /// before it files into a column. Cut at once, it opens up again at
+    /// `PINCH_OPEN` a second past the narrow ground.
+    #[serde(default)]
+    pub pinch: f32,
+    /// `pinch`'s count abreast when its members were last matched to their
+    /// places (`rank_squad`): matched again as it changes, so the horns
+    /// fold back to the nearest places behind rather than every member
+    /// walking to the place of its old number.
+    #[serde(default)]
+    pub rank_pinch: u16,
     /// The volley's point, while the player holds fire (`Cmd::Fire`).
     /// Each member fires at it on its own clock (`Soldier::ready`): the
     /// squad's one volley clock (`next_volley`, gone 2026-11-28) fired
@@ -628,6 +880,11 @@ pub struct Squad {
     /// front rank rows off the dragged line (review 2026-11-30).
     #[serde(default)]
     pub queue_front: [u16; SQUAD_QUEUE],
+    /// Each queued front-rank drag's bend (`Cmd::QueueBend`): 0 a line,
+    /// else an arc's (`Squad::arc_bend`); read only where `queue_front`
+    /// holds a drag.
+    #[serde(default)]
+    pub queue_bend: [f32; SQUAD_QUEUE],
     /// The squad it is linked through (`Cmd::Link`), the lowest id of its
     /// link; `NO_LINK` alone.
     pub link: u8,
@@ -744,7 +1001,10 @@ impl Default for Squad {
             end_face: None,
             steer_was: None,
             frontage: (0, 0),
+            arc_bend: 0.0,
             squeeze: 0.0,
+            pinch: 0.0,
+            rank_pinch: 0,
             fire: None,
             anchor: None,
             round: None,
@@ -752,6 +1012,7 @@ impl Default for Squad {
             queue: [Order::Hold; SQUAD_QUEUE],
             queue_form: [(0.0, 0.0, 0.0); SQUAD_QUEUE],
             queue_front: [0; SQUAD_QUEUE],
+            queue_bend: [0.0; SQUAD_QUEUE],
             queued: 0,
             link: NO_LINK,
             band: false,
@@ -795,7 +1056,10 @@ impl Squad {
     /// gun." (From 17:40Z to then the new half took the standard rifle and
     /// the army's round, so a great gun was never copied.)
     fn offshoot(&self) -> Squad {
-        Squad { formation: self.formation, spread: self.spread, spread_x: self.spread_x, form_face: self.form_face, blob_face: self.blob_face, face: self.face, fight: self.fight, gun: self.gun, deck: self.deck, loadout: self.loadout, ..Squad::default() }
+        // An arc's half keeps its bend and its drawn count abreast, so
+        // both halves stand on the curve they stood on (`split_these`).
+        let (arc_bend, frontage) = if self.formation == Formation::Arc { (self.arc_bend, self.frontage) } else { (0.0, (0, 0)) };
+        Squad { formation: self.formation, spread: self.spread, spread_x: self.spread_x, form_face: self.form_face, blob_face: self.blob_face, face: self.face, fight: self.fight, gun: self.gun, deck: self.deck, loadout: self.loadout, arc_bend, frontage, ..Squad::default() }
     }
 }
 
@@ -940,7 +1204,7 @@ impl<W: World> Game<W> {
     /// move after a drag stood the line at its count's frontage again while
     /// the ghost still drew the dragged one.
     fn set_frontage(&mut self, q: usize, keep: bool) {
-        if keep && self.squads[q].frontage.1 == FRONT_DRAGGED && self.squads[q].formation == Formation::Line {
+        if keep && self.squads[q].frontage.1 == FRONT_DRAGGED && matches!(self.squads[q].formation, Formation::Line | Formation::Arc) {
             return;
         }
         let n = self.members(q).len();
@@ -949,6 +1213,80 @@ impl<W: World> Game<W> {
         } else {
             (0, 0)
         };
+    }
+
+    /// How squad `q`'s shape lays out for `n` soldiers (`Lay`), at its own
+    /// spread, cut to fewer abreast while narrow ground pinches it
+    /// (`Squad::pinch`).
+    pub fn lay(&self, q: usize, n: usize) -> Lay {
+        let own = self.lay_x(q, n, self.spread_own(q));
+        let p = self.squads[q].pinch;
+        if p >= 1.0 && (p as usize) < own.per {
+            pinch_lay(self.squads[q].formation, n, own, p as usize)
+        } else {
+            own
+        }
+    }
+
+    /// `lay` at exact spread `x`: a line's count abreast (`frontage`); an
+    /// arc's count abreast and bend, a drawn one's (`Squad::arc_bend`,
+    /// `arc_fit`) or a picked cup's at `ARC_REACH` of its gun's reach at
+    /// spread `x` (`arc_lay`), so its focus stays in reach however far
+    /// apart it stands.
+    pub fn lay_x(&self, q: usize, n: usize, x: f32) -> Lay {
+        let sq = &self.squads[q];
+        if sq.formation != Formation::Arc {
+            return Lay { per: self.frontage(q, n), bend: 0.0 };
+        }
+        let bend = if sq.arc_bend != 0.0 { sq.arc_bend } else { ARC_REACH * self.gun_range(q) / (self.gap() * x.clamp(SPREADS[0], SPREAD_MOST)) };
+        match sq.frontage {
+            (per, FRONT_DRAGGED) if per > 0 => {
+                let per = (per as usize).clamp(1, n.max(1));
+                Lay { per, bend: arc_fit(n, per, bend) }
+            }
+            _ => arc_lay(n, bend),
+        }
+    }
+
+    /// The point squad `q`'s arc bends round (its focus), standing round
+    /// `centre` (fine cells): ahead of it for a cup, behind for a guard.
+    /// None for another shape.
+    pub fn arc_focus(&self, q: usize, centre: (f32, f32)) -> Option<(f32, f32)> {
+        let sq = &self.squads[q];
+        if sq.formation != Formation::Arc {
+            return None;
+        }
+        let n = self.members(q).len();
+        let lay = self.lay(q, n);
+        let (b, mid) = (lay.bend.abs().max(1.0), Formation::Arc.front_ahead(n, lay));
+        let k = if lay.bend >= 0.0 { b + mid } else { mid - b } * self.form_gap(q) * self.s();
+        let f = sq.shape_face();
+        Some((centre.0 + f.0 * k, centre.1 + f.1 * k))
+    }
+
+    /// Squad `q`, an arc a split left with nothing to do, stands round
+    /// `focus` (the caller checks it is idle): it faces
+    /// it (a cup) or away (a guard) from where it stands, and goes where
+    /// its own arc bends round it. Both halves of a split arc so keep the
+    /// point it cupped (the design doc, 2026-12-12: "two half-cups still
+    /// cup one spot").
+    fn arc_round(&mut self, q: usize, focus: (f32, f32)) {
+        let Some(m) = self.middle(q) else { return };
+        if self.squads[q].formation != Formation::Arc {
+            return;
+        }
+        let n = self.members(q).len();
+        let lay = self.lay(q, n);
+        let s = if lay.bend >= 0.0 { 1.0 } else { -1.0 };
+        let Some(f) = unit(((focus.0 - m.0) * s, (focus.1 - m.1) * s)) else { return };
+        let (b, mid) = (lay.bend.abs().max(1.0), Formation::Arc.front_ahead(n, lay));
+        let k = if lay.bend >= 0.0 { b + mid } else { mid - b } * self.form_gap(q) * self.s();
+        let at = (focus.0 - f.0 * k, focus.1 - f.1 * k);
+        let at = if self.ground(at.0, at.1) { at } else { self.nearest_standable(at, GOAL_SEARCH * self.s()).unwrap_or(m) };
+        let sq = &mut self.squads[q];
+        sq.form_face = f;
+        sq.blob_face = f;
+        sq.dest = Some(at);
     }
 
     /// Where squad `q`'s soldiers would stand round point `at` (fine cells)
@@ -960,7 +1298,8 @@ impl<W: World> Game<W> {
     pub fn ghost_places(&self, q: usize, at: (f32, f32), x: f32, face: (f32, f32)) -> Vec<(f32, f32)> {
         let n = self.members(q).len();
         let (sc, gap, f) = (self.s(), self.gap() * x.clamp(SPREADS[0], SPREAD_MOST), self.squads[q].formation);
-        (0..n).map(|r| f.offset_facing_per(r, n, self.frontage(q, n), gap, face)).map(|o| (at.0 + o.0 * sc, at.1 + o.1 * sc)).collect()
+        let lay = self.lay_x(q, n, x);
+        (0..n).map(|r| f.offset_facing_per(r, n, lay, gap, face)).map(|o| (at.0 + o.0 * sc, at.1 + o.1 * sc)).collect()
     }
 
     /// `ghost_places`, each with whether a soldier can hold it: where it
@@ -973,16 +1312,17 @@ impl<W: World> Game<W> {
     /// crystal round the near rim, where the squad stops (`squad_turn`),
     /// not round the crystal's middle.
     pub fn ghost_stands(&self, q: usize, at: (f32, f32), x: f32, face: (f32, f32)) -> Vec<((f32, f32), bool)> {
-        self.ghost_stands_per(q, at, x, face, self.frontage(q, self.members(q).len()))
+        let f = self.squads[q].formation;
+        self.ghost_stands_per(q, at, x, face, f, self.lay_x(q, self.members(q).len(), x))
     }
 
-    /// `ghost_stands` with a line `per` abreast: a drag along the front
-    /// rank sets it before the order goes (`Cmd::Frontage`).
-    pub fn ghost_stands_per(&self, q: usize, at: (f32, f32), x: f32, face: (f32, f32), per: usize) -> Vec<((f32, f32), bool)> {
+    /// `ghost_stands` as shape `f` laid out `lay`: a drag along the front
+    /// rank sets how many abreast and, bowed, the arc it bends to before
+    /// the order goes (`Cmd::Frontage`, `Cmd::Bend`).
+    pub fn ghost_stands_per(&self, q: usize, at: (f32, f32), x: f32, face: (f32, f32), f: Formation, lay: Lay) -> Vec<((f32, f32), bool)> {
         let n = self.members(q).len();
         let sc = self.s();
         let gap = self.gap() * x.clamp(SPREADS[0], SPREAD_MOST);
-        let f = self.squads[q].formation;
         let round = self.round_at(at).and_then(|c| self.round_disc(c)).filter(|_| f == Formation::Ring);
         let at = match (round, self.solid_at(at)) {
             (None, Some(_)) => self.rim(at, self.middle(q).unwrap_or(at)),
@@ -995,13 +1335,13 @@ impl<W: World> Game<W> {
         let at = if round.is_none() && !self.ground(at.0, at.1) { self.nearest_standable(at, GOAL_SEARCH * sc).unwrap_or(at) } else { at };
         // Where it will stand once there (`rest_pick`), past rock and walls.
         if round.is_none() && n > 0 {
-            let pick = self.rest_pick(f, at, n, gap, per, face);
+            let pick = self.rest_pick(f, at, n, gap, lay, face);
             if pick.len() == n {
                 return pick.into_iter().map(|o| ((at.0 + o.0 * sc, at.1 + o.1 * sc), true)).collect();
             }
         }
         (0..n)
-            .map(|r| f.offset_facing_per(r, n, per, gap, face))
+            .map(|r| f.offset_facing_per(r, n, lay, gap, face))
             .map(|o| match round.and_then(|(c, rr)| self.ring_spot(c, rr, o)) {
                 Some(p) => (p, self.standable(p.0, p.1)),
                 None => {
@@ -1012,15 +1352,14 @@ impl<W: World> Game<W> {
             .collect()
     }
 
-    /// Where squad `q`'s line `per` abreast at exact spread `x`, facing
-    /// `face`, stands so its front rank's middle is `front` (fine cells):
-    /// its anchor, half its depth behind (`Formation::ranks`). A drag
-    /// along the front rank sends the squad there (owner 2026-11-29 21:12Z
-    /// card, "Drag the front rank").
-    pub fn front_anchor(&self, q: usize, front: (f32, f32), per: usize, x: f32, face: (f32, f32)) -> (f32, f32) {
+    /// Where squad `q` as a line or an arc (`f`) laid out `lay` at exact
+    /// spread `x`, facing `face`, stands so its front rank's middle is
+    /// `front` (fine cells): its anchor, half its depth behind
+    /// (`Formation::front_ahead`). A drag along the front rank sends the
+    /// squad there (owner 2026-11-29 21:12Z card, "Drag the front rank").
+    pub fn front_anchor(&self, q: usize, front: (f32, f32), f: Formation, lay: Lay, x: f32, face: (f32, f32)) -> (f32, f32) {
         let n = self.members(q).len().max(1);
-        let rows = n.div_ceil(per.clamp(1, n)) as f32;
-        let back = (rows - 1.0) / 2.0 * self.gap() * x.clamp(SPREADS[0], SPREAD_MOST) * self.s();
+        let back = f.front_ahead(n, lay) * self.gap() * x.clamp(SPREADS[0], SPREAD_MOST) * self.s();
         (front.0 - face.0 * back, front.1 - face.1 * back)
     }
 
@@ -1064,8 +1403,16 @@ impl<W: World> Game<W> {
     /// 1 and 8 (seed 1) as a column, its members 11 to 22 cells from their
     /// places, and the spread came back only at the goal.
     pub(super) fn squeeze_turn(&mut self, q: usize, pts: [(f32, f32); 3], dir: (f32, f32), dt: f32) {
+        if !self.rules.squeeze {
+            self.squads[q].squeeze = 0.0;
+            self.squads[q].pinch = 0.0;
+            return;
+        }
+        // A line or an arc first stands fewer abreast, then (`far` below
+        // reads the cut lay) closes its spread.
+        self.pinch_turn(q, pts, dir, dt);
         let own = self.spread_own(q);
-        if !self.rules.squeeze || own <= SPREADS[0] {
+        if own <= SPREADS[0] {
             self.squads[q].squeeze = 0.0;
             return;
         }
@@ -1074,7 +1421,7 @@ impl<W: World> Game<W> {
         let sq = self.squads[q];
         // The formation's half width at a gap of 1: its width at spread f
         // is 2 * far * gap * f + gap (`formation_width`).
-        let far = sq.formation.half_width_per(n, self.frontage(q, n));
+        let far = sq.formation.half_width_per(n, self.lay(q, n));
         let gap = self.gap();
         let cap = (2.0 * far * gap * own + gap) * sc;
         let free = pts.iter().map(|&p| {
@@ -1088,6 +1435,66 @@ impl<W: World> Game<W> {
         let now = self.spread_now(q);
         let next = if fit < now { fit } else { (now + WIDEN * dt).min(fit) };
         self.squads[q].squeeze = if next >= own - 1e-4 { 0.0 } else { next };
+    }
+
+    /// Cuts squad `q`'s line or arc to as many abreast as the ground along
+    /// its way takes at its own spread (`Squad::pinch`; `squeeze_turn`'s
+    /// three points, heading `dir`), down to `pinch_least`: its horns fold
+    /// back into ranks behind. At once if narrower, opening up
+    /// `PINCH_OPEN` a game second. Before it (the arc's design doc,
+    /// 2026-12-12), a walking cup of 40 (about 38 cells across) or a line
+    /// of 40 dragged 20 abreast (50) filed into a column wherever the way
+    /// was narrower than that, though a block as wide as a blob of 40 (18)
+    /// would have walked through in its shape: at the tightest spread the
+    /// squeeze had nothing to close.
+    fn pinch_turn(&mut self, q: usize, pts: [(f32, f32); 3], dir: (f32, f32), dt: f32) {
+        let f = self.squads[q].formation;
+        if !matches!(f, Formation::Line | Formation::Arc) {
+            self.squads[q].pinch = 0.0;
+            return;
+        }
+        let n = self.members(q).len();
+        let x = self.spread_own(q);
+        let own = self.lay_x(q, n, x);
+        let least = pinch_least(n);
+        if own.per <= least {
+            self.squads[q].pinch = 0.0;
+            return;
+        }
+        let (sc, gap) = (self.s(), self.gap());
+        // Twice its furthest place across its facing, dish cells, `per`
+        // abreast (`formation_width` less its gap).
+        let width = |per: usize| 2.0 * f.half_width_per(n, pinch_lay(f, n, own, per)) * gap * x;
+        let cap = (width(own.per) + gap) * sc;
+        let free = pts.iter().map(|&p| {
+            let (l, r) = self.across(p, dir, cap);
+            l + r
+        }).fold(f32::MAX, f32::min);
+        // A gap short of the ground's width, as the squeeze leaves.
+        let room = free / sc - 2.0 * gap;
+        let fit = if width(own.per) <= room {
+            own.per
+        } else if width(least) > room {
+            least
+        } else {
+            // The most abreast that fit (wider as more stand abreast, so
+            // halving finds it in a few widths, not one a count).
+            let (mut lo, mut hi) = (least, own.per - 1);
+            while lo < hi {
+                let mid = (lo + hi).div_ceil(2);
+                if width(mid) <= room {
+                    lo = mid;
+                } else {
+                    hi = mid - 1;
+                }
+            }
+            lo
+        };
+        let p = self.squads[q].pinch;
+        let now = if p >= 1.0 { p.min(own.per as f32) } else { own.per as f32 };
+        let fit = fit as f32;
+        let next = if fit < now.floor() { fit } else { (now + PINCH_OPEN * dt).min(fit.max(now)) };
+        self.squads[q].pinch = if next >= own.per as f32 - 1e-4 { 0.0 } else { next };
     }
 
     /// Whether squad `q`'s column has the gap behind all of it: no point
@@ -1104,7 +1511,7 @@ impl<W: World> Game<W> {
         };
         let sc = self.s();
         let gap = self.gap();
-        let need = (2.0 * self.squads[q].formation.half_width_per(m.len(), self.frontage(q, m.len())) * gap * SPREADS[0] + gap) * sc;
+        let need = (2.0 * self.squads[q].formation.half_width_per(m.len(), self.lay(q, m.len())) * gap * SPREADS[0] + gap) * sc;
         self.columns[q].trail.iter().rev().step_by(4).take_while(|&&p| proj(p) >= tail).all(|&p| {
             let (l, r) = self.across(p, dir, need);
             l + r >= need
@@ -1184,16 +1591,21 @@ impl<W: World> Game<W> {
         let o = sq.queue[0];
         let form = sq.queue_form[0];
         let front = sq.queue_front[0];
+        let bend = sq.queue_bend[0];
         sq.queue.copy_within(1.., 0);
         sq.queue_form.copy_within(1.., 0);
         sq.queue_front.copy_within(1.., 0);
+        sq.queue_bend.copy_within(1.., 0);
         sq.queue_form[SQUAD_QUEUE - 1] = (0.0, 0.0, 0.0);
         sq.queue_front[SQUAD_QUEUE - 1] = 0;
+        sq.queue_bend[SQUAD_QUEUE - 1] = 0.0;
         sq.queued -= 1;
         self.send_squad(q, o);
         // After the order, as the window sends a held move's (`move_send`).
         self.queue_form_now(q, form);
         if front > 0 {
+            // A drawn front: its line or arc first, then how many abreast.
+            self.squad_one(Cmd::Bend(q as u8, bend));
             self.squad_one(Cmd::Frontage(q as u8, front));
         }
         true
@@ -1292,19 +1704,19 @@ impl<W: World> Game<W> {
         if let Some(&o) = self.rest_at.get(q).filter(|b| b.len() == n && self.rests(q)).and_then(|b| b.get(r)) {
             return o;
         }
-        sq.formation.offset_facing_per(r, n, self.frontage(q, n), self.form_gap(q), sq.shape_face())
+        sq.formation.offset_facing_per(r, n, self.lay(q, n), self.form_gap(q), sq.shape_face())
     }
 
     /// Whether squad `q` stands still, so its places go past rock and
     /// walls (`rest_pick`).
-    /// Not while it opens up from a squeeze: `rest_pick`'s places are
+    /// Not while it opens up from a squeeze or a pinch: `rest_pick`'s places are
     /// measured at one spread, and picked while squeezed a squad kept
     /// them, half as far apart as its ghost showed, after it had opened up
     /// (first film, a line of 24 at spread 2.4 between two crystals on
     /// planet 1). It picks them once it stands at its own spread.
     fn rests(&self, q: usize) -> bool {
         let sq = &self.squads[q];
-        sq.dest.is_none() && sq.steer == (0.0, 0.0) && !self.columns[q].on && sq.squeeze == 0.0
+        sq.dest.is_none() && sq.steer == (0.0, 0.0) && !self.columns[q].on && sq.squeeze == 0.0 && sq.pinch == 0.0
     }
 
     /// Where a squad of `n` in formation `f` standing round `centre` (fine
@@ -1320,7 +1732,8 @@ impl<W: World> Game<W> {
     /// Before, a place a soldier couldn't hold sent it to the middle
     /// itself (`place_at`) and it stood wherever the crowd there let it,
     /// and the ghost drew the place faint. Empty if too few lie open.
-    pub(super) fn rest_pick(&self, f: Formation, centre: (f32, f32), n: usize, gap: f32, per: usize, face: (f32, f32)) -> Vec<(f32, f32)> {
+    pub(super) fn rest_pick(&self, f: Formation, centre: (f32, f32), n: usize, gap: f32, lay: Lay, face: (f32, f32)) -> Vec<(f32, f32)> {
+        let per = lay.per;
         if f == Formation::Blob {
             return self.blob_pick(centre, n, gap, face).iter().filter_map(|&i| hex_point(i as usize)).map(|o| turn((o.0 * gap, o.1 * gap), face)).collect();
         }
@@ -1330,7 +1743,7 @@ impl<W: World> Game<W> {
             let p = at(o);
             self.standable(p.0, p.1) && self.walk_line(centre, p)
         };
-        let want: Vec<(f32, f32)> = (0..n).map(|r| f.offset_facing_per(r, n, per, gap, face)).collect();
+        let want: Vec<(f32, f32)> = (0..n).map(|r| f.offset_facing_per(r, n, lay, gap, face)).collect();
         let out: Vec<Option<(f32, f32)>> = want.iter().map(|&o| holds(o).then_some(o)).collect();
         if out.iter().all(Option::is_some) {
             return out.into_iter().flatten().collect();
@@ -1365,7 +1778,37 @@ impl<W: World> Game<W> {
             v
         };
         let mut spare: Vec<(f32, f32)> = Vec::new();
-        if f.faces() {
+        if f == Formation::Arc {
+            // An arc's own curves (the design doc's "curved spare spots",
+            // 2026-12-12): each rank's run on past its horns, a rank ahead
+            // and one behind, so a blocked place slides along its curve or
+            // into the next and the arc stays an arc. Its ghost of 200
+            // against a ridge on planet 1 put them on the blob's rows, a
+            // clump by the rock.
+            let (guard, b) = (lay.bend < 0.0, lay.bend.abs().max(1.0));
+            let rows = arc_ranks(n, lay) as i32;
+            let mid = (rows - 1) as f32 / 2.0;
+            let half = (per.clamp(1, n) as f32 - 1.0) / 2.0;
+            let reach = (n as i32).min(8);
+            for k in -1..=rows {
+                let rho = if guard { b - k as f32 } else { b + k as f32 };
+                if rho < 0.5 {
+                    continue;
+                }
+                for col in -reach..per as i32 + reach {
+                    let a = (col as f32 - half) / rho;
+                    if a.abs() > std::f32::consts::PI {
+                        continue;
+                    }
+                    let (x, y) = if guard { (rho * a.cos() - (b - mid), rho * a.sin()) } else { (b + mid - rho * a.cos(), rho * a.sin()) };
+                    let (x, y) = (x * gap, y * gap);
+                    let o = (x * face.0 - y * face.1, x * face.1 + y * face.0);
+                    if by(&o) && holds(o) {
+                        spare.push(o);
+                    }
+                }
+            }
+        } else if f.faces() {
             let per = if f == Formation::Column { 2 } else { per.clamp(1, n) };
             let rows = n.div_ceil(per) as i32;
             let front = (rows - 1) as f32 / 2.0;
@@ -1471,7 +1914,7 @@ impl<W: World> Game<W> {
         let sc = self.s();
         let gap = self.form_gap(q);
         let sq = self.squads[q];
-        let per = self.frontage(q, n);
+        let per = self.lay(q, n);
         // A squad at rest: its places past rock and walls (`rest_pick`).
         // A ring round a crystal or building has its own (`ring_place`).
         let pick = if self.rests(q) && self.ring_round(q, centre).is_none() { self.rest_pick(sq.formation, centre, n, gap, per, sq.shape_face()) } else { Vec::new() };
@@ -1522,6 +1965,7 @@ impl<W: World> Game<W> {
             self.squads[q].rank_at = centre;
             self.squads[q].rank_face = sq.shape_face();
             self.squads[q].rank_shape = (sq.formation, sq.spread, self.columns[q].on);
+            self.squads[q].rank_pinch = sq.pinch as u16;
             return;
         }
         // Nearest pair first (`nearest_first`).
@@ -1562,12 +2006,14 @@ impl<W: World> Game<W> {
         self.squads[q].rank_at = centre;
         self.squads[q].rank_face = sq.shape_face();
         self.squads[q].rank_shape = (sq.formation, sq.spread, self.columns[q].on);
+        self.squads[q].rank_pinch = sq.pinch as u16;
     }
 
     /// Whether squad `q`'s members need matching to their places again
     /// (`steer`): it gained or lost a member, changed formation, started or
-    /// stopped funnelling, or its line or column turned about 20 degrees (`TURNED`)
-    /// since (a blob and a ring never turn).
+    /// stopped funnelling, stands a different count abreast on narrow
+    /// ground (`Squad::pinch`), or its line or column turned about 20
+    /// degrees (`TURNED`) since (a blob and a ring never turn).
     fn rerank(&self, q: usize) -> bool {
         let sq = self.squads[q];
         let n = match &self.place_memo {
@@ -1577,7 +2023,7 @@ impl<W: World> Game<W> {
         // A line or a column sent another way: its places turn round it.
         let f = sq.shape_face();
         let turned = sq.formation.turns() && f.0 * sq.rank_face.0 + f.1 * sq.rank_face.1 < TURNED;
-        self.ranked[q] as usize != n || sq.rank_shape != (sq.formation, sq.spread, self.columns[q].on) || turned
+        self.ranked[q] as usize != n || sq.rank_shape != (sq.formation, sq.spread, self.columns[q].on) || sq.rank_pinch != sq.pinch as u16 || turned
     }
 
     /// **Which way a steered formation faces** (`Rules::steer_face`; owner
@@ -1957,6 +2403,17 @@ impl<W: World> Game<W> {
                         self.squads[q].rank_at = (f32::NAN, f32::NAN);
                     }
                 }
+                // Cut to fewer abreast on its way (`pinch_turn`): its horns
+                // come out again where it stands.
+                if self.squads[q].pinch > 0.0 {
+                    let n = self.members(q).len();
+                    let own = self.lay_x(q, n, self.spread_own(q)).per as f32;
+                    let next = self.squads[q].pinch + PINCH_OPEN * dt;
+                    self.squads[q].pinch = if next >= own - 1e-4 { 0.0 } else { next };
+                    if self.squads[q].pinch == 0.0 {
+                        self.squads[q].rank_at = (f32::NAN, f32::NAN);
+                    }
+                }
                 // At rest: round the point every member was last sent to.
                 let m = self.members(q);
                 if let Some(&k0) = m.first() {
@@ -2044,7 +2501,11 @@ impl<W: World> Game<W> {
             } else {
                 gap(at) > LEAD * sc
             };
-            let step = self.rules.speed * sc * dt * PACE * self.group_pace(q);
+            // In a column, `Rules::column_pace` (a soldier's full speed): a
+            // file through a cave's one-wide passage went at the head's
+            // `PACE` (owner 2026-12-12 06:12Z, `cave_tests`).
+            let pace = if self.columns[q].on { self.rules.column_pace } else { PACE };
+            let step = self.rules.speed * sc * dt * pace * self.group_pace(q);
             // Standing to fight (`fight_turn`): the anchor waits, and the
             // members not in reach close up round it.
             let step = if sq.holding && sq.fight && !steering { 0.0 } else { step };
@@ -2128,12 +2589,20 @@ impl<W: World> Game<W> {
                 // door: 11 s, or 19 s on a hair's difference). Opening up
                 // in any column, tried first, ended columns with the tail
                 // still in a long door (19 s each time).
+                // A line's or an arc's count abreast (`pinch_turn`) the
+                // same: no fewer in a column, no more till it is clear.
                 let was = self.squads[q].squeeze;
+                let (pinch_was, n) = (self.squads[q].pinch, self.members(q).len());
                 let now = self.spread_now(q);
+                let per_now = self.lay(q, n).per;
                 self.squeeze_turn(q, [at, a, far], dir, dt);
                 let next = self.spread_now(q);
                 if (self.columns[q].on && next < now) || (next > now + 1e-6 && !self.clear_of_gap(q, dir)) {
                     self.squads[q].squeeze = was;
+                }
+                let per_next = self.lay(q, n).per;
+                if (self.columns[q].on && per_next < per_now) || (per_next > per_now && !self.clear_of_gap(q, dir)) {
+                    self.squads[q].pinch = pinch_was;
                 }
                 let lead = self.members(q).iter().map(|&k| (self.soldiers[k].x - at.0) * dir.0 + (self.soldiers[k].y - at.1) * dir.1).fold(0.0, f32::max);
                 let front = if self.columns[q].on || lead <= 0.0 { a } else { self.guide(at, target, lead.min(look), !steering, whole) };
@@ -2160,7 +2629,9 @@ impl<W: World> Game<W> {
                 let near = (0.5 * self.formation_width(q)).clamp(FORM_NEAR, FORM_FAR) * sc;
                 if (d.0 - a.0).hypot(d.1 - a.1) < near {
                     let n = self.members(q).len();
-                    let (shape, per, gap) = (self.squads[q].formation, self.frontage(q, n), self.form_gap(q));
+                    // Its own count abreast, not one narrow ground cut
+                    // (`pinch_turn`): it stands in that.
+                    let (shape, per, gap) = (self.squads[q].formation, self.lay_x(q, n, self.spread_own(q)), self.form_gap(q));
                     let open = (0..n)
                         .map(|r| shape.offset_facing_per(r, n, per, gap, f))
                         .filter(|o| self.standable(d.0 + o.0 * sc, d.1 + o.1 * sc))
@@ -2172,6 +2643,7 @@ impl<W: World> Game<W> {
                         sq.blob_face = f;
                         sq.deploy = true;
                         sq.squeeze = 0.0;
+                        sq.pinch = 0.0;
                         self.funnel_stop(q);
                     }
                 }
@@ -2537,7 +3009,10 @@ impl<W: World> Game<W> {
         let half = |r: usize| {
             let n = self.members(r).len();
             let spread = x.unwrap_or_else(|| self.spread_own(r)).clamp(SPREADS[0], SPREAD_MOST);
-            self.squads[r].formation.half_width(n) * self.gap() * spread * sc
+            let f = self.squads[r].formation;
+            // An arc as it will stand (`Game::lay`), its bend its own.
+            let w = if f == Formation::Arc { f.half_width_per(n, self.lay_x(r, n, spread)) } else { f.half_width(n) };
+            w * self.gap() * spread * sc
         };
         let mut row: Vec<(usize, f32, f32)> = group
             .iter()
@@ -2792,6 +3267,7 @@ impl<W: World> Game<W> {
                 sq.queue[sq.queued as usize] = o;
                 sq.queue_form[sq.queued as usize] = (0.0, 0.0, 0.0);
                 sq.queue_front[sq.queued as usize] = 0;
+                sq.queue_bend[sq.queued as usize] = 0.0;
                 sq.queued += 1;
                 true
             }
@@ -2815,6 +3291,16 @@ impl<W: World> Game<W> {
                     0 => self.squad_one(Cmd::Frontage(q as u8, per)),
                     n => {
                         self.squads[q].queue_front[n - 1] = per;
+                        true
+                    }
+                }
+            }
+            Cmd::QueueBend(q, b) if ok(q) && b.is_finite() => {
+                let q = q as usize;
+                match self.squads[q].queued as usize {
+                    0 => self.squad_one(Cmd::Bend(q as u8, b)),
+                    n => {
+                        self.squads[q].queue_bend[n - 1] = b;
                         true
                     }
                 }
@@ -3051,12 +3537,28 @@ impl<W: World> Game<W> {
                 // soldiers die (`Squad::frontage`) till the next send.
                 let q = q as usize;
                 let n = self.members(q).len();
-                if self.squads[q].formation != Formation::Line || n == 0 {
+                if !matches!(self.squads[q].formation, Formation::Line | Formation::Arc) || n == 0 {
                     return false;
                 }
                 let was = self.squads[q].frontage;
                 self.squads[q].frontage = (per.min(FRONT_DRAGGED - 1), FRONT_DRAGGED);
                 if was != self.squads[q].frontage && self.idle(q) && !self.squads[q].heal {
+                    self.form_up(q);
+                }
+                true
+            }
+            Cmd::Bend(q, b) if ok(q) && b.is_finite() => {
+                // A drag along the front rank, bowed or drawn straight: a
+                // line and an arc are one gesture (his card "Draw it",
+                // 2026-12-12), so either becomes what was drawn.
+                let q = q as usize;
+                if !matches!(self.squads[q].formation, Formation::Line | Formation::Arc) || self.members(q).is_empty() {
+                    return false;
+                }
+                let was = (self.squads[q].formation, self.squads[q].arc_bend);
+                let now = if b == 0.0 { (Formation::Line, 0.0) } else { (Formation::Arc, b.clamp(-ARC_BEND_MOST, ARC_BEND_MOST)) };
+                (self.squads[q].formation, self.squads[q].arc_bend) = now;
+                if was != now && self.idle(q) && !self.squads[q].heal {
                     self.form_up(q);
                 }
                 true
@@ -3089,6 +3591,11 @@ impl<W: World> Game<W> {
                     self.squads[q].spread_x = 0.0;
                 }
                 self.squads[q].spread = spread;
+                // A shape picked stands as its own: an arc a cup at reach,
+                // till a bowed drag bends it (`Squad::arc_bend`).
+                if was.0 != f {
+                    self.squads[q].arc_bend = 0.0;
+                }
                 self.set_frontage(q, false);
                 // A squad standing still forms up where it stands (`form_up`).
                 if was != (f, spread) && self.idle(q) && !self.squads[q].heal {
@@ -3175,6 +3682,8 @@ impl<W: World> Game<W> {
         // stopped where it stood and dropped its queue. The members' own
         // orders (a drain, a build) go with them.
         let was = self.squads[q];
+        // An arc's focus, from where it stands, before it parts.
+        let focus = was.dest.or(was.anchor).or_else(|| self.middle(q)).and_then(|c| self.arc_focus(q, c));
         self.squads[n] = Squad {
             dest: was.dest,
             fight: was.fight,
@@ -3189,13 +3698,26 @@ impl<W: World> Game<W> {
         self.squads[q].anchor = None;
         // Its energy shield's battery goes with both halves (12-11).
         self.shield_split(q, n);
+        let whole = self.members(q).len().max(1);
         for &k in &m {
             self.soldiers[k].squad = n as u8;
         }
-        // A half with nothing to do gathers round its own middle.
+        // A drawn arc's count abreast shared by size, so the halves'
+        // front ranks are the two ends of the one it had.
+        if let (Formation::Arc, (per, FRONT_DRAGGED)) = (was.formation, was.frontage) {
+            for r in [q, n] {
+                let part = ((per as usize * self.members(r).len()) as f32 / whole as f32).round().max(1.0) as u16;
+                self.squads[r].frontage = (part.min(FRONT_DRAGGED - 1), FRONT_DRAGGED);
+            }
+        }
+        // A half with nothing to do gathers round its own middle; an
+        // arc's stands on its curve round the point it bent round.
         for r in [q, n] {
             if self.idle(r) {
                 self.squads[r].dest = self.middle(r);
+                if let Some(f) = focus {
+                    self.arc_round(r, f);
+                }
             }
         }
         if self.active == Some(q) {

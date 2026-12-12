@@ -4,6 +4,7 @@ kind: design
 status: open
 updated: 2026-12-12
 sources:
+  - Reports/arc-formation-2026-12-12/README.md
   - Reports/auto-fire-2026-11-18/README.md
   - Reports/bug-sweep-2026-11-14.md
   - Reports/build-flow-2026-11-14/README.md
@@ -29,8 +30,12 @@ sources:
   - Reports/squad-movement-2026-11-16/README.md
   - Reports/wasd-tight-2026-12-03/README.md
 code:
+  - Burst::sight
+  - Cmd::Bend
   - Cmd::FormFace
   - Cmd::Spread
+  - Engine::fling_slide
+  - Formation::Arc
   - Formation::Column
   - Formation::Line
   - Formation::Ring
@@ -43,7 +48,9 @@ code:
   - Game::guard_zone
   - Game::heal
   - Game::huddle_crystal
+  - Game::lay
   - Game::mark_hot
+  - Game::pinch_turn
   - Game::rank_squad
   - Game::rim_spots
   - Game::squeeze_turn
@@ -53,6 +60,7 @@ code:
   - Game::volley_range
   - GunHeat
   - MAP_NEAR
+  - Rules::column_pace
   - Rules::fireway
   - Rules::funnel
   - Rules::guard
@@ -140,7 +148,20 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   the slime inside and round it out 3 cells a level past the skin, killing
   none (476 thrown in the film, and the slime it threw pressed on the
   bubble no more), paying 1 s of charge (`push_cost`). Either fires only
-  if the battery can pay. Keys `set=shield_pulse=N`, `set=shield_push=N`. The run
+  if the battery can pay. **Rock blocks both** (the owner's card,
+  2026-12-12 08:41Z, "Rock blocks, throws go down tunnel"): they kill and
+  throw only the slime with a clear line through open ground from the
+  squad's middle or one of its soldiers (`Burst::sight`), so a Pulse in a
+  cave no longer reaches through the rock into the next tunnel; what only
+  a soldier round a bend sees is thrown straight away from that soldier.
+  And thrown slime that meets rock turns along it by the least open turn
+  (half a radian, one, a right angle) and flies on, so a throw in a tunnel
+  goes on down the tunnel (`Engine::fling_slide`, every throw in the game,
+  a bomb's and a shove's too; it used to stop there and take a random
+  heading, often back toward the squad). GPU rules alone; test
+  `rock_blocks_a_shields_throw_and_the_thrown_slide_along_it` (far side
+  untouched, 327 of 327 walkers, against 0 left without; thrown at rock,
+  landing 17.8 dish cells out with the slide, 9.0 without). Keys `set=shield_pulse=N`, `set=shield_push=N`. The run
   bot buys the shield after its other five upgrades and raises it when 3
   walkers touch its squad and the battery holds 30% (`auto_least`), and
   turns it off after 2 s with none touching (`calm`; the strategy bot's
@@ -384,7 +405,8 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   its old facing back on letting go, *fixed* keeps the facing it had
   (the old way). Before, a steered line kept the facing of its last send
   however it was steered. Owner's card 22:06Z, "Add keys, keep the drag":
-  a tap of C goes blob, line, ring (Shift + C back), and C held with the
+  a tap of C goes blob, line, ring (Shift + C back; arc after line from
+  12-12), and C held with the
   wheel spreads the squad out or closes it in, 15% a notch from tight to
   5x (`squadmode::SHAPE`, `App::shape_wheel`; film steps `keyc`,
   `cwheelN`, `aim@DEG`). On the Formation page C is still Line.
@@ -401,6 +423,27 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   line best from one side and the tight ring best surrounded; facing arc
   and splash only hurt as built
   ([report](../../Reports/formations-in-a-fight-2026-12-03/README.md)).
+  **The arc** (owner 2026-12-12 05:43Z: "we need to develop an arc
+  formation. Need to think deep about how to control"; his card "Draw
+  it", 06:12Z): ranks bent round a point, its focus (`Formation::Arc`).
+  Bent toward the slime it is a cup, every gun on its front rank as far
+  from the focus as the next; bent away a guard, a slice of a ring. A
+  line's or an arc's front-rank drag that bows by 8% of its length or a
+  gap (`BOW_SHARE`, `BOW_LEAST`) bends it on the circle through the drag's
+  ends and its bow (`bow_bend`, `MoveDrag::stroke`): bowed away from the
+  way it faces a cup, toward it a guard, drawn straight a line again
+  (`Cmd::Bend`, `Squad::arc_bend`, Shift-queued `Cmd::QueueBend`; replay
+  `bend`, `qbend`); linked squads share the curve, each facing the focus
+  from its stretch. Picked (C goes blob, line, arc, ring; V on the page)
+  it is a cup round a point `ARC_REACH` 0.8 of its gun's reach ahead, in
+  at most `ARC_RANKS` 3 ranks wrapping at most three quarters round, the
+  bend growing past that (`Game::lay`, `arc_lay`: 40 on 7.6 gaps, 200 on
+  about 14). Every second rank holds one fewer, in the gaps; a guard's
+  inner ranks hold what fits its front's angle. Places in rock go to the
+  arc's own curves run on past its horns. Split (Y) takes a horn, and
+  idle halves face the old focus (`Game::arc_focus`). Film step
+  `frontX1:Y1>XB:YB>X2:Y2` bows through the middle point
+  ([report](../../Reports/arc-formation-2026-12-12/README.md)).
 - **No lookouts** (owner 2026-11-21 05:04Z: "remove the feature that some
   soldiers guard while harvesting"). From 2026-11-14 to 11-21 a squad
   draining or building with slime near posted a share of itself as lookouts
@@ -605,6 +648,17 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   measured the ground against its full spread and walked most of a
   planet as a column whose soldiers traded places every step; the
   counts are in the [report](../../Reports/formations-on-the-move-2026-11-28/README.md).
+  Since 2026-12-12 a walking line or arc first stands fewer abreast,
+  its horns folded back into ranks behind (`Squad::pinch`,
+  `Game::pinch_turn`, at most down to about the square root of its count,
+  `pinch_least`), keeping its bend and its gap, then squeezes its spread,
+  and opens up again at `PINCH_OPEN` 4 abreast a second once the gap is
+  behind it. Before, at the tightest spread the squeeze had nothing to
+  close: a cup of 24 (38 cells across) or a line of 24 at 16 abreast
+  sent through a door 20 cells wide filed into a column and was all
+  through at step 259-280 (arc) or 221-231 (line); cut, it walked the door
+  in its shape with no column and was through at 158 or 152-154
+  (`a_walking_line_or_arc_folds_its_horns_back_through_a_door`).
   Since 2026-12-03 a column steered back the way it came (WASD, more
   than about 105 degrees round) turns about where it stands, its tail its
   new head (`Game::column_about`; owner 19:59Z: "it feels like the
@@ -615,6 +669,19 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   an 8-cell gap went backwards and never walked the new way within 2 s;
   now they do in 0.3 s, as on open ground ([report](../../Reports/wasd-tight-2026-12-03/README.md); `probe_steer_crystal`,
   `probe_steer_tight`, `a_column_steered_back_turns_about`).
+  Since 2026-12-12 a column's head walks at a soldier's full speed
+  (`Rules::column_pace` 1; `squads::PACE`, 0.75, on open ground; owner
+  06:12Z on the caves: "improve pathfinding smoothness, wasd smoothness,
+  soldiers getting in the way of eachother"). Most cave passages are one
+  or two soldiers wide, so a big squad files through and the file moved
+  at the head's 3/4 pace: on his cave planet (`probe_cave`, 48 and 72
+  soldiers, 63 paired legs sent and steered) 55 legs were quicker and 8
+  slower (p < 0.0001), median time 0.92x, with fewer stalled steps; 24
+  through a 60-cell tunnel 19.5 -> 17.2 s
+  (`a_column_walks_a_long_tunnel_at_a_soldiers_pace`). Keeping the
+  anchor half its formation's width off rock was tried and dropped
+  ([report](../../Reports/pathfinding-playtest-2026-12-11/README.md),
+  *Caves*).
 - **Building** is shared with the RTS round: ghosts soldiers raise from reach 6,
   Shift queues, an unfinished one can be called off for the whole price
   ([report](../../Reports/build-flow-2026-11-14/README.md)). Since

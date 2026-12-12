@@ -128,8 +128,39 @@ long pointed wings whose beat shows in the light, ground birds sit folded,
 fish ripple the whole body (`an_fish_wave`), one grazer in four is young.
 `Drawn::tuck` (the behaviour thread's "into its shell") is drawn; that thread
 sets it. `Marks::animal` packs kin, id and tuck in the second colour word.
-Open: Scott's card on new kinds (raptors, waders, rock lizards; all three
-recommended); a 1070 timing of the new shading.
+Merged as #1343. New kinds (`src/world/fauna/{raptor,wader,lizard}.rs`,
+`Drawn::kind` 4-6, `an_raptor`/`an_wader`/`an_lizard`): soaring raptors on
+drifting thermals, waders in the shallows (their legs press the ripple
+field), lizards on the rock's rim; each their own random numbers. Then (Scott
+06:33Z, "actual different animals") a different grazer animal per planet on
+the same herd rules: `an_grazer` hands kins 1-5 to `an_strider` (giraffe-like,
+its shadow its side view; claim box 1.95), `an_newt`, `an_hopper`,
+`an_rooter`, `an_woolly` (yak); the meadow keeps the shell. Barrens herds
+need `Land::lush` 0.12. Then (#1351 merged) each kind walks at its own pace (`step_grazers`, after
+the speed cap's uphill share; the hopper stops between hops, `HOP_STRIDES`).
+Open: a 1070 timing of the new shading and marks.
+WGSL reserves `throw` and `patch` as names.
+
+**Five more behaviours, 12-12** (Scott 04:03Z "Brinstorm additional animal
+behaviors"; card 04:09Z "Top five together";
+[doc](https://claude.ai/artifact/Es91sovKFjmaprWpdgcA6c)): same thread and
+branch, [report](../Reports/wildlife-behaviours-2026-12-12/README.md). Life
+comes back (`coming_back`, `back_spots`: ground the slime left 20-300 s
+ago and drained crystals, from `Now::charge`), birds mob a lone slime
+piece (`Slime::lone`, `Circle::mob`), into the shell (`Grazer::tucked`,
+`Drawn::tuck`, the pose drawn by round 2 looks), sentinels
+(`Herd::sentinel`, `SENT_REACH`) and the alarm between kinds (`head_calls`,
+`bird_calls`, `hooves`). 26 fauna tests. The tier A log line adds mobbing,
+in shells, on watch and five tallies. Split with the thread "Improve
+wildlife looks, animation and variety": it owns looks, poses and new
+species (`Drawn`, marks, `view.wgsl`); behaviour in `fauna.rs` stays here.
+Tuned from real-game logs and dumps, not the tests (P1 seed 1 greedy): stray
+walkers are everywhere, so a shell needs 3+ walkers (`TUCK_MASS`), a lone
+piece is 15-120 walkers with nothing within 15, seen twice, and a walk back
+moves the herd's core (`herd_core`, `CORE_R` 40; strays graze 100+ cells
+off). 3 min: 13 walks back (4 arrive), 9 mobs, 26 tucks, 61 sentinel calls.
+[Page](https://claude.ai/artifact/HRAokDTditnwHYe3KMcjnV). Next, if he asks:
+the other 19 ideas in the doc; tier B/C wait on him.
 
 ## Food panel sources and rate (2026-12-05)
 

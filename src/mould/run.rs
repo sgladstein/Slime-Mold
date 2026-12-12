@@ -992,6 +992,37 @@ pub struct DoesToYou {
     pub keys: &'static [(&'static str, &'static str)],
 }
 
+/// **How hard each slime hunts your pumps** (`BuildRules::pump_smell`: a
+/// working pump smells of food this many times a soldier's scent, over
+/// `PUMP_SMELL_R` dish cells; 0 ignores pumps). The owner, 2026-12-12
+/// 06:38Z, after his farthest run (12-12, too easy until the Sporer's pump
+/// raids broke his base: "a good death"): "More slimes can hunt pumps but
+/// not all or maybe they all have a different amount of pump hunting ...
+/// planet 1 shouldn't hunt pumps at all that is the starter planet". Until
+/// then only the Drifter smelled pumps (20, since 11-17) and from step 2 on
+/// only the Sporer's raids went for them (the fronts replaced the raid
+/// timer on the Sprawler, Trunk and Swarmer), and he lost 1 of 38 pumps on
+/// steps 1-6. Scale: on planet 1 at 20 a far pump was worn down by 2:21,
+/// and 2 to 8 was too weak to see (11-15, `does-to-you.md`). The walkers
+/// follow the scent like any other, so this is the simulation, not a
+/// scripted target. Rises along the ladder; `set=pump_smell=N` overrides
+/// it. Direction's and Slime fights' tuning number.
+pub fn pump_hunt(tier: Tier) -> f32 {
+    match tier {
+        Tier::Drifter => 0.0,
+        Tier::Sprawler => 10.0,
+        Tier::Trunk => 15.0,
+        Tier::Swarmer | Tier::Sporer => 20.0,
+        Tier::Sleeper => 25.0,
+        Tier::Grudge | Tier::Dozer => 30.0,
+    }
+}
+
+/// A pump's scent reach in a run, dish cells (`BuildRules::lure_r`, which
+/// a lure shares): the Drifter's 15 from 2026-11-17, on every planet since
+/// the ladder above (12-12), so a lure reaches as far on every planet.
+pub const PUMP_SMELL_R: f32 = 15.0;
+
 /// `DoesToYou` by tier: every tier does one thing (the plain mould is no
 /// tier; the Grudge's row since 2026-11-17).
 pub fn does_to_you(tier: Tier) -> DoesToYou {
@@ -1006,7 +1037,10 @@ pub fn does_to_you(tier: Tier) -> DoesToYou {
         // 60 s muster), in place of the raid timer: fed slime masses just
         // past your guns and lunges together, biting by the food it carries.
         // Since 2026-12-11 it spreads over the map slowly (`DRIFTER_KEYS`).
-        Tier::Drifter => DoesToYou { says: "It smells your pumps. Every pump you build calls it to come and eat. Well fed, it masses past your guns and lunges all at once, and the more of it you kill, the sooner it comes back.", rules: &[("pump_smell", 20.0), ("lure_r", 15.0), ("front", 60.0)], keys: DRIFTER_KEYS },
+        // Since 2026-12-12 it no longer smells pumps (`pump_hunt`): the
+        // owner, 06:38Z, "planet 1 shouldn't hunt pumps at all that is the
+        // starter planet".
+        Tier::Drifter => DoesToYou { says: "Well fed, it masses past your guns and lunges all at once, and the more of it you kill, the sooner it comes back.", rules: &[("front", 60.0)], keys: DRIFTER_KEYS },
         Tier::Sprawler => DoesToYou { says: "It reaches out in threads that find your soldiers. It fears fire: add a Torch to a gun that already hits hard.", rules: SPRAWLER_RULES, keys: SPRAWLER_KEYS },
         // Until 2026-11-17 the Trunk had the Drifter's row (the same pump
         // smell: the first two pumps at 185 and 167 hp at 2:30 without it,
@@ -1016,8 +1050,8 @@ pub fn does_to_you(tier: Tier) -> DoesToYou {
         // (`fort` in `TRUNK_RULES`).
         // Since 2026-12-01 its amber springs back (`set_spring`, `fort_sortie`).
         Tier::Trunk => DoesToYou { says: "Shot, it sets in amber, and the amber springs at you all at once. Its crystal walls charge when you come near. Burn the amber first.", rules: TRUNK_RULES, keys: TRUNK_KEYS },
-        Tier::Swarmer => DoesToYou { says: "Its surges charge you from far off. Cut it to a quarter and all of it comes.", rules: SWARMER_RULES, keys: SWARMER_KEYS },
-        Tier::Sporer => DoesToYou { says: "Struck, it scatters spores that grow new slime. Kill it fast, or fight its seedlings.", rules: &[], keys: SPORER_KEYS },
+        Tier::Swarmer => DoesToYou { says: "Its surges charge you from far off, and it smells your pumps. Cut it to a quarter and all of it comes.", rules: SWARMER_RULES, keys: SWARMER_KEYS },
+        Tier::Sporer => DoesToYou { says: "Struck, it scatters spores that grow new slime, and it raids your pumps. Kill it fast, or fight its seedlings.", rules: &[], keys: SPORER_KEYS },
         Tier::Sleeper => DoesToYou { says: "It grows while it sleeps. Every minute you farm, there is more to wake.", rules: &[], keys: SLEEPER_KEYS },
         Tier::Grudge => DoesToYou { says: "Where you hurt it, it grows back tough. Don't fight on old ground.", rules: &[], keys: GRUDGE_KEYS },
         Tier::Dozer => DoesToYou { says: "It sleeps off every charge. Each shot wakes it, and awake it charges.", rules: DOZER_RULES, keys: DOZER_KEYS },
@@ -2639,6 +2673,10 @@ impl Run {
             let k = at(&STRIKER_SHARE);
             r.strikers.share = k;
             r.strikers.rate = crate::mould::larder_world::StrikerRules::default().rate * k;
+            // Pump hunting by slime (`pump_hunt`); the endless mode keeps
+            // the Drifter's old 20, its beacon defence tuned on it.
+            r.build.pump_smell = if self.endless { 20.0 } else { pump_hunt(self.level().tier) };
+            r.build.lure_r = PUMP_SMELL_R;
             for &(k, v) in does_to_you(self.level().tier).rules {
                 assert!(r.set(k, v), "does_to_you: no rule {k}");
             }
@@ -5185,8 +5223,12 @@ mod tests {
             assert_eq!(run.level().tier, *t);
             let mut r = Rules::default();
             run.rules(&mut r);
-            if *t == Tier::Drifter {
-                assert_eq!((r.build.pump_smell, r.build.lure_r), (20.0, 15.0));
+            // Pump hunting rises along the ladder from none on planet 1
+            // (the owner, 12-12 06:38Z).
+            assert_eq!((r.build.pump_smell, r.build.lure_r), (pump_hunt(*t), PUMP_SMELL_R), "{}", t.name());
+            assert_eq!(pump_hunt(*t) == 0.0, *t == Tier::Drifter, "{}", t.name());
+            if d > 0 {
+                assert!(pump_hunt(*t) >= pump_hunt(LADDER[d - 1]), "{}", t.name());
             }
             // The biting front is the Drifter's (12-09), the Sprawler's and
             // the Trunk's (12-10) and the Swarmer's (12-11).

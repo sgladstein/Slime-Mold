@@ -411,6 +411,12 @@ impl<W: World> Game<W> {
     /// the farthest soldier's edge, so a long formation's pulse reaches
     /// past its sides. Its kills count as the squad's.
     ///
+    /// Rock blocks both (owner's card 2026-12-12 08:41Z, `Burst::sight`):
+    /// only the slime the middle or a soldier can see down open ground is
+    /// killed or thrown, and what meets rock in flight slides along it
+    /// (`Engine::fling_slide`), so in a cave the throw goes on down the
+    /// tunnel and leaves the next tunnel's slime alone.
+    ///
     /// Pulse first killed only within the skin (12-04 film, planet 2):
     /// the bubble had kept the slime out, so a break killed 28 to 39
     /// walkers, the slime pressing on it lived and was only thrown.
@@ -428,7 +434,12 @@ impl<W: World> Game<W> {
         let per = (self.world.walker_step() * r.fling).max(1e-3);
         let steps = (far * sc / per).round().clamp(1.0, u16::MAX as f32) as u16;
         let inner = kill.map_or(0.0, |k| skin / sc + k);
-        let b = squad::Burst { at: (c.0 / sc, c.1 / sc), r: inner, kill: kill.is_some(), fling: inner.max(skin / sc) + far, fling_steps: steps, ..squad::Burst::default() };
+        // Rock between blocks it (owner's card 12-12 08:41Z): only the
+        // slime a soldier of the squad (or its middle) can see down open
+        // ground is killed or thrown, so a Pulse in a cave doesn't reach
+        // through the rock into the next tunnel.
+        let sight = most / sc + 1.0;
+        let b = squad::Burst { at: (c.0 / sc, c.1 / sc), r: inner, kill: kill.is_some(), fling: inner.max(skin / sc) + far, fling_steps: steps, sight, ..squad::Burst::default() };
         let out = self.world.burst(&b, &squad::BurstRules { fling_speed: r.fling, ..squad::BurstRules::default() });
         self.killed += out.killed;
         self.shield_killed += out.killed;
