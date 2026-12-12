@@ -1674,6 +1674,64 @@ mod tests {
         assert!(slime_mould::mould::run::bite_at(4.0).1 != slime_mould::mould::run::bite_at(1.0).1, "and it differs from planet 1's");
     }
 
+
+    /// **Each turret family's kills a second** (12-12, the fit behind
+    /// `dps::turret_pair`): its planet-1 average placed beside the squad
+    /// (holding fire) in the box, `PDIST` cells to the lump (10 and 30),
+    /// `PDUMMY=1` for still slime, a Trial each on seeds 1 and 2. Run with
+    /// `--ignored --nocapture`; about 20 minutes a distance on the
+    /// software GPU.
+    #[test]
+    #[ignore]
+    fn measure_turret_families() {
+        use slime_mould::mould::larder_world::tally::Cause;
+        use slime_mould::mould::turrets::{Family, Turret};
+        let Some((device, queue)) = super::super::bench::gpu() else { return };
+        let dist: f32 = std::env::var("PDIST").ok().and_then(|v| v.parse().ok()).unwrap_or(12.0);
+        let depth: u32 = std::env::var("PDEPTH").ok().and_then(|v| v.parse().ok()).unwrap_or(1);
+        let secs: f32 = 30.0;
+        for f in Family::ALL {
+            for seed in [1u64, 2] {
+                let spec = Spec { dist, walk: false, dummy: std::env::var("PDUMMY").is_ok(), squad: 1, seed, ..Spec::default() };
+                let mut app = offscreen_box(spec, &Run::range(3), &device, &queue).unwrap();
+                app.range_trial();
+                let mut t = Turret::average(f);
+                t.depth = depth;
+                let g = app.game.as_mut().unwrap();
+                g.bank = 1e6;
+                g.designs[0] = Some(t);
+                let (sx, sy) = (g.soldiers[0].x, g.soldiers[0].y);
+                let mut ok = false;
+                'p: for r in [3.0f32, 5.0, 8.0] {
+                    for (dx, dy) in [(0.0, r), (0.0, -r), (r, 0.0), (-r, 0.0)] {
+                        if g.place_design(0, (sx + dx, sy + dy)) {
+                            ok = true;
+                            break 'p;
+                        }
+                    }
+                }
+                let k = g.buildings.len().saturating_sub(1);
+                g.raise(k, 1.0);
+                let step = g.rules.frame_ticks as f32 / g.rules.tps as f32;
+                for sd in g.soldiers.iter_mut() {
+                    sd.stance = slime_mould::mould::larder::Stance::HoldFire;
+                }
+                let mould0 = g.mould;
+                for _ in 0..(secs / step) as usize {
+                    if app.paused {
+                        break;
+                    }
+                    app.step(step);
+                    app.settle();
+                    app.range_frame(step);
+                }
+                let tl = &app.range_box.as_ref().unwrap().tally;
+                let g = app.game.as_ref().unwrap();
+                eprintln!("TURRET d{dist} depth{depth} {f:?} seed{seed} placed={ok} turret_kills={} squad={} secs={:.1} mould {}->{} per_s={:.1}", tl.kills[Cause::Turret as usize], tl.kills[Cause::Strike as usize], tl.secs, mould0, g.mould, tl.kills[Cause::Turret as usize] as f32 / tl.secs.max(1.0));
+            }
+        }
+    }
+
     /// The owner's 12-03 box: the slime at the far end, the squad walking
     /// up to it and firing inside a Trial; the DPS against the plain rifle
     /// measured hidden in the same box (the rifle against itself reads
