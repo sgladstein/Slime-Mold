@@ -308,7 +308,10 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   While held, each squad in the ghost already draws its route chevrons
   to its spot (owner 2026-11-29 06:11Z), down a walking map the window
   builds for the point (`RoutePreview`, `Game::route_on`; the game is
-  asked for none), and the first 3 held moves on a PC say "Drag to
+  asked for none). That map is kept once the move goes and built on
+  each frame, paused too, so the route shows at once until the squad's
+  own map serves it (`SquadInput::sent`; owner 2026-12-11 23:13Z: the
+  line was straight till the squad began to walk). The first 3 held moves on a PC say "Drag to
   spread, move around to turn" (settings `ghost_hints`, off with Hints). `[` and `]`
   still step the five named spreads, tight (default), close, open, loose
   and wide, 1.0 to 2.4 (`SPREADS`, `Squad::spread`). A squad standing
