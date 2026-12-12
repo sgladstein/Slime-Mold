@@ -98,7 +98,7 @@ Cliffs on open land (`levelgen::scarps`): escarpments in the land's own height. 
 - The steep rock's chutes and the talus at a formation's foot (`terrain_top`, `ground_cell`) are not timed on the 1070.
 - Faces on the core world and highlands run several cells wide where the land under them is gentle (the step's width is its height band over the land's slope); at zoom 3 every face reads as a thin line with its shadow.
 - Trees and boulders as map things, water flow and wakes: their own threads.
-- The look (review 2026-12-12): rock reads as smooth putty at zoom 6-12 and sits on the land with no foot; a mock-up of stream-power valleys in `crags` plus relief light and chutes in the view reads as mountains; which to build first is on the owner's card ([review](../../Reports/mountains-look-2026-12-12/README.md)).
+- The look (review 2026-12-12): rock reads as smooth putty at zoom 6-12 and sits on the land with no foot; a mock-up of stream-power valleys in `crags` plus relief light and chutes in the view reads as mountains; which to build first is on the owner's card ([review](../../Reports/mountains-look-2026-12-12/README.md)). The owner then said the rock looked placed on top, even floating; three review rounds traced that to an offset outline shadow, a crisp lit rim and ground running unchanged to the edge, and a mock with no offset shadow, value tied to the ground, a land apron and a gravel foot reads as grounded. A real foot needs a scree field from levelgen, because `terrain()` reaches only about half a cell past the rock's edge.
 
 ## Sources
 

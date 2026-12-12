@@ -37,6 +37,8 @@ figcaption{font-size:14px;color:var(--dim);margin:6px 0 0}
 nav{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;margin:6px 0 0}
 nav a,a{color:var(--cyan)}
 @media(max-width:720px){.hero,.pair,.three,.find{grid-template-columns:minmax(0,1fr)}}
+.five{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:12px 0 22px}
+@media(max-width:720px){.five{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -45,7 +47,35 @@ nav a,a{color:var(--cyan)}
 <div class="verdict">
 <p class="lead">Today, every planet's rock is smooth grey folds with soft light, a rounded edge and nothing at its foot. A mock-up running in the game shows the biggest win: the generator cuts branching valleys into each range, and the view lights the real height harder, adding fine chutes down every slope. I recommend building that first and the foot of the rock (scree and boulders) second. You can pick on the card in the thread.</p>
 </div>
-<nav><a href="#wrong">What reads wrong</a><a href="#mock">Mock-ups</a><a href="#options">Ranked options</a><a href="#how">How I looked</a></nav>
+<nav><a href="#ground">Update: grounded rock</a><a href="#wrong">What reads wrong</a><a href="#mock">Mock-ups</a><a href="#options">Ranked options</a><a href="#how">How I looked</a></nav>
+
+
+<h2 id="ground">Update: rock that grows out of the ground</h2>
+<div class="verdict"><p class="lead">You said the rock still looked placed on top, even floating. I ran three rounds where three separate reviewers (an environment artist, an art director and a geomorphologist) judged the stills and I fixed what they found. All three rated round 3 the best so far. The rock no longer floats: there is no drop shadow under it, its value and hue follow the ground, and a band of gravel and stones covers the ground's own pattern at its foot.</p></div>
+<h3>Barrens, zoom 12, round by round</h3>
+<div class="five"><figure><span class="tag t">Today</span><img src="st-d2-peak-z12-0.jpg" alt=""></figure><figure><span class="tag m">Round 0</span><img src="st-d2-peak-z12-1.jpg" alt=""></figure><figure><span class="tag m">Round 1</span><img src="st-d2-peak-z12-2.jpg" alt=""></figure><figure><span class="tag m">Round 2</span><img src="st-d2-peak-z12-3.jpg" alt=""></figure><figure><span class="tag m">Round 3</span><img src="st-d2-peak-z12-4.jpg" alt=""></figure></div>
+
+<h3>Core world, zoom 6, round by round</h3>
+<div class="five"><figure><span class="tag t">Today</span><img src="st-d8-massif-z6-0.jpg" alt=""></figure><figure><span class="tag m">Round 0</span><img src="st-d8-massif-z6-1.jpg" alt=""></figure><figure><span class="tag m">Round 1</span><img src="st-d8-massif-z6-2.jpg" alt=""></figure><figure><span class="tag m">Round 2</span><img src="st-d8-massif-z6-3.jpg" alt=""></figure><figure><span class="tag m">Round 3</span><img src="st-d8-massif-z6-4.jpg" alt=""></figure></div>
+
+<h3>What each round changed</h3>
+<ul>
+<li><b>Round 0 (the mock-up above).</b> Valleys cut by water, light that follows the height, chutes down the slopes. Reviewers said it still read as a sticker. The causes were a dark copy of the outline offset under the rock (a drop shadow), a crisp lit rim, and ground that ran unchanged right up to the edge.</li>
+<li><b>Round 1.</b> The generator raises the land a little toward the rock. The offset shadow is gone; the long shadow traced from the height stays. I also added a contact shade at the foot, a brightness floor, tinted the rock toward the ground and calmed the strokes. Reviewers: the edge was better, but the brightness floor made the dark planets' rock glow, and the calm strokes turned it back into putty.</li>
+<li><b>Round 2.</b> The chutes are back, the brightness floor is gone, and the rock's value is capped against its ground. Gravel now covers the ground's plates, cracks and ripples for a few cells out from the rock, and it goes under the slime, not over it. Reviewers: best so far, but the gravel was grey, made rings like a fingerprint, and the shadows stacked into black holes.</li>
+<li><b>Round 3.</b> The gravel takes the ground's own hue. The stones are scattered one by one and are bigger at the foot. The gravel band's width varies along the foot, and the contact shade and shaded faces are lighter.</li>
+</ul>
+<h3>Today and round 3, the same nine spots</h3>
+<div id="pairs3"></div>
+<h3>What the reviewers still want, for the real build</h3>
+<ul>
+<li><b>Scree as a field in the generator.</b> Each rock cell sheds debris downhill. That makes fans 2 to 8 cells wide below gully mouths and almost none on ridge ends. Plants thin out on scree, so the jungle canopy stops at the rock instead of being greyed. Today's mock gets the debris band from distance to the rock instead, which is why it is the same width all round.</li>
+<li><b>One height for light.</b> Light the land and rock together, so a slope lit on the apron carries up into the rock's face, and spread the brightness step at the edge over 4 to 5 cells.</li>
+<li><b>Gully notches in the outline.</b> Cut the edge back where the rock's drainage leaves it, so the chutes don't stop dead at a smooth outline. The ground's dry channels then start at the fans.</li>
+<li><b>Shadows that harden at the foot.</b> The shadow's edge should be sharp where the rock meets the ground and soften further out.</li>
+<li>The flat pill-shaped slabs inside slime pools on the jungle and core worlds weren't touched in any round and still look stuck on.</li>
+</ul>
+<p class="dim">Frame cost: the gravel in this mock-up scans the rock cells round each pixel, which is too dear to ship. A real build reads a scree weight per cell from the generator for the price of one lookup. Engine times it on the 1070 before it lands.</p>
 
 <div class="hero">
 <figure><span class="tag t">Today</span><img src="today-d6-mid-z12.jpg" alt="Highlands rock at zoom 12 today: smooth grey folds"><figcaption>Highlands, zoom 12, today.</figcaption></figure>
@@ -141,6 +171,12 @@ const pairs=[
 ];
 document.getElementById('pairs').innerHTML=pairs.map(([k,t])=>`<h3>${t}</h3><div class="pair"><figure><span class="tag t">Today</span><img loading="lazy" src="today-${k}.jpg" alt=""></figure><figure><span class="tag m">Mock-up</span><img loading="lazy" src="mock-${k}.jpg" alt=""></figure></div>`).join('');
 }
+
+document.getElementById('pairs3').innerHTML=[
+ ['d6-mid-z12','Highlands, zoom 12'],['d3-peak-z12','Fen, zoom 12'],['d6-mid-z6','Highlands, zoom 6'],
+ ['d2-massif-z6','Barrens nest rim, zoom 6'],['d5-massif-z6','Jungle, zoom 6'],['d1-massif-z6','Meadow nest rim, zoom 6'],
+ ['d8-massif-z6','Core world, zoom 6'],['d6-massif-z3','Highlands, zoom 3'],['d2-peak-z12','Barrens, zoom 12']
+].map(([k,t])=>`<h3>${t}</h3><div class="pair"><figure><span class="tag t">Today</span><img loading="lazy" src="today-${k}.jpg" alt=""></figure><figure><span class="tag m">Round 3</span><img loading="lazy" src="rd3-${k}.jpg" alt=""></figure></div>`).join('');
 </script>
 </body>
 </html>

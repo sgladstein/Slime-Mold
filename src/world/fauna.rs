@@ -36,6 +36,16 @@ pub const GRAZER: u8 = 0;
 pub const BIRD: u8 = 1;
 pub const FORAGER: u8 = 2;
 pub const FISH: u8 = 3;
+/// Soaring raptors (2026-12-12, `raptor.rs`).
+pub const RAPTOR: u8 = 4;
+/// Waders in the shallows (2026-12-12, `wader.rs`).
+pub const WADER: u8 = 5;
+/// Rock lizards (2026-12-12, `lizard.rs`).
+pub const LIZARD: u8 = 6;
+
+mod lizard;
+mod raptor;
+mod wader;
 
 /// Animal cells a bucket tile each way (soldiers and crowns).
 const TILE: f32 = 16.0;
@@ -1513,6 +1523,12 @@ pub struct Fauna {
     used: Vec<u32>,
     fish: Vec<Fish>,
     grazers: Vec<Grazer>,
+    /// The big birds circling high over the map (12-12).
+    raptors: raptor::Raptors,
+    /// Long-legged birds standing in the shallows (12-12).
+    wading_birds: wader::Waders,
+    /// Lizards on the rock's rim (12-12).
+    lizards: lizard::Lizards,
     rng: Rng,
     nests: Vec<(f32, f32)>,
     pub t: f32,
@@ -1613,6 +1629,9 @@ impl Fauna {
             used: Vec::new(),
             fish: Vec::new(),
             grazers: Vec::new(),
+            raptors: raptor::Raptors::new(w, h, Some(6), g.seed, &[]),
+            wading_birds: wader::Waders::empty(),
+            lizards: lizard::Lizards::empty(),
             rng: Rng::new(g.seed),
             nests: Vec::new(),
             t: now.t,
@@ -1665,6 +1684,9 @@ impl Fauna {
         for &(x, y) in g.nests {
             away.push((x / u, y / u));
         }
+        f.raptors = raptor::Raptors::new(w, h, g.flora, g.seed, &away);
+        f.wading_birds = wader::Waders::new(&f.land, g.flora, g.seed, &away);
+        f.lizards = lizard::Lizards::new(&f.land, g.flora, g.seed, &away);
         f.nests = g.nests.iter().map(|&(x, y)| (x / u, y / u)).collect();
         f.place_birds(&away);
         f.place_fish(&away);
@@ -1699,6 +1721,16 @@ impl Fauna {
             if seen.insert(("f", f.shoal)) {
                 s += &format!("shoal {} at {:.0},{:.0}\n", f.shoal, f.x * u, f.y * u);
             }
+        }
+        for (k, (x, y)) in self.raptors.places().enumerate() {
+            s += &format!("raptor {k} at {:.0},{:.0}\n", x * u, y * u);
+        }
+        s += &format!("waders on {} shallow spots\n", self.wading_birds.spots());
+        for (k, (x, y)) in self.wading_birds.places().enumerate() {
+            s += &format!("wader {k} at {:.0},{:.0}\n", x * u, y * u);
+        }
+        for (k, (x, y)) in self.lizards.places().enumerate() {
+            s += &format!("lizard {k} at {:.0},{:.0}\n", x * u, y * u);
         }
         s
     }
@@ -2020,7 +2052,19 @@ impl Fauna {
     /// Cells of open grass: dry, plants 0.35 and up.
     fn grass_cells(&self) -> usize {
         let l = &self.land;
-        (0..l.w * l.h).filter(|&i| !l.wet[i] && !l.rock[i] && l.plant_s[i] > 0.35).count()
+        let lush = self.lush();
+        (0..l.w * l.h).filter(|&i| !l.wet[i] && !l.rock[i] && l.plant_s[i] > lush).count()
+    }
+
+    /// The plants a cell a herd needs: the barrens' striders (12-12,
+    /// Scott's "actual different animals") browse its sparse scrub, so a
+    /// barrens gets herds at all (seed 1 had none).
+    fn lush(&self) -> f32 {
+        if self.kin == 1 {
+            0.12
+        } else {
+            0.35
+        }
     }
 
     fn place_grazers(&mut self, away: &[(f32, f32)]) {
@@ -2029,8 +2073,9 @@ impl Fauna {
         // game gets a herd for each 6,000 cells of open grass.
         let grass = self.grass_cells();
         let herds = (grass / 6000).clamp(usize::from(grass > 1500), 16);
+        let lush = self.lush();
         let ok = |s: &Self, x: f32, y: f32| {
-            s.land.at(&s.land.plant_s, x, y) > 0.35
+            s.land.at(&s.land.plant_s, x, y) > lush
                 && s.land.at(&s.land.d_out, x, y) > 2.0
                 && s.land.at(&s.land.d_rock, x, y) > 3.0
                 && s.crowns.out(x, y) > 4.0
@@ -2570,6 +2615,9 @@ impl Fauna {
             self.step_birds(dt);
             self.step_fish(dt);
             self.step_grazers(dt);
+            self.raptors.step(dt, self.t, &self.shot_log);
+            self.wading_birds.step(dt, self.t, &self.land, &self.soldiers, &self.slime, &self.shot_log);
+            self.lizards.step(dt, self.t, &self.soldiers, &self.slime, &self.shot_log);
             self.t += dt;
         }
         self.t = t1;
@@ -4492,11 +4540,14 @@ impl Fauna {
         }
     }
 
-    /// The grazers wading, world cells, and their reach in the water's
-    /// ripples (`View::set_waders`): they leave wakes as soldiers do.
+    /// The grazers wading and the wading birds standing in water, world
+    /// cells, and their reach in the water's ripples (`View::set_waders`):
+    /// they leave wakes as soldiers do.
     pub fn waders(&self, out: &mut Vec<(f32, f32, f32)>) {
         let u = self.u;
         out.extend(self.grazers.iter().filter(|g| g.wade == WADE_IN && self.land.wet(g.x, g.y)).map(|g| (g.x * u, g.y * u, 1.2 * g.size * u)));
+        // and the wading birds' legs (12-12)
+        self.wading_birds.in_water(u, &self.land, out);
     }
 
     /// Where a herd mostly is: the middle of its members within
@@ -5333,6 +5384,8 @@ impl Fauna {
         let u = self.u;
         let w = |x: f32, y: f32| (x * u, y * u);
         let kin = self.kin;
+        // the lizards first: anything else is over them
+        self.lizards.drawn(u, kin, ground);
         for (k, f) in self.fish.iter().enumerate() {
             // the bed shows near the bank and is lost by 6 cells out
             let depth = ((self.land.at(&self.land.d_in, f.x, f.y) - 3.0) / 3.0).clamp(0.0, 1.0);
@@ -5354,8 +5407,23 @@ impl Fauna {
                 continue;
             }
             let sp = hyp(g.vx, g.vy);
-            let phase = (g.gait * 2.0).rem_euclid(TAU) / TAU;
-            ground.push(Drawn { kind: GRAZER, at: w(g.x, g.y), size: 3.0 * g.size * u, shadow: 0.45 * u, heading: g.h, p: [(sp / 1.2).min(1.0), g.head, g.alarm, phase], fade: 1.0, wet: g.wet, damp: g.damp, kin, id: mark_id(k, 0x6a2e), tuck: g.tuck });
+            // Each planet's grazer is its own creature (Scott 06:33Z,
+            // "actual different animals"; `view.wgsl`'s `an_strider` and
+            // the rest): its size and how many strides it takes for its
+            // pace (64 times each a whole number, so the phase holds when
+            // `gait` wraps). The shell's are as before.
+            let (scale, strides) = match kin {
+                1 => (1.2, 1.0),  // the strider: long slow stilt strides
+                2 => (1.3, 2.0),  // the bog newt: long, wriggling
+                3 => (1.0, 1.5),  // the hopper: a bound a cycle
+                4 => (1.2, 2.75), // the rooter: a quick trot
+                5 => (1.3, 2.5),  // the yak: a short plod
+                _ => (1.0, 2.0),
+            };
+            let phase = (g.gait * strides).rem_euclid(TAU) / TAU;
+            // the young carry it in their markings' top bit
+            let id = (mark_id(k, 0x6a2e) & 127) | if g.size < 0.6 { 128 } else { 0 };
+            ground.push(Drawn { kind: GRAZER, at: w(g.x, g.y), size: 3.0 * scale * g.size * u, shadow: 0.45 * u, heading: g.h, p: [(sp / 1.2).min(1.0), g.head, g.alarm, phase], fade: 1.0, wet: g.wet, damp: g.damp, kin, id, tuck: g.tuck });
         }
         for (k, b) in self.birds.iter().enumerate() {
             if b.state == Wing::Gone {
@@ -5395,6 +5463,9 @@ impl Fauna {
             let shade = (120.0 - 60.0 * b.alt) / 255.0;
             air.push(Drawn { kind: BIRD, at: w(b.x, b.y), size: size * u, shadow: (2.5 + 7.0 * b.alt) * u, heading, p: [(flap + 1.0) * 0.5, b.glide, shade, 0.0], fade, wet: 0.0, damp: 0.0, kin, id: mark_id(k, 0xb17d), tuck: 0.0 });
         }
+        self.wading_birds.drawn(u, kin, &self.land, ground, air);
+        // the raptors last: high over the small birds
+        self.raptors.drawn(u, kin, air);
     }
 }
 
@@ -5404,18 +5475,18 @@ mod tests {
 
     /// A meadow `w` x `h` fine cells with a river along y in [ry0, ry1)
     /// running east, and a grove.
-    struct Map {
-        w: usize,
+    pub(super) struct Map {
+        pub(super) w: usize,
         h: usize,
         wet: Vec<bool>,
-        rock: Vec<bool>,
+        pub(super) rock: Vec<bool>,
         wall: Vec<bool>,
         plant: Vec<f32>,
         flow: Vec<u8>,
         trees: Vec<((f32, f32), f32)>,
     }
 
-    fn map(w: usize, h: usize, river: Option<(usize, usize)>) -> Map {
+    pub(super) fn map(w: usize, h: usize, river: Option<(usize, usize)>) -> Map {
         let mut wet = vec![false; w * h];
         let mut flow = vec![0u8; w * h];
         if let Some((a, b)) = river {
@@ -5431,7 +5502,7 @@ mod tests {
         Map { w, h, wet, rock: vec![false; w * h], wall: vec![false; w * h], plant, flow, trees }
     }
 
-    fn ground(m: &Map) -> Ground<'_> {
+    pub(super) fn ground(m: &Map) -> Ground<'_> {
         Ground { w: m.w, h: m.h, u: 1.0, wet: &m.wet, rock: &m.rock, wall: &m.wall, plant: &m.plant, flow: &m.flow, crystals: &[], trees: &m.trees, landing: Some((5.0, 5.0)), elev: &[], deep: &[], nests: &[], flora: Some(0), seed: 7 }
     }
 

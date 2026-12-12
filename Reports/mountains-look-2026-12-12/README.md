@@ -56,3 +56,54 @@ flanks darker than today; fen moss reads less.
    glassy core rock).
 4. Core world: fewer, bigger formations.
 5. Cliffs: drop, or a face that reads as a drop (waits on the open card).
+
+## Grounded rock: three review rounds (12-12 08:48Z ask)
+
+Scott 08:47Z: "there is still a disconnect between the mountain and the
+ground ... placed on top or even floating a little"; 08:48Z: "run a
+multi-agent review/workflow to keep improving the landscape". Each round,
+three fresh reviewers (environment artist, art director, geomorphologist)
+judged the same 9 stills (today, earlier rounds, current; brief in
+[review-brief.md](review-brief.md)), then I fixed what they agreed on. The page's
+"Update" section shows today, round 0-3 strips and today vs round 3.
+
+- Round 0 = the mock-up above. Floating cues they named: `terrain_over`'s
+  offset copy of the outline (`TER_CAST`) read as a drop shadow; a crisp lit
+  rim; the ground's plates/cracks/ripples ran unchanged to the edge.
+- Round 1: land apron near rock in `relief_with` (`MK_FOOT`, 0.4 lift over
+  22 map cells + 0.35 lift exp(-d/5)) and the rock's rise eased over its
+  outer 7 coarse cells in `crags`; offset outline shadow kept on walls only
+  (the height-traced `sky_ray` shadow stays); contact shade; value floor
+  0.5 + 0.55; tint 30% to `plain_soil` hue; calmer strokes. Rejected: the
+  value floor (dark planets' rock glowed, 4x the ground) and the calm
+  strokes (putty with wood-grain bands).
+- Round 2: round 0's chutes back at ~60%; floor back to 0.3 + 0.7; tint 40%;
+  rock albedo capped at 2x `plain_soil`'s value; bead fringe removed; a
+  gravel apron over the ground (`mk_scree`, before `terrain_over`), under
+  the slime (`mat_at` vis/body/gem). Gotcha: `terrain()`'s field reaches
+  only ~0.5 cell past the edge, so the apron needs its own distance (a
+  stride-2 scan of `tcell`, 11x11, radius 10 cells); and zoom is pixels
+  per game cell (6 px a cell at zoom 6), so stone sizes went 4x up.
+- Round 3: gravel in the ground's hue (55% toward ground hue x 0.9 with 30%
+  rock), stones on a jittered 0.85-cell grid (r2's distance-keyed noise drew
+  contour rings), width 3-7 cells varying along the foot, contact shade
+  0.1, shade floor 0.36 + 0.64, value cap 1.7x. All three reviewers rated
+  round 2 best and round 3 builds on it.
+
+Diffs: `mock-view-round3.diff`, `mock-levelgen-round3.diff` (env
+`MK_ERODE=0.04 MK_FOOT=1`). Not for landing as they are: the apron's scan
+is far too dear for the 1070.
+
+Still wanted (reviewers' consensus, for the real build):
+1. Scree as a generator field: route each rock cell's drop downhill, fans
+   2 + 0.5 sqrt(upstream cells) (max 8) below chute mouths, ~0 on ridge
+   ends; plants thin on scree (d5's canopy is greyed by the shader today).
+   The view reads it as one byte a cell.
+2. Light land + rock from one height so lit slopes carry across the edge;
+   spread the brightness step over 4-5 cells.
+3. Gully notches: cut the outline back where the top 15% of the rock's
+   flow leaves it, within 2 cells; dry channels start at the fans.
+4. Contact-hardening cast shadow (sharp at the foot, 2-3 cells soft far out),
+   shadows floored at ~35-40% of lit ground.
+5. The pill-shaped slabs in slime pools (jungle, core) are untouched and
+   still look stuck on.

@@ -561,6 +561,10 @@ impl GpuWorld {
         // review of #416, so no other way of turning contagion on (a
         // `sick=` key) can set it off either.
         e.seeded = true;
+        // Thrown slime slides along rock in the game (owner's card
+        // 2026-12-12 08:41Z: a shield's throw goes on down a cave's
+        // tunnel); a bare engine keeps the CPU's stop for the twin tests.
+        e.fling_slide = true;
         let size = RO_GRID + 4 * e.grid_max() as u64;
         let buf = e.device.create_buffer(&wgpu::BufferDescriptor { label: Some("readout"), size, usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
         let ro = Readout { buf, ready: Arc::new(AtomicBool::new(false)), busy: false, sub: RefCell::new(None) };
@@ -942,6 +946,10 @@ impl GpuWorld {
         if (b.alarm > 0.0 || b.gas > 0) && self.s.alarm_keep <= 0.0 {
             self.s.alarm_keep = k.alarm_keep;
         }
+        // Rock blocks a shield's kill and throw (`Burst::sight`, 12-12):
+        // the engine writes it into the strike and fling rows, and it goes
+        // off again before the germ's burst below.
+        self.e.sight = b.sight * self.e.dish.p.scale as f32;
         if b.kill || b.burn || b.alarm > 0.0 || b.crater > 0 {
             let r = if b.kill || b.burn { b.r } else { 0.0 };
             self.e.burst(&self.shared, &self.s, b.at.0, b.at.1, r, b.alarm, b.alarm_r, b.crater_r, b.crater, 0.0);
@@ -979,6 +987,7 @@ impl GpuWorld {
             let sc = self.e.dish.p.scale as f32;
             self.e.fling_pass(&self.shared, &self.s, b.at.0, b.at.1, r / sc, rr / sc, b.fling_steps, inv, b.push);
         }
+        self.e.sight = 0.0;
         // Sleep wears off (2026-11-18): the gas header's word 6, written
         // with the gas and the cloud below.
         self.e.gas_immune = k.gas_immune as u32;
@@ -4062,6 +4071,129 @@ mod tests {
         }
         assert!(last * 2 <= start, "with the wall most swim out: {last} of {start} left");
         assert!(without >= start, "without the wall the slime stays and spreads in the water: {without} against {start}");
+    }
+
+    /// **Rock blocks a shield's throw, and the thrown slide along it**
+    /// (owner's card 2026-12-12 08:41Z, "Rock blocks, throws go down
+    /// tunnel"; `squad::Burst::sight`, `Engine::fling_slide`). Rules of the
+    /// GPU engine alone (the owner's card, 11-17 19:21Z: no CPU twin), so
+    /// the test is what they do on the software GPU. The race world's slime
+    /// at its home crystal, the squad there, and a long wall two dish cells
+    /// past it standing for a cave's rock; a burst that kills within 4 dish
+    /// cells and throws out to 10:
+    ///
+    /// - With sight, the slime behind the wall is untouched (to the
+    ///   walker), and the near side's is killed and thrown; without, the
+    ///   far side loses its share too.
+    /// - The centre inside the wall: with the squad's soldiers in reach the
+    ///   near side is still thrown, away from them; with none, nothing is.
+    /// - The near side's walkers thrown at the wall travel further with the
+    ///   slide than without (they stopped there and took a random heading).
+    #[test]
+    fn rock_blocks_a_shields_throw_and_the_thrown_slide_along_it() {
+        use crate::gpu::floats;
+        let Some((device, queue)) = test_gpu() else { return };
+        let (seed, scale, walkers) = (5, 2, 8_000);
+        let k = squad::BurstRules { fling_speed: 1.5, ..Default::default() };
+        // A game three seconds in with the squad at the home crystal and the
+        // wall built; the home and the wall's x (dish cells).
+        let start = || {
+            let mut g = Game::new(GpuWorld::new(&device, &queue, race_settings(seed, scale, walkers), scale), Rules { cap: 30.0, ..Rules::default() }, seed);
+            let sc = g.world.scale();
+            let home = g.world.crystals()[0].0;
+            let home = (home.0 / sc, home.1 / sc);
+            let wx = home.0 + 2.0;
+            g.world.build_wall((wx, home.1 - 30.0), (wx, home.1 + 30.0), 1.0);
+            while g.time() < 3.0 {
+                for s in g.soldiers.iter_mut() {
+                    (s.x, s.y) = ((home.0 - 1.0) * sc, home.1 * sc);
+                }
+                g.step();
+            }
+            (g, home, wx)
+        };
+        // Each living slot on the ground: its place (dish cells), state.
+        let ground = |g: &Game<GpuWorld>| -> Vec<Option<(f32, f32)>> {
+            let e = &g.world.e;
+            let sc = e.dish.p.scale as f32;
+            let wk = floats(&read_back(&e.device, &e.queue, &e.walkers));
+            let en = floats(&read_back(&e.device, &e.queue, &e.energy));
+            let (life, _) = e.life_of();
+            (0..e.n as usize).map(|q| ((!e.grows || en[q] >= 0.0) && (life[q] == 0 || life[q] == 2)).then(|| (wk[4 * q] / sc, wk[4 * q + 1] / sc))).collect()
+        };
+        // On the ground within `r` of `c`, beyond the wall's far face or
+        // short of its near face.
+        let count = |w: &[Option<(f32, f32)>], c: (f32, f32), r: f32, wx: f32, far: bool| {
+            w.iter().flatten().filter(|p| (p.0 - c.0).hypot(p.1 - c.1) <= r && if far { p.0 > wx + 1.5 } else { p.0 < wx - 1.0 }).count()
+        };
+        let burst = |at: (f32, f32), sight: f32| squad::Burst { at, r: 4.0, kill: true, fling: 10.0, fling_steps: 20, sight, ..Default::default() };
+        let mut far_lost = Vec::new();
+        for sight in [1.0, 0.0] {
+            let (mut g, home, wx) = start();
+            let before = ground(&g);
+            let out = g.world.burst(&burst(home, sight), &k);
+            let after = ground(&g);
+            let (f0, f1) = (count(&before, home, 10.0, wx, true), count(&after, home, 10.0, wx, true));
+            let (n0, n1) = (count(&before, home, 10.0, wx, false), count(&after, home, 10.0, wx, false));
+            eprintln!("sight {sight}: killed {}, threw {}; behind the wall {f0} -> {f1}, before it {n0} -> {n1}", out.killed, out.flung);
+            assert!(f0 >= 30 && n0 >= 30, "slime on both sides: {f0} behind, {n0} before");
+            assert!(out.killed > 10 && out.flung > 10 && n1 * 2 < n0, "the near side is killed and thrown: {out:?}, {n0} -> {n1}");
+            far_lost.push(f0 - f1);
+        }
+        assert_eq!(far_lost[0], 0, "with sight the rock keeps the far side whole");
+        assert!(far_lost[1] * 2 > far_lost[0] + 20, "without, the far side is hit too: {far_lost:?}");
+        // The centre in the wall: the soldiers a cell short of it see the
+        // near side; with no unit in reach nothing is seen.
+        for (sight, thrown) in [(4.0, true), (0.2, false)] {
+            let (mut g, home, wx) = start();
+            let before = ground(&g);
+            let out = g.world.burst(&burst((wx, home.1), sight), &k);
+            let after = ground(&g);
+            let (f0, f1) = (count(&before, home, 10.0, wx, true), count(&after, home, 10.0, wx, true));
+            eprintln!("centre in the wall, sight {sight}: killed {}, threw {}; behind {f0} -> {f1}", out.killed, out.flung);
+            assert_eq!(f0, f1, "nothing behind the wall is touched");
+            if thrown {
+                assert!(out.flung > 10, "the soldiers see the near side: {out:?}");
+            } else {
+                assert!(out.killed == 0 && out.flung == 0, "no centre or soldier sees: {out:?}");
+            }
+        }
+        // The slide: a throw from 7 dish cells short of the wall, killing
+        // within 1; of the walkers it throws at the wall (heading within 60
+        // degrees of it), how far from the centre each lands (its place
+        // the step its flight ends). Without the slide one stopped at the
+        // rock and flew on along a random heading, often back in.
+        let mut went = Vec::new();
+        for slide in [true, false] {
+            let (mut g, home, wx) = start();
+            g.world.e.fling_slide = slide;
+            let before = ground(&g);
+            let c = (wx - 7.0, home.1);
+            let out = g.world.burst(&squad::Burst { r: 1.0, ..burst(c, 1.0) }, &k);
+            let e = &g.world.e;
+            let wk = floats(&read_back(&e.device, &e.queue, &e.walkers));
+            let flung = e.flung_of();
+            let at_wall: Vec<usize> = (0..flung.len()).filter(|&q| flung[q] && before[q].is_some_and(|p| p.0 < wx - 1.0) && wk[4 * q + 2].cos() > 0.5).collect();
+            let mut landed: Vec<Option<f32>> = vec![None; flung.len()];
+            let t0 = g.time();
+            while at_wall.iter().any(|&q| landed[q].is_none()) && g.time() < t0 + 3.0 {
+                g.step();
+                let e = &g.world.e;
+                let sc = e.dish.p.scale as f32;
+                let wk = floats(&read_back(&e.device, &e.queue, &e.walkers));
+                let flung = e.flung_of();
+                for &q in &at_wall {
+                    if landed[q].is_none() && !flung[q] {
+                        landed[q] = Some((wk[4 * q] / sc - c.0).hypot(wk[4 * q + 1] / sc - c.1));
+                    }
+                }
+            }
+            let mean = at_wall.iter().filter_map(|&q| landed[q]).sum::<f32>() / at_wall.len().max(1) as f32;
+            eprintln!("slide {slide}: threw {}, {} at the wall landed {mean:.2} dish cells from the centre on average", out.flung, at_wall.len());
+            assert!(at_wall.len() >= 10, "some thrown at the wall: {}", at_wall.len());
+            went.push(mean);
+        }
+        assert!(went[0] > went[1] * 1.2, "the slide carries them on along the rock: {went:?}");
     }
 
     /// **The slime runs downhill** (`Settings::downhill`, `downhill_pace`,
