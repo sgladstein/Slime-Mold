@@ -198,6 +198,26 @@ const CLATTER_EVERY: f32 = 3.0;
 /// coming down to feed lands there. A crystal the squad drained (charge
 /// at most `DRAINED` of the most seen) draws them the same way, first.
 const BACK_SQ: f32 = 8.0;
+const BACK_SLIMED: f64 = 3.0;
+/// Loose walkers wander everywhere (about 9% of them, planet 1): up to
+/// this many within `BACK_CLEAR` do not count as the slime there (the
+/// first film, 12-12: a herd's walk back was called off by specks).
+const BACK_SPECKS: f32 = 6.0;
+/// A walk back is called off when this many walkers are within
+/// `BACK_CLEAR` of where it goes: the slime has taken it again.
+const BACK_TAKEN: f32 = 20.0;
+const BACK_WAIT: f32 = 20.0;
+const BACK_SPAN: f32 = 300.0;
+/// (The first films, 12-12: from 150 cells off at 2 cells a second, 1 of
+/// 25 walks back arrived, the rest called off as the slime's edge came back
+/// within 20 of where they went; now 110 off, 3.5 a second, ground 30
+/// clear.)
+const BACK_CLEAR: f32 = 30.0;
+const BACK_R: f32 = 110.0;
+/// A herd's members within this of its mean are its core (`herd_core`):
+/// they walk back together, strays do not.
+const CORE_R: f32 = 40.0;
+const DRAINED: f32 = 0.03;
 /// A lone piece of slime that birds mob (12-12, idea B1): `PIECE_MIN` to
 /// `PIECE_MAX` cells' worth in knots of `PIECE_SQ` squares, none besides
 /// within `PIECE_ALONE`, seen at two looks a second apart. A flock of 4
@@ -240,16 +260,6 @@ const SENT_REACH: f32 = 1.35;
 /// puts the fish off; a sentinel's bolt puts up the birds feeding or
 /// sitting near it.
 const HEADS_R: f32 = 60.0;
-const BACK_SLIMED: f64 = 3.0;
-/// Loose walkers wander everywhere (about 9% of them, planet 1): up to
-/// this many within `BACK_CLEAR` do not count as the slime there (the
-/// first film, 12-12: a herd's walk back was called off by specks).
-const BACK_SPECKS: f32 = 6.0;
-const BACK_WAIT: f32 = 20.0;
-const BACK_SPAN: f32 = 300.0;
-const BACK_CLEAR: f32 = 20.0;
-const BACK_R: f32 = 150.0;
-const DRAINED: f32 = 0.03;
 
 /// A place the front stirs (animal cells): how strongly, and its nearest
 /// soldier then (an animal nearer the squad than it is is not driven).
@@ -2213,12 +2223,12 @@ impl Fauna {
         self.back_ways.resize(self.herds.len(), None);
         let mut spots: Option<Vec<(f32, f32, bool)>> = None;
         for hk in 0..self.herds.len() {
-            let mem: Vec<usize> = (0..self.grazers.len()).filter(|&i| self.grazers[i].herd == hk).collect();
+            // the herd's core: strays grazing with another herd stay
+            let Some((mx, my)) = self.herd_core(hk) else { continue };
+            let mem: Vec<usize> = (0..self.grazers.len()).filter(|&i| self.grazers[i].herd == hk && hyp(self.grazers[i].x - mx, self.grazers[i].y - my) < CORE_R + 10.0).collect();
             if mem.is_empty() {
                 continue;
             }
-            let k = mem.len() as f32;
-            let (mx, my) = (mem.iter().map(|&i| self.grazers[i].x).sum::<f32>() / k, mem.iter().map(|&i| self.grazers[i].y).sum::<f32>() / k);
             let h = self.herds[hk];
             match h.back {
                 None => {
@@ -2253,7 +2263,7 @@ impl Fauna {
                 Some(b) => {
                     let arrived = hyp(b.to.0 - mx, b.to.1 - my) < 10.0;
                     let scared = mem.iter().any(|&i| self.grazers[i].fear > 0.5);
-                    let slimed = self.slime.near(b.to.0, b.to.1, BACK_CLEAR).0 > BACK_SPECKS;
+                    let slimed = self.slime.near(b.to.0, b.to.1, BACK_CLEAR).0 > BACK_TAKEN;
                     self.tally[16] += u32::from(arrived);
                     if arrived || scared || slimed || t - b.from > 120.0 || h.drink.is_some() || h.cross.is_some() {
                         self.herds[hk].back = None;
@@ -4427,7 +4437,7 @@ impl Fauna {
             let h = &self.herds[hk];
             match h.follow {
                 None => {
-                    if t < h.follow_at || h.drink.is_some() || h.cross.is_some() {
+                    if t < h.follow_at || h.drink.is_some() || h.cross.is_some() || h.back.is_some() {
                         continue;
                     }
                     let near = self.soldiers.nearest(mx, my, 110.0).map(|p| p.1);
@@ -4487,6 +4497,20 @@ impl Fauna {
     pub fn waders(&self, out: &mut Vec<(f32, f32, f32)>) {
         let u = self.u;
         out.extend(self.grazers.iter().filter(|g| g.wade == WADE_IN && self.land.wet(g.x, g.y)).map(|g| (g.x * u, g.y * u, 1.2 * g.size * u)));
+    }
+
+    /// Where a herd mostly is: the middle of its members within
+    /// `CORE_R` of its mean (a member can stray to graze with another
+    /// herd; the first films, 12-12, had one 116 cells off its own).
+    fn herd_core(&self, hk: usize) -> Option<(f32, f32)> {
+        let m = self.herd_at(hk)?;
+        let (mut x, mut y, mut k) = (0.0f32, 0.0f32, 0.0f32);
+        for g in self.grazers.iter().filter(|g| g.herd == hk && hyp(g.x - m.0, g.y - m.1) < CORE_R) {
+            x += g.x;
+            y += g.y;
+            k += 1.0;
+        }
+        Some(if k > 0.0 { (x / k, y / k) } else { m })
     }
 
     /// A herd's middle, if it has members.
@@ -4616,6 +4640,7 @@ impl Fauna {
         self.coming_back();
         self.sentinels();
         self.heads_up();
+        let cores: Vec<Option<(f32, f32)>> = (0..self.herds.len()).map(|k| self.herd_core(k)).collect();
         let trail_to = self.trail_point();
         // The lines of fire near each herd, their mean way and where they
         // come from: a herd breaks to its own side of them, not half each
@@ -5113,7 +5138,13 @@ impl Fauna {
                         top = 0.3;
                     }
                 }
-            } else if let Some(to) = self.herds.get(g.herd).and_then(|h| h.back).map(|b| b.to).filter(|to| g.fear < 0.5 && hyp(to.0 - g.x, to.1 - g.y) > 8.0) {
+            } else if let Some(to) = self
+                .herds
+                .get(g.herd)
+                .and_then(|h| h.back)
+                .map(|b| b.to)
+                .filter(|to| g.fear < 0.5 && hyp(to.0 - g.x, to.1 - g.y) > 8.0 && cores.get(g.herd).copied().flatten().is_some_and(|c| hyp(c.0 - g.x, c.1 - g.y) < CORE_R + 10.0))
+            {
                 // Coming back onto ground the slime left: down the walk
                 // to it at an amble, grazing again once there.
                 g.drinking = false;
@@ -5134,9 +5165,9 @@ impl Fauna {
                         }
                     }
                 }
-                ax += go.0 * 6.0;
-                ay += go.1 * 6.0;
-                top = 3.0;
+                ax += go.0 * 9.0;
+                ay += go.1 * 9.0;
+                top = 3.5;
             } else if let Some(w) = g.watch.filter(|_| g.fear < 0.5) {
                 // a muster ripening: stop and face it, head up
                 ax -= g.vx * 2.0;
