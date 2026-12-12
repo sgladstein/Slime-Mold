@@ -197,13 +197,19 @@ const CLATTER_EVERY: f32 = 3.0;
 const BACK_SQ: f32 = 8.0;
 /// A lone piece of slime that birds mob (12-12, idea B1): `PIECE_MIN` to
 /// `PIECE_MAX` cells' worth in knots of `PIECE_SQ` squares, none besides
-/// within `PIECE_ALONE`. A flock of 4 or more calm in a crown within
-/// `MOB_R` circles it low, at most `MOB_MOST` flocks at once, each once
-/// in `MOB_REST` seconds; a soldier within 45 or a shot breaks it off.
+/// within `PIECE_ALONE`, seen at two looks a second apart. A flock of 4
+/// or more calm in a crown within `MOB_R` circles it low, at most
+/// `MOB_MOST` flocks at once, each once in `MOB_REST` seconds; a soldier
+/// within 45 or a shot breaks it off, and 2 s without the piece ends it.
+/// (The first film, 12-12: at 3 cells' worth a knot of loose walkers
+/// passing a crystal drew a mob that ended within the second; 15 is a
+/// piece that shows. In play on planets 1-3, knots of 15-120 with nothing
+/// else within 30 cells came up in 2% of the slime looks and with nothing
+/// within 15 in 40%: 15 it is.)
 const PIECE_SQ: f32 = 4.0;
-const PIECE_MIN: f32 = 3.0;
-const PIECE_MAX: f32 = 60.0;
-const PIECE_ALONE: f32 = 30.0;
+const PIECE_MIN: f32 = 15.0;
+const PIECE_MAX: f32 = 120.0;
+const PIECE_ALONE: f32 = 15.0;
 const MOB_R: f32 = 90.0;
 const MOB_MOST: usize = 2;
 const MOB_REST: f32 = 90.0;
@@ -216,6 +222,10 @@ const TUCK_TOUCH: f32 = 1.5;
 const TUCK_NEAR: f32 = 5.0;
 const TUCK_CLEAR: f32 = 6.0;
 const TUCK_LEAST: f32 = 3.0;
+/// Slime counts as there for `TUCK_*` at this many walkers in the box:
+/// a lone speck going by does not put a shell down (the first film, 12-12:
+/// 54 tucks in 75 s on planet 1, most at loose walkers).
+const TUCK_MASS: f32 = 3.0;
 /// Sentinels (idea G2): a herd of `SENT_MIN` or more keeps one member
 /// standing watch, head up, on a rise at its edge; it sees soldiers and
 /// slime `SENT_REACH` times as far as the rest, and its bolt carries the
@@ -228,6 +238,10 @@ const SENT_REACH: f32 = 1.35;
 /// sitting near it.
 const HEADS_R: f32 = 60.0;
 const BACK_SLIMED: f64 = 3.0;
+/// Loose walkers wander everywhere (about 9% of them, planet 1): up to
+/// this many within `BACK_CLEAR` do not count as the slime there (the
+/// first film, 12-12: a herd's walk back was called off by specks).
+const BACK_SPECKS: f32 = 6.0;
 const BACK_WAIT: f32 = 20.0;
 const BACK_SPAN: f32 = 300.0;
 const BACK_CLEAR: f32 = 20.0;
@@ -1268,8 +1282,10 @@ struct Circle {
     r: f32,
     way: f32,
     until: f32,
-    /// Mobbing a lone piece of slime (`Fauna::mobbing`), not a crown.
+    /// Mobbing a lone piece of slime (`Fauna::mobbing`), not a crown, and
+    /// when the piece was last seen.
     mob: bool,
+    seen: f32,
 }
 /// A circling bird's pace, animal cells a second (a flushed one cruises
 /// at 40-48 and banks at most 3.2 radians a second).
@@ -1509,7 +1525,7 @@ pub struct Fauna {
     /// trails followed, herds and flocks come back, mobs, grazers into
     /// their shells, sentinels' calls, herds' heads lifted by birds, fish
     /// put off by a herd on the bank, birds put up by a sentinel.
-    tally: [u32; 16],
+    tally: [u32; 17],
     /// The alarm between kinds (`HEADS_R`): herds to lift their heads
     /// (when, herd, toward), birds to put up (when, from), and grazers
     /// running on the bank now.
@@ -1521,8 +1537,9 @@ pub struct Fauna {
     /// drained, and each herd's walk back.
     slimed_t: Vec<f32>,
     back_w: usize,
-    /// When to look for lone slime to mob next.
+    /// When to look for lone slime to mob next, and the pieces seen then.
     mob_at: f32,
+    piece_was: Vec<(f32, f32)>,
     charge_top: Vec<f32>,
     drained_t: Vec<f32>,
     back_ways: Vec<Option<Vec<f32>>>,
@@ -1587,11 +1604,12 @@ impl Fauna {
             wall_ban: Vec::new(),
             flushes: Vec::new(),
             clatter_t: f32::NEG_INFINITY,
-            tally: [0; 16],
+            tally: [0; 17],
             head_calls: Vec::new(),
             bird_calls: Vec::new(),
             hooves: Vec::new(),
             mob_at: 0.0,
+            piece_was: Vec::new(),
             slimed_t: Vec::new(),
             back_w: 0,
             charge_top: Vec::new(),
@@ -1731,7 +1749,7 @@ impl Fauna {
             }
         }
         format!(
-            "tier A: launch {launch}{l}, holds {}, lunge {}, ripe {}{r}, heads up {watching}, burning {}, herds drinking {drinking}{dr} ({at_water} at the water), crossing {crossing}{cross_seen} ({wading} wading{wd}) of {} fords, circling {circling}{ci}, on walls {walls}{wb}, wall cells {}, coming back {}; so far {:?} (clatters, circles, drinks, wall sittings, grazers bolting from the front, from fire, crossings, trails, herds come back, flocks come back, mobs, tucks, sentinel calls, heads up to birds, fish off a herd, birds off a sentinel)",
+            "tier A: launch {launch}{l}, holds {}, lunge {}, ripe {}{r}, heads up {watching}, burning {}, herds drinking {drinking}{dr} ({at_water} at the water), crossing {crossing}{cross_seen} ({wading} wading{wd}) of {} fords, circling {circling}{ci}, on walls {walls}{wb}, wall cells {}, coming back {}, pieces {}, mobbing {}, in shells {}, on watch {}; so far {:?} (clatters, circles, drinks, wall sittings, grazers bolting from the front, from fire, crossings, trails, herds come back, flocks come back, mobs, tucks, sentinel calls, heads up to birds, fish off a herd, birds off a sentinel, herds arrived back)",
             self.holds.len(),
             self.lunge.is_some() as u8,
             self.ripe.len(),
@@ -1739,8 +1757,30 @@ impl Fauna {
             self.land.fords.len(),
             self.wall_cells.len(),
             {
-                let b: Vec<String> = self.herds.iter().filter_map(|h| h.back).map(|b| format!("@{:.0},{:.0}", b.to.0, b.to.1)).collect();
+                let b: Vec<String> = (0..self.herds.len())
+                    .filter_map(|k| self.herds[k].back.map(|b| (k, b)))
+                    .map(|(k, b)| {
+                        let m = self.herd_at(k).unwrap_or(b.to);
+                        format!("@{:.0},{:.0} (herd {k} at {:.0},{:.0}, {:.0} s)", b.to.0, b.to.1, m.0, m.1, self.t - b.from)
+                    })
+                    .collect();
                 format!("{} {}", b.len(), b.join(" "))
+            },
+            {
+                let p: Vec<String> = self.slime.pieces.iter().map(|p| format!("{:.0}@{:.0},{:.0}", p.2, p.0, p.1)).collect();
+                format!("{} {}", p.len(), p.join(" "))
+            },
+            {
+                let m: Vec<String> = self.flocks.iter().filter_map(|f| f.circle.filter(|c| c.mob && self.t < c.until)).map(|c| format!("@{:.0},{:.0}", c.x, c.y)).collect();
+                format!("{} {}", m.len(), m.join(" "))
+            },
+            {
+                let g: Vec<String> = self.grazers.iter().filter(|g| g.tucked.is_some()).map(|g| format!("@{:.0},{:.0}", g.x, g.y)).collect();
+                format!("{} {}", g.len(), g.join(" "))
+            },
+            {
+                let w: Vec<String> = self.herds.iter().filter_map(|h| h.sentinel).map(|i| format!("@{:.0},{:.0}", self.grazers[i].x, self.grazers[i].y)).collect();
+                format!("{} {}", w.len(), w.join(" "))
             },
             self.tally
         )
@@ -2117,14 +2157,14 @@ impl Fauna {
             self.land.inside(x, y, 2.0)
                 && !self.land.wet(x, y)
                 && !self.land.rock(x, y)
-                && self.slime.near(x, y, BACK_CLEAR).0 <= 0.0
+                && self.slime.near(x, y, BACK_CLEAR).0 <= BACK_SPECKS
                 && !self.soldiers.any_within(x, y, 40.0)
                 && self.stirred(x, y).0 <= 0.0
                 && self.heat_near(x, y, 30.0).is_none()
         };
         let mut out = Vec::new();
         for (k, &(cx, cy)) in self.land.crys_at.iter().enumerate() {
-            if self.drained_t.get(k).is_some_and(|d| d.is_finite() && t - d >= BACK_WAIT) && self.slime.near(cx, cy, BACK_CLEAR + 5.0).0 <= 0.0 && !self.soldiers.any_within(cx, cy, 30.0) {
+            if self.drained_t.get(k).is_some_and(|d| d.is_finite() && t - d >= BACK_WAIT) && self.slime.near(cx, cy, BACK_CLEAR + 5.0).0 <= BACK_SPECKS && !self.soldiers.any_within(cx, cy, 30.0) {
                 out.push((cx, cy, true));
             }
         }
@@ -2167,10 +2207,13 @@ impl Fauna {
                         continue;
                     }
                     let sp = spots.get_or_insert_with(|| self.back_spots());
+                    // not where another herd is already going (the first
+                    // film: three herds on one spot)
+                    let taken: Vec<(f32, f32)> = self.herds.iter().filter_map(|h| h.back).map(|b| b.to).collect();
                     let mut near: Vec<(f32, f32, f32)> = sp
                         .iter()
                         .map(|&(x, y, c)| (x, y, hyp(x - mx, y - my) - if c { 40.0 } else { 0.0 }))
-                        .filter(|p| p.2 <= BACK_R && hyp(p.0 - mx, p.1 - my) >= 30.0)
+                        .filter(|p| p.2 <= BACK_R && hyp(p.0 - mx, p.1 - my) >= 30.0 && taken.iter().all(|q| hyp(q.0 - p.0, q.1 - p.1) >= 30.0))
                         .collect();
                     near.sort_by(|a, b| a.2.total_cmp(&b.2));
                     for &(x, y, _) in near.iter().take(2) {
@@ -2187,7 +2230,8 @@ impl Fauna {
                 Some(b) => {
                     let arrived = hyp(b.to.0 - mx, b.to.1 - my) < 10.0;
                     let scared = mem.iter().any(|&i| self.grazers[i].fear > 0.5);
-                    let slimed = self.slime.near(b.to.0, b.to.1, BACK_CLEAR).0 > 0.0;
+                    let slimed = self.slime.near(b.to.0, b.to.1, BACK_CLEAR).0 > BACK_SPECKS;
+                    self.tally[16] += u32::from(arrived);
                     if arrived || scared || slimed || t - b.from > 120.0 || h.drink.is_some() || h.cross.is_some() {
                         self.herds[hk].back = None;
                         self.back_ways[hk] = None;
@@ -2784,7 +2828,7 @@ impl Fauna {
         let passes = 1.0 + 0.6 * self.rng.f();
         let way = if self.rng.f() < 0.5 { 1.0 } else { -1.0 };
         let until = t + 1.5 + passes * TAU * r / CIRCLE_PACE;
-        self.flocks[fl].circle = Some(Circle { x: tr.x, y: tr.y, r, way, until, mob: false });
+        self.flocks[fl].circle = Some(Circle { x: tr.x, y: tr.y, r, way, until, mob: false, seen: t });
         self.tally[1] += 1;
     }
 
@@ -2806,15 +2850,26 @@ impl Fauna {
             if let (Some((x, y, _)), Some(cc)) = (p, self.flocks[fl].circle.as_mut()) {
                 cc.x += (x - cc.x) * 0.5;
                 cc.y += (y - cc.y) * 0.5;
+                cc.seen = t;
                 mobs.push((cc.x, cc.y));
             } else if let Some(cc) = self.flocks[fl].circle.as_mut() {
-                cc.until = t;
+                if t - cc.seen > 2.0 {
+                    cc.until = t;
+                } else {
+                    mobs.push((cc.x, cc.y));
+                }
             }
         }
         let pieces = self.slime.pieces.clone();
+        let was = std::mem::replace(&mut self.piece_was, pieces.iter().map(|p| (p.0, p.1)).collect());
         for (x, y, _) in pieces {
             if mobs.len() >= MOB_MOST {
                 return;
+            }
+            // a piece that has held together a second, not loose walkers
+            // passing in a knot
+            if !was.iter().any(|w| hyp(w.0 - x, w.1 - y) < 6.0) {
+                continue;
             }
             if mobs.iter().any(|m| hyp(m.0 - x, m.1 - y) < 20.0) || self.soldiers.any_within(x, y, 45.0) || self.shooter_pts.any_within(x, y, 60.0) {
                 continue;
@@ -2840,7 +2895,7 @@ impl Fauna {
             let r = 10.0 + 4.0 * self.rng.f();
             let way = if self.rng.f() < 0.5 { 1.0 } else { -1.0 };
             let until = t + 15.0 + 10.0 * self.rng.f();
-            self.flocks[fl].circle = Some(Circle { x, y, r, way, until, mob: true });
+            self.flocks[fl].circle = Some(Circle { x, y, r, way, until, mob: true, seen: t });
             self.flocks[fl].mob_t = t + MOB_REST;
             for i in 0..self.birds.len() {
                 let b = &self.birds[i];
@@ -4768,15 +4823,15 @@ impl Fauna {
             let watching = self.herds.get(g.herd).and_then(|h| h.sentinel) == Some(i);
             // Into the shell (G5): touched by the slime, or with it near
             // and no way out; out a moment after it has gone by.
-            let sd = self.slime.raw_d(g.x, g.y, TUCK_CLEAR);
+            let there = |r: f32| self.slime.near(g.x, g.y, r).0 >= TUCK_MASS;
             if let Some(since) = g.tucked {
-                if sd <= TUCK_CLEAR {
+                if there(TUCK_CLEAR) {
                     g.out_at = t + g.peek;
                 }
                 if t >= g.out_at && t - since >= TUCK_LEAST {
                     g.tucked = None;
                 }
-            } else if g.wade != WADE_IN && !self.land.wet(g.x, g.y) && (sd < TUCK_TOUCH || (alarmed && g.slimed && sd < TUCK_NEAR && self.cornered(g.x, g.y))) {
+            } else if g.wade != WADE_IN && !self.land.wet(g.x, g.y) && (there(TUCK_TOUCH) || (alarmed && g.slimed && there(TUCK_NEAR) && self.cornered(g.x, g.y))) {
                 g.tucked = Some(t);
                 g.peek = 1.5 + 2.5 * self.rng.f();
                 g.out_at = t + g.peek;
@@ -5056,9 +5111,9 @@ impl Fauna {
                         }
                     }
                 }
-                ax += go.0 * 5.0;
-                ay += go.1 * 5.0;
-                top = 2.2;
+                ax += go.0 * 6.0;
+                ay += go.1 * 6.0;
+                top = 3.0;
             } else if let Some(w) = g.watch.filter(|_| g.fear < 0.5) {
                 // a muster ripening: stop and face it, head up
                 ax -= g.vx * 2.0;

@@ -114,6 +114,20 @@ fauna tests. `LARDER_WILDLIFE_LOG=1` prints a tier A
 line every 30 frames (stirs, crossings per herd, tallies). Next: Scott's
 look notes; tier B/C wait on him.
 
+**Five more behaviours, 12-12** (Scott 04:03Z "Brinstorm additional animal
+behaviors"; card 04:09Z "Top five together";
+[doc](https://claude.ai/artifact/Es91sovKFjmaprWpdgcA6c)): same thread and
+branch, [report](../Reports/wildlife-behaviours-2026-12-12/README.md). Life
+comes back (`coming_back`, `back_spots`: ground the slime left 20-300 s
+ago and drained crystals, from `Now::charge`), birds mob a lone slime
+piece (`Slime::lone`, `Circle::mob`), into the shell (`Grazer::tucked`,
+`Drawn::tuck`, the pose drawn by the looks thread's #1343), sentinels
+(`Herd::sentinel`, `SENT_REACH`) and the alarm between kinds (`head_calls`,
+`bird_calls`, `hooves`). 26 fauna tests. The tier A log line adds mobbing,
+in shells, on watch and five tallies. Split with the thread "Improve
+wildlife looks, animation and variety": it owns looks, poses and new
+species (`Drawn`, marks, `view.wgsl`); behaviour in `fauna.rs` stays here.
+
 ## Food panel sources and rate (2026-12-05)
 
 Scott 12-05 asked what the Food panel's "Other" was and why the top bar

@@ -599,13 +599,13 @@ fn draw(x: &mut Wildlife, t: f32, t0: std::time::Instant) {
     x.waders.clear();
     fauna.waders(&mut x.waders);
     // Each frame's animals as drawn, one line a frame (`LARDER_WILDLIFE_DUMP=FILE`:
-    // for checking a film; kind x y heading size p0..p3, world cells).
+    // for checking a film; kind x y heading size p0..p3 tuck, world cells).
     if let Some(path) = &env().dump {
         use std::io::Write;
         if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(path) {
             let mut line = format!("t {t:.4}");
             for a in x.ground.iter().chain(x.air.iter()) {
-                line += &format!(" | {} {:.2} {:.2} {:.3} {:.2} {:.2} {:.2} {:.2} {:.2}", a.kind, a.at.0, a.at.1, a.heading, a.size, a.p[0], a.p[1], a.p[2], a.p[3]);
+                line += &format!(" | {} {:.2} {:.2} {:.3} {:.2} {:.2} {:.2} {:.2} {:.2} {:.2}", a.kind, a.at.0, a.at.1, a.heading, a.size, a.p[0], a.p[1], a.p[2], a.p[3], a.tuck);
             }
             let _ = writeln!(f, "{line}");
         }
