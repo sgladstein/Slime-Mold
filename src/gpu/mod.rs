@@ -2435,6 +2435,9 @@ pub struct Engine {
     pub shield_live: bool,
     pub plants: bool,
     pub fire_on: bool,
+    /// The flora's plant words 36-39 (`set_flora`; all 0 off, as the CPU
+    /// twin tests run), kept so a re-upload of the plants keeps them.
+    pub flora: [u32; 4],
     /// The dish has trees (`BigDish::tree`; `treeburn` runs, fire or not).
     pub trees: bool,
     /// Setting runs (`set_scar` over 0 with the crust and the scar), so the
@@ -2808,6 +2811,7 @@ impl Engine {
             sorter: None,
             plants: !d.plant.is_empty(),
             fire_on: !d.fire.is_empty(),
+            flora: [0; 4],
             trees: d.tree.iter().any(|&t| t & 0xFF != 0),
             setting: false,
             plant_every: d.p.plant_every.max(1) as u64,
@@ -2997,7 +3001,9 @@ impl Engine {
         self.dish.food_field = d.food_field.clone();
         assert_eq!(d.plant.is_empty(), !self.plants, "a dish with this engine's plants");
         if self.plants {
-            self.queue.write_buffer(&self.news, self.plant_at, &u32_bytes(&plant_words(d)));
+            let mut w = plant_words(d);
+            w[36..40].copy_from_slice(&self.flora);
+            self.queue.write_buffer(&self.news, self.plant_at, &u32_bytes(&w));
         }
         assert_eq!(d.crust.is_empty(), self.crust_at == 0, "a dish with this engine's crust");
         if self.crust_at > 0 {
@@ -3821,6 +3827,27 @@ impl Engine {
             return;
         }
         self.discs(shared, discs, 1);
+    }
+
+    /// **Burns heal in stages** (2026-12-12, the owner's card, thread "Make
+    /// flora a living ecosystem"): plant words 36-39 for engine.wgsl's
+    /// `plant`. `regrow` the chance a plant step that a burnt cell grown
+    /// back as pioneer grass takes back its old kind beside it (0: burns
+    /// stay as before). GPU only (the owner's card 11-17 19:21Z); off
+    /// unless the game asks, so the CPU twin tests run the old rule.
+    /// Written only when it changes.
+    pub fn set_flora(&mut self, regrow: f32) {
+        if !self.plants {
+            return;
+        }
+        // Burns come back from the roots only with the regrowth on.
+        let (sprout, quick, age) = if regrow > 0.0 { (FLORA_RESPROUT, FLORA_PIONEER_PACE, FLORA_AGE) } else { (0.0, 0.0, 0.0) };
+        let w = [regrow.max(0.0).to_bits(), sprout.to_bits(), quick.to_bits(), age.to_bits()];
+        if w == self.flora {
+            return;
+        }
+        self.flora = w;
+        self.queue.write_buffer(&self.news, self.plant_at + 4 * 36, &u32_bytes(&w));
     }
 
     /// Treads the plants within `r` dish cells of (`x`, `y`) (dish cells)
@@ -5205,6 +5232,22 @@ pub fn plant_words(d: &BigDish) -> Vec<u32> {
     w[35] = TREE_LIGHT.to_bits();
     w
 }
+
+/// Burnt ground's roots (`set_flora`, plant words 37-38): once the fire is
+/// out a burnt cell greens again from this much grass, not only from its
+/// rim, and young grass on the ash grows this much quicker (1: twice as
+/// quick). Without it a burn stayed bare all game (12-11 film, planet 1
+/// seed 1: a lit meadow still bare at 2:00): spread from the rim moves
+/// about two cells a minute.
+pub const FLORA_RESPROUT: f32 = 0.01;
+pub const FLORA_PIONEER_PACE: f32 = 1.0;
+/// The chance a plant step that the young grass on a burn ages a 255th
+/// (plant word 39): full, and so free to turn back, in about 5 minutes at
+/// 15 plant steps a second. Until then it is green and doesn't catch, so a
+/// burn is a firebreak for that long. At 3 minutes (0.094, 12-12 film,
+/// planet 1 seed 1) the first of a big burn turned back while the fire
+/// still ran round it, and fronts ran back over it from 5:00.
+pub const FLORA_AGE: f32 = 0.057;
 
 /// A burning tree holds its trunk's cell at this heat (fire's 0-1), so a
 /// grove burns as a line of torches and lights the plants round it.

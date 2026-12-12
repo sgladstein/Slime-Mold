@@ -1180,6 +1180,11 @@ impl World for GpuWorld {
         self.e.trample(&self.shared, discs);
     }
 
+    fn set_flora(&mut self, regrow: f32) {
+        self.flush();
+        self.e.set_flora(regrow);
+    }
+
     /// Fire's kills since the last call: the plants' `firekill` and the
     /// burns (`Burst::burn`), which `burst` does not count here.
     fn burned(&mut self) -> u32 {
@@ -2361,6 +2366,9 @@ mod tests {
         }
         fn set_dread(&mut self, life: f32, salt: f32) {
             self.g.set_dread(life, salt)
+        }
+        fn set_flora(&mut self, regrow: f32) {
+            self.g.set_flora(regrow)
         }
         fn crystal_dread_each(&self) -> Vec<f32> {
             self.g.crystal_dread_each()

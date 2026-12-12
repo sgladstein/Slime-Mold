@@ -330,9 +330,19 @@ Scott's card 12-11 23:48Z picked world gen first. Built on branch
   blobs; the Highlands banded read as noise; clump 0.3 drew a scatter.
   In play nothing keeps the crust bare: scrub creeps out from the bands
   at its pace (bands still clear at 2:30).
-- Open: the Jungle's windthrow thickets, and the parked in-play prototype
-  (burns heal in stages, the patch in the project files
-  `flora-ecosystem/`).
+- Burns heal in stages (in play, his card 12-12 04:04Z,
+  [report](../Reports/burns-heal-2026-12-12/README.md)): engine.wgsl
+  `plant`/`fire` keep a burnt cell's old kind in its kind word (bits 8-9,
+  pioneer bit 10, turn-back mark bit 11, age bits 16-23); plant words 36-39
+  (`Engine::set_flora`, from `Rules::flora_regrow` each turn): regrow
+  chance, root sprout 0.01, pioneer pace +1, age chance `FLORA_AGE` 0.057
+  (about 5 minutes, in which young grass doesn't catch). The view's
+  `PlantPx::young` tints and flowers it. Off (`set=flora_regrow=0`) the
+  plants run as before, so the CPU twin test is unchanged; `snap.rs` skips
+  `Engine::flora` (set again each turn). Kill-ground bloom dropped (no
+  visible difference). Watch: a big fire runs back over regrowth once its
+  hold ends.
+- Open: the Jungle's windthrow thickets; bands that stay sharp in play.
 
 ## Waiting on the owner
 
