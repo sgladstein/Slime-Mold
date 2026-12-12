@@ -144,6 +144,13 @@ piece (`Slime::lone`, `Circle::mob`), into the shell (`Grazer::tucked`,
 in shells, on watch and five tallies. Split with the thread "Improve
 wildlife looks, animation and variety": it owns looks, poses and new
 species (`Drawn`, marks, `view.wgsl`); behaviour in `fauna.rs` stays here.
+Tuned from real-game logs and dumps, not the tests (P1 seed 1 greedy): stray
+walkers are everywhere, so a shell needs 3+ walkers (`TUCK_MASS`), a lone
+piece is 15-120 walkers with nothing within 15, seen twice, and a walk back
+moves the herd's core (`herd_core`, `CORE_R` 40; strays graze 100+ cells
+off). 3 min: 13 walks back (4 arrive), 9 mobs, 26 tucks, 61 sentinel calls.
+[Page](https://claude.ai/artifact/HRAokDTditnwHYe3KMcjnV). Next, if he asks:
+the other 19 ideas in the doc; tier B/C wait on him.
 
 ## Food panel sources and rate (2026-12-05)
 
