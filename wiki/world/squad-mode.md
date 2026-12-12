@@ -50,6 +50,7 @@ code:
   - Game::huddle_crystal
   - Game::lay
   - Game::mark_hot
+  - Game::pinch_turn
   - Game::rank_squad
   - Game::rim_spots
   - Game::squeeze_turn
@@ -647,6 +648,17 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   measured the ground against its full spread and walked most of a
   planet as a column whose soldiers traded places every step; the
   counts are in the [report](../../Reports/formations-on-the-move-2026-11-28/README.md).
+  Since 2026-12-12 a walking line or arc first stands fewer abreast,
+  its horns folded back into ranks behind (`Squad::pinch`,
+  `Game::pinch_turn`, at most down to about the square root of its count,
+  `pinch_least`), keeping its bend and its gap, then squeezes its spread,
+  and opens up again at `PINCH_OPEN` 4 abreast a second once the gap is
+  behind it. Before, at the tightest spread the squeeze had nothing to
+  close: a cup of 24 (38 cells across) or a line of 24 at 16 abreast
+  sent through a door 20 cells wide filed into a column and was all
+  through at step 259-280 (arc) or 221-231 (line); cut, it walked the door
+  in its shape with no column and was through at 158 or 152-154
+  (`a_walking_line_or_arc_folds_its_horns_back_through_a_door`).
   Since 2026-12-03 a column steered back the way it came (WASD, more
   than about 105 degrees round) turns about where it stands, its tail its
   new head (`Game::column_about`; owner 19:59Z: "it feels like the

@@ -107,11 +107,28 @@ memory).
   `MoveDrag::stroke`, `Cmd::Bend` / `Cmd::QueueBend`, replay `bend` /
   `qbend`; straight = line). C cycles blob, line, arc, ring; page key V
   (`F_ARC` 51). Split by side; idle halves face the old focus
-  (`Game::arc_focus`, `arc_round`). Not done: the squeeze cutting an
-  arc's wrap before its spread (it squeezes the spread as any shape);
-  the bot's two plays from the doc (guard a held crystal, cup a clump;
-  `strat.rs` is Engine's). Line of fire should read places through
-  `Game::lay`, so arcs come for free.
+  (`Game::arc_focus`, `arc_round`). Line of fire should read places
+  through `Game::lay`, so arcs come for free. `Game::middle` leaves out
+  members past `STRAY`, a wide cup's horns: measure an arc's spread from
+  the plain mean.
+  Follow-up (same day): a walking line or arc on narrow ground stands
+  fewer abreast before squeezing its spread or filing (`Squad::pinch`,
+  `Game::pinch_turn`, floor `pinch_least` = ceil sqrt n, opens at
+  `PINCH_OPEN` 4 a second, held like the squeeze in a column or till
+  `clear_of_gap`; `rank_pinch` re-matches places as it changes; `rests`
+  waits for it). The bot's cup is a plan dial `arc=1` (off; Engine's
+  `strat.rs`, agreed with the bot thread 12-12 07:13Z): `arc_turn` cups
+  facing the slime's weighted middle in reach (`Sense::mass_way`) when
+  75% of it is within 60 degrees of that way (`ahead_share`), 40+
+  walkers, squad 12+, under a quarter bitten; holds at 65% and 20; shape
+  changes at most every 3 s; `fight=` gains a 6th field, turns in a cup;
+  `ARC_DBG` prints each turn. Keying off the volley's mark cupped 6 turns
+  a game (the mark was missing most turns). Branch drill cup1 (#1354,
+  steps 3-4 F/H seeds 1-6, saves 90-180 s, 70 moments): hurt at +20 s
+  less 25, more 30, same 15 (p 0.59), kills 31:33; stays off
+  (`Reports/dead-ends.md`, re-test with line of fire). The drill's queue
+  lines: `S:SEED:PIP MOVES=-;arc=1 H=30 AT=90/120/150/180 DIALS=ahead=0`.
+  Not built: the guard play (a held crystal, slime from one side).
 
 - 2026-12-12 (lane thread): Scott 06:14Z, store turrets read under the
   starter. The shop's turret formula read 8 of 11 families under the

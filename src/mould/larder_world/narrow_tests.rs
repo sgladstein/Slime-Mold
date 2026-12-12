@@ -302,6 +302,69 @@ fn each_spread_step_stands_the_squad_wider() {
     }
 }
 
+/// **A walking line or arc stands fewer abreast before it files**
+/// (`Game::pinch_turn`; the arc's design doc, 2026-12-12). A cup of 24
+/// (about 38 cells across) or a line of 24 dragged 16 abreast (40) sent
+/// through a door 20 cells wide folds its horns back into ranks and walks
+/// the door in its shape, where without the cut (`Rules::squeeze` off:
+/// at the tightest spread the squeeze has nothing else to close) it filed
+/// into a column; past it, it stands its own count abreast again.
+#[test]
+fn a_walking_line_or_arc_folds_its_horns_back_through_a_door() {
+    for shape in [Formation::Arc, Formation::Line] {
+        for seed in 1..=2 {
+            let mut col = [0usize; 2];
+            let mut least = [usize::MAX; 2];
+            for (i, squeeze) in [false, true].into_iter().enumerate() {
+                let mut g = gap_game(&door_map(20.0, 20.0, 114.0), seed, 24);
+                g.rules.squeeze = squeeze;
+                g.apply(Cmd::Formation(0, shape, 0));
+                if shape == Formation::Line {
+                    g.apply(Cmd::Frontage(0, 16));
+                }
+                let own = g.lay(0, 24).per;
+                let sc = g.s();
+                g.apply(Cmd::SquadOrder(0, Order::Move(175.0 * sc, 114.0 * sc)));
+                let mut through = None;
+                for step in 0..(30 * g.rules.tps / g.rules.frame_ticks) {
+                    g.step();
+                    col[i] += g.columns[0].on as usize;
+                    least[i] = least[i].min(g.lay(0, 24).per);
+                    if through.is_none() && g.members(0).iter().all(|&k| g.soldiers[k].x > 140.0 * sc) {
+                        through = Some(step);
+                    }
+                }
+                println!("{shape:?} seed {seed} squeeze {squeeze}: {own} abreast, cut to {}, {} steps in a column, through at step {through:?}", least[i], col[i]);
+                assert!(through.is_some(), "{shape:?} seed {seed} squeeze {squeeze}: all through the door");
+                if squeeze {
+                    assert!(least[i] < own && least[i] >= pinch_least(24), "{shape:?} seed {seed}: cut from {own} to {}", least[i]);
+                    assert!(g.squads[0].dest.is_none() && g.squads[0].pinch == 0.0 && g.lay(0, 24).per == own, "{shape:?} seed {seed}: arrived and opened up");
+                }
+            }
+            assert!(col[1] * 2 < col[0], "{shape:?} seed {seed}: {col:?} steps in a column (uncut, cut)");
+        }
+    }
+}
+
+/// A pinched arc keeps its bend and stands narrower; a guard too tight
+/// for its squad at fewer abreast bends wider (`pinch_lay`).
+#[test]
+fn a_pinched_arc_keeps_its_bend() {
+    let mut g = gap_game(&door_map(0.0, 0.0, 0.0), 1, 24);
+    g.apply(Cmd::Formation(0, Formation::Arc, 0));
+    let own = g.lay(0, 24);
+    g.squads[0].pinch = 7.0;
+    let cut = g.lay(0, 24);
+    assert_eq!((cut.per, cut.bend), (7, own.bend));
+    assert!(Formation::Arc.half_width_per(24, cut) < 0.6 * Formation::Arc.half_width_per(24, own));
+    g.apply(Cmd::Bend(0, -4.0));
+    g.squads[0].pinch = 0.0;
+    let guard = g.lay(0, 24);
+    g.squads[0].pinch = 5.0;
+    let cut = g.lay(0, 24);
+    assert!(cut.per == 5 && cut.bend <= guard.bend, "{guard:?} cut to {cut:?}");
+}
+
 /// **A pick shows at once** (2026-11-23): a squad standing still takes a
 /// new spread or shape where it stands, without being sent anywhere.
 #[test]
