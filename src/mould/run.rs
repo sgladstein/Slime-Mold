@@ -209,9 +209,15 @@ pub fn tier_size(tier: Tier) -> f32 {
 /// harder by everything else its curve place brings (levels, sooner and
 /// bigger attacks, tougher hearts, a twist); at 0.5 it still lands about
 /// 1.3 to 1.5 times the Fair count on a bigger map.
+///
+/// 0.5 overshot: his 12-12 run (build adcb879, Hard on steps 3-7) rated
+/// steps 1-6 at 1-2 and his Hard step 5 Swarmer landed 71k against 137k
+/// the day before, while still paying 1.5x. His card 12-12 08:43Z, "Hard
+/// lands 0.75": half again the 0.5 landing, still under the size that
+/// starved (about 105k on that Swarmer).
 pub fn pip_size(pip: Pip) -> f32 {
     match pip {
-        Pip::Hard => 0.5,
+        Pip::Hard => 0.75,
         _ => 1.0,
     }
 }
