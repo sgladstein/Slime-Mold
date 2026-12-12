@@ -824,18 +824,21 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   curve-cd77a44d-storm5.txt, logs obs/cd77a44d-storm5/): no arm won (0
   of 10 each); big100walk 7:3 (p 0.34), big50walk 3:6; the storm almost
   never fired (armies peaked under 100; 50 only in 6:3 and 6:6), so a
-  dead end untested in effect (`Reports/dead-ends.md`). **The Swarmer's
-  waves**: steps 5-6 play the Swarmer, and its front (#1322, 12-11
-  19:38Z, waves from its body in place of the raid timer) ended the same
-  plan's Hard games early: main 0 of 10 (5 lost by 5:30, peak 15-76
+  dead end untested in effect (`Reports/dead-ends.md`). **Hard got
+  worse**: the same plan lost all 10 Hard games (5 by 5:30, peak 15-76
   soldiers) where ahead4's ahead600 had won 2 and held 3 open. Engine's
-  STRAT_DBG 5:3 Hard (obs/drift-5-3-hard/): a lunge at 130 s put 426
-  walkers within a range of 20 soldiers in one second (1 left at 134 s
-  in the plan's branch, 12 in the fallback's); the look-ahead chose at
-  100 s (seeing to 130) and 130 s, so it never saw the lunge coming.
+  STRAT_DBG 5:3 Hard (obs/drift-5-3-hard/): a ring held past the guns
+  from 116 s, then at 131 s 426 walkers were within a range of 20
+  soldiers in one second (1 left at 134 s in the plan's branch, 12 in
+  the fallback's); the look-ahead chose at 100 s (seeing to 130) and at
+  130 s, so it never saw the strike coming. That game's one wave is the
+  hunt's (the league line's `waves=` counts `waves.rs`, not the front);
+  Slime fights' lab #1340 wipes 5:3 Hard at 1:34 with the Swarmer's
+  front (#1322) off too, so the front is not shown to be the cause.
   Next: **wave1** (`research/drills/wave1-arms.txt`: the plan against
-  `ahead=30:15::600` and `ahead=60:30::600`, Hard steps 5-6, seeds 1-6,
-  3600 s). **The plan dial `ahead`** (12-11,
+  `ahead=30:15::600`, `ahead=60:30::600` and the plan alone, `ahead=0`,
+  Hard steps 5-6, seeds 1-6, 3600 s; main now has #1327 and #1331's
+  half-size Hard landing, a new baseline). **The plan dial `ahead`** (12-11,
   `Plan::ahead`): the same key as a plan stage's dial, so the run plan
   can carry it on steps 5-6 (a stage is a planet); the command line's
   `ahead=` wins, `ahead=0` takes it off, and only a league game plays it
