@@ -1,0 +1,3 @@
+﻿HASH: first differing line #12127: [HASH tick 2228 done 4456] (b: [HASH tick 2228 done 4456]), buffers that differ: news; the line before: [HASH tick 2227 done 4454]
+PASS (2198:2229): all 11694 common PASS lines match (a 11694, b 11694): the two did not part inside the window this time
+HASH in the pass runs: first differing [HASH tick 2406 done 4812], buffers news

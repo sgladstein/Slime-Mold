@@ -1,0 +1,6 @@
+2026-12-11T19:53:55.2353638-06:00 waiting for part e (runner PID 7460) to end
+2026-12-11T20:39:47.5550598-06:00 run hash-a: exit 0, wall 1852 s; 15276 HASH lines, 0 PASS lines; how=lost won=0 secs=163.4 alive=0 killed=16868 mould=93709
+2026-12-11T21:10:39.3557382-06:00 run hash-b: exit 0, wall 1852 s; 15276 HASH lines, 0 PASS lines; how=lost won=0 secs=163.4 alive=0 killed=16868 mould=93709
+2026-12-11T21:10:40.2788310-06:00 first HASH difference at tick 2228 (line #12127), buffers news
+2026-12-11T22:03:15.6210165-06:00 run pass-a (passes 2198:2229): exit 0, wall 3155 s; 15279 HASH lines, 11694 PASS lines; how=lost won=0 secs=163.4 alive=0 killed=16868 mould=93709
+2026-12-11T23:20:06.4151697-06:00 run pass-b (passes 2198:2229): exit 0, wall 4611 s; 15294 HASH lines, 11694 PASS lines; how=lost won=0 secs=162.9 alive=0 killed=16670 mould=93533
