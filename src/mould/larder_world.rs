@@ -107,7 +107,7 @@ pub use raising::*;
 pub use rules::*;
 pub use world::*;
 pub use shapes::shape_keys;
-pub use squads::{arc_fit, arc_lay, arc_ranks, bow_bend, line_per, nearest_step, Formation, Lay, ARC_BEND, ARC_BEND_MOST, ARC_REACH, LeadRules, Squad, GROUP_LEAST, LAY_GAP, LINE_MOST, NO_LINK, SPREADS, SPREAD_MOST, SPREAD_NAMES, SQUADS_MAX, SQUAD_QUEUE, STEER_FACE_AIM, STEER_FACE_FIXED, STEER_FACE_WALK};
+pub use squads::{arc_fit, arc_lay, arc_ranks, bow_bend, line_per, nearest_step, pinch_least, Formation, Lay, ARC_BEND, ARC_BEND_MOST, ARC_REACH, LeadRules, Squad, GROUP_LEAST, LAY_GAP, LINE_MOST, NO_LINK, PINCH_OPEN, SPREADS, SPREAD_MOST, SPREAD_NAMES, SQUADS_MAX, SQUAD_QUEUE, STEER_FACE_AIM, STEER_FACE_FIXED, STEER_FACE_WALK};
 pub use cover::{HealRules, HEAL_BEAT};
 pub use hills::HillRules;
 pub use shields::{Shield, ShieldRules};

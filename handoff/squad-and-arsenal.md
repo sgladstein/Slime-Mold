@@ -107,11 +107,17 @@ memory).
   `MoveDrag::stroke`, `Cmd::Bend` / `Cmd::QueueBend`, replay `bend` /
   `qbend`; straight = line). C cycles blob, line, arc, ring; page key V
   (`F_ARC` 51). Split by side; idle halves face the old focus
-  (`Game::arc_focus`, `arc_round`). Not done: the squeeze cutting an
-  arc's wrap before its spread (it squeezes the spread as any shape);
-  the bot's two plays from the doc (guard a held crystal, cup a clump;
-  `strat.rs` is Engine's). Line of fire should read places through
-  `Game::lay`, so arcs come for free.
+  (`Game::arc_focus`, `arc_round`). Line of fire should read places
+  through `Game::lay`, so arcs come for free. `Game::middle` leaves out
+  members past `STRAY`, a wide cup's horns: measure an arc's spread from
+  the plain mean.
+  Follow-up (same day): a walking line or arc on narrow ground stands
+  fewer abreast before squeezing its spread or filing (`Squad::pinch`,
+  `Game::pinch_turn`, floor `pinch_least` = ceil sqrt n, opens at
+  `PINCH_OPEN` 4 a second, held like the squeeze in a column or till
+  `clear_of_gap`; `rank_pinch` re-matches places as it changes; `rests`
+  waits for it). Not built: the bot's plays from the doc (cup a clump,
+  guard a held crystal).
 
 - 2026-12-11 (thread "Rework the shield as a battery", branch
   `claude/project-thread-es81aq`): the energy shield is a battery Space

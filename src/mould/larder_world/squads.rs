@@ -349,6 +349,27 @@ const FORM_FAR: f32 = 30.0;
 /// (`Game::squeeze_turn`): its spread, against the tightest, a game
 /// second (from the widest to the tightest in about 2.3 s).
 pub const WIDEN: f32 = 0.6;
+/// How fast a line or an arc cut to fewer abreast on narrow ground
+/// (`Squad::pinch`) opens up again past it: soldiers abreast a game
+/// second (a cup of 40 from 7 abreast back to 20 in about 3 s).
+pub const PINCH_OPEN: f32 = 4.0;
+/// The fewest abreast narrow ground cuts a line or an arc to
+/// (`Game::pinch_turn`): about the square root of its count, a block as
+/// wide as the blob it would be. Narrower ground than that files it, as
+/// it does a blob (`funnel`).
+pub fn pinch_least(n: usize) -> usize {
+    ((n.max(1) as f32).sqrt().ceil() as usize).max(2)
+}
+/// A line's or an arc's lay cut to `per` abreast from its own (`own`,
+/// `Game::lay`): an arc keeps its bend (a guard bends wider if its inner
+/// ranks can't hold the rest, `arc_fit`). Other shapes keep their own.
+fn pinch_lay(f: Formation, n: usize, own: Lay, per: usize) -> Lay {
+    match f {
+        Formation::Arc => Lay { per, bend: arc_fit(n, per, own.bend) },
+        Formation::Line => Lay { per, bend: own.bend },
+        _ => own,
+    }
+}
 /// The spread step nearest exact spread `x` (`Cmd::Spread`).
 pub fn nearest_step(x: f32) -> u8 {
     (0..SPREADS.len()).min_by(|&a, &b| (SPREADS[a] - x).abs().total_cmp(&(SPREADS[b] - x).abs())).unwrap_or(0) as u8
@@ -814,6 +835,20 @@ pub struct Squad {
     /// at `WIDEN` a second past it.
     #[serde(default)]
     pub squeeze: f32,
+    /// A line's or an arc's count abreast while the ground is narrower
+    /// than its front (`Game::pinch_turn`), 0 when it stands at its own:
+    /// its horns fold back into ranks behind, so an arc keeps its bend
+    /// and its members their gap, before its spread is squeezed and
+    /// before it files into a column. Cut at once, it opens up again at
+    /// `PINCH_OPEN` a second past the narrow ground.
+    #[serde(default)]
+    pub pinch: f32,
+    /// `pinch`'s count abreast when its members were last matched to their
+    /// places (`rank_squad`): matched again as it changes, so the horns
+    /// fold back to the nearest places behind rather than every member
+    /// walking to the place of its old number.
+    #[serde(default)]
+    pub rank_pinch: u16,
     /// The volley's point, while the player holds fire (`Cmd::Fire`).
     /// Each member fires at it on its own clock (`Soldier::ready`): the
     /// squad's one volley clock (`next_volley`, gone 2026-11-28) fired
@@ -968,6 +1003,8 @@ impl Default for Squad {
             frontage: (0, 0),
             arc_bend: 0.0,
             squeeze: 0.0,
+            pinch: 0.0,
+            rank_pinch: 0,
             fire: None,
             anchor: None,
             round: None,
@@ -1179,9 +1216,16 @@ impl<W: World> Game<W> {
     }
 
     /// How squad `q`'s shape lays out for `n` soldiers (`Lay`), at its own
-    /// spread.
+    /// spread, cut to fewer abreast while narrow ground pinches it
+    /// (`Squad::pinch`).
     pub fn lay(&self, q: usize, n: usize) -> Lay {
-        self.lay_x(q, n, self.spread_own(q))
+        let own = self.lay_x(q, n, self.spread_own(q));
+        let p = self.squads[q].pinch;
+        if p >= 1.0 && (p as usize) < own.per {
+            pinch_lay(self.squads[q].formation, n, own, p as usize)
+        } else {
+            own
+        }
     }
 
     /// `lay` at exact spread `x`: a line's count abreast (`frontage`); an
@@ -1359,8 +1403,16 @@ impl<W: World> Game<W> {
     /// 1 and 8 (seed 1) as a column, its members 11 to 22 cells from their
     /// places, and the spread came back only at the goal.
     pub(super) fn squeeze_turn(&mut self, q: usize, pts: [(f32, f32); 3], dir: (f32, f32), dt: f32) {
+        if !self.rules.squeeze {
+            self.squads[q].squeeze = 0.0;
+            self.squads[q].pinch = 0.0;
+            return;
+        }
+        // A line or an arc first stands fewer abreast, then (`far` below
+        // reads the cut lay) closes its spread.
+        self.pinch_turn(q, pts, dir, dt);
         let own = self.spread_own(q);
-        if !self.rules.squeeze || own <= SPREADS[0] {
+        if own <= SPREADS[0] {
             self.squads[q].squeeze = 0.0;
             return;
         }
@@ -1383,6 +1435,66 @@ impl<W: World> Game<W> {
         let now = self.spread_now(q);
         let next = if fit < now { fit } else { (now + WIDEN * dt).min(fit) };
         self.squads[q].squeeze = if next >= own - 1e-4 { 0.0 } else { next };
+    }
+
+    /// Cuts squad `q`'s line or arc to as many abreast as the ground along
+    /// its way takes at its own spread (`Squad::pinch`; `squeeze_turn`'s
+    /// three points, heading `dir`), down to `pinch_least`: its horns fold
+    /// back into ranks behind. At once if narrower, opening up
+    /// `PINCH_OPEN` a game second. Before it (the arc's design doc,
+    /// 2026-12-12), a walking cup of 40 (about 38 cells across) or a line
+    /// of 40 dragged 20 abreast (50) filed into a column wherever the way
+    /// was narrower than that, though a block as wide as a blob of 40 (18)
+    /// would have walked through in its shape: at the tightest spread the
+    /// squeeze had nothing to close.
+    fn pinch_turn(&mut self, q: usize, pts: [(f32, f32); 3], dir: (f32, f32), dt: f32) {
+        let f = self.squads[q].formation;
+        if !matches!(f, Formation::Line | Formation::Arc) {
+            self.squads[q].pinch = 0.0;
+            return;
+        }
+        let n = self.members(q).len();
+        let x = self.spread_own(q);
+        let own = self.lay_x(q, n, x);
+        let least = pinch_least(n);
+        if own.per <= least {
+            self.squads[q].pinch = 0.0;
+            return;
+        }
+        let (sc, gap) = (self.s(), self.gap());
+        // Twice its furthest place across its facing, dish cells, `per`
+        // abreast (`formation_width` less its gap).
+        let width = |per: usize| 2.0 * f.half_width_per(n, pinch_lay(f, n, own, per)) * gap * x;
+        let cap = (width(own.per) + gap) * sc;
+        let free = pts.iter().map(|&p| {
+            let (l, r) = self.across(p, dir, cap);
+            l + r
+        }).fold(f32::MAX, f32::min);
+        // A gap short of the ground's width, as the squeeze leaves.
+        let room = free / sc - 2.0 * gap;
+        let fit = if width(own.per) <= room {
+            own.per
+        } else if width(least) > room {
+            least
+        } else {
+            // The most abreast that fit (wider as more stand abreast, so
+            // halving finds it in a few widths, not one a count).
+            let (mut lo, mut hi) = (least, own.per - 1);
+            while lo < hi {
+                let mid = (lo + hi).div_ceil(2);
+                if width(mid) <= room {
+                    lo = mid;
+                } else {
+                    hi = mid - 1;
+                }
+            }
+            lo
+        };
+        let p = self.squads[q].pinch;
+        let now = if p >= 1.0 { p.min(own.per as f32) } else { own.per as f32 };
+        let fit = fit as f32;
+        let next = if fit < now.floor() { fit } else { (now + PINCH_OPEN * dt).min(fit.max(now)) };
+        self.squads[q].pinch = if next >= own.per as f32 - 1e-4 { 0.0 } else { next };
     }
 
     /// Whether squad `q`'s column has the gap behind all of it: no point
@@ -1597,14 +1709,14 @@ impl<W: World> Game<W> {
 
     /// Whether squad `q` stands still, so its places go past rock and
     /// walls (`rest_pick`).
-    /// Not while it opens up from a squeeze: `rest_pick`'s places are
+    /// Not while it opens up from a squeeze or a pinch: `rest_pick`'s places are
     /// measured at one spread, and picked while squeezed a squad kept
     /// them, half as far apart as its ghost showed, after it had opened up
     /// (first film, a line of 24 at spread 2.4 between two crystals on
     /// planet 1). It picks them once it stands at its own spread.
     fn rests(&self, q: usize) -> bool {
         let sq = &self.squads[q];
-        sq.dest.is_none() && sq.steer == (0.0, 0.0) && !self.columns[q].on && sq.squeeze == 0.0
+        sq.dest.is_none() && sq.steer == (0.0, 0.0) && !self.columns[q].on && sq.squeeze == 0.0 && sq.pinch == 0.0
     }
 
     /// Where a squad of `n` in formation `f` standing round `centre` (fine
@@ -1853,6 +1965,7 @@ impl<W: World> Game<W> {
             self.squads[q].rank_at = centre;
             self.squads[q].rank_face = sq.shape_face();
             self.squads[q].rank_shape = (sq.formation, sq.spread, self.columns[q].on);
+            self.squads[q].rank_pinch = sq.pinch as u16;
             return;
         }
         // Nearest pair first (`nearest_first`).
@@ -1893,12 +2006,14 @@ impl<W: World> Game<W> {
         self.squads[q].rank_at = centre;
         self.squads[q].rank_face = sq.shape_face();
         self.squads[q].rank_shape = (sq.formation, sq.spread, self.columns[q].on);
+        self.squads[q].rank_pinch = sq.pinch as u16;
     }
 
     /// Whether squad `q`'s members need matching to their places again
     /// (`steer`): it gained or lost a member, changed formation, started or
-    /// stopped funnelling, or its line or column turned about 20 degrees (`TURNED`)
-    /// since (a blob and a ring never turn).
+    /// stopped funnelling, stands a different count abreast on narrow
+    /// ground (`Squad::pinch`), or its line or column turned about 20
+    /// degrees (`TURNED`) since (a blob and a ring never turn).
     fn rerank(&self, q: usize) -> bool {
         let sq = self.squads[q];
         let n = match &self.place_memo {
@@ -1908,7 +2023,7 @@ impl<W: World> Game<W> {
         // A line or a column sent another way: its places turn round it.
         let f = sq.shape_face();
         let turned = sq.formation.turns() && f.0 * sq.rank_face.0 + f.1 * sq.rank_face.1 < TURNED;
-        self.ranked[q] as usize != n || sq.rank_shape != (sq.formation, sq.spread, self.columns[q].on) || turned
+        self.ranked[q] as usize != n || sq.rank_shape != (sq.formation, sq.spread, self.columns[q].on) || sq.rank_pinch != sq.pinch as u16 || turned
     }
 
     /// **Which way a steered formation faces** (`Rules::steer_face`; owner
@@ -2288,6 +2403,17 @@ impl<W: World> Game<W> {
                         self.squads[q].rank_at = (f32::NAN, f32::NAN);
                     }
                 }
+                // Cut to fewer abreast on its way (`pinch_turn`): its horns
+                // come out again where it stands.
+                if self.squads[q].pinch > 0.0 {
+                    let n = self.members(q).len();
+                    let own = self.lay_x(q, n, self.spread_own(q)).per as f32;
+                    let next = self.squads[q].pinch + PINCH_OPEN * dt;
+                    self.squads[q].pinch = if next >= own - 1e-4 { 0.0 } else { next };
+                    if self.squads[q].pinch == 0.0 {
+                        self.squads[q].rank_at = (f32::NAN, f32::NAN);
+                    }
+                }
                 // At rest: round the point every member was last sent to.
                 let m = self.members(q);
                 if let Some(&k0) = m.first() {
@@ -2459,12 +2585,20 @@ impl<W: World> Game<W> {
                 // door: 11 s, or 19 s on a hair's difference). Opening up
                 // in any column, tried first, ended columns with the tail
                 // still in a long door (19 s each time).
+                // A line's or an arc's count abreast (`pinch_turn`) the
+                // same: no fewer in a column, no more till it is clear.
                 let was = self.squads[q].squeeze;
+                let (pinch_was, n) = (self.squads[q].pinch, self.members(q).len());
                 let now = self.spread_now(q);
+                let per_now = self.lay(q, n).per;
                 self.squeeze_turn(q, [at, a, far], dir, dt);
                 let next = self.spread_now(q);
                 if (self.columns[q].on && next < now) || (next > now + 1e-6 && !self.clear_of_gap(q, dir)) {
                     self.squads[q].squeeze = was;
+                }
+                let per_next = self.lay(q, n).per;
+                if (self.columns[q].on && per_next < per_now) || (per_next > per_now && !self.clear_of_gap(q, dir)) {
+                    self.squads[q].pinch = pinch_was;
                 }
                 let lead = self.members(q).iter().map(|&k| (self.soldiers[k].x - at.0) * dir.0 + (self.soldiers[k].y - at.1) * dir.1).fold(0.0, f32::max);
                 let front = if self.columns[q].on || lead <= 0.0 { a } else { self.guide(at, target, lead.min(look), !steering, whole) };
@@ -2491,7 +2625,9 @@ impl<W: World> Game<W> {
                 let near = (0.5 * self.formation_width(q)).clamp(FORM_NEAR, FORM_FAR) * sc;
                 if (d.0 - a.0).hypot(d.1 - a.1) < near {
                     let n = self.members(q).len();
-                    let (shape, per, gap) = (self.squads[q].formation, self.lay(q, n), self.form_gap(q));
+                    // Its own count abreast, not one narrow ground cut
+                    // (`pinch_turn`): it stands in that.
+                    let (shape, per, gap) = (self.squads[q].formation, self.lay_x(q, n, self.spread_own(q)), self.form_gap(q));
                     let open = (0..n)
                         .map(|r| shape.offset_facing_per(r, n, per, gap, f))
                         .filter(|o| self.standable(d.0 + o.0 * sc, d.1 + o.1 * sc))
@@ -2503,6 +2639,7 @@ impl<W: World> Game<W> {
                         sq.blob_face = f;
                         sq.deploy = true;
                         sq.squeeze = 0.0;
+                        sq.pinch = 0.0;
                         self.funnel_stop(q);
                     }
                 }
