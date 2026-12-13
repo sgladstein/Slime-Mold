@@ -27,9 +27,9 @@
 //! already one tested path on the CPU and the GPU (W2a: one GPU frame
 //! equals `squad::frame` exactly), so the buildings play the same on both
 //! worlds without a new engine pass or binding. The cost is units: the
-//! frame takes at most `squad::UNITS_MAX` (256 since 11-16), so with the
-//! soldiers (`Rules::max_squad`) and the larder there is room for
-//! `BuildRules::max` (40) buildings.
+//! frame takes at most `squad::UNITS_MAX` (512 since 12-02), so with the
+//! soldiers (`Rules::max_squad`, 400) and the larder there is room for
+//! `BuildRules::max` (110) buildings.
 //!
 //! **Raised over time** (owner's card, 2026-11-12 04:41Z: "Soldiers build
 //! over time"). A building is placed as a ghost with `built` 0 to 1 and
@@ -311,8 +311,13 @@ pub const TURRET_MUZZLE: f32 = 1.7;
 #[derive(Clone, Copy, Debug)]
 #[derive(serde::Serialize, serde::Deserialize)]
 pub struct BuildRules {
-    /// Buildings standing at once, walls not counted (the squad frame's
-    /// 96 units, less 40 soldiers and the larder, leave 55).
+    /// Buildings standing at once, walls not counted. 110 since 2026-12-13
+    /// (owner, thread "Explain the building limit": "option 1", raise it
+    /// to the frame's spare room): the squad frame's 512 units less 400
+    /// soldiers and the larder leave 111. 40 from 11-12, when the frame
+    /// held 96 units (less 40 soldiers and the larder, 55); the frame
+    /// grew to 256 (11-16) and 512 (12-02) and the 40 was left behind.
+    /// Bodies and starfall drops take only what is left after these.
     pub max: usize,
     /// No building within this of another, dish cells.
     pub gap: f32,
@@ -536,7 +541,7 @@ fn repair_default() -> f32 {
 impl Default for BuildRules {
     fn default() -> Self {
         BuildRules {
-            max: 40,
+            max: 110,
             gap: 2.5,
             raise: 8.0,
             repair: super::REPAIR_SECS,
@@ -2502,7 +2507,7 @@ mod tests {
         assert!(Cmd::parse(&Cmd::Build(Kind::Outpost, at).to_line()) == Some(Cmd::Build(Kind::Outpost, at)));
     }
 
-    /// 40 soldiers, the larder and `BuildRules::max` buildings fit the squad
+    /// A full squad, the larder and `BuildRules::max` buildings fit the squad
     /// frame (`squad::UNITS_MAX`), which drops units past it silently.
     #[test]
     fn a_full_squad_and_every_building_fit_the_frame() {
@@ -2520,7 +2525,7 @@ mod tests {
                 placed += 1;
             }
         }
-        assert_eq!(placed, r.build.max, "the cap stops the 41st");
+        assert_eq!(placed, r.build.max, "the cap stops the next one");
     }
 
     #[test]
