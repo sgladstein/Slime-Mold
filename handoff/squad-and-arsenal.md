@@ -90,6 +90,12 @@ point walks round to its place (`steer.rs`); `focus_strike` 0.5 to 0.3;
 healing's light. 12-07: the end card asks how hard it was. Shields
 (#1160, #1163), shop try-on and Buy all (#1216) also landed (see project
 memory).
+12-13 (thread "Explain the building limit", branch
+`claude/project-thread-8ck98s`): `BuildRules::max` 40 to 110 on Scott's
+"option 1" (the squad frame's spare room: 512 less 400 soldiers and the
+home). Walls and doors still don't count. Next in that thread: an
+estimate for removing the cap (a bigger `squad::UNITS_MAX` and its GPU
+cost), not built.
 
 ## State (kept current; newest first)
 

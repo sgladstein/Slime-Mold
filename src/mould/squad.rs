@@ -44,11 +44,12 @@ use super::big::{spray_picked, spray_share_q, spray_timer, BigDish, LIFE_DEAD, L
 
 /// Most units, shots and shot cells in one frame (the GPU's buffer sizes).
 /// Units 256 since 2026-11-16 (the soldier-cap thread; 96 before, 64
-/// before 11-12): soldiers, the home and up to `BuildRules::max` (40)
+/// before 11-12): soldiers, the home and up to `BuildRules::max` (110)
 /// buildings share them, so at 96 a soldier past about 55 dropped out of
 /// the frame silently (no bite, harvest or aim). 256 left room for 200
 /// soldiers with every building; 512 since 2026-12-02, for the owner's
-/// 400 (`Rules::max_squad`; 400 + the home + 40 buildings is 441).
+/// 400 (`Rules::max_squad`; 400 + the home + 110 buildings is 511; the
+/// building cap was 40 until 2026-12-13).
 /// `engine.wgsl`'s `Squad` arrays must match (`the_shader_holds_the_frame`).
 pub const UNITS_MAX: usize = 512;
 /// Shots (bullet legs) a frame, so bullets in flight (`Game::bullets`).
