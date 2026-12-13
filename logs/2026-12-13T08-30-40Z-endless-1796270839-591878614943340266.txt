@@ -1,0 +1,1 @@
+log map=endless:1796270839 seed=591878614943340266 when=2026-12-13T08:30:40Z build=5231:9f39cf1:2026-12-12 mode=squads mission=Endless:_hold_the_beacon tier=drifter planet=1 run=1796270839 gun=split+rate+pierce+ammo/dart/needle/1/43/327/132/39/2/65 turrets=none bought=shield1+walls1 devices=none switches=steer_face:walk keys=set:steer_face=2
