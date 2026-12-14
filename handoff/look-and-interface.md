@@ -53,21 +53,14 @@ slime pools.
 
 **Backlog (top first):**
 
-0. (Direction, by Dec 20, for the holiday notes) Films of every slime,
-   Drifter to Dozer, at zoom 6 and 12, one fight each. Cost warning: on
-   the cloud's software GPU step 5 runs about 20 s per game second (a
-   2-minute league film took about 40 min), and planet 8 is slower, so
-   ask Engine to queue it on Scott's PC, or split the slimes over Haiku
-   runners. Recipe that worked: `PLAN=$(grep -v '^#'
-   scripts/run-bot-plan.txt | grep -m1 .)`, then `LARDER_FILM=DIR
-   LARDER_FILM_AT=<seconds> LARDER_FILM_ZOOM=<6|12> larder-world
-   "league=<step>:1:<secs>" "plan=$PLAN"` (the near view follows the
-   squad; a local centre hack in `league.rs` `film_frame` holds it on a
-   place: TMP_FILM_XY in `/mnt/project-files/look-lane/front-tell-checks-2026-12-11/amber-skin.diff`).
-   Waves: Drifter planet 1 about 2:30-3:00 (`run=2:1 hand=greedy`);
-   Sprawler step 2 about 0:20; Trunk step 3 amber 0:33-0:42; Swarmer step
-   5 waves 1:04-2:00. 12-12: Look lane's thread was at the end of its
-   context; a successor takes this.
+0. Done 12-14: films of every slime, one fight each, zoom 6 and 12
+   (page https://claude.ai/artifact/2Ao6HzYMCeux1ZWBJnPRuz,
+   `Reports/slime-films-2026-12-14/`). Tool: `LARDER_CLIP=DIR` on branch
+   `claude/look-slime-films` (league.rs streams the near view into ffmpeg
+   each step) with `slime-films.yml` (16 GitHub jobs, about 25-120 min
+   each) and `slime-cuts.yml` (cuts windows, pushes to `look-films-out`;
+   artifacts can't be fetched from the cloud). Land the tool with Engine
+   if a second filming round is wanted.
 1. Check the 1070 night's Auto numbers (Engine): seconds at detail=40 in
    a 4K window, before and after #1279.
 2. A minute-long murmur as the muster builds (optional): needs a muster
