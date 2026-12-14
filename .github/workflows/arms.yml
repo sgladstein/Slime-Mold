@@ -62,12 +62,13 @@ jobs:
             fi
             t0=$(date +%s)
             # `dials=A=1,B=2` among the game arguments (11-28) adds those
+            # (sed's `#`: a dial like `want=a/b` holds the usual `/`)
             # strategy dials to every planet's part of the plan.
             plan="$PLAN"
             args=""
             for w in $extra; do
               case "$w" in
-                dials=*) d="${w#dials=}"; plan="$(echo "$plan" | sed "s/|/,$d|/g"),$d" ;;
+                dials=*) d="${w#dials=}"; plan="$(echo "$plan" | sed "s#|#,$d|#g"),$d" ;;
                 *) args="$args $w" ;;
               esac
             done
