@@ -598,7 +598,9 @@ mod tests {
     #[test]
     fn a_called_wave_comes_early_and_pays() {
         use super::super::{race_world, Rules};
-        let rules = Rules { endless: EndlessRules { on: true, ..EndlessRules::default() }, ..Rules::default() };
+        // A 60 s build phase (the default before 12-14), so a call at 5 s
+        // skips about 50 s.
+        let rules = Rules { endless: EndlessRules { on: true, first: 60.0, ..EndlessRules::default() }, ..Rules::default() };
         let mut g = Game::new(race_world(1, 1, 1_000), rules, 1);
         while g.endless.is_none() || g.time() < 5.0 {
             g.step();
