@@ -47,6 +47,26 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   line for difficulty (his card 3), a `NOW.md` scorecard check, a save test
   on generated planets, the scorecard measured by Jan 4. Only this lane
   queues PC jobs, by a calendar in `NOW.md`.
+- **12-14, the PC is paused** (Scott 12-12 06:28Z: "pause any proccesing
+  or testing on my local PC"). Nothing of ours runs there; queue nothing
+  until he says resume. Waiting, in order: g (frame regression, 68402e8b6
+  vs main, planet 8, detail 40, idle then boom, plus spread=0), f2 (news
+  drift probe, `LARDER_HASH=1 LARDER_HASH_BUFS=news,walkers
+  LARDER_HASH_CHUNK=65536`, #1346), the bot thread's wave1, h (#1343
+  animal shading, steps 4-5, zoom 6/12), part b (#1279 Auto in real 4K
+  windows). Long runs go to GitHub meanwhile: the 12-step sweep on main
+  for Direction's holiday notes, run 49355282358 (12-14 18:02Z).
+- **12-14, drift on the 1070, unconfirmed**: main 5:3 Hard parts from
+  itself run alone; `news` parts first at a tick that moves (2228, 2406),
+  walkers a tick later; the pass probe over 2198-2229 matched. Suspects by
+  reading: `shield_press`'s capped `if ((w >> 24u) < 255u) atomicAdd(...,
+  1u << 24)` (racy cap, can wrap) and `spawn_one`'s `atomicAdd(&occ[j])`
+  crowd race. f2's chunked hashes name the cell block.
+- **12-14, scorecard check** (week 2): `wiki/lint.py` `scorecard_current`.
+  A `NOW.md` scorecard row with no date in Measured fails always; a row
+  over 7 days old without "stale" fails only a PR that changes `NOW.md`
+  (judged on its last commit's date), else warns, so nobody else's PR
+  turns red as days pass.
 - **12-11, save memory** (the look-ahead's OOM on the PC, ahead4): a
   step 5-6 planet save is ~170-250 MB (GPU buffers ~133 MB on 5:3 Hard,
   `news` 39 and `germ` 18 the largest; the dish 37 MB of values). `Later::bytes`

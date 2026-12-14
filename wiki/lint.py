@@ -12,7 +12,9 @@ no longer appears anywhere under `src/`, `examples/` or the scripts kept in
 `Reports/`; a page missing a required frontmatter key; a line under
 "Owner's word" that
 does not start with a date; `index.md` over 150 lines; `NOW.md` over 100
-lines; a page's Now over 2 KB (a page that was over on 2026-11-17 fails
+lines; a `NOW.md` scorecard row with no date in Measured (and, in a pull
+request that changes `NOW.md`, one over a week old not marked stale:
+`scorecard_current`); a page's Now over 2 KB (a page that was over on 2026-11-17 fails
 only when its Now grows: `NOW_OVER`).
 
 With `--base`, a change to the game (`src/`, `assets/`, the play scripts)
@@ -46,6 +48,7 @@ part a script cannot do (pages that contradict each other or a newer
 report). Stdlib only, so it runs anywhere Python 3.8+ does.
 """
 
+import datetime
 import os
 import re
 import subprocess
@@ -130,6 +133,11 @@ DIFFICULTY_FILES = ("src/mould/run.rs", "src/mould/route.rs", "src/mould/tiers.r
 LEDGER = "news/difficulty-ledger.md"
 NO_DIFFICULTY = "No-difficulty:"
 LEDGER_BOT = re.compile(r"\d.*->.*\d")
+# NOW.md's scorecard (the 12-10 roadmap, Engine's week-2 job): "Every row
+# carries the date and source of its number. A row older than a week is
+# re-measured or marked stale." `scorecard_current` checks it.
+SCORECARD_DAYS = 7
+SCORE_DATE = re.compile(r"\b(?:(20\d\d)-)?(\d{1,2})-(\d{2})\b")
 INDEX_LINE_CAP = 200   # one index line is one sentence (warning)
 STATUSES = {"current", "open", "decided", "paused", "retired"}
 
@@ -326,6 +334,76 @@ def ledger_kept(base):
                       "numbers before and after (the ledger's header says how), or, if no outcome "
                       f"changes, say why in a commit message line: `{NO_DIFFICULTY} <why>`")
     return errors
+
+
+def scorecard_rows(text):
+    """NOW.md's `## Scorecard` table as (test, measured) cells, header and
+    rule rows left out."""
+    rows, inside, cols = [], False, None
+    for line in text.splitlines():
+        if line.startswith("## "):
+            inside = line.strip() == "## Scorecard"
+            continue
+        if not inside or not line.startswith("|"):
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if cols is None:
+            cols = [c.lower() for c in cells]
+            continue
+        if set("".join(cells)) <= set("-: "):
+            continue
+        at = cols.index("measured") if "measured" in cols else None
+        rows.append((cells[0], cells[at] if at is not None and at < len(cells) else ""))
+    return rows
+
+
+def scorecard_age(measured, ref):
+    """The newest date in a Measured cell, in days before `ref` (a
+    datetime.date), or None for no date. `12-11` takes ref's year, or the
+    year before when that would fall after ref."""
+    best = None
+    for y, m, d in SCORE_DATE.findall(measured):
+        try:
+            when = datetime.date(int(y) if y else ref.year, int(m), int(d))
+        except ValueError:
+            continue
+        if not y and when > ref:
+            when = when.replace(year=when.year - 1)
+        best = when if best is None or when > best else best
+    return None if best is None else (ref - best).days
+
+
+def scorecard_current(base):
+    """NOW.md's scorecard rule: every row's Measured cell has a date, and a
+    row over `SCORECARD_DAYS` old says "stale" there. A row with no date is
+    always an error. An old row is an error only in a pull request that
+    changes NOW.md, judged on the date of its last commit, so whoever edits
+    the page keeps it true and nobody else's change fails as the days pass;
+    otherwise it is a warning, judged on today."""
+    front = os.path.join(ROOT, "NOW.md")
+    if not os.path.exists(front):
+        return [], []
+    with open(front, encoding="utf-8") as h:
+        rows = scorecard_rows(h.read())
+    edits = False
+    ref = datetime.datetime.now(datetime.timezone.utc).date()
+    if base:
+        edits = "NOW.md" in git("diff", "--name-only", f"{base}...HEAD").split()
+        stamp = git("log", "-1", "--format=%cs", "HEAD").strip()
+        if edits and stamp:
+            ref = datetime.date.fromisoformat(stamp)
+    errors, warnings = [], []
+    for test, measured in rows:
+        name = test.split(".")[0] if test[:1].isdigit() else test[:40]
+        age = scorecard_age(measured, ref)
+        if age is None:
+            errors.append(f"NOW.md: scorecard row {name} has no date in Measured "
+                          f"(`{measured[:40]}`); give the day its number was measured")
+        elif age > SCORECARD_DAYS and "stale" not in measured.lower():
+            msg = (f"NOW.md: scorecard row {name} was measured {age} days before {ref}; "
+                   "re-measure it or add \"stale\" to its Measured cell")
+            (errors if edits else warnings).append(msg)
+    return errors, warnings
 
 
 def units_of(base):
@@ -596,6 +674,9 @@ def main():
         errors += media_cap(base)
         errors += handoff_kept(base)
         errors += ledger_kept(base)
+    e, w = scorecard_current(base)
+    errors += e
+    warnings += w
 
     for w in warnings:
         print("warning:", w)
