@@ -1,0 +1,81 @@
+# Films of every slime (the Look lane, 2026-12-14, for the Dec 22 holiday
+# notes): one league game a slime on its first step (Drifter 1, Sprawler 2,
+# Trunk 3, Swarmer 5, Sporer 7, Sleeper 9, Grudge 10, Dozer 12), the run
+# bot's plan, Fair, streamed at zoom 6 and 12 as the window draws it
+# (`LARDER_CLIP`, league.rs). A branch-only tool: the clips go up as
+# artifacts and the log prints each game's attacks (play log `front`,
+# `raid`, `boss`, `lost`, `loss` lines), so the fight windows can be picked
+# and cut by slime-cuts.yml (artifacts can't be fetched from a cloud
+# session).
+name: Slime films
+
+on:
+  push:
+    branches: [claude/look-slime-films]
+    paths: [.github/workflows/slime-films.yml, src/**]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.98
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: run-bot
+      - run: cargo build --release --locked --bin larder-world
+      - uses: actions/upload-artifact@v4
+        with:
+          name: larder-world
+          path: target/release/larder-world
+          retention-days: 3
+
+  film:
+    name: step ${{ matrix.step }} seed ${{ matrix.seed }}
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        step: [1, 2, 3, 5, 7, 9, 10, 12]
+        seed: [1, 2]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: larder-world
+      - run: chmod +x larder-world && sudo apt-get update && sudo apt-get install -y mesa-vulkan-drivers ffmpeg
+      - name: play and film
+        env:
+          WGPU_BACKEND: vulkan
+          STRAT_DBG: "1"
+          LARDER_CLIP: clips
+          LARDER_CLIP_ZOOMS: "6,12"
+          LARDER_PLAYLOG: logs
+          LARDER_FILM: stills
+          LARDER_FILM_AT: "30,60,90,120,150,180,210,240"
+        run: |
+          PLAN=$(grep -v '^#' scripts/run-bot-plan.txt | grep -m1 .)
+          start=$(date +%s)
+          ./larder-world league=${{ matrix.step }}:${{ matrix.seed }}:240 "plan=$PLAN" > game.out 2> game.err || echo "exit $?"
+          echo "wall=$(( $(date +%s) - start ))"
+          grep -h "^league" game.out | tr ' ' '\n' | grep -E "^(tier|how|secs|killed|alive|min_alive|fell|waves|mould|start_mould)=" | tr '\n' ' '; echo
+          grep -h "^STRAT t" game.err | head -30
+          grep -hE "^(front|raid|boss|lost|beaten|loss|fell)" logs/*.txt | head -200
+          ls -la clips stills
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: film-s${{ matrix.step }}-${{ matrix.seed }}
+          retention-days: 10
+          path: |
+            clips
+            stills
+            logs
+            game.out
+            game.err

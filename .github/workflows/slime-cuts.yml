@@ -1,0 +1,54 @@
+# Cuts the fight windows out of slime-films.yml's clips and pushes them to
+# the branch `look-films-out` (2026-12-14, the Look lane; artifacts can't
+# be fetched from a cloud session, git can). `films/cuts.txt`: the films
+# run's id on its first line, then `STEP SEED FROM TO` (game seconds) a
+# line.
+name: Slime cuts
+
+on:
+  push:
+    branches: [claude/look-slime-films]
+    paths: [films/cuts.txt]
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  cut:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: fetch the films
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run=$(head -1 films/cuts.txt)
+          mkdir -p src-films
+          tail -n +2 films/cuts.txt | while read step seed from to; do
+            [ -z "$step" ] && continue
+            [ -d "src-films/s$step-$seed" ] || gh run download "$run" -R "$GITHUB_REPOSITORY" -n "film-s$step-$seed" -D "src-films/s$step-$seed"
+          done
+      - name: cut
+        run: |
+          mkdir -p out
+          tail -n +2 films/cuts.txt | while read step seed from to; do
+            [ -z "$step" ] && continue
+            for z in 6 12; do
+              f=$(ls src-films/s$step-$seed/clips/*-z$z.mp4)
+              ffmpeg -nostdin -loglevel error -y -ss "$from" -to "$to" -i "$f" -c:v libx264 -preset slow -crf 25 -pix_fmt yuv420p -movflags +faststart "out/step$step-seed$seed-z$z-${from}s.mp4"
+            done
+            cp src-films/s$step-$seed/stills/*-all.png out/ 2>/dev/null || true
+          done
+          ls -la out; du -sh out
+      - name: push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan look-films-out
+          git rm -rq --cached .
+          git add -f out
+          git commit -qm "Slime films cut from run $(head -1 films/cuts.txt)"
+          git push -f origin HEAD:look-films-out

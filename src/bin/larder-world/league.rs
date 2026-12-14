@@ -467,6 +467,75 @@ fn film_frame(app: &mut App, device: &wgpu::Device, queue: &wgpu::Queue, dir: &s
     Ok(())
 }
 
+/// **A league game filmed as clips** (`LARDER_CLIP=DIR`, 2026-12-14, the
+/// Look lane's films of every slime for the holiday notes): every game
+/// step from `LARDER_CLIP_FROM` to `LARDER_CLIP_TO` (game seconds since
+/// the landing) draws the near view on the squad at each of
+/// `LARDER_CLIP_ZOOMS` (default 6,12) and streams it into an `ffmpeg`
+/// per zoom (rawvideo on stdin, 15 fps, so the clip plays in game time),
+/// `DIR/league-STEP-SEED-zZ.mp4`. Stills (`LARDER_FILM`) cost a PNG a
+/// picture and miss the motion a look is judged by.
+struct Clip {
+    zooms: Vec<f32>,
+    from: f32,
+    to: f32,
+    pipes: Vec<std::process::Child>,
+}
+
+impl Clip {
+    fn new(dir: &str, name: &str, size: (u32, u32)) -> Result<Option<Clip>, String> {
+        if dir.is_empty() {
+            return Ok(None);
+        }
+        std::fs::create_dir_all(dir).map_err(|e| format!("{dir}: {e}"))?;
+        let env = |k: &str| std::env::var(k).ok();
+        let zooms: Vec<f32> = env("LARDER_CLIP_ZOOMS").unwrap_or("6,12".into()).split(',').filter_map(|z| z.trim().parse().ok()).collect();
+        let from = env("LARDER_CLIP_FROM").and_then(|v| v.parse().ok()).unwrap_or(0.0);
+        let to = env("LARDER_CLIP_TO").and_then(|v| v.parse().ok()).unwrap_or(f32::MAX);
+        let mut pipes = Vec::new();
+        for z in &zooms {
+            let out = format!("{dir}/{name}-z{z}.mp4");
+            let child = std::process::Command::new("ffmpeg")
+                .args(["-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgba", "-s", &format!("{}x{}", size.0, size.1), "-r", "15", "-i", "-"])
+                .args(["-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p", &out])
+                .stdin(std::process::Stdio::piped())
+                .spawn()
+                .map_err(|e| format!("ffmpeg: {e}"))?;
+            pipes.push(child);
+        }
+        Ok(Some(Clip { zooms, from, to, pipes }))
+    }
+
+    fn frame(&mut self, app: &mut App, device: &wgpu::Device, queue: &wgpu::Queue, t: f32) -> Result<(), String> {
+        use std::io::Write;
+        if t < self.from || t > self.to {
+            return Ok(());
+        }
+        let g = app.game.as_ref().unwrap();
+        let centre = g.active.and_then(|q| g.middle(q)).or_else(|| g.live_squads().first().and_then(|&q| g.middle(q))).unwrap_or(g.larder);
+        for (i, &z) in self.zooms.iter().enumerate() {
+            app.camera.zoom_to(z, app.camera.to_screen(app.camera.centre()));
+            app.camera.centre_on(centre);
+            app.prepare();
+            let (view, cp) = (app.view.as_ref().unwrap(), app.canvas_pass.as_mut().unwrap());
+            let mut enc = device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("league clip") });
+            view.record(&mut enc, &app.camera, None);
+            cp.record(&mut enc, &view.out, view.stride);
+            queue.submit([enc.finish()]);
+            let img = view.picture();
+            self.pipes[i].stdin.as_mut().unwrap().write_all(img.as_raw()).map_err(|e| format!("ffmpeg pipe: {e}"))?;
+        }
+        Ok(())
+    }
+
+    fn finish(self) {
+        for mut c in self.pipes {
+            drop(c.stdin.take());
+            let _ = c.wait();
+        }
+    }
+}
+
 /// One planet played: the `league` line's numbers. The window's planet 1
 /// test (`the_window_plays_planet_1_with_the_run_bot`) reads it too.
 pub(super) struct Played {
@@ -579,15 +648,17 @@ pub(super) fn play(base: &Args, r: &Run, spec: &str, secs: f32, device: &wgpu::D
     let mut film_at: Vec<f32> = std::env::var("LARDER_FILM_AT").ok().map(|v| v.split(',').filter_map(|x| x.trim().parse().ok()).collect()).unwrap_or_default();
     film_at.sort_by(|a, b| b.total_cmp(a));
     let film_zoom: f32 = std::env::var("LARDER_FILM_ZOOM").ok().and_then(|v| v.parse().ok()).unwrap_or(6.0);
-    let screen = if film.is_some() { (1280, 800) } else { (320, 200) };
+    let clip_dir = std::env::var("LARDER_CLIP").unwrap_or_default();
+    let screen = if film.is_some() || !clip_dir.is_empty() { (1280, 800) } else { (320, 200) };
     if let Some(dir) = &film {
         std::fs::create_dir_all(dir).map_err(|e| format!("{dir}: {e}"))?;
     }
     // Nothing shows a league game's picture unless it is filmed, so its
     // engine skips the drawing's passes (12-01, the performance thread:
     // the game plays the same, `gpu::set_no_draw`).
-    slime_mould::gpu::set_no_draw(film.is_none());
+    slime_mould::gpu::set_no_draw(film.is_none() && clip_dir.is_empty());
     let mut app = offscreen(args, screen, device, queue)?;
+    let mut clip = Clip::new(&clip_dir, &format!("league-{}-{}", r.depth, l.seed), screen)?;
     // **A league game's play log** (12-09, the slime-fight roadmap's phase
     // 0): `LARDER_PLAYLOG=DIR` writes the play log the window writes for a
     // round (`mould::playlog`: head, a second's lines, the end), as
@@ -767,6 +838,13 @@ pub(super) fn play(base: &Args, r: &Run, spec: &str, secs: f32, device: &wgpu::D
                 film_frame(&mut app, device, queue, dir, &format!("league-{}-{}-{:03}s", r.depth, l.seed, a.round() as u32), film_zoom)?;
             }
         }
+        if let Some(c) = clip.as_mut() {
+            let t = app.game.as_ref().unwrap().time();
+            c.frame(&mut app, device, queue, t)?;
+        }
+    }
+    if let Some(c) = clip.take() {
+        c.finish();
     }
     let g = app.game.as_ref().unwrap();
     let verdict = app.mission.as_ref().and_then(|m| m.verdict);
