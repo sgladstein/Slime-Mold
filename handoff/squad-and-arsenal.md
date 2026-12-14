@@ -99,6 +99,7 @@ cost), not built.
 
 ## State (kept current; newest first)
 
+- 2026-12-14 (lane thread): the Sprawler's fire counter, option A of Scott's 12-11 card (unanswered, built the recommendation): slime burns as a fuse (`wick` 0.1 in SPRAWLER_KEYS; engine.wgsl `wicked`, `plant_heat`, fuse heat stored 1+h, plant words 40-42). Arms 49366112330: Torch planet 2 won 127 s vs 156, 8/8 vs 7/8; 0.5 too strong (84 s). No soldier lost in any arm at 700 points: next measure a cheaper squad. PR claude/sprawler-fuse-*. Tell Slime fights (their shader's fire pass).
 - 2026-12-12 (thread "Design an arc formation and its controls", branch
   `claude/project-thread-phkfpe`): the arc formation, Scott's card "Draw
   it" (06:12Z; doc https://claude.ai/artifact/QkXWpF8dtpBXFBJhnszwjP,

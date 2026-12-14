@@ -1143,7 +1143,15 @@ pub const SPREAD_KEYS: [&str; 5] = ["step_by", "trail_scale", "fresh_near", "spr
 // against 48). Lab #1313 batch 6 (Arms 48799533222), planet 2 x 8 seeds x
 // 300 s: crystals with slime at 0:10 12 of 92 against 29; soldiers lost 54
 // against 48, maps lost 2 against 1; the slime at 2:00 1.32x.
-const SPRAWLER_KEYS: &[(&str, &str)] = &[("fire_alarm", "50"), ("keep", "0.92"), ("sensor_offset", "6"), ("thread_lanes", "3"), ("thread_trail", "1.0"), ("thread_shuttle", "3"), ("thread_fed", "0.9"), ("barren_upkeep", "1"), ("muster_smell", "20"), ("muster_smell_r", "150"), ("muster_spread", "0"), ("muster_fed", "0.1"), ("mass_spread", "0.1"), ("mass_go", "0.5"), ("call_keep", "0.8"), ("step", "0.05"), ("step_by", "0.95:1"), ("trail_scale", "0.02"), ("fresh_near", "100"), ("spring_auto", "2.5")];
+// Its slime burns as a fuse (`wick` 0.1, Squad and arsenal 12-14, the
+// owner's card of 12-11 on its fire counter, option A): a Torch on a
+// thread runs along the slime and lights no grass, so "it fears fire" is
+// true without burning the squad. Arms 49366112330 (planet 2 x 8 seeds,
+// 300 s, 700 points, Torch): planet won at 127 s on average against 156
+// with today's fire, faster on 7 of 8 maps, 8 won against 7; no soldier
+// lost in any arm. 0.5 burned the whole slime in 84 s (too strong); 0.05
+// 154 s.
+const SPRAWLER_KEYS: &[(&str, &str)] = &[("wick", "0.1"), ("fire_alarm", "50"), ("keep", "0.92"), ("sensor_offset", "6"), ("thread_lanes", "3"), ("thread_trail", "1.0"), ("thread_shuttle", "3"), ("thread_fed", "0.9"), ("barren_upkeep", "1"), ("muster_smell", "20"), ("muster_smell_r", "150"), ("muster_spread", "0"), ("muster_fed", "0.1"), ("mass_spread", "0.1"), ("mass_go", "0.5"), ("call_keep", "0.8"), ("step", "0.05"), ("step_by", "0.95:1"), ("trail_scale", "0.02"), ("fresh_near", "100"), ("spring_auto", "2.5")];
 
 /// The Sprawler's thread keys, the GPU engine's alone (no CPU twin).
 pub const THREAD_KEYS: [&str; 4] = ["thread_lanes", "thread_trail", "thread_shuttle", "thread_fed"];
@@ -5239,10 +5247,12 @@ mod tests {
             let mut p = crate::mould::larder_world::race_params(1, 2, 5000);
             for &(k, v) in does.keys {
                 let set = crate::mould::tiers::set_key(&mut p, k, v);
-                assert!(set.is_ok() || *t == Tier::Trunk || THREAD_KEYS.contains(&k) || FRONT_KEYS.contains(&k) || TOUGH_KEYS.contains(&k) || DREAM_KEYS.contains(&k) || SPREAD_KEYS.contains(&k), "{} key {k}: {set:?}", t.name());
+                assert!(set.is_ok() || *t == Tier::Trunk || THREAD_KEYS.contains(&k) || FRONT_KEYS.contains(&k) || TOUGH_KEYS.contains(&k) || DREAM_KEYS.contains(&k) || SPREAD_KEYS.contains(&k) || k == "wick", "{} key {k}: {set:?}", t.name());
             }
             let shy = if *t == Tier::Sprawler { 50.0 } else { 0.0 };
             assert_eq!((s.fire_alarm, p.fire_alarm), (shy, shy), "{}", t.name());
+            // Its slime burns as a fuse (12-14, GPU only: the CPU has no `wick`).
+            assert_eq!(s.wick > 0.0, *t == Tier::Sprawler, "{}", t.name());
             // The Trunk sets, walls soldiers out, walls the crystals it
             // holds and is fireproof while fed; the Swarmer makes a last
             // stand; no other rung does either.
