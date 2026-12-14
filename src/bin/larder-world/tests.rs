@@ -3849,3 +3849,54 @@ fn a_run_planets_title_counts_by_its_step() {
     assert!(free.ends_with("(planet 4)"), "{free}");
     assert_eq!(map_title("larder", 1, Some(3)), title_case("larder"));
 }
+
+/// **A generated planet saves and loads as it was** (Engine's week-3 job
+/// of the 12-10 roadmap, Milestone 2 test 4): the run's own planets, as
+/// `play.cmd` lands them (levelgen's ground, height, water, woods, the
+/// step's slime and its tier), not the race map of
+/// `a_planet_saved_mid_game_loads_as_it_was`. On steps 2, 5 and 9 of a
+/// run, five seconds in, the game saves; a fresh landing of the same
+/// planet reads it and saves the same bytes; both then play on two
+/// seconds and still save the same bytes, so nothing a step reads was
+/// left out of the save on a generated planet either.
+#[test]
+fn a_generated_planet_saves_and_loads_as_it_was() {
+    let Some((device, queue)) = gpu() else { return };
+    for depth in [2, 5, 9] {
+        let mut r = Run::new(3);
+        r.restock();
+        while r.depth < depth {
+            r.won(2);
+        }
+        let window = || {
+            let mut a = run_base();
+            a.run = Some(r.clone());
+            let mut app = offscreen(a, (640, 360), &device, &queue).unwrap();
+            app.run = app.args.run.clone();
+            app
+        };
+        let mut app = window();
+        let tag = app.planet_tag().unwrap_or_else(|| format!("step {depth}"));
+        let g = app.game.as_mut().unwrap();
+        while g.time() < 5.0 && g.end.is_none() {
+            g.step();
+        }
+        assert!(g.end.is_none(), "step {depth}: the planet ended at {:.1} s", g.time());
+        let saved = g.save(&tag).unwrap();
+        let mut back = window();
+        let fresh = back.game.take().unwrap();
+        let mut b = Game::from_save(&saved, &tag, fresh.world).unwrap_or_else(|e| panic!("step {depth}: {e}"));
+        assert_eq!((b.time(), b.mould, b.killed), (g.time(), g.mould, g.killed), "step {depth}");
+        let again = b.save(&tag).unwrap();
+        assert!(again == saved, "step {depth}: the loaded planet saves other bytes ({} vs {}, {} differ)",
+                again.len(), saved.len(), again.iter().zip(&saved).filter(|(x, y)| x != y).count());
+        for _ in 0..30 {
+            g.step();
+            b.step();
+        }
+        let (x, y) = (g.save(&tag).unwrap(), b.save(&tag).unwrap());
+        assert!(x == y, "step {depth}: played on, the two planets save other bytes ({} differ of {})",
+                x.iter().zip(&y).filter(|(p, q)| p != q).count(), x.len());
+        eprintln!("step {depth}: {tag}, a {:.1} MB save, {} slime at {:.1} s", saved.len() as f64 / 1e6, g.mould, g.time());
+    }
+}

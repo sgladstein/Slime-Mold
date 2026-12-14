@@ -47,6 +47,13 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   line for difficulty (his card 3), a `NOW.md` scorecard check, a save test
   on generated planets, the scorecard measured by Jan 4. Only this lane
   queues PC jobs, by a calendar in `NOW.md`.
+- **12-14, save test on generated planets** (week 3, Milestone 2 test 4):
+  `a_generated_planet_saves_and_loads_as_it_was` (larder-world tests)
+  lands run 3's steps 2, 5 and 9 as the window does, saves at 5 s, reads
+  onto a fresh landing, saves the same bytes, and both play on 2 s to the
+  same bytes (12.4, 28.0, 65.0 MB at the test's 1,250 walkers; 128 s on
+  lavapipe). It holds within one build; test 4's across-build failure is
+  play.cmd's update (held while `planet.sav` exists, #1275), not the save.
 - **12-14, the PC is paused** (Scott 12-12 06:28Z: "pause any proccesing
   or testing on my local PC"). Nothing of ours runs there; queue nothing
   until he says resume. Waiting, in order: g (frame regression, 68402e8b6
