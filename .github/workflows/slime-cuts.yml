@@ -38,9 +38,8 @@ jobs:
             [ -z "$step" ] && continue
             for z in 6 12; do
               f=$(ls src-films/s$step-$seed/clips/*-z$z.mp4)
-              ffmpeg -nostdin -loglevel error -y -ss "$from" -to "$to" -i "$f" -c:v libx264 -preset slow -crf 25 -pix_fmt yuv420p -movflags +faststart "out/step$step-seed$seed-z$z-${from}s.mp4"
+              ffmpeg -nostdin -loglevel error -y -ss "$from" -to "$to" -i "$f" -c:v libx264 -preset slow -crf 27 -pix_fmt yuv420p -movflags +faststart "out/step$step-seed$seed-z$z-${from}s.mp4"
             done
-            cp src-films/s$step-$seed/stills/*-all.png out/ 2>/dev/null || true
           done
           ls -la out; du -sh out
       - name: push
