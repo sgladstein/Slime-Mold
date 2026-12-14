@@ -167,3 +167,13 @@ wave 1's body reaches the beacon about 2:00 after it sets off; at the
 clock the idle squad had 58% still to kill and wave 2's refill woke
 14,250 to 20,700 in 6 s. Test `waves_come_on_the_clock_and_a_break_is_earned`.
 Open: `march_time` 90 s lets a march go mid-map on far maps.
+
+## 12-14: beacon 1000, wave 1 at 0:30
+
+Scott 12-13: "I tried to lose and couldn't". His card 12-14 15:17Z picked
+`beacon_hp` 1000 and `first` 30 s (were 3000 and 60). Replays and the
+variants tried are in the `EndlessRules::default` comment and the ledger
+row. Measure with `larder-world look=DIR endless=1796270839 mode=squads
+hand=idle at=900` (mode=squads matters: without it the larder steal and
+overrun end the game instead of the beacon). Play logs don't record the
+beacon's health yet.
