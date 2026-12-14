@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Every slime, one fight each</title>
+<meta name="claude:search" content="Video clips of each of the eight slimes in the game Plasmodia fighting the squad, from the Drifter to the Dozer, each shown at zoom 6 and zoom 12 side by side. A film reel page for holiday notes, with a short caption of what happens in each fight.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f1ea,#0e0d0b);--ink:light-dark(#1b1813,#ece6da);--mute:light-dark(#5d564b,#a79f90);--band:#1a120a;--amber:#f2a227;--card:light-dark(#fff,#191612)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--band);color:#f6eee0;padding:40px 16px 32px}
+.w{max-width:1240px;margin:0 auto;padding:0 16px}
+h1{font:600 clamp(32px,5vw,50px)/1.05 Outfit,sans-serif;margin:0 0 12px;color:var(--amber)}
+header p{max-width:70ch;margin:0;color:#d9cfbd}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+nav a{color:#f6eee0;border:1px solid #6b5636;border-radius:999px;padding:8px 14px;text-decoration:none;font-size:14px}
+nav a:hover,nav a:focus-visible{background:#3a2a14;outline:2px solid var(--amber)}
+section{padding:28px 0;border-bottom:1px solid light-dark(#ddd5c6,#2a251e)}
+h2{font:600 28px/1.1 Outfit,sans-serif;margin:0 0 4px}
+h2 small{font:400 15px Inter,sans-serif;color:var(--mute);margin-left:8px}
+.cap{margin:0 0 14px;max-width:80ch}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:14px}
+figure{margin:0;background:var(--card);border-radius:8px;overflow:hidden}
+video{display:block;width:100%;height:auto;background:#000}
+figcaption{font-size:13px;color:var(--mute);padding:6px 10px}
+.note{font-size:14px;color:var(--mute);margin:24px 0 40px}
+</style></head><body>
+<header><div class="w">
+<h1>Every slime, one fight each</h1>
+<p>Eight slimes, Drifter to Dozer, each on its first step of the twelve, fighting the run bot's squad on Fair. Every clip is the game's own window picture at play speed, zoom 6 on the left and zoom 12 on the right. Build of Dec 14 (main at 18406a3).</p>
+<nav id="nav"></nav>
+</div></header>
+<main class="w" id="reel"></main>
+<p class="w note">How these were made: one league game per slime on GitHub's software GPU (seed 1 unless named), the near view following the squad, streamed at 15 frames a game second; the fight windows were picked from each game's play log. The full 4-minute games and the other cuts are on the branch look-films-out.</p>
+<script>
+{
+const S=[
+["drifter","The Drifter","step 1 · 2:18–2:55","step1","Its first wave masses over the home body and lunges at 2:37. The squad fights beside its pumps while four of them fall between 2:12 and 2:45."],
+["sprawler","The Sprawler","step 2 · 2:32–2:57","step2","The front's threads bite the last soldiers standing on their crystal, one or two a second, until the squad is gone at 2:57."],
+["trunk","The Trunk","step 3 · 0:16–0:45","step3","The first front lunges at 0:26, and the squad burns the Trunk's edge back with fire as it moves between crystals."],
+["swarmer","The Swarmer","step 5 · 1:28–1:58","step5","A mini-boss of 330 walks into the squad's guns and breaks at 1:57. Most of this fight's slime is off the near view, which follows the squad."],
+["sporer","The Sporer","step 7 · 0:56–1:20","step7","A Sapper burrows under the squad and surfaces among it at 1:05, bites twelve soldiers by 1:12, and breaks at 1:16."],
+["sleeper","The Sleeper","step 9 · 2:46–3:12","step9","A Hunter of 177 stalks the squad, pounces at 2:54, and is cut down by the needle volleys."],
+["grudge","The Grudge","step 10 · 0:48–1:08, seed 2","step10","A Sapper comes up under the squad at 0:57. It takes one soldier and breaks at 1:06."],
+["dozer","The Dozer","step 12 · 1:45–2:08, seed 2","step12","A Hunter of 450 drives at the squad holding its crystal under a shield, and is worn down to about 100."]
+];
+document.getElementById('nav').innerHTML=S.map(s=>`<a href="#${s[0]}">${s[1].replace('The ','')}</a>`).join('');
+document.getElementById('reel').innerHTML=S.map(s=>`<section id="${s[0]}"><h2>${s[1]}<small>${s[2]}</small></h2><p class="cap">${s[4]}</p><div class="pair">${[6,12].map(z=>`<figure><video src="${s[3]}-z${z}.mp4" controls muted loop playsinline preload="metadata"></video><figcaption>Zoom ${z}</figcaption></figure>`).join('')}</div></section>`).join('');
+}
+</script>
+</body></html>
