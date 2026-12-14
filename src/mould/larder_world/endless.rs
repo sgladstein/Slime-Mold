@@ -146,11 +146,21 @@ impl Default for EndlessRules {
     fn default() -> Self {
         EndlessRules {
             on: false,
-            beacon_hp: 3000.0,
+            // 1000 and 30 s since 2026-12-14 (the owner's card, "Beacon
+            // 1000, wave 1 at 0:30", after "I tried to lose and couldn't"
+            // on 12-13): at 3000 and 60 s wave 1 first touched the beacon
+            // about 3:10 in (a 2-minute march from the far nests) and bit
+            // it at 10 to 25 health a second, so a squad thrown away at
+            // 0:28 still had the beacon standing at 3:57 and four idle
+            // soldiers at it lost only at 6:05 (headless replays of his
+            // map, run seed 1796270839). Now 2:55 and 4:33. Tried: 1200
+            // alone (idle 4:58), 600 alone (4:01), no march upkeep (6:55,
+            // no help): the arrival, not the bite, set the pace.
+            beacon_hp: 1000.0,
             beacon_smell: 4.0,
             pull_reach: 4000.0,
             pull: 3.0,
-            first: 60.0,
+            first: 30.0,
             every: 210.0,
             clear: 0.95,
             size: 0.6,

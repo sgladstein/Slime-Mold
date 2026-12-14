@@ -1694,7 +1694,8 @@ fn an_endless_game_carries_on_in_another_build() {
     let g = back.game.as_ref().unwrap();
     let e = g.endless.as_ref().unwrap();
     assert_eq!((e.wave, e.held, e.phase), (4, 3, EndlessPhase::Build));
-    assert!(e.until > g.time() + 30.0, "a build phase first");
+    // A whole first build phase (`EndlessRules::first`, 30 s since 12-14).
+    assert!(e.until >= g.time() + g.rules.endless.first - 1.0, "a build phase first");
     assert!((g.bank - bank).abs() < 1.0, "{} against {bank}", g.bank);
     assert!((g.buildings[e.beacon].hp - beacon_hp).abs() < 1.0);
     assert_eq!(standing(g), was, "the buildings stand where they stood");

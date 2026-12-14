@@ -2,7 +2,7 @@
 title: The endless mode (hold the beacon)
 kind: design
 status: open
-updated: 2026-12-11
+updated: 2026-12-14
 sources:
   - Reports/hold-finale-design-2026-12-11/README.md
   - Reports/tower-defense-2026-12-01/README.md
@@ -34,7 +34,7 @@ A tower defense mode from the main menu's **Endless** button, beside Run (comman
 `endless=SEED`): planet 1's kit and slime on its own map, where the only
 crystals the squad can use ring the landing and the slime lives in three
 sealed nests at the far ends (no pump, no drain). A beacon stands at the
-landing; the slime comes for it in waves on a clock (60 s to build, then
+landing; the slime comes for it in waves on a clock (30 s to build, then
 one every 3:30 whatever is left of the last; his ruling 12-01
 18:14Z), each a raid of 60% of the slime's mass growing 4% a wave to 90%,
 its marching members one blow tougher every two waves, the slime paying
@@ -50,7 +50,7 @@ map along the lure's field (3 times a lure's lean), on which the player's walls 
 round, not rock (`Rules::wall_walk`: a cell of wall is worth 80
 of walking, more as hardened; his card 18:10Z): it takes a gap when the
 detour is shorter, else bites through the wall's cheapest stretch.
-Only the beacon's fall (3,000 health) ends it; a wiped squad gets one
+Only the beacon's fall (1,000 health) ends it; a wiped squad gets one
 soldier back at the beacon once a wave is held. [Brainstorm and answers](../../Reports/tower-defense-2026-12-01/README.md).
 
 Each wave held (beaten, or still on as the next sets off) pauses the
@@ -116,6 +116,7 @@ refunded. Tests: `an_endless_game_left_mid_wave_carries_on`,
 - 2026-12-01 18:05Z, after a short game: "with an open path to my base, the slime follows it, but when I built walls around everything, the slimes drive to attack my base was way down." 18:10Z card: "Walls cost steps (cheapest way)" (not: a siege at one breach point, straight at the beacon).
 - 2026-12-01 18:14Z: "I think waves should work on a timer, but the timer needs to be long enough and the slime needs to be aggressive enough that most slime has attacked and either been killed or killed you by the time the timer is up ... There is no "pre-specified" break between waves. You only get a break if you kill all the slime and it isn't time for the next wave yet. Otherwise, the current system could be gamed by killing most of the slime but keeping just enough alive to not end the wave and then you sit and collect food with just a small amount of slime (that is no threat) left in the map."
 - 2026-12-01 19:19Z, of walls costing steps: "this is fine for now, but we will likely want to move this to the main game but let me test it in endless first"; 19:20Z: "Can you just add it to the experiment tab in the main game?" (the row `walls_cost`).
+- 2026-12-13 08:34Z, after a game where his squad walked into the slime at once: "I just ran a playtest on endless mode and I tried to lose and couldnt". Replays of that game: the beacon would have fallen at 3:57 (he quit at 3:39), four idle soldiers at 6:05. 2026-12-14 15:17Z card: "Beacon 1000, wave 1 at 0:30" (now 2:55 and 4:33; not: beacon 1000 alone, or no change with the beacon's health logged).
 - 2026-12-01 01:12Z: "the slime will need some slight changes to motivate them to get to the building. Otherwise, in a normal game while there are raids the majority of the slime stay back."
 
 ## Open
