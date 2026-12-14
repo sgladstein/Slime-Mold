@@ -7103,6 +7103,56 @@ mod tests {
         assert!(df > 0.2, "the twin catches a GPU that ignores fire_fed");
     }
 
+    /// **Slime burns as a fuse** (`Settings::wick`, 2026-12-14, the
+    /// Sprawler's counter; GPU only): the slime grows 12 s on a planted
+    /// dish, then a disc of 8 cells round its home is lit. Thick slime is wet
+    /// against plant fire, so with the fuse off the light dies where it is;
+    /// with it on the flame runs through the slime and kills its walkers,
+    /// yet lights no grass (a fuse doesn't eat plants and its fire lights
+    /// none), so the plants stand where they were.
+    #[test]
+    fn slime_burns_as_a_fuse_and_lights_no_grass() {
+        use crate::mould::plants::pack;
+        use std::path::Path;
+        let Some((device, queue)) = test_gpu() else { return };
+        let (seed, scale, walkers) = (3, 1, 2_000);
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("Reports/larder-maps-2026-11-11/maps");
+        let mut m = Map::load(&dir, "flats").unwrap();
+        m.plants = (0..m.ground.len()).map(|i| pack([0, 1, 3, 0][(i / m.w / 160).min(3)], 1.0)).collect();
+        // (fire's kills, plants burnt, walkers living at the light)
+        let play = |wick: f32| -> (u32, f64, usize) {
+            let s = Settings { wick, ..twin_settings(seed, scale, walkers) };
+            let mut gpu = GpuWorld::with_map(&device, &queue, s, scale, &m);
+            assert!(gpu.e.plants);
+            let f = Frame::default();
+            gpu.frame(&f, 15 * 12);
+            let (pl0, _, _, _) = gpu.e.plants_of();
+            let slime = World::living(&gpu);
+            let home = gpu.e.dish.homes[0];
+            World::burned(&mut gpu);
+            // 8 cells: past the crystal (no plants on it), inside the slime.
+            gpu.e.ignite(&gpu.shared, &[(home.0, home.1, 8.0, 1.0)]);
+            let mut kills = 0;
+            for _ in 0..12 {
+                gpu.frame(&f, 15);
+                kills += World::burned(&mut gpu);
+            }
+            let (pl, _, _, _) = gpu.e.plants_of();
+            let burnt: f64 = pl0.iter().zip(&pl).map(|(a, b)| (a - b).max(0.0) as f64).sum();
+            (kills, burnt, slime)
+        };
+        let (off_kills, off_burnt, slime) = play(0.0);
+        let (on_kills, on_burnt, _) = play(0.5);
+        eprintln!("fuse off: fire killed {off_kills}, plants burnt {off_burnt:.1}; on: killed {on_kills}, burnt {on_burnt:.1}; {slime} walkers at the light");
+        assert!(slime > 500, "slime to burn: {slime} walkers");
+        // lavapipe, 12-14: off killed 3 and burnt 1.3 plants; on killed
+        // 1,127 of 2,019 and burnt 0.1. (A 14-cell light burns 24.5 against
+        // 12.2: grass lit in the disc spreads where the fuse has killed the
+        // slime that wetted it.)
+        assert!(on_kills > 4 * off_kills.max(25), "the fuse runs through the slime: {on_kills} killed against {off_kills}");
+        assert!(on_burnt <= off_burnt + 2.0, "a fuse lights no grass: plants burnt {on_burnt:.1} against {off_burnt:.1}");
+    }
+
     /// **Fire scares it** (the simulation-use plan's C4, `fire_alarm`), on
     /// the C1 twin's dish with the flinch on (keep 0.9, as shape C): every
     /// plant within 20 dish cells of home lit at 12 s. The alarm field,
