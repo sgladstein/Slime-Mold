@@ -1244,7 +1244,14 @@ pub const DREAM_KEYS: [&str; 1] = ["dream"];
 //   showed only a thin haze on a few edge cells (#1303, closed). Lab #1300,
 //   #1305; `research/slime-model/predictions.md` (12-11).
 const TRUNK_RULES: &[(&str, f32)] = &[("set_block", 5.0), ("fort", 3.0), ("front", 15.0), ("front_corner", 2.0), ("front_corner_mass", 2.0), ("front_corner_onset", 0.25)];
+// Its amber burns as a fuse ("Burn the amber first", its card; `wick` 0.5,
+// Squad and arsenal 12-15): fed Trunk slime stays fireproof (`fire_fed`),
+// so the fuse runs only through amber and cut-off slime (engine.wgsl's
+// `wicked`). Arms 49595321850, planet 3 x 8 seeds, 420 s, 900 points, a
+// Torch: walkers killed over today's fire on 7 of 8 maps, soldiers lost
+// 1 against 11, won 3 against 2; 0.1 killed more on 6 of 8, lost 6.
 const TRUNK_KEYS: &[(&str, &str)] = &[
+    ("wick", "0.5"),
     ("crust", "1"),
     ("crust_weight", "8"),
     ("crust_fast", "1"),
@@ -5255,8 +5262,8 @@ mod tests {
             }
             let shy = if *t == Tier::Sprawler { 50.0 } else { 0.0 };
             assert_eq!((s.fire_alarm, p.fire_alarm), (shy, shy), "{}", t.name());
-            // Its slime burns as a fuse (12-14, GPU only: the CPU has no `wick`).
-            assert_eq!(s.wick > 0.0, *t == Tier::Sprawler, "{}", t.name());
+            // Its slime burns as a fuse (12-14), the Trunk's amber (12-15); GPU only.
+            assert_eq!(s.wick > 0.0, matches!(*t, Tier::Sprawler | Tier::Trunk), "{}", t.name());
             // The Trunk sets, walls soldiers out, walls the crystals it
             // holds and is fireproof while fed; the Swarmer makes a last
             // stand; no other rung does either.

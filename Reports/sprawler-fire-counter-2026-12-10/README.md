@@ -145,3 +145,21 @@ so the deciding measure fell to the planet's time. Fuse 0.1 against torch:
 faster on 7 of 8 maps (sign test p 0.07). 0.5 burns the whole slime in
 little over a minute, which makes a Torch alone a win; 0.1 is on for the
 Sprawler. A cheaper squad's losses are the next measure.
+
+## The Trunk's amber (2026-12-15)
+
+Its card says "Burn the amber first". `wicked()` now respects `fire_fed`:
+where fed slime is fireproof (the Trunk), a fuse runs only through cells
+`slime_fire` leaves dry, amber (set walkers) and cut-off slime. Arms
+49595321850 (PR #1378), planet 3, seeds 1-8, 420 s, 900 points:
+
+| Arm | Won (of 8) | Soldiers lost | Walkers killed | Kills over torch |
+|---|---|---|---|---|
+| plain (no Torch) | 3 | 4 | 319,783 | 5 of 8 |
+| torch (today) | 2 | 11 | 299,746 | |
+| amber 0.1 | 4 | 6 | 350,114 | 6 of 8 |
+| amber 0.5 | 3 | 1 | 348,621 | 7 of 8 |
+
+Most maps were still open at 420 s in every arm, so the signal is thin
+(7 of 8, sign test p 0.07). The fuse can't run past amber, so 0.5 is on
+for the Trunk.

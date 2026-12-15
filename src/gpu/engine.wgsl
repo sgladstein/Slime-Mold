@@ -6987,8 +6987,12 @@ fn slime_fire(i: u32) -> u32 {
 // Cell `i` burns as a fuse (`Settings::wick`, plant word 40 over 0): it
 // holds slime, its trail at `fire_damp` (word 8). The trail is the step's,
 // read-only in the fire pass, so every thread agrees on its neighbours.
+// Fed slime stays fireproof (`fire_fed`, the Trunk's): there a fuse runs
+// only through cells `slime_fire` leaves dry, the Trunk's amber (set
+// walkers) and cut-off slime, so "Burn the amber first" holds (12-15).
 fn wicked(i: u32) -> bool {
-    return pf(40u) > 0.0 && agar[i] != 0u && trail_out[i] >= pf(8u);
+    if (pf(40u) <= 0.0 || agar[i] == 0u || trail_out[i] < pf(8u)) { return false; }
+    return (P.fire_dry & 2u) == 0u || slime_fire(i) == 1u;
 }
 
 // Cell `i`'s plant fire's heat: a fuse's (over 1) is none.

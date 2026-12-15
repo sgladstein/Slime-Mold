@@ -99,6 +99,7 @@ cost), not built.
 
 ## State (kept current; newest first)
 
+- 2026-12-15 (lane thread): the Trunk's counter, "Burn the amber first": fuse (`wick` 0.5 in TRUNK_KEYS) runs only through amber/cut-off slime where fire_fed (wicked() checks slime_fire). Arms 49595321850: kills > torch 7/8, soldiers lost 1 vs 11, won 3 vs 2 (most maps open at 420 s). Stacked on #1372. Sweep step 3 (Trunk) isn't repeatable on main: quote steps 1-2.
 - 2026-12-15 (thread "Rework the shield as a battery"): a battery run dry
   is locked until full (`ShieldRules::dry_lock`, `Shield::locked`,
   `ShieldRules::need`; Scott 14:40Z); a merge is locked by the soldier

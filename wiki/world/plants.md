@@ -2,7 +2,7 @@
 title: Plants
 kind: mechanism
 status: open
-updated: 2026-12-14
+updated: 2026-12-15
 sources:
   - Reports/bug-check-leftovers-2026-11-15/README.md
   - Reports/burns-heal-2026-12-12/README.md
@@ -113,6 +113,8 @@ so it stayed ([tinder](../../Reports/gun-tinder-2026-11-17/README.md);
 ## Slime burns as a fuse
 
 Since 2026-12-14 on the Sprawler (planet 2; `wick` 0.1 in `run::SPRAWLER_KEYS`; Squad and arsenal, the owner's card of 12-11 on its fire counter, option A, not yet answered, so the recommended one is built): a cell of slime (its trail at `fire_damp`, the mark that wets it against plant fire) catches from a burning neighbour at `wick` a neighbour, flares at full heat so the walkers on it die, and dies down by 0.8 a fire step without eating the plants under it (engine.wgsl's `wicked`; its heat is stored as 1 + h, which plant fire never reaches). Fuse fire lights no plants, and a fuse cell burns once until its char has cooled (about 20 s). A Torch on a thread runs along the slime away from the squad and never comes back over the grass, where every grass fire tried before burned more of the squad than the strikes bit. GPU only. Planet 2, 8 maps, 300 s, a Torch bought: won at 127 s on average against 156 with plain fire, 8 maps won against 7; 0.5 burned the whole slime in 84 s ([report](../../Reports/sprawler-fire-counter-2026-12-10/README.md), *The fuse*).
+
+Since 2026-12-15 the Trunk's amber burns the same way (`wick` 0.5 in `run::TRUNK_KEYS`; its card: "Burn the amber first"): where fed slime is fireproof (`fire_fed`, the Trunk's) a fuse runs only through cells the slime leaves dry, its amber (set walkers) and cut-off slime. Planet 3, 8 maps, 420 s, a Torch: more walkers killed than with today's fire on 7 of 8 maps, 1 soldier lost against 11, 3 maps won against 2 (same report, *The Trunk's amber*).
 
 ## Trodden ground
 
