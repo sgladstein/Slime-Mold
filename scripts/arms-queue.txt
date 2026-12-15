@@ -5,50 +5,42 @@
 # or a whole run from planet 1 to N when DEPTH is `runN`. Line i goes to
 # shard i mod 8.
 #
-# 2026-12-14, Squad and arsenal, the Sprawler's fire counter (Scott's card
-# 12-11, option A recommended: fire that runs out along the slime): planet
-# 2, seeds 1-8, 300 s, 700 points. plain buys no Torch; torch buys one with
-# today's fire; fuseN the same with the slime burning as a fuse
-# (`wick=N`, engine.wgsl's `wicked`). Deciding measure: soldiers lost
-# (peak_alive - alive) and won, paired by seed against torch; how fast the
-# planet falls (secs) flags a fuse that is too strong.
-plain 2 1 300 dials=points=700,want=split/rate,shop=hp wick=0
-torch 2 1 300 dials=points=700,want=split/rate/torch,shop=hp wick=0
-fuse05 2 1 300 dials=points=700,want=split/rate/torch,shop=hp wick=0.05
-fuse10 2 1 300 dials=points=700,want=split/rate/torch,shop=hp wick=0.1
-fuse50 2 1 300 dials=points=700,want=split/rate/torch,shop=hp wick=0.5
-plain 2 2 300 dials=points=700,want=split/rate,shop=hp wick=0
-torch 2 2 300 dials=points=700,want=split/rate/torch,shop=hp wick=0
-fuse05 2 2 300 dials=points=700,want=split/rate/torch,shop=hp wick=0.05
-fuse10 2 2 300 dials=points=700,want=split/rate/torch,shop=hp wick=0.1
-fuse50 2 2 300 dials=points=700,want=split/rate/torch,shop=hp wick=0.5
-plain 2 3 300 dials=points=700,want=split/rate,shop=hp wick=0
-torch 2 3 300 dials=points=700,want=split/rate/torch,shop=hp wick=0
-fuse05 2 3 300 dials=points=700,want=split/rate/torch,shop=hp wick=0.05
-fuse10 2 3 300 dials=points=700,want=split/rate/torch,shop=hp wick=0.1
-fuse50 2 3 300 dials=points=700,want=split/rate/torch,shop=hp wick=0.5
-plain 2 4 300 dials=points=700,want=split/rate,shop=hp wick=0
-torch 2 4 300 dials=points=700,want=split/rate/torch,shop=hp wick=0
-fuse05 2 4 300 dials=points=700,want=split/rate/torch,shop=hp wick=0.05
-fuse10 2 4 300 dials=points=700,want=split/rate/torch,shop=hp wick=0.1
-fuse50 2 4 300 dials=points=700,want=split/rate/torch,shop=hp wick=0.5
-plain 2 5 300 dials=points=700,want=split/rate,shop=hp wick=0
-torch 2 5 300 dials=points=700,want=split/rate/torch,shop=hp wick=0
-fuse05 2 5 300 dials=points=700,want=split/rate/torch,shop=hp wick=0.05
-fuse10 2 5 300 dials=points=700,want=split/rate/torch,shop=hp wick=0.1
-fuse50 2 5 300 dials=points=700,want=split/rate/torch,shop=hp wick=0.5
-plain 2 6 300 dials=points=700,want=split/rate,shop=hp wick=0
-torch 2 6 300 dials=points=700,want=split/rate/torch,shop=hp wick=0
-fuse05 2 6 300 dials=points=700,want=split/rate/torch,shop=hp wick=0.05
-fuse10 2 6 300 dials=points=700,want=split/rate/torch,shop=hp wick=0.1
-fuse50 2 6 300 dials=points=700,want=split/rate/torch,shop=hp wick=0.5
-plain 2 7 300 dials=points=700,want=split/rate,shop=hp wick=0
-torch 2 7 300 dials=points=700,want=split/rate/torch,shop=hp wick=0
-fuse05 2 7 300 dials=points=700,want=split/rate/torch,shop=hp wick=0.05
-fuse10 2 7 300 dials=points=700,want=split/rate/torch,shop=hp wick=0.1
-fuse50 2 7 300 dials=points=700,want=split/rate/torch,shop=hp wick=0.5
-plain 2 8 300 dials=points=700,want=split/rate,shop=hp wick=0
-torch 2 8 300 dials=points=700,want=split/rate/torch,shop=hp wick=0
-fuse05 2 8 300 dials=points=700,want=split/rate/torch,shop=hp wick=0.05
-fuse10 2 8 300 dials=points=700,want=split/rate/torch,shop=hp wick=0.1
-fuse50 2 8 300 dials=points=700,want=split/rate/torch,shop=hp wick=0.5
+# 2026-12-15, Squad and arsenal, the Trunk's counter ("Burn the amber
+# first"): planet 3, seeds 1-8, 420 s, 900 points. plain buys no Torch;
+# torch buys one with today's fire (the amber, set slime, already burns as
+# dry slime, fed slime is fireproof); amberN the same with the fuse on
+# (`wick=N`), which on the Trunk runs only through amber and cut-off slime.
+# Deciding measure: soldiers lost (peak_alive - alive), won, the planet's
+# time, paired by seed against torch.
+plain 3 1 420 dials=points=900,want=split/rate,shop=hp wick=0
+torch 3 1 420 dials=points=900,want=split/rate/torch,shop=hp wick=0
+amber10 3 1 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.1
+amber50 3 1 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.5
+plain 3 2 420 dials=points=900,want=split/rate,shop=hp wick=0
+torch 3 2 420 dials=points=900,want=split/rate/torch,shop=hp wick=0
+amber10 3 2 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.1
+amber50 3 2 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.5
+plain 3 3 420 dials=points=900,want=split/rate,shop=hp wick=0
+torch 3 3 420 dials=points=900,want=split/rate/torch,shop=hp wick=0
+amber10 3 3 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.1
+amber50 3 3 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.5
+plain 3 4 420 dials=points=900,want=split/rate,shop=hp wick=0
+torch 3 4 420 dials=points=900,want=split/rate/torch,shop=hp wick=0
+amber10 3 4 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.1
+amber50 3 4 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.5
+plain 3 5 420 dials=points=900,want=split/rate,shop=hp wick=0
+torch 3 5 420 dials=points=900,want=split/rate/torch,shop=hp wick=0
+amber10 3 5 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.1
+amber50 3 5 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.5
+plain 3 6 420 dials=points=900,want=split/rate,shop=hp wick=0
+torch 3 6 420 dials=points=900,want=split/rate/torch,shop=hp wick=0
+amber10 3 6 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.1
+amber50 3 6 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.5
+plain 3 7 420 dials=points=900,want=split/rate,shop=hp wick=0
+torch 3 7 420 dials=points=900,want=split/rate/torch,shop=hp wick=0
+amber10 3 7 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.1
+amber50 3 7 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.5
+plain 3 8 420 dials=points=900,want=split/rate,shop=hp wick=0
+torch 3 8 420 dials=points=900,want=split/rate/torch,shop=hp wick=0
+amber10 3 8 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.1
+amber50 3 8 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.5
