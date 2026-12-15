@@ -6657,6 +6657,9 @@ fn cond_word(q: u32) -> u32 {
 fn cond_band(k: u32) -> u32 {
     let wd = dense_word(k);
     if ((wd & DENSE_BIT) != 0u || lump_of(k) != 0u || (wd & ROAM_BIT) != 0u || is_set(k) || mind_of(k, S.t) == MIND_STILL) { return NONE; }
+    // The front's walkers never condense (bit 30, `Settings::front_no_cond`,
+    // 12-15): its holders wait inside the band and turned into strikers.
+    if ((P.cond_r2 & 0x40000000u) != 0u && marching(k)) { return NONE; }
     let wk = walkers[k];
     let here = cell(wk.x, wk.y);
     if (here == NONE) { return NONE; }

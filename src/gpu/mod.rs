@@ -915,6 +915,16 @@ pub struct Settings {
     /// its muster on the cell (`muster_spread` 0) but its holders' mass
     /// spreads 0.1, or a lone holder would lunge on arrival.
     pub mass_spread: f32,
+    /// **The front's walkers never condense** (`front_cond=0`, 2026-12-15,
+    /// the Slime fights lane's Sporer lab): a walker marching, holding or
+    /// lunging for the front (`marching` in engine.wgsl) is left out of the
+    /// strikers' band. The front's holders wait just past the squad's
+    /// sight, inside the band, so late in a planet they turned into
+    /// strikers as they waited: on the Sporer's step 7 a front with almost
+    /// no waves still cost 66 soldiers over 8 maps against the raids' 41,
+    /// and 44 against 50 with the strikers off. True: the front's walkers
+    /// stay a front.
+    pub front_no_cond: bool,
     /// **A wall holds until it is worn through** (`solid_walls=0` turns it
     /// off; on, as here, 2026-11-21, the owner: "Sometimes slime is able to
     /// get through my walls even when they have no burrowed a full hole
@@ -1376,6 +1386,7 @@ impl Settings {
             fresh_near: 0.0,
             muster_fed: 0.0,
             mass_spread: 0.0,
+            front_no_cond: false,
             solid_walls: true,
             no_eat: false,
             flinch: t.flinch,
@@ -1798,6 +1809,7 @@ pub fn set(s: &mut Settings, key: &str, v: &str) -> Result<(), String> {
         "fresh_near" => s.fresh_near = f()?.max(0.0),
         "muster_fed" => s.muster_fed = f()?.max(0.0),
         "mass_spread" => s.mass_spread = f()?.clamp(0.0, 1.0),
+        "front_no_cond" => s.front_no_cond = f()? > 0.0,
         "call_keep" => s.call_keep = f()?.clamp(0.0, 1.0),
         // A step, birth or flight never crosses a built wall cell
         // (`solid_walls=0` off; on by default, 2026-11-21).
@@ -2378,6 +2390,9 @@ pub struct Engine {
     /// None off (no walker is condensed, and the bite cells are counted
     /// only for lumps). Sent in the lump row's second word.
     pub strikers: Option<f32>,
+    /// The front's walkers never condense (`Settings::front_no_cond`), sent
+    /// as bit 30 of the lump row's third word.
+    pub front_no_cond: bool,
     /// The walkers the condensed strikers held at the last `condense`
     /// (`World::mass` adds them back).
     pub striker_held: u32,
@@ -2807,6 +2822,7 @@ impl Engine {
             wave_w: 0.0,
             heart: None,
             strikers: None,
+            front_no_cond: false,
             striker_held: 0,
             food_src: Vec::new(),
             forted: false,
@@ -3230,6 +3246,7 @@ impl Engine {
         // `alarm_keep` is over 0, cleared when it comes (on the CPU it is
         // made with the dish).
         self.cycles |= s.spore_rate > 0.0 || s.spore_burst > 0.0 || s.sleep_rate > 0.0;
+        self.front_no_cond = s.front_no_cond;
         if s.alarm_keep > 0.0 && !self.alarmed {
             for g in &self.germ {
                 self.queue.write_buffer(g, self.cells as u64 * 4, &vec![0u8; self.cells as usize * 4]);
@@ -5115,7 +5132,9 @@ impl Engine {
         // check, 2026-11-20; in a game the first shot's spray had turned
         // them on long before).
         self.cycles = true;
-        let r2 = ((reach.max(0.0) * reach.max(0.0)) as u32).min(0xFF_FFFF) | most.clamp(1, 15) << 24 | walk;
+        // Bit 30: the front's walkers never condense (`Settings::front_no_cond`).
+        let front = if self.front_no_cond { 1 << 30 } else { 0 };
+        let r2 = ((reach.max(0.0) * reach.max(0.0)) as u32).min(0xFF_FFFF) | most.clamp(1, 15) << 24 | front | walk;
         self.queue.write_buffer(&self.params, LUMP_AT as u64, &u32_bytes(&[1, haste.to_bits(), r2, share.clamp(0.0, 1.0).to_bits()]));
         self.queue.write_buffer(&self.wstat, 32, &[0u8; 16]);
         self.run(shared, &[(CONDENSE, self.n.div_ceil(256)), (CONDPICK, 1), (CONDLEAD, (nb as u32).div_ceil(256))]);

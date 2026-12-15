@@ -295,6 +295,7 @@ const NOT_SWITCHES: &[(&str, &str)] = &[
     // builds wherever the held fire aims, and 0 is that rule, not a
     // feature left off.
     // The Sporer's front lab (12-15, PR #1376): raids beside the front.
+    ("front_no_cond", "the Slime fights lane's Sporer lab (12-15): the front's walkers never condense into strikers; lands on its tier or goes"),
     ("set:front_raids", "the Slime fights lane's Sporer lab (12-15): raids beside the front; lands on its tier or goes"),
     ("set:focus_r", "0 means aimed fire heats wherever it aims (owner 12-04); above 0 is the old one-spot rule, kept for comparison"),
 ];
