@@ -3754,10 +3754,11 @@ impl App {
                 let r = &g.rules.shield;
                 if r.battery() {
                     // The battery (12-11): the bar is its charge, on or off;
-                    // off and short of `least`, it is dim.
+                    // off and short of `least` (or run dry and not full
+                    // again, 12-15), it is dim.
                     let c = sh.charge.clamp(0.0, 1.0);
                     let refill = r.refill_secs();
-                    ShieldGauge { up: sh.is_up(), charge: c, wait: (1.0 - c) * refill, wait_full: refill, ready: c >= r.least }
+                    ShieldGauge { up: sh.is_up(), charge: c, wait: (1.0 - c) * refill, wait_full: refill, ready: c >= r.need(sh) }
                 } else {
                     ShieldGauge {
                         up: sh.is_up(),
