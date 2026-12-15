@@ -121,7 +121,11 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   `ShieldRules::battery`): Space turns it on and off; on, it drains a
   second a second (`cap` 8 s at level 1, +3 a level), off it refills from
   where it stopped (`refill` 30 s from empty, -4 a level); it needs `least`
-  10% to go on and drops by itself only when empty. Each squad has its own
+  10% to go on and drops by itself only when empty; run dry, it waits to
+  be full before it goes on again (`dry_lock`, the owner 2026-12-15:
+  "if you keep the shield on until it fully runs out then you need to wait
+  until it fully recharges"; a merge is locked when most of its soldiers
+  were). Each squad has its own
   (`Shield::charge`, a share of full): a split leaves both halves on with
   the same share, a merge or a soldier joining takes the mean weighted by
   soldiers (`shield_split`, `shield_merge`), so splitting and merging make

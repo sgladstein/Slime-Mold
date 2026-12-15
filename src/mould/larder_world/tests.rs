@@ -6963,8 +6963,19 @@ fn the_battery_shield_drains_by_time_refills_off_and_splits_and_merges_by_share(
     assert!(!sh.is_up() && sh.broke && sh.charge < r.least);
     assert!(!g.apply(Cmd::Shield(0)), "too low to turn on");
     assert!(g.shield_wait(0).unwrap() > 0.0);
+    // Run dry, it waits to be full (owner 12-15), not just `least`.
     run(&mut g, r.least * refill + 0.5);
-    assert!(g.apply(Cmd::Shield(0)), "back over least");
+    assert!(!g.apply(Cmd::Shield(0)), "run dry: locked till full");
+    assert!((g.shield_wait(0).unwrap() - (1.0 - g.squads[0].shield.charge) * refill).abs() < 0.01, "waits for full");
+    run(&mut g, refill);
+    assert_eq!(g.squads[0].shield.charge, 1.0);
+    assert!(g.apply(Cmd::Shield(0)), "full again: on");
+    // Turned off by hand, it goes on again from `least`.
+    run(&mut g, cap * (1.0 - r.least) - 0.5);
+    assert!(g.apply(Cmd::Shield(0)), "off by hand");
+    assert!(g.squads[0].shield.charge < 2.0 * r.least);
+    run(&mut g, r.least * refill + 0.5);
+    assert!(g.apply(Cmd::Shield(0)), "off by hand: back over least is enough");
     // Split while on: both halves on, the same share.
     g.squads[0].shield.charge = 0.6;
     let p = g.middle(0).unwrap();
@@ -6991,6 +7002,25 @@ fn the_battery_shield_drains_by_time_refills_off_and_splits_and_merges_by_share(
     assert!((total(&g) - before).abs() < 1e-4);
     assert!(g.apply(Cmd::Merge(0, n as u8)));
     assert!((total(&g) - before).abs() < 1e-4, "split and merge keep the cover");
+}
+
+/// A battery run dry merged (owner 12-15): the merged squad is locked till
+/// full when most of its soldiers come from a locked squad, so a few fresh
+/// soldiers cannot unlock a dry squad nor a few dry ones lock a ready one.
+#[test]
+fn a_dry_battery_merged_is_locked_by_the_most_soldiers() {
+    for (dry_big, locked) in [(true, true), (false, false)] {
+        let mut g = no_larder(4);
+        g.rules.shield.level = 1;
+        let p = g.middle(0).unwrap();
+        let n = g.split_off(0, p, 1).expect("a split");
+        g.squads[0].shield = Shield { charge: 0.5, broke: dry_big, ..Shield::default() };
+        g.squads[n].shield = Shield { charge: 0.5, broke: !dry_big, ..Shield::default() };
+        assert!(g.members(0).len() > g.members(n).len());
+        assert!(g.apply(Cmd::Merge(0, n as u8)));
+        assert_eq!(g.squads[0].shield.locked(), locked, "the big squad dry: {dry_big}");
+        assert_eq!(g.apply(Cmd::Shield(0)), !locked);
+    }
 }
 
 /// The battery's cards (12-11): Repulse pays its seconds on raising, Pulse

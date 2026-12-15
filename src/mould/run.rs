@@ -1040,7 +1040,11 @@ pub fn does_to_you(tier: Tier) -> DoesToYou {
         // Since 2026-12-12 it no longer smells pumps (`pump_hunt`): the
         // owner, 06:38Z, "planet 1 shouldn't hunt pumps at all that is the
         // starter planet".
-        Tier::Drifter => DoesToYou { says: "Well fed, it masses past your guns and lunges all at once, and the more of it you kill, the sooner it comes back.", rules: &[("front", 60.0)], keys: DRIFTER_KEYS },
+        // Since 2026-12-11 its last quarter gathers faster
+        // (`Rules::front_corner`, the Sprawler and the Trunk too): cut
+        // under a quarter of its peak, it musters sooner and goes with
+        // fewer holders. Not the Swarmer's (its last stand), untried there.
+        Tier::Drifter => DoesToYou { says: "Well fed, it masses past your guns and lunges all at once, and the more of it you kill, the sooner it comes back.", rules: &[("front", 60.0), ("front_corner", 2.0), ("front_corner_mass", 2.0), ("front_corner_onset", 0.25)], keys: DRIFTER_KEYS },
         Tier::Sprawler => DoesToYou { says: "It reaches out in threads that find your soldiers. It fears fire: add a Torch to a gun that already hits hard.", rules: SPRAWLER_RULES, keys: SPRAWLER_KEYS },
         // Until 2026-11-17 the Trunk had the Drifter's row (the same pump
         // smell: the first two pumps at 185 and 167 hp at 2:30 without it,
@@ -1065,7 +1069,7 @@ pub fn does_to_you(tier: Tier) -> DoesToYou {
 // the squad gone by 1:30.
 // Since 2026-12-10 it strikes from its threads (`Rules::front`, a 100 s
 // muster, in place of the raid timer; `FRONT_KEYS` below).
-const SPRAWLER_RULES: &[(&str, f32)] = &[("smell", 4.0), ("smell_r", 4.0), ("front", 100.0)];
+const SPRAWLER_RULES: &[(&str, f32)] = &[("smell", 4.0), ("smell_r", 4.0), ("front", 100.0), ("front_corner", 2.0), ("front_corner_mass", 2.0), ("front_corner_onset", 0.25)];
 
 /// **The slow front** (2026-12-11, the Slime fights lane; the owner,
 /// 07:28Z: "The slime still seems to get to every crystal on the map almost
@@ -1239,7 +1243,7 @@ pub const DREAM_KEYS: [&str; 1] = ["dream"];
 //   1.30x; the slower charge alone (no spread) kept the difficulty but
 //   showed only a thin haze on a few edge cells (#1303, closed). Lab #1300,
 //   #1305; `research/slime-model/predictions.md` (12-11).
-const TRUNK_RULES: &[(&str, f32)] = &[("set_block", 5.0), ("fort", 3.0), ("front", 15.0)];
+const TRUNK_RULES: &[(&str, f32)] = &[("set_block", 5.0), ("fort", 3.0), ("front", 15.0), ("front_corner", 2.0), ("front_corner_mass", 2.0), ("front_corner_onset", 0.25)];
 const TRUNK_KEYS: &[(&str, &str)] = &[
     ("crust", "1"),
     ("crust_weight", "8"),
@@ -1534,7 +1538,7 @@ pub const ITEMS: [Item; 24] = [
     // upgraded to become more and more useful"): Space raises a bubble
     // round the squad the slime can't cross (`larder_world::shields`);
     // each level holds it longer, takes more and cools faster.
-    Item { key: "shield", name: "Energy shield", group: Group::Squad, about: "Space turns a bubble round your squad on and off that the slime can't cross. It runs on a battery: on, it drains; off, it refills from where it stopped. Each level holds longer and refills faster", max: 4, cost: 150, needs: None },
+    Item { key: "shield", name: "Energy shield", group: Group::Squad, about: "Space turns a bubble round your squad on and off that the slime can't cross. It runs on a battery: on, it drains; off, it refills from where it stopped; run it dry and it must refill all the way. Each level holds longer and refills faster", max: 4, cost: 150, needs: None },
     // The shield's own cards (the owner, 12-03 22:35Z: "pulse on break,
     // push on raise"; built 12-04): each needs the shield, and each
     // throws the slime as the mortars and burrowers do (`Burst::fling`).
