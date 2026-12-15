@@ -21,6 +21,8 @@ Thread: "Shape the run and set direction". Never renamed or resolved by itself.
 7. Holiday notes Dec 22 with films of every slime; weekly films page.
 8. Standing: twice a week list cards older than 72 h; daily check the thread list for lanes resolved and commits from threads outside the five lanes; Experiments rows with his usage counts so he can strike any; keep the scorecard rows dated within a week.
 
+Done 12-12: his card "Hard lands 0.75" (08:43Z, thread "Review farthest playtest's difficulty"): `pip_size` Hard 0.5 -> 0.75 with a Hard sweep leg (steps 3-7, pips hard, seeds 1-3) in the ledger row; his 06:38Z ruling (slime scales with his damage and shield, planet 1 never hunts pumps, death is normal) in decisions-game.md.
+
 Done 12-11: ledger on main (#1285); planet 2's landing card reworded on Squad's numbers (fire alone lost 11 of 12).
 
 Done 12-11 evening: landing sizes, Sporer 0.75 and Grudge 0.5 (`tier_size`), on Slime fights' census (lab #1328); Scott's Hard planet 5 Swarmer (136,876 landed, 53% starved by 1:30) still to explain: a Hard pick's bigger map and curve, not the species.

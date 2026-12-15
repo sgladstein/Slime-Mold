@@ -835,7 +835,7 @@ fn hold_fire_toggles_apart_from_the_fire_mode_and_the_formation_page_picks() {
     // drag of the move button's).
     app.hud_event(HudEvent::Command { id: FORM_PAGE }).unwrap();
     let m = app.model(None, None);
-    for id in [F_BLOB, F_RING, F_LINE, F_BACK] {
+    for id in [F_BLOB, F_RING, F_LINE, F_ARC, F_BACK] {
         assert!(m.commands.iter().any(|c| c.id == id), "the page has {id}");
     }
     // Line and column are one shape (owner 2026-11-29 21:12Z card): a
@@ -853,6 +853,8 @@ fn hold_fire_toggles_apart_from_the_fire_mode_and_the_formation_page_picks() {
     assert!(app.form_page, "a pick keeps the page open");
     app.hud_event(HudEvent::Command { id: F_LINE }).unwrap();
     assert_eq!(sq(&app), (Formation::Line, 0));
+    app.hud_event(HudEvent::Command { id: F_ARC }).unwrap();
+    assert_eq!(sq(&app), (Formation::Arc, 0));
     app.hud_event(HudEvent::Command { id: F_RING }).unwrap();
     // The brackets step the spread from the main card, within the steps.
     app.hud_event(HudEvent::Command { id: F_BACK }).unwrap();
@@ -1692,7 +1694,8 @@ fn an_endless_game_carries_on_in_another_build() {
     let g = back.game.as_ref().unwrap();
     let e = g.endless.as_ref().unwrap();
     assert_eq!((e.wave, e.held, e.phase), (4, 3, EndlessPhase::Build));
-    assert!(e.until > g.time() + 30.0, "a build phase first");
+    // A whole first build phase (`EndlessRules::first`, 30 s since 12-14).
+    assert!(e.until >= g.time() + g.rules.endless.first - 1.0, "a build phase first");
     assert!((g.bank - bank).abs() < 1.0, "{} against {bank}", g.bank);
     assert!((g.buildings[e.beacon].hp - beacon_hp).abs() < 1.0);
     assert_eq!(standing(g), was, "the buildings stand where they stood");
@@ -3497,6 +3500,92 @@ fn a_line_drags_its_front_rank_and_the_wheel_spaces_it() {
     assert!((to.0 - f2.at.0).hypot(to.1 - f2.at.1) < 1e-3, "sent behind the front rank: {to:?}, want {:?}", f2.at);
 }
 
+/// A line's front-rank drag, bowed, is an arc (owner 2026-12-12 06:12Z
+/// card, "Draw it"): bowed away from the way it faces a cup round a focus
+/// ahead, its front rank's places on the drawn curve; let go, the squad
+/// goes as an arc with that bend; drawn straight again, a line.
+#[test]
+fn a_bowed_front_drag_draws_an_arc() {
+    use slime_mould::mould::larder_world::Formation;
+    let Some((device, queue)) = gpu() else { return };
+    let mut app = offscreen(squad_args(true), (640, 400), &device, &queue).unwrap();
+    let dt = 1.0 / 60.0;
+    app.squad_frame(dt);
+    let (q, m, sc) = {
+        let g = app.game.as_ref().unwrap();
+        let q = g.active.unwrap();
+        (q, g.middle(q).unwrap(), g.world.scale())
+    };
+    {
+        let g = app.game.as_mut().unwrap();
+        g.bank = 1e6;
+        while g.members(q).len() < 16 {
+            assert!(g.apply(Cmd::BuyNow));
+        }
+        g.apply(Cmd::Formation(q as u8, Formation::Line, 0));
+    }
+    let point = |app: &mut App, p: (f32, f32)| {
+        let s = app.camera.to_screen(p);
+        app.controls.cursor = Some(s);
+        app.hud.moved(Some(s));
+    };
+    // Open ground beside the squad (as `a_line_drags_its_front_rank...`),
+    // a drag 20 cells across the way to it, bowed 6 cells back toward
+    // the squad as it goes: it faces away from the squad, so the bow is
+    // away from its facing.
+    let (u, dist) = {
+        let g = app.game.as_ref().unwrap();
+        let open = |c: (f32, f32)| (-10..=10).all(|i| (-10..=10).all(|j| g.standable(c.0 + i as f32 * sc, c.1 + j as f32 * sc)));
+        (0..16)
+            .flat_map(|k| (14..40).map(move |r| (k, r)))
+            .map(|(k, r)| {
+                let a = k as f32 * std::f32::consts::TAU / 16.0;
+                ((a.cos(), a.sin()), r as f32)
+            })
+            .find(|&(u, r)| open((m.0 + u.0 * r * sc, m.1 + u.1 * r * sc)))
+            .expect("open ground near the squad")
+    };
+    let c = (m.0 + u.0 * dist * sc, m.1 + u.1 * dist * sc);
+    let at = (c.0 + u.1 * 10.0 * sc, c.1 - u.0 * 10.0 * sc);
+    let end = (c.0 - u.1 * 10.0 * sc, c.1 + u.0 * 10.0 * sc);
+    point(&mut app, at);
+    assert!(app.squad_button(Button::Right, true));
+    for i in 0..=30 {
+        let t = i as f32 / 30.0;
+        let k = -6.0 * sc * (std::f32::consts::PI * t).sin();
+        point(&mut app, (at.0 + (end.0 - at.0) * t + u.0 * k, at.1 + (end.1 - at.1) * t + u.1 * k));
+        app.squad_frame(dt);
+    }
+    let d = app.sq.as_ref().unwrap().drag.unwrap();
+    let f = app.move_front(&d).expect("a front rank");
+    assert_eq!(f.shape, Formation::Arc);
+    assert!(f.bend > 0.0, "bowed away from its facing, a cup: {}", f.bend);
+    let fc = f.focus.expect("its focus");
+    assert!((fc.0 - c.0) * u.0 + (fc.1 - c.1) * u.1 > 0.0, "the cup's focus lies past the drag: {fc:?}");
+    let g = app.game.as_ref().unwrap();
+    let rad = f.bend * g.front_gap(f.x);
+    // The circle through the ends and a bow of 6: radius (100 + 36) / 12 cells.
+    assert!((rad / sc - 136.0 / 12.0).abs() < 1.0, "radius {} cells", rad / sc);
+    let (pts, _) = app.move_ghost().expect("the ghost shows");
+    let on = pts.iter().filter(|(p, _)| ((p.0 - fc.0).hypot(p.1 - fc.1) - rad).abs() < 0.3 * sc).count();
+    assert!(on + 1 >= f.abreast, "{on} of {} on the drawn curve", f.abreast);
+    app.squad_button(Button::Right, false);
+    let g = app.game.as_ref().unwrap();
+    assert_eq!(g.squads[q].formation, Formation::Arc, "let go, it goes as an arc");
+    assert!((g.squads[q].arc_bend - f.bend).abs() < 1e-4);
+    assert_eq!(g.frontage(q, g.members(q).len()), f.abreast);
+    // Drawn straight, a line again.
+    point(&mut app, at);
+    assert!(app.squad_button(Button::Right, true));
+    for i in 0..=30 {
+        let t = i as f32 / 30.0;
+        point(&mut app, (at.0 + (end.0 - at.0) * t, at.1 + (end.1 - at.1) * t));
+        app.squad_frame(dt);
+    }
+    app.squad_button(Button::Right, false);
+    assert_eq!(app.game.as_ref().unwrap().squads[q].formation, Formation::Line);
+}
+
 /// Two lines commanded together share one front (review 2026-11-30): the
 /// drag lays both along one rank, each its share by size with an empty
 /// file between, and a drag longer than they stand spaces them out to
@@ -3692,6 +3781,62 @@ fn a_sent_move_shows_its_route_at_once_while_paused() {
     assert!(g.route(g.active.unwrap(), m, at, true).len() == 2, "the game's own route is still the straight line");
 }
 
+/// The kept route lives only while the squad walks to its point (owner
+/// 2026-12-12 04:54Z: "new pathfinding shows crazy path when draining or
+/// other not moving things"; 04:55Z: "or it isn't stable when moving and
+/// shifts around"). Sent past rock, it is kept and drawn from one map as
+/// the squad walks; its line's points stay put as the squad comes on a
+/// cell; and once the squad is set to drain instead, it is dropped.
+#[test]
+fn a_kept_route_is_steady_and_goes_with_a_drain() {
+    let Some((device, queue)) = gpu() else { return };
+    let mut app = offscreen(squad_args(true), (640, 400), &device, &queue).unwrap();
+    let dt = 1.0 / 60.0;
+    app.squad_frame(dt);
+    let (q, m, at) = {
+        let g = app.game.as_ref().unwrap();
+        let q = g.active.unwrap();
+        let m = g.middle(q).unwrap();
+        let sc = g.world.scale();
+        let mut best = None;
+        for r in (20..120).step_by(4) {
+            for k in 0..32 {
+                let a = k as f32 / 32.0 * std::f32::consts::TAU;
+                let p = (m.0 + a.cos() * r as f32 * sc, m.1 + a.sin() * r as f32 * sc);
+                let blocked = (1..64).any(|i| {
+                    let f = i as f32 / 64.0;
+                    !g.standable(m.0 + (p.0 - m.0) * f, m.1 + (p.1 - m.1) * f)
+                });
+                if best.is_none() && g.standable(p.0, p.1) && blocked {
+                    best = Some(p);
+                }
+            }
+        }
+        (q, m, best.expect("a point past rock"))
+    };
+    let c = app.camera.to_screen(at);
+    app.controls.cursor = Some(c);
+    app.hud.moved(Some(c));
+    assert!(app.squad_button(Button::Right, true));
+    app.squad_button(Button::Right, false);
+    for _ in 0..30 {
+        app.squad_frame(dt);
+    }
+    let r = app.sq.as_ref().unwrap().sent.as_ref().expect("kept while it walks");
+    assert!(!r.map.is_empty());
+    // Steady: a cell on, the same points past the first leg.
+    let g = app.game.as_ref().unwrap();
+    let a = g.route_on(&r.map, r.goal, m, at);
+    let b = g.route_on(&r.map, r.goal, (m.0 + 1.0, m.1), at);
+    assert!(a.len() > 3 && b.len() > 3, "round the rock: {a:?}");
+    let shared = a[2..].iter().filter(|p| b.contains(p)).count();
+    assert!(shared * 10 >= (a.len() - 2) * 9, "the line's points stay put: {a:?} vs {b:?}");
+    // Draining instead: no walk to that point, so no kept route.
+    app.game.as_mut().unwrap().apply(Cmd::SquadOrder(q as u8, Order::Clear(m.0, m.1)));
+    app.squad_frame(dt);
+    assert!(app.sq.as_ref().unwrap().sent.is_none(), "dropped once it is not walking there");
+}
+
 /// A run's planet is named by its step, as the landing and mission cards
 /// count (the roadmap review, 12-10: a step-6 planet's end card read
 /// "(PLANET 4)", its map's place on the curve); outside a run, by the
@@ -3703,4 +3848,55 @@ fn a_run_planets_title_counts_by_its_step() {
     let free = map_title("planet:4:77", 1, None);
     assert!(free.ends_with("(planet 4)"), "{free}");
     assert_eq!(map_title("larder", 1, Some(3)), title_case("larder"));
+}
+
+/// **A generated planet saves and loads as it was** (Engine's week-3 job
+/// of the 12-10 roadmap, Milestone 2 test 4): the run's own planets, as
+/// `play.cmd` lands them (levelgen's ground, height, water, woods, the
+/// step's slime and its tier), not the race map of
+/// `a_planet_saved_mid_game_loads_as_it_was`. On steps 2, 5 and 9 of a
+/// run, five seconds in, the game saves; a fresh landing of the same
+/// planet reads it and saves the same bytes; both then play on two
+/// seconds and still save the same bytes, so nothing a step reads was
+/// left out of the save on a generated planet either.
+#[test]
+fn a_generated_planet_saves_and_loads_as_it_was() {
+    let Some((device, queue)) = gpu() else { return };
+    for depth in [2, 5, 9] {
+        let mut r = Run::new(3);
+        r.restock();
+        while r.depth < depth {
+            r.won(2);
+        }
+        let window = || {
+            let mut a = run_base();
+            a.run = Some(r.clone());
+            let mut app = offscreen(a, (640, 360), &device, &queue).unwrap();
+            app.run = app.args.run.clone();
+            app
+        };
+        let mut app = window();
+        let tag = app.planet_tag().unwrap_or_else(|| format!("step {depth}"));
+        let g = app.game.as_mut().unwrap();
+        while g.time() < 5.0 && g.end.is_none() {
+            g.step();
+        }
+        assert!(g.end.is_none(), "step {depth}: the planet ended at {:.1} s", g.time());
+        let saved = g.save(&tag).unwrap();
+        let mut back = window();
+        let fresh = back.game.take().unwrap();
+        let mut b = Game::from_save(&saved, &tag, fresh.world).unwrap_or_else(|e| panic!("step {depth}: {e}"));
+        assert_eq!((b.time(), b.mould, b.killed), (g.time(), g.mould, g.killed), "step {depth}");
+        let again = b.save(&tag).unwrap();
+        assert!(again == saved, "step {depth}: the loaded planet saves other bytes ({} vs {}, {} differ)",
+                again.len(), saved.len(), again.iter().zip(&saved).filter(|(x, y)| x != y).count());
+        for _ in 0..30 {
+            g.step();
+            b.step();
+        }
+        let (x, y) = (g.save(&tag).unwrap(), b.save(&tag).unwrap());
+        assert!(x == y, "step {depth}: played on, the two planets save other bytes ({} differ of {})",
+                x.iter().zip(&y).filter(|(p, q)| p != q).count(), x.len());
+        eprintln!("step {depth}: {tag}, a {:.1} MB save, {} slime at {:.1} s", saved.len() as f64 / 1e6, g.mould, g.time());
+    }
 }

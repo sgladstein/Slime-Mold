@@ -77,6 +77,10 @@ pub struct Fields<'a> {
     /// (`BigDish::crag`; empty: every rock the old slab, `SLAB`). It goes
     /// in a rock cell's byte 1 (`rise_byte`), which rock used for nothing.
     pub crag: &'a [u16],
+    /// Scree on open ground a cell (`BigDish::scree`, 0-255; empty: none),
+    /// in open ground's byte 1, which it used for nothing: the view lays
+    /// gravel and stones over the ground by it (`view.wgsl`'s `foot_scree`).
+    pub scree: &'a [u8],
     /// The soil kind a cell (`BigDish::soil`: 1 sand, 2 clay, 3 barren; empty
     /// or 0 plain), in byte 0's high nibble: the view draws each kind as its
     /// own ground under the mould.
@@ -108,7 +112,7 @@ pub fn cell(f: &Fields, i: usize, depth: u8) -> u32 {
     } else if at(f.wet, i) {
         code(Ground::Wet, 1.0)
     } else {
-        code(Ground::Agar, 0.0)
+        Ground::Agar as u32 | (f.scree.get(i).copied().unwrap_or(0) as u32) << 8
     };
     let land = land_bits(f.elev.get(i).copied().unwrap_or(0), matches!(c & 15, 1 | 3 | 5 | 6));
     c | (depth as u32) << 16 | land | ((f.soil.get(i).copied().unwrap_or(0) & 7) as u32) << 4

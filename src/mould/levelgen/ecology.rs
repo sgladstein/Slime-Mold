@@ -40,7 +40,7 @@
 
 use super::super::map::{tree_form::*, Map, Tree, G_BRIDGE, G_ROCK, G_WET, HEIGHT_FULL, TREE_SITE};
 use super::{blur, dist, distance, mix, seg_dist, Biome, Grove, Noise, Planet, Rng, G_BARREN, TRUNK_GAP};
-use crate::mould::plants::{pack, unpack, JUNGLE, MEADOW, SCRUB};
+use crate::mould::plants::{pack, unpack, JUNGLE, KIND, MEADOW, SCRUB, SOIL_CAP};
 
 /// The ecology's own draws, apart from the build's (`STREAM_TREES` is the
 /// old placement's).
@@ -872,10 +872,10 @@ fn succeed(p: &Planet, m: &Map, land: &Land) -> (Vec<Tree>, Past) {
 /// domes read as speckle on its cracked ground).
 fn understory(p: &Planet, m: &mut Map, land: &Land, past: &Past) {
     let site = TREE_SITE as usize;
-    let sw = m.w / site;
+    let (sw, sh) = (m.w / site, m.h / site);
     // The recent fire's sites (`Past`): a glade of young grass.
     let recent = |x: usize, y: usize| {
-        let s = (y / site).min(m.h / site - 1) * sw + (x / site).min(sw - 1);
+        let s = (y / site).min(sh - 1) * sw + (x / site).min(sw - 1);
         past.burnt.get(s).is_some_and(|&g| g > 0 && g as u32 + RECENT > GENERATIONS)
     };
     if m.plants.is_empty() {
@@ -886,6 +886,9 @@ fn understory(p: &Planet, m: &mut Map, land: &Land, past: &Past) {
         let t = t.clamp(0.0, 1.0);
         t * t * (3.0 - 2.0 * t)
     };
+    if p.biome == Biome::Barrens {
+        banded(p, m, land);
+    }
     if p.biome == Biome::Barrens {
         // Grass in each tree's shade, on the hardpan too (an island of the
         // savanna's): where nothing else grows (team B).
@@ -1058,6 +1061,108 @@ fn understory(p: &Planet, m: &mut Map, land: &Land, past: &Past) {
         }
     }
 }
+
+/// **Banded scrub** (2026-12-12, the owner's card "Planets with a history":
+/// "banded scrub on dry planets"): on the Barrens the scrub stands in
+/// bands along the land's contours with
+/// bare crust between, as dryland brush does where rain runs off the bare
+/// ground into the band below it (tiger bush), and in a maze of strips on
+/// the flats (labyrinths). The bands come from the land's height over a
+/// step that is the planet's middle slope times `BAND` cells, so on steep
+/// ground they crowd and on gentle ground they spread, as real bands do,
+/// broken into arcs by a slow noise, and thin out where the slope is twice
+/// the middle (where they crowded into stripes). A water-and-plant model
+/// (Klausmeier's) was tried first in a script and gave one band or blew
+/// up in three tries; this follows what it would draw, at no cost. In
+/// play nothing holds the crust bare, so the scrub creeps out from each
+/// band's edge (its own slow pace) and the bands widen over a long game.
+/// The Highlands were banded too and lost their lichen to a mottle of
+/// scrub that read as noise, not bands (their slopes are steep and
+/// broken): they keep their grass.
+fn banded(p: &Planet, m: &mut Map, land: &Land) {
+    if m.height.is_empty() || m.plants.is_empty() {
+        return;
+    }
+    let (w, h) = (m.w, m.h);
+    let (bw, bh) = (land.bw, land.bh);
+    let mut ht: Vec<f32> = (0..bw * bh)
+        .map(|b| {
+            let (x, y) = (((b % bw) * BLOCK + BLOCK / 2).min(w - 1), ((b / bw) * BLOCK + BLOCK / 2).min(h - 1));
+            m.height[y * w + x] as f32 / 65535.0 * HEIGHT_FULL
+        })
+        .collect();
+    blur(&mut ht, bw, bh, 2);
+    let mut wide = ht.clone();
+    blur(&mut wide, bw, bh, 4);
+    let at = |v: &[f32], x: isize, y: isize| v[(y.clamp(0, bh as isize - 1) as usize) * bw + x.clamp(0, bw as isize - 1) as usize];
+    let slope: Vec<f32> = (0..bw * bh)
+        .map(|b| {
+            let (x, y) = ((b % bw) as isize, (b / bw) as isize);
+            let gx = (at(&wide, x + 1, y) - at(&wide, x - 1, y)) / (2.0 * BLOCK as f32);
+            let gy = (at(&wide, x, y + 1) - at(&wide, x, y - 1)) / (2.0 * BLOCK as f32);
+            (gx * gx + gy * gy).sqrt()
+        })
+        .collect();
+    let mut open: Vec<f32> = (0..bw * bh).filter(|&b| land.open[b] > 0.5).map(|b| slope[b]).collect();
+    if open.is_empty() {
+        return;
+    }
+    open.sort_by(f32::total_cmp);
+    let med = open[open.len() / 2].max(0.005);
+    let step = med * BAND;
+    let n = Noise { key: mix(p.seed ^ (p.depth as u64) << 40 ^ 0xEC0B_0000) };
+    let ease = |t: f32| {
+        let t = t.clamp(0.0, 1.0);
+        t * t * (3.0 - 2.0 * t)
+    };
+    for y in 0..h {
+        for x in 0..w {
+            let i = y * w + x;
+            let g = m.ground[i];
+            if g & (G_ROCK | G_WET) != 0 || g == G_BRIDGE || g & 0xF0 == G_BARREN {
+                continue;
+            }
+            let (kind, _) = unpack(m.plants[i]);
+            if m.plants[i] != 0 && kind == crate::mould::plants::REEDS {
+                continue;
+            }
+            let (fx, fy) = (x as f32 + 0.5, y as f32 + 0.5);
+            let b = land.block(fx, fy);
+            // The height between the blocks' middles.
+            let (gx, gy) = ((fx / BLOCK as f32 - 0.5).max(0.0), (fy / BLOCK as f32 - 0.5).max(0.0));
+            let (bx, by) = (gx as isize, gy as isize);
+            let (tx, ty) = (gx - bx as f32, gy - by as f32);
+            let hh = (at(&ht, bx, by) * (1.0 - tx) + at(&ht, bx + 1, by) * tx) * (1.0 - ty) + (at(&ht, bx, by + 1) * (1.0 - tx) + at(&ht, bx + 1, by + 1) * tx) * ty;
+            let sl = slope[b];
+            let phase = hh / step + 2.5 * (n.at(fx, fy, 40.0) - 0.5) + 0.6 * (n.at(fx + 91.0, fy, 13.0) - 0.5);
+            let f = phase - phase.floor();
+            let steep = ((sl - 2.0 * med) / med).clamp(0.0, 1.0);
+            let flat = ease((0.45 * med - sl) / (0.3 * med));
+            let band = f < BAND_ON && n.at(fx + 300.0, fy, 0.6 * BAND) > 0.3 && n.at(fx + 700.0, fy, 20.0) > 0.25 + 0.6 * steep;
+            let maze = (n.at(fx - 500.0, fy, 14.0) + 0.25 * n.at(fx, fy - 333.0, 5.0) - 0.62).abs() < 0.07;
+            let on = if flat > 0.5 { maze } else { band };
+            m.plants[i] = if on {
+                // Thickest at the band's upslope edge, where the water
+                // first reaches it. The game holds scrub to its kind's
+                // and the soil's capacity (`plants::KIND`, `SOIL_CAP`), so
+                // the densities are a share of that.
+                let t = if flat > 0.5 { 0.8 } else { 1.0 - f / BAND_ON };
+                let cap = SOIL_CAP[(g >> 4) as usize] * KIND[SCRUB as usize].cap;
+                pack(SCRUB, cap * (0.7 + 0.3 * t))
+            } else {
+                0
+            };
+        }
+    }
+}
+
+/// Map cells between two scrub bands on ground at the planet's middle
+/// slope (`banded`). 44 and 56 were tried with a wider band (0.42 of the
+/// step): the bands spread into blobs that follow the noise more than
+/// the land, and at zoom 6 they read as patches, not bands.
+const BAND: f32 = 36.0;
+/// The share of each step that is scrub (`banded`): the rest is crust.
+const BAND_ON: f32 = 0.36;
 
 /// Map cells deep a wood's mantle of bushes (`understory`).
 const MANTLE: f32 = 7.0;

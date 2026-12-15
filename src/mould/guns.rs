@@ -63,12 +63,20 @@ pub const RIFLE_SPREAD: f32 = 0.5;
 pub const DEPTH_STAT: f32 = 0.04;
 pub const DEPTH_STAT_MAX: f32 = 1.4;
 /// Spread of each roll (sigma of its log): range, rate, spread, budget.
-const SIGMA: [f32; 4] = [0.12, 0.15, 0.3, 0.15];
+/// (0.12, 0.15, 0.3, 0.15) until 2026-12-12, when the owner asked that
+/// shop designs "should vary more and be more likely to be good as later
+/// planets" ("Guns should also work that way"): wider by about two thirds.
+const SIGMA: [f32; 4] = [0.2, 0.25, 0.45, 0.25];
 /// Spread of the slots' and the scattergun's bullets' rolls, in whole
-/// slots and bullets before rounding: a quarter of guns get a slot more
-/// and a quarter one fewer, one in 60 two more.
-const SLOT_SIGMA: f32 = 0.7;
-const SHOT_SIGMA: f32 = 1.0;
+/// slots and bullets before rounding (0.7 and 1.0 until 12-12).
+const SLOT_SIGMA: f32 = 0.9;
+const SHOT_SIGMA: f32 = 1.3;
+/// **Luck a planet deeper** (12-12, as `turrets::LUCK`): every draw moved
+/// this many of its sigmas to the good side for each planet past the
+/// first, up to `LUCK_MAX` (half a sigma at planet 5, one at planet 9), on
+/// top of `DEPTH_STAT`'s lift of the average.
+pub const LUCK: f32 = 0.125;
+pub const LUCK_MAX: f32 = 1.0;
 /// Slots a planet deeper, before rounding (and the cap).
 pub const DEPTH_SLOTS: f32 = 0.1;
 pub const DEPTH_SLOTS_MAX: f32 = 0.6;
@@ -292,7 +300,8 @@ fn roll_with(kind: GunKind, depth: u32, r: &mut Rng) -> Gun {
     let a = kind.average_at(depth);
     // Every stat its own normal draw (18:07Z), nothing else: +z is the
     // good side for range, rate and budget, -z for spread.
-    let mut z = || normal(r);
+    let luck = (LUCK * (depth.max(1) - 1) as f32).min(LUCK_MAX);
+    let mut z = || normal(r) + luck;
     let (zr, zt, zs, zb, zn, zk) = (z(), z(), z(), z(), z(), z());
     let range = a.range * (SIGMA[0] * zr).exp();
     let rate = a.rate * (SIGMA[1] * zt).exp();
@@ -308,7 +317,9 @@ fn roll_with(kind: GunKind, depth: u32, r: &mut Rng) -> Gun {
     if kind == GunKind::Scatter {
         parts.push(shots as f32 / a.shots as f32);
     }
-    let grade = (parts.iter().map(|p| p.ln()).sum::<f32>() / parts.len() as f32).exp();
+    // Against what this planet's luck rolls on average (12-12, as
+    // `turrets`): deeper guns are better more often, not dearer.
+    let grade = (parts.iter().map(|p| p.ln()).sum::<f32>() / parts.len() as f32 - 0.25 * luck).exp();
     Gun { kind, depth: a.depth, range, rate, spread, shots, budget, slots, grade }
 }
 
@@ -360,7 +371,8 @@ mod tests {
                 // normal draw round 4: 2 and 6 one gun in 14 each.
                 assert!((2..=6).all(|n| gs.iter().any(|g| g.shots == n)), "the scattergun's fan is 2 to 6");
                 let mid = gs.iter().filter(|g| (3..=5).contains(&g.shots)).count();
-                assert!(mid * 10 > gs.len() * 8, "most fans are 3 to 5: {mid}");
+                // Three in four since the wider roll (12-12; four in five before).
+                assert!(mid * 10 > gs.len() * 7, "most fans are 3 to 5: {mid}");
             }
         }
     }
@@ -376,9 +388,11 @@ mod tests {
         // Over 6,000 rolls at depth 1 (18:07Z, the normal curve alone):
         // median 0.995, 90% 1.105, 92% 1.115, 99% 1.205, best 1.33. With
         // the 1-in-6 lifts (17:40Z) they were 0.99, 1.14, 1.15 and 1.28.
+        // Wider since 12-12 ("they should vary more"): 10% 0.84, median
+        // 0.99, 90% 1.17, 99% 1.34.
         assert!((at(0.5) - 1.0).abs() < 0.02, "the kind's numbers stay the average: median {}", at(0.5));
-        assert!(at(0.9) > 1.07 && at(0.9) < 1.14 && at(0.1) < 0.93, "most guns near average: 10% {} 90% {}", at(0.1), at(0.9));
-        assert!(at(0.99) > 1.15, "a great gun now and then: 99% {}", at(0.99));
+        assert!(at(0.9) > 1.12 && at(0.9) < 1.22 && at(0.1) < 0.88, "a wide spread round the average: 10% {} 90% {}", at(0.1), at(0.9));
+        assert!(at(0.99) > 1.25, "a great gun now and then: 99% {}", at(0.99));
         // Luck is a stat at a time: some guns have one great number and
         // others average, so a great range turns up on an ordinary gun.
         let long = GunKind::Long.average();

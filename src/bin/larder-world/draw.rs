@@ -33,7 +33,7 @@ pub(super) fn ground_codes(g: &Game<GpuWorld>, depth: &[u8], charge: Option<&[f3
     };
     let wall: Vec<bool> = (0..cells).map(|i| d.wall.get(i).copied().unwrap_or(false) && !broken(i)).collect();
     let agar: Vec<bool> = (0..cells).map(|i| d.agar[i] || broken(i)).collect();
-    let mut codes = look::ground(d.w, cells, &Fields { agar: &agar, rock: &d.rock, wet: &d.wet, wall: &wall, wall_share: &wall_share, crystal: &d.pile_of, charge_share: &charge_share, elev: &d.elev, crag: &d.crag, soil: &d.soil, depth });
+    let mut codes = look::ground(d.w, cells, &Fields { agar: &agar, rock: &d.rock, wet: &d.wet, wall: &wall, wall_share: &wall_share, crystal: &d.pile_of, charge_share: &charge_share, elev: &d.elev, crag: &d.crag, scree: &d.scree, soil: &d.soil, depth });
     for (i, c) in codes.iter_mut().enumerate() {
         if broken(i) {
             // The land under it kept (bytes 2 and 3: `ground` coded the
@@ -148,11 +148,13 @@ pub(super) fn doors(g: &Game<GpuWorld>) -> Vec<slime_mould::world::view::Door> {
 /// Each cell's `wall_byte`: the level in its high nibble (above), and in
 /// the low nibble the angle of the
 /// standing wall whose footprint holds it, in sixteenths of a half turn
-/// (0 along x, 4 a diagonal, 8 along y); 0 off the walls. Worked out from
-/// the walls themselves when the ground is coded (a few footprints).
+/// (0 along x, 4 a diagonal, 8 along y). A wall cell no standing wall
+/// holds is the planet's own soft rock (the map's hedges, nest rings and
+/// gates): `SOFT_ROCK`. Worked out from the walls themselves when the
+/// ground is coded (a few footprints).
 pub(super) fn wall_dirs(g: &Game<GpuWorld>) -> Vec<u8> {
     let (w, h) = g.world.size();
-    let mut out = vec![0u8; w * h];
+    let mut out = vec![SOFT_ROCK; w * h];
     let s = g.world.scale();
     let (lo, step) = (g.wall_full(1), g.wall_full(2) - g.wall_full(1));
     for b in 0..g.buildings.len() {
@@ -168,13 +170,21 @@ pub(super) fn wall_dirs(g: &Game<GpuWorld>) -> Vec<u8> {
         // adds), so two touching level-2 walls drew a level-3 seam, and a
         // worn cell drew the level below (owner's 20:17Z ask, filmed). The
         // higher of the walls holding a cell wins.
-        let hard = if step <= 0.0 { 0 } else { ((bd.max_hp - lo) / step * 3.0).round().clamp(0.0, 15.0) as u8 };
+        let hard = if step <= 0.0 { 0 } else { ((bd.max_hp - lo) / step * 3.0).round().clamp(0.0, 14.0) as u8 };
         for i in slime_mould::mould::larder_world::wall_footprint(s, (w, h), (a.0 / s, a.1 / s), (z.0 / s, z.1 / s), g.rules.wall_width) {
-            out[i] = (out[i] >> 4).max(hard) << 4 | k;
+            let had = if out[i] == SOFT_ROCK { 0 } else { out[i] >> 4 };
+            out[i] = had.max(hard) << 4 | k;
         }
     }
     out
 }
+
+/// The planet's own soft rock in a wall cell's byte 2 (`wall_dirs`): level
+/// nibble 15, which no wall reaches (level 5 is 12). The view draws it as
+/// rock that rises out of the ground, not as a laid wall (the mountains
+/// look's reviews, 12-12: the nest rings' arcs in the slime's pools read
+/// as pill-shaped slabs stuck on).
+pub(super) const SOFT_ROCK: u8 = 0xF0;
 
 /// A crystal or wall cell's code as `ground_codes` makes it from `charge`
 /// and `health` (None: no walls), keeping `old`'s `look::FAR` bit: a
@@ -740,7 +750,7 @@ fn order_chain(marks: &mut Marks, g: &Game<GpuWorld>, from: (f32, f32), orders: 
 /// Dish cells from the last move sent's point within which a leg reads
 /// its kept map (`order_path`'s `kept`): squads sent side by side stand
 /// this far apart at most at a wide spread.
-const KEPT_NEAR: f32 = 60.0;
+pub(super) const KEPT_NEAR: f32 = 60.0;
 
 /// **A squad's planned path** (owner 2026-11-28 07:09Z: "Could we improve
 /// the visual of the squads planned path?"; of a solid route line, marching
@@ -800,15 +810,19 @@ fn order_path(marks: &mut Marks, g: &Game<GpuWorld>, q: usize, from: (f32, f32),
         let a = if later { 165.0 } else { 235.0 };
         let pts = match preview {
             Some((map, goal)) => g.route_on(map, goal, from, to),
-            None => {
-                let pts = g.route(q, from, to, !later);
-                match kept {
-                    // A squad linked to the one commanded stands off the
-                    // point (`Game::link_offsets`); `route_on` leaves the
-                    // map once it can walk straight to its own spot.
-                    Some((map, goal)) if pts.len() == 2 && (to.0 - goal.0).hypot(to.1 - goal.1) <= KEPT_NEAR * g.world.scale() => g.route_on(map, goal, from, to),
-                    _ => pts,
-                }
+            None => match kept {
+                // A squad linked to the one commanded stands off the point
+                // (`Game::link_offsets`); `route_on` leaves the map once it
+                // can walk straight to its own spot. Read down the kept map
+                // for the whole walk, not only till the game has its own:
+                // the game swaps maps as it goes (near maps, slices), and
+                // the line jumped with each swap (owner 2026-12-12 04:55Z:
+                // "it isn't stable when moving and shifts around"). Only for
+                // the walk now under way: a drain, a build or a queued leg
+                // went down the old map to its goal and then on (04:54Z:
+                // "crazy path when draining").
+                Some((map, goal)) if !later && matches!(o, Order::Move(..) | Order::Fight(..) | Order::Guard(..)) && (to.0 - goal.0).hypot(to.1 - goal.1) <= KEPT_NEAR * g.world.scale() => g.route_on(map, goal, from, to),
+                _ => g.route(q, from, to, !later),
             }
         };
         let total: f32 = pts.windows(2).map(|w| (w[1].0 - w[0].0).hypot(w[1].1 - w[0].1)).sum();
@@ -1065,7 +1079,7 @@ impl App {
                     // A cell that stopped being a wall (the CPU dish's
                     // rubble; the GPU's walls wear to rubble but stay
                     // walls) and holds no crystal: its code from the dish.
-                    let f = look::Fields { agar: &d.agar, rock: &d.rock, wet: &d.wet, wall: &d.wall, crystal: &d.pile_of, soil: &d.soil, elev: &d.elev, crag: &d.crag, ..Default::default() };
+                    let f = look::Fields { agar: &d.agar, rock: &d.rock, wet: &d.wet, wall: &d.wall, crystal: &d.pile_of, soil: &d.soil, elev: &d.elev, crag: &d.crag, scree: &d.scree, ..Default::default() };
                     for &i in changed.iter().filter(|&&i| !is_wall(i) && d.pile_of.get(i).copied().unwrap_or(0) == 0) {
                         self.codes[i] = look::cell(&f, i, self.depth.get(i).copied().unwrap_or(0));
                     }
@@ -1179,14 +1193,26 @@ impl App {
         // Only those on screen (each animal's body and shadow within it).
         let cam = &self.camera;
         let seen = |a: &slime_mould::world::fauna::Drawn| {
-            let m = 1.2 * a.size + a.shadow + 2.0;
+            // 2.0: a raptor's fingers reach 1.35 body lengths out, a
+            // standing wader's bill 1.45, the strider's side-view shadow
+            // 1.95 (12-12)
+            let m = 2.0 * a.size + a.shadow + 2.0;
             let (x1, y1) = (cam.x + cam.screen.0 / cam.zoom, cam.y + cam.screen.1 / cam.zoom);
             a.at.0 > cam.x - m && a.at.0 < x1 + m && a.at.1 > cam.y - m && a.at.1 < y1 + m
         };
         if let Some(w) = &self.wildlife {
             use slime_mould::world::marks::AnimalPart;
+            // The barrens' striders' long side-view shadows first, under
+            // every body: a mark claims its pixels whole, shadow and
+            // body, so drawn with its body a strider's shadow cut away
+            // the grazers it fell over (the 12-12 review).
+            use slime_mould::world::fauna::GRAZER;
+            let strider = |a: &slime_mould::world::fauna::Drawn| a.kind == GRAZER && a.kin == 1;
+            for a in w.ground.iter().filter(|a| strider(a) && seen(a)) {
+                self.marks.animal(a, AnimalPart::Shadow, w.fade);
+            }
             for a in w.ground.iter().filter(|a| seen(a)) {
-                self.marks.animal(a, AnimalPart::Whole, w.fade);
+                self.marks.animal(a, if strider(a) { AnimalPart::Body } else { AnimalPart::Whole }, w.fade);
             }
             // The birds' shadows on the ground, under the squad.
             for a in w.air.iter().filter(|a| seen(a)) {
@@ -2371,7 +2397,7 @@ impl App {
             let cam = &self.camera;
             let (x1, y1) = (cam.x + cam.screen.0 / cam.zoom, cam.y + cam.screen.1 / cam.zoom);
             for a in &w.air {
-                let m = 1.2 * a.size + 2.0;
+                let m = 1.7 * a.size + 2.0;
                 if a.at.0 > cam.x - m && a.at.0 < x1 + m && a.at.1 > cam.y - m && a.at.1 < y1 + m {
                     self.marks.animal(a, slime_mould::world::marks::AnimalPart::Body, w.fade);
                 }
@@ -2516,13 +2542,30 @@ impl App {
                 for part in &f.parts {
                     let n = g.members(part.q).len();
                     for &(p, _) in pts.iter().skip(i).take(n) {
-                        if (p.0 - part.mid.0) * f.face.0 + (p.1 - part.mid.1) * f.face.1 > -0.5 * gap {
-                            let a = (p.0 + f.face.0 * tick * 0.6, p.1 + f.face.1 * tick * 0.6);
-                            let b = (p.0 + f.face.0 * tick * 1.3, p.1 + f.face.1 * tick * 1.3);
+                        // An arc's front rank is the one on the drawn curve,
+                        // each tick toward its focus (a cup) or away (a
+                        // guard); a line's, the rank ahead.
+                        let (front, way) = match f.focus {
+                            Some(c) => {
+                                let (dx, dy) = (c.0 - p.0, c.1 - p.1);
+                                let d = dx.hypot(dy).max(1e-3);
+                                let s = f.bend.signum();
+                                ((d - f.bend.abs() * gap) * s < 0.5 * gap, (dx / d * s, dy / d * s))
+                            }
+                            None => ((p.0 - part.mid.0) * part.face.0 + (p.1 - part.mid.1) * part.face.1 > -0.5 * gap, part.face),
+                        };
+                        if front {
+                            let a = (p.0 + way.0 * tick * 0.6, p.1 + way.1 * tick * 0.6);
+                            let b = (p.0 + way.0 * tick * 1.3, p.1 + way.1 * tick * 1.3);
                             self.marks.stroke(a, b, 2, theme::ACCENT);
                         }
                     }
                     i += n;
+                }
+                // A cup's focus: the point every gun on its front rank
+                // stands the same distance from.
+                if let (Some(c), true) = (f.focus, f.bend > 0.0) {
+                    self.marks.ring_thin(c, px * 1.6, 1.2, theme::ACCENT);
                 }
             }
             for (p, ok) in pts {
@@ -2541,6 +2584,8 @@ impl App {
                 let name = slime_mould::mould::larder_world::SPREAD_NAMES[i];
                 // A front rank dragged: how many stand abreast too.
                 let label = match &front {
+                    Some(f) if f.bend > 0.0 => format!("Cup, {} abreast, {name} ({x:.1}x)", f.abreast),
+                    Some(f) if f.bend < 0.0 => format!("Guard, {} abreast, {name} ({x:.1}x)", f.abreast),
                     Some(f) => format!("{} abreast, {name} ({x:.1}x)", f.abreast),
                     None => format!("{name} ({x:.1}x)"),
                 };
@@ -3027,7 +3072,7 @@ impl App {
                 let f = super::form_of(id).unwrap_or_default();
                 let mut name = f.name().to_string();
                 name[..1].make_ascii_uppercase();
-                let about = if id == F_LINE { about.to_string() } else { format!("{about} Hold the right button to see it where you send the squad; drag to spread it out or close it in.") };
+                let about = if id == F_LINE || id == F_ARC { about.to_string() } else { format!("{about} Hold the right button to see it where you send the squad; drag to spread it out or close it in.") };
                 Command { ready: now.is_some(), on: now.map(|n| n.0) == Some(f), why_not: no_sel(), about, ..Command::new(id, slot, form_icon(f, step), &name, key) }
             };
             cmds = vec![
@@ -3036,7 +3081,10 @@ impl App {
                 // Line and column are one shape (owner 2026-11-29 21:12Z
                 // card, "Drag the front rank"): a drag one or two abreast is
                 // the column. `Formation::Column` stays for old replays.
-                form(F_LINE, (0, 2), KeyCode::KeyC, "Ranks with every gun to the front, for a slime coming from one side. Hold the right button and drag along where the front rank should stand: the longer the drag, the more stand abreast (drag short for a column through a door), and the ranks fill in behind it. Roll the wheel while holding to space them out or close them in."),
+                form(F_LINE, (0, 2), KeyCode::KeyC, "Ranks with every gun to the front, for a slime coming from one side. Hold the right button and drag along where the front rank should stand: the longer the drag, the more stand abreast (drag short for a column through a door), and the ranks fill in behind it. Bow the drag and it bends into an arc. Roll the wheel while holding to space them out or close them in."),
+                // The arc (owner 2026-12-12, his card "Draw it"): a line's
+                // drag, bowed. Its key is free on the page (Z, X, C taken).
+                form(F_ARC, (0, 3), KeyCode::KeyV, "Ranks bent round a point. Bowed away from the slime it is a cup: every gun on its front rank stands as far from the point it curves round, so all of them reach a clump, a mini-boss or a gap's mouth at once. Bowed toward the slime it is a guard, a slice of a ring round a crystal or a pump. Hold the right button and drag along where the front rank should stand, bowing the drag to bend it; drawn straight it is a line again. Picked here or with C it is a cup round a point just inside its guns' reach."),
             ];
             cmds.push(Command { about: "Back to the squad's commands.".into(), ..Command::new(F_BACK, (1, 5), Icon::Back, "Back", super::squadmode::FORMATION) });
         }
@@ -4282,6 +4330,7 @@ fn form_icon(f: slime_mould::mould::larder_world::Formation, step: u8) -> Icon {
         Formation::Ring => 1,
         Formation::Line => 2,
         Formation::Column => 3,
+        Formation::Arc => 4,
     };
     Icon::form(shape, step)
 }

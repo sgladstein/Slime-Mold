@@ -2,9 +2,10 @@
 title: Plants
 kind: mechanism
 status: open
-updated: 2026-11-24
+updated: 2026-12-12
 sources:
   - Reports/bug-check-leftovers-2026-11-15/README.md
+  - Reports/burns-heal-2026-12-12/README.md
   - Reports/fire-2026-11-14/README.md
   - Reports/gun-element-2026-11-17/README.md
   - Reports/gun-tinder-2026-11-17/README.md
@@ -124,6 +125,17 @@ into fire burns as before (`trample.rs`; the GPU tests
 A falling star's crater lights no plants since the same day
 (`Burst::unlit`); a blast's still does.
 
+## Burns heal
+
+**Burns heal in stages** (the owner's card 2026-12-12 04:04Z;
+`Rules::flora_regrow` 0.0074, `set=flora_regrow=0` off; GPU only, engine.wgsl
+`plant`/`fire`): a cell that burns turns pioneer (kind word bit 10, its old
+kind in bits 8-9); once out it greens from its roots as young grass, which
+the view draws lighter with white and yellow flowers. It doesn't catch for
+about 5 minutes (`FLORA_AGE`, bits 16-23), so a burn is a firebreak, then
+it turns back to its old kind from the rim in. A big fire can run back over
+it after that ([report](../../Reports/burns-heal-2026-12-12/README.md)).
+
 ## Look
 
 Drawn per pixel in view.wgsl from one cubic B-spline of the plant
@@ -156,6 +168,7 @@ Gaussian per cell, soft blobs ([page](https://claude.ai/artifact/5pChXx8qdHxa3qw
 
 - 2026-11-14 17:02Z: "No. This should be fully new from the old grass." (levelgen thread, asked whether plants reuse the engine grass); biomes roll their own patterns, some more likely than others; any map beatable by any strategy.
 - 2026-11-14 19:18Z: "Fire should spread 5x slower. It shouldn't just be a wavefront... Sometimes it should burn out in areas... a hetergenous moisture field... It should hurt the player too." 19:26Z: "The fire should also look better... Moisture field should match where their are rivers/lakes, and change by biome." Then: plants "are mostly just green blobs right now. They need to look better."
+- 2026-12-12 04:04Z (card, thread "Make flora a living ecosystem"): picked "Burns heal in stages" for in-play flora.
 - 2026-11-14 17:29Z, on the brainstorm: "Slime doesn't eat plants at all." Cover: "slime senses by smells so that is a little convoluted. Lets think about it." Slow ground: "We can test this, but I am guessing it might be annoying." Fire: "I like this but need to think hard about how hard fire hurts slime. You don't want to make it too easy to just wipe out the whole slime with fire." Blocks shots, thickets, slime-eating plants, fertile battlefields: "we can try it. Need to playtest to see if it is fun." Harvest and sowing: "No." 
 
 ## Open

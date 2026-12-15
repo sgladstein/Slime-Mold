@@ -47,6 +47,33 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   line for difficulty (his card 3), a `NOW.md` scorecard check, a save test
   on generated planets, the scorecard measured by Jan 4. Only this lane
   queues PC jobs, by a calendar in `NOW.md`.
+- **12-14, save test on generated planets** (week 3, Milestone 2 test 4):
+  `a_generated_planet_saves_and_loads_as_it_was` (larder-world tests)
+  lands run 3's steps 2, 5 and 9 as the window does, saves at 5 s, reads
+  onto a fresh landing, saves the same bytes, and both play on 2 s to the
+  same bytes (12.4, 28.0, 65.0 MB at the test's 1,250 walkers; 128 s on
+  lavapipe). It holds within one build; test 4's across-build failure is
+  play.cmd's update (held while `planet.sav` exists, #1275), not the save.
+- **12-14, the PC is paused** (Scott 12-12 06:28Z: "pause any proccesing
+  or testing on my local PC"). Nothing of ours runs there; queue nothing
+  until he says resume. Waiting, in order: g (frame regression, 68402e8b6
+  vs main, planet 8, detail 40, idle then boom, plus spread=0), f2 (news
+  drift probe, `LARDER_HASH=1 LARDER_HASH_BUFS=news,walkers
+  LARDER_HASH_CHUNK=65536`, #1346), the bot thread's wave1, h (#1343
+  animal shading, steps 4-5, zoom 6/12), part b (#1279 Auto in real 4K
+  windows). Long runs go to GitHub meanwhile: the 12-step sweep on main
+  for Direction's holiday notes, run 49355282358 (12-14 18:02Z).
+- **12-14, drift on the 1070, unconfirmed**: main 5:3 Hard parts from
+  itself run alone; `news` parts first at a tick that moves (2228, 2406),
+  walkers a tick later; the pass probe over 2198-2229 matched. Suspects by
+  reading: `shield_press`'s capped `if ((w >> 24u) < 255u) atomicAdd(...,
+  1u << 24)` (racy cap, can wrap) and `spawn_one`'s `atomicAdd(&occ[j])`
+  crowd race. f2's chunked hashes name the cell block.
+- **12-14, scorecard check** (week 2): `wiki/lint.py` `scorecard_current`.
+  A `NOW.md` scorecard row with no date in Measured fails always; a row
+  over 7 days old without "stale" fails only a PR that changes `NOW.md`
+  (judged on its last commit's date), else warns, so nobody else's PR
+  turns red as days pass.
 - **12-11, save memory** (the look-ahead's OOM on the PC, ahead4): a
   step 5-6 planet save is ~170-250 MB (GPU buffers ~133 MB on 5:3 Hard,
   `news` 39 and `germ` 18 the largest; the dish 37 MB of values). `Later::bytes`
@@ -824,18 +851,21 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   curve-cd77a44d-storm5.txt, logs obs/cd77a44d-storm5/): no arm won (0
   of 10 each); big100walk 7:3 (p 0.34), big50walk 3:6; the storm almost
   never fired (armies peaked under 100; 50 only in 6:3 and 6:6), so a
-  dead end untested in effect (`Reports/dead-ends.md`). **The Swarmer's
-  waves**: steps 5-6 play the Swarmer, and its front (#1322, 12-11
-  19:38Z, waves from its body in place of the raid timer) ended the same
-  plan's Hard games early: main 0 of 10 (5 lost by 5:30, peak 15-76
+  dead end untested in effect (`Reports/dead-ends.md`). **Hard got
+  worse**: the same plan lost all 10 Hard games (5 by 5:30, peak 15-76
   soldiers) where ahead4's ahead600 had won 2 and held 3 open. Engine's
-  STRAT_DBG 5:3 Hard (obs/drift-5-3-hard/): a lunge at 130 s put 426
-  walkers within a range of 20 soldiers in one second (1 left at 134 s
-  in the plan's branch, 12 in the fallback's); the look-ahead chose at
-  100 s (seeing to 130) and 130 s, so it never saw the lunge coming.
+  STRAT_DBG 5:3 Hard (obs/drift-5-3-hard/): a ring held past the guns
+  from 116 s, then at 131 s 426 walkers were within a range of 20
+  soldiers in one second (1 left at 134 s in the plan's branch, 12 in
+  the fallback's); the look-ahead chose at 100 s (seeing to 130) and at
+  130 s, so it never saw the strike coming. That game's one wave is the
+  hunt's (the league line's `waves=` counts `waves.rs`, not the front);
+  Slime fights' lab #1340 wipes 5:3 Hard at 1:34 with the Swarmer's
+  front (#1322) off too, so the front is not shown to be the cause.
   Next: **wave1** (`research/drills/wave1-arms.txt`: the plan against
-  `ahead=30:15::600` and `ahead=60:30::600`, Hard steps 5-6, seeds 1-6,
-  3600 s). **The plan dial `ahead`** (12-11,
+  `ahead=30:15::600`, `ahead=60:30::600` and the plan alone, `ahead=0`,
+  Hard steps 5-6, seeds 1-6, 3600 s; main now has #1327 and #1331's
+  half-size Hard landing, a new baseline). **The plan dial `ahead`** (12-11,
   `Plan::ahead`): the same key as a plan stage's dial, so the run plan
   can carry it on steps 5-6 (a stage is a planet); the command line's
   `ahead=` wins, `ahead=0` takes it off, and only a league game plays it

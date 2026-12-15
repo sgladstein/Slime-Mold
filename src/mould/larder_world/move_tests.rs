@@ -796,16 +796,107 @@ fn a_line_stands_its_dragged_frontage() {
     let mid = g.middle(0).unwrap();
     let front = g.nearest_standable((mid.0 + 20.0 * sc, mid.1), 10.0 * sc).unwrap();
     let face = (1.0, 0.0);
-    let to = g.front_anchor(0, front, 8, x, face);
+    let to = g.front_anchor(0, front, Formation::Line, 8.into(), x, face);
     assert!((front.0 - to.0 - 1.0 * gap).abs() < 1e-3, "three ranks of 8: the front a rank ahead of the middle");
     g.apply(Cmd::SquadOrder(0, Order::Move(to.0, to.1)));
     assert!(g.apply(Cmd::FormFace(0, face.0, face.1)));
     assert!(g.apply(Cmd::Frontage(0, 8)));
     assert_eq!(g.frontage(0, 24), 8);
     assert!(!g.apply(Cmd::Frontage(0, 0)), "none abreast is no frontage");
-    let places: Vec<(f32, f32)> = g.ghost_stands_per(0, to, x, face, 8).into_iter().map(|(p, _)| p).collect();
+    let places: Vec<(f32, f32)> = g.ghost_stands_per(0, to, x, face, Formation::Line, 8.into()).into_iter().map(|(p, _)| p).collect();
     let ahead = places.iter().filter(|p| (p.0 - front.0).abs() < 0.1 * sc).count();
     assert_eq!(ahead, 8, "8 on the front rank's line");
+}
+
+/// A drawn bend makes a line an arc and a straight drag makes it a line
+/// again (his card "Draw it", 2026-12-12: line and arc are one gesture);
+/// a picked arc is a cup at `ARC_REACH` of its gun's reach whatever its
+/// spread; a Shift-queued bowed drag bends it when its move starts.
+#[test]
+fn a_drawn_bend_makes_a_line_an_arc_and_back() {
+    let m = crate::mould::levelgen::level(1, 1);
+    let mut g = move_game(&m, 1, 24);
+    g.apply(Cmd::Formation(0, Formation::Line, 0));
+    assert!(g.apply(Cmd::Bend(0, 8.0)));
+    assert_eq!(g.squads[0].formation, Formation::Arc);
+    assert!(g.apply(Cmd::Frontage(0, 10)));
+    assert_eq!(g.lay(0, 24), Lay { per: 10, bend: 8.0 });
+    assert!(g.apply(Cmd::Bend(0, 0.0)));
+    assert_eq!(g.squads[0].formation, Formation::Line);
+    assert_eq!(g.frontage(0, 24), 10, "drawn straight, a line as many abreast");
+    g.apply(Cmd::Formation(0, Formation::Blob, 0));
+    assert!(!g.apply(Cmd::Bend(0, 8.0)), "a blob is not drawn");
+    // Picked: the cup's focus at `ARC_REACH` of the reach, at any spread.
+    for step in [0, 3] {
+        g.apply(Cmd::Formation(0, Formation::Arc, step));
+        let lay = g.lay(0, 24);
+        let r = lay.bend * g.gap() * g.spread_own(0);
+        assert!(lay.bend > 0.0 && (r - ARC_REACH * g.gun_range(0)).abs() < 1e-3, "step {step}: {lay:?}, {r} cells");
+    }
+    // Queued: the bend waits for its move.
+    let a = g.middle(0).unwrap();
+    let sc = g.s();
+    g.apply(Cmd::Formation(0, Formation::Line, 0));
+    let to = g.nearest_standable((a.0 + 12.0 * sc, a.1), 8.0 * sc).unwrap();
+    g.apply(Cmd::SquadOrder(0, Order::Move(to.0, to.1)));
+    g.apply(Cmd::SquadQueue(0, Order::Move(a.0, a.1)));
+    assert!(g.apply(Cmd::QueueFront(0, 6)));
+    assert!(g.apply(Cmd::QueueBend(0, -9.0)));
+    assert_eq!(g.squads[0].formation, Formation::Line, "not yet");
+    for _ in 0..30 * g.rules.tps / g.rules.frame_ticks {
+        g.step();
+        if g.squads[0].queued == 0 {
+            break;
+        }
+    }
+    assert_eq!(g.squads[0].queued, 0, "the queued move started");
+    assert_eq!((g.squads[0].formation, g.squads[0].arc_bend, g.frontage(0, 24)), (Formation::Arc, -9.0, 6), "a guard 6 abreast");
+}
+
+/// A picked cup sent to open ground stands round its focus, every
+/// soldier within its gun's reach of it (the design doc's case for the
+/// arc, 2026-12-12: a blob of 40 has 30% of its guns on a point 19 cells
+/// ahead), and an arc split in two keeps that focus.
+#[test]
+fn a_cup_stands_round_its_focus_in_reach() {
+    let m = crate::mould::levelgen::level(1, 1);
+    let mut g = move_game(&m, 1, 24);
+    let sc = g.s();
+    g.apply(Cmd::Formation(0, Formation::Arc, 0));
+    let a = g.middle(0).unwrap();
+    // Open ground a way off: every place there standable.
+    let to = (0..16)
+        .flat_map(|k| (2..6).map(move |r| (k, r as f32 * 10.0)))
+        .map(|(k, r)| {
+            let t = k as f32 * std::f32::consts::TAU / 16.0;
+            (a.0 + t.cos() * r * sc, a.1 + t.sin() * r * sc)
+        })
+        .find(|&p| g.ghost_places(0, p, 1.0, (1.0, 0.0)).iter().all(|q| g.standable(q.0, q.1)) && g.standable(p.0 + 30.0 * sc, p.1))
+        .expect("open ground");
+    g.apply(Cmd::SquadOrder(0, Order::Move(to.0, to.1)));
+    g.apply(Cmd::FormFace(0, 1.0, 0.0));
+    for _ in 0..40 * g.rules.tps / g.rules.frame_ticks {
+        g.step();
+    }
+    let f = g.arc_focus(0, g.squads[0].dest.or(g.squads[0].anchor).unwrap_or(to)).unwrap();
+    let reach = g.gun_range(0) * sc;
+    let d: Vec<f32> = g.members(0).iter().map(|&k| (g.soldiers[k].x - f.0).hypot(g.soldiers[k].y - f.1) / sc).collect();
+    let near = d.iter().filter(|&&d| d * sc <= reach).count();
+    assert!(near + 1 >= d.len(), "{near} of {} within the reach of its focus: {d:.1?}", d.len());
+    // Split: both halves face that focus from either side.
+    let n = g.split_off(0, (to.0, to.1 - 1000.0 * sc), 12).expect("a split");
+    for _ in 0..20 * g.rules.tps / g.rules.frame_ticks {
+        g.step();
+    }
+    for r in [0, n] {
+        let mid = g.middle(r).unwrap();
+        let ff = g.squads[r].form_face;
+        let want = ((f.0 - mid.0), (f.1 - mid.1));
+        let l = want.0.hypot(want.1);
+        assert!(g.squads[r].formation == Formation::Arc && (ff.0 * want.0 + ff.1 * want.1) / l > 0.9, "half {r} faces the focus: {ff:?}");
+        let d = g.members(r).iter().filter(|&&k| (g.soldiers[k].x - f.0).hypot(g.soldiers[k].y - f.1) <= reach * 1.1).count();
+        assert!(d + 1 >= g.members(r).len(), "half {r}: {d} of {} near the focus", g.members(r).len());
+    }
 }
 
 /// Members of a resting squad off their goals 60 s after a move `r` cells
@@ -851,7 +942,7 @@ fn probe_ghost_cost() {
             let r = 10.0 + 15.0 * (i / 12) as f32;
             let at = (mid.0 + a.cos() * r * sc, mid.1 + a.sin() * r * sc);
             let t = std::time::Instant::now();
-            let v = g.ghost_stands_per(0, at, 2.4, (a.cos(), a.sin()), per);
+            let v = g.ghost_stands_per(0, at, 2.4, (a.cos(), a.sin()), Formation::Line, per.into());
             let ms = t.elapsed().as_secs_f64() * 1e3;
             assert_eq!(v.len(), n);
             worst = worst.max(ms);

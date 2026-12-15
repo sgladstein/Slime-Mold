@@ -481,6 +481,8 @@ commands! {
     REPAIR = 48,
     REFIT = 49,
     EDIT_LOADOUT = 50,
+    // The Formation page's arc (owner 2026-12-12, his card "Draw it").
+    F_ARC = 51,
 }
 
 /// The formation a Formation page button picks.
@@ -491,6 +493,7 @@ fn form_of(id: u32) -> Option<slime_mould::mould::larder_world::Formation> {
         F_RING => Formation::Ring,
         F_LINE => Formation::Line,
         F_COLUMN => Formation::Column,
+        F_ARC => Formation::Arc,
         _ => return None,
     })
 }
@@ -865,8 +868,9 @@ struct Args {
     /// Which of the 12-05 rock and cliff changes a generated planet is
     /// built with (`levelgen::Gen`, the game's by default): the
     /// Experiments rows `rock_shape`, `cliffs`, `rock_water` and `old_rock`, as the
-    /// window keys `rock_bands`, `cliffs`, `wet_rock` and `slab_rock`
-    /// (`experiments::set_window_key`).
+    /// window keys `rock_bands`, `cliffs`, `wet_rock`, `slab_rock` and
+    /// `bare_rock` (12-12, `old_rock`'s "no foot";
+    /// `experiments::set_window_key`).
     gen: slime_mould::mould::levelgen::Gen,
     /// A scarp's face stops shots and sight both ways, as before 12-05:
     /// the faces' marks come off the map before the world is built

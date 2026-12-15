@@ -1,0 +1,49 @@
+//! Scratch (mountain look review, 2026-12-12): picks rock spots on a
+//! generated planet by fixed rules, so films show typical rock, not the best.
+//! `cargo run --release --example rockspots -- DEPTH SEED`
+use slime_mould::mould::levelgen;
+use slime_mould::mould::map::{G_ROCK, SCARP_FACE};
+
+fn main() {
+    let a: Vec<String> = std::env::args().skip(1).collect();
+    let depth: u32 = a[0].parse().unwrap();
+    let seed: u64 = a[1].parse().unwrap();
+    let p = levelgen::planet(seed, depth);
+    let m = levelgen::generate(&p);
+    let (w, h) = (m.w, m.h);
+    let rock = |i: usize| m.ground[i] & G_ROCK != 0;
+    let n_rock = (0..w * h).filter(|&i| rock(i)).count();
+    let faces = if m.scarp.is_empty() { 0 } else { (0..w * h).filter(|&i| m.scarp[i] & SCARP_FACE != 0).count() };
+    let ht = |i: usize| m.height.get(i).copied().unwrap_or(0) as u32 + m.crag.get(i).copied().unwrap_or(0) as u32;
+    // peak
+    let inner = |i: usize| { let (x, y) = (i % w, i / w); x > 96 && y > 96 && x + 96 < w && y + 96 < h };
+    let peak = (0..w * h).filter(|&i| rock(i) && inner(i)).max_by_key(|&i| ht(i)).unwrap_or(0);
+    // massif: 64x64 window with most rock, grid 16
+    let mut best = (0usize, 0usize, 0usize);
+    for y in (96..h.saturating_sub(160)).step_by(16) {
+        for x in (96..w.saturating_sub(160)).step_by(16) {
+            let mut c = 0;
+            for yy in (y..y + 64).step_by(2) {
+                for xx in (x..x + 64).step_by(2) {
+                    if rock(yy * w + xx) { c += 1; }
+                }
+            }
+            if c > best.0 { best = (c, x + 32, y + 32); }
+        }
+    }
+    let near = |f: &dyn Fn(usize) -> bool| -> Option<(usize, usize)> {
+        let (cx, cy) = (w as f32 / 2.0, h as f32 / 2.0);
+        (0..w * h).filter(|&i| f(i)).min_by(|&i, &j| {
+            let d = |k: usize| ((k % w) as f32 - cx).powi(2) + ((k / w) as f32 - cy).powi(2);
+            d(i).partial_cmp(&d(j)).unwrap()
+        }).map(|i| (i % w, i / w))
+    };
+    let mid = near(&|i| rock(i));
+    let face = if faces > 0 { near(&|i| m.scarp[i] & SCARP_FACE != 0) } else { None };
+    let land = m.items.landing.unwrap_or((0.0, 0.0));
+    println!("depth {depth} seed {seed} biome {} map {w}x{h} landing {:.0},{:.0} rock {:.1}% faces {faces}", p.biome.name(), land.0, land.1, 100.0 * n_rock as f32 / (w * h) as f32);
+    println!("peak {} {}", peak % w, peak / w);
+    println!("massif {} {}", best.1, best.2);
+    if let Some((x, y)) = mid { println!("mid {x} {y}"); }
+    if let Some((x, y)) = face { println!("face {x} {y}"); }
+}

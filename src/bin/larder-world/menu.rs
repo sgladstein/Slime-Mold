@@ -540,7 +540,7 @@ pub(super) fn shop_of(r: &Run) -> Shop {
                 _ => None,
             };
             if let Some((t, cards)) = design {
-                s.dps = Some(slime_mould::mould::dps::Dps { stand: slime_mould::mould::dps::turret_estimate(&t, &cards, &rules, &rr, r.depth), close: None });
+                s.dps = Some(slime_mould::mould::dps::turret_pair(&t, &cards, &rules, &rr, r.depth));
             }
             s.stats = after.map_or(Vec::new(), |a| profile_bars(&a.0));
             match row.face {
@@ -673,6 +673,7 @@ pub(super) fn shop_of(r: &Run) -> Shop {
         glance: (!r.range && !r.endless).then(|| glance_of(r.seed, r.depth)),
         pane: r.endless.then(|| "THE NEXT WAVE".to_string()),
         dps: dps_of(r).map(|p| p.dps),
+        turret_base: turret_base(r),
         stats: dps_of(r).map_or(Vec::new(), |p| profile_bars(&p)),
         run: (!r.range && !r.endless).then(|| run_view(r)),
         slime: (!r.range && !does.is_empty()).then(|| (title_case(l.tier.name()), does.to_string())),
@@ -693,6 +694,17 @@ pub(super) fn shop_of(r: &Run) -> Shop {
         test_was: None,
         trial: None,
     }
+}
+
+/// The run's first turret, by name, and its near / far DPS with the cards
+/// of the loadout it is in (`Shop::turret_base`).
+fn turret_base(r: &Run) -> Option<(String, slime_mould::mould::dps::Dps)> {
+    let t = r.turrets.first()?;
+    let cards = r.loadouts.iter().position(|l| l.turret == Some(0)).map_or(Vec::new(), |j| r.cards_of(j));
+    let mut rules = Rules::default();
+    r.rules(&mut rules);
+    let rr = RoundRules { budget: r.budget(), ..RoundRules::default() };
+    Some((t.title(), slime_mould::mould::dps::turret_pair(t, &cards, &rules, &rr, r.depth)))
 }
 
 /// The cards on the shelf tried on (the owner, 2026-11-28 08:37Z: "if you
@@ -957,9 +969,9 @@ fn profile_with(r: &Run, cards: &[rounds::Card]) -> Option<Profile> {
     // "est. DPS a turret" agrees with the turrets' table (it read the
     // rifle's: a Mortar 8.6 over a table's 3.2). Its reach as it fires.
     if let Some(t) = r.loadouts.get(r.editing).and_then(|l| l.turret).and_then(|i| r.turrets.get(i)) {
-        // A turret only stands: one number (12-01).
+        // A turret stands; near and far since 12-12 (`dps::turret_pair`).
         let d = slime_mould::mould::dps::turret_estimate(t, cards, &rules, &rr, r.depth);
-        p.dps = slime_mould::mould::dps::Dps { stand: d, close: None };
+        p.dps = slime_mould::mould::dps::turret_pair(t, cards, &rules, &rr, r.depth);
         p.rate = slime_mould::mould::dps::turret_rate(t, cards, &rules);
         p.damage = d / p.rate.max(1e-3);
         p.range = t.numbers().0 * (1.0 + rules.range_card * cards.iter().filter(|&&c| c == rounds::Card::Range).count() as f32);

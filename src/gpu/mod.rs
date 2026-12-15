@@ -260,6 +260,9 @@ pub const WORLD_PLANTS: u32 = 64;
 pub const WORLD_KEEP: u32 = 128;
 /// The slime's births stop at `Settings::ceiling` (the shader's `CEIL`).
 pub const WORLD_CEIL: u32 = 256;
+/// Thrown slime slides along rock (`Engine::fling_slide`; the shader's
+/// `SLIDE`).
+pub const WORLD_SLIDE: u32 = 512;
 /// Words a pile takes in the `piles` buffer (engine.wgsl's `Pile`: eight
 /// until 11-21, then `covered` and three spare for the birth ceiling;
 /// twelve until 12-05, then `dread` and three spare).
@@ -2435,6 +2438,9 @@ pub struct Engine {
     pub shield_live: bool,
     pub plants: bool,
     pub fire_on: bool,
+    /// The flora's plant words 36-39 (`set_flora`; all 0 off, as the CPU
+    /// twin tests run), kept so a re-upload of the plants keeps them.
+    pub flora: [u32; 4],
     /// The dish has trees (`BigDish::tree`; `treeburn` runs, fire or not).
     pub trees: bool,
     /// Setting runs (`set_scar` over 0 with the crust and the scar), so the
@@ -2462,6 +2468,22 @@ pub struct Engine {
     /// a garden), set with each step's params: it counts the slime before
     /// births (`capcount`).
     pub ceiling_on: bool,
+    /// **Thrown slime slides along rock** (owner's card 2026-12-12 08:41Z,
+    /// "Rock blocks, throws go down tunnel"; the shader's `SLIDE`): a flung
+    /// walker (not a lump's member) whose next step meets rock, a wall or
+    /// the edge turns by the least of half a radian, one or a right angle
+    /// either way that is open and flies on, so a throw in a cave goes on
+    /// down the tunnel; until then it stopped there and took a random
+    /// heading, as it still does with this off or no way open. The Larder
+    /// world turns it on (`GpuWorld::of`); the CPU (`BigDish`) has no twin,
+    /// so a bare engine leaves it off for the twin tests.
+    pub fling_slide: bool,
+    /// **Rock blocks this burst** (`squad::Burst::sight`, fine cells; 0
+    /// none): `burst` and `fling_pass` write it into the strike row's last
+    /// word as -(`sight` + 1), so the `hit`, `kill` and `fling` passes take
+    /// only what the centre or a unit within `sight` of it can see.
+    /// `GpuWorld::burst_passes` sets it round a shield's passes.
+    pub sight: f32,
     pub tends: Vec<[u32; 8]>,
     pub ntend: u32,
     /// The Larder World (engine.wgsl's bindings 34-41): ground bits, crystal
@@ -2808,6 +2830,7 @@ impl Engine {
             sorter: None,
             plants: !d.plant.is_empty(),
             fire_on: !d.fire.is_empty(),
+            flora: [0; 4],
             trees: d.tree.iter().any(|&t| t & 0xFF != 0),
             setting: false,
             plant_every: d.p.plant_every.max(1) as u64,
@@ -2817,6 +2840,8 @@ impl Engine {
             scorched: false,
             garden: false,
             ceiling_on: false,
+            fling_slide: false,
+            sight: 0.0,
             tends: Vec::new(),
             ntend: 0,
             ground,
@@ -2997,7 +3022,9 @@ impl Engine {
         self.dish.food_field = d.food_field.clone();
         assert_eq!(d.plant.is_empty(), !self.plants, "a dish with this engine's plants");
         if self.plants {
-            self.queue.write_buffer(&self.news, self.plant_at, &u32_bytes(&plant_words(d)));
+            let mut w = plant_words(d);
+            w[36..40].copy_from_slice(&self.flora);
+            self.queue.write_buffer(&self.news, self.plant_at, &u32_bytes(&w));
         }
         assert_eq!(d.crust.is_empty(), self.crust_at == 0, "a dish with this engine's crust");
         if self.crust_at > 0 {
@@ -3150,6 +3177,9 @@ impl Engine {
         }
         if self.ceiling_on {
             world |= WORLD_CEIL;
+        }
+        if self.fling_slide {
+            world |= WORLD_SLIDE;
         }
         b.extend(u32_bytes(&[world, self.npiles, self.npc, self.grid]));
         b.extend(f32_bytes(&[t.crystal_charge, s.crystal_eat, s.crystal_flow, s.crystal_regrow, s.wet_step, s.wall_bite, s.wall_scent, t.wall_hp]));
@@ -3823,6 +3853,27 @@ impl Engine {
         self.discs(shared, discs, 1);
     }
 
+    /// **Burns heal in stages** (2026-12-12, the owner's card, thread "Make
+    /// flora a living ecosystem"): plant words 36-39 for engine.wgsl's
+    /// `plant`. `regrow` the chance a plant step that a burnt cell grown
+    /// back as pioneer grass takes back its old kind beside it (0: burns
+    /// stay as before). GPU only (the owner's card 11-17 19:21Z); off
+    /// unless the game asks, so the CPU twin tests run the old rule.
+    /// Written only when it changes.
+    pub fn set_flora(&mut self, regrow: f32) {
+        if !self.plants {
+            return;
+        }
+        // Burns come back from the roots only with the regrowth on.
+        let (sprout, quick, age) = if regrow > 0.0 { (FLORA_RESPROUT, FLORA_PIONEER_PACE, FLORA_AGE) } else { (0.0, 0.0, 0.0) };
+        let w = [regrow.max(0.0).to_bits(), sprout.to_bits(), quick.to_bits(), age.to_bits()];
+        if w == self.flora {
+            return;
+        }
+        self.flora = w;
+        self.queue.write_buffer(&self.news, self.plant_at + 4 * 36, &u32_bytes(&w));
+    }
+
     /// Treads the plants within `r` dish cells of (`x`, `y`) (dish cells)
     /// down to `to`, each `(x, y, r, to)`, keeping their kind: the ground
     /// still soldiers hold (`Game::trample`, 11-24), a firebreak of short
@@ -4356,7 +4407,10 @@ impl Engine {
         self.cycles = true;
         self.scorched |= steps > 0;
         self.write_params(s, Hand::default(), 0);
-        self.queue.write_buffer(&self.params, STRIKE_AT as u64, &f32_bytes(&[x * k, y * k, r * k, alarm, alarm_r * k, crater_r * k, steps as f32, germ_r * k]));
+        // Rock blocks it (`sight`): the last word -(sight + 1), which no
+        // germ uses (`burst_passes` lays the germ with a burst of its own).
+        let last = if self.sight > 0.0 { -(self.sight + 1.0) } else { germ_r * k };
+        self.queue.write_buffer(&self.params, STRIKE_AT as u64, &f32_bytes(&[x * k, y * k, r * k, alarm, alarm_r * k, crater_r * k, steps as f32, last]));
         // `hit` covers only the rows its disc reaches (engine.wgsl's
         // `rows_from`, 12-02): a row more than the shader's reach here.
         let rows = self.disc_rows(&[(y * k, (r * k).max(alarm_r * k).max(crater_r * k))]);
@@ -4430,7 +4484,13 @@ impl Engine {
         }
         self.write_params(s, Hand::default(), 0);
         // The strike row as the `fling` pass reads it: `kalarm` holds `inv`.
-        let (head, pushed) = push.map_or((0.0, 0.0), |a| (a, 1.0));
+        // Rock blocks it (`sight`, a radial throw only): the last word
+        // -(sight + 1), which the pass reads as a radial throw.
+        let (head, pushed) = match push {
+            Some(a) => (a, 1.0),
+            None if self.sight > 0.0 => (0.0, -(self.sight + 1.0)),
+            None => (0.0, 0.0),
+        };
         self.queue.write_buffer(&self.params, STRIKE_AT as u64, &f32_bytes(&[x * k, y * k, r * k, inv, rr * k, head, steps as f32, pushed]));
         self.run(shared, &[(FLING, self.n.div_ceil(256))]);
     }
@@ -5205,6 +5265,22 @@ pub fn plant_words(d: &BigDish) -> Vec<u32> {
     w[35] = TREE_LIGHT.to_bits();
     w
 }
+
+/// Burnt ground's roots (`set_flora`, plant words 37-38): once the fire is
+/// out a burnt cell greens again from this much grass, not only from its
+/// rim, and young grass on the ash grows this much quicker (1: twice as
+/// quick). Without it a burn stayed bare all game (12-11 film, planet 1
+/// seed 1: a lit meadow still bare at 2:00): spread from the rim moves
+/// about two cells a minute.
+pub const FLORA_RESPROUT: f32 = 0.01;
+pub const FLORA_PIONEER_PACE: f32 = 1.0;
+/// The chance a plant step that the young grass on a burn ages a 255th
+/// (plant word 39): full, and so free to turn back, in about 5 minutes at
+/// 15 plant steps a second. Until then it is green and doesn't catch, so a
+/// burn is a firebreak for that long. At 3 minutes (0.094, 12-12 film,
+/// planet 1 seed 1) the first of a big burn turned back while the fire
+/// still ran round it, and fronts ran back over it from 5:00.
+pub const FLORA_AGE: f32 = 0.057;
 
 /// A burning tree holds its trunk's cell at this heat (fire's 0-1), so a
 /// grove burns as a line of torches and lights the plants round it.

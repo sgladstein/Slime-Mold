@@ -269,6 +269,59 @@ pub fn turret_estimate(t: &Turret, cards: &[Card], rules: &Rules, rr: &RoundRule
     turret_estimate_cal(t, cards, rules, rr, dials(depth, Fight::Stand))
 }
 
+/// **A turret's two numbers, near and far** (the owner, 2026-12-12
+/// 06:14Z: "the turret guns should be better to buy in the store. they
+/// are almost always lower dps than the starter"). `turret_estimate`
+/// counts a shot's struck area at a close target, so it read every
+/// bought family but the Repeater and Flak under the Sentry the run
+/// starts with, the Mortar at a quarter and the Sprayer at an eighth; in
+/// the range box (each family's planet-1 average alone, still slime 10
+/// and 30 cells off, two seeds, 20 s; `Reports/turret-dps-2026-12-12/`)
+/// the lobbers, sprayers and hunters killed 5 to 14 times a Sentry at 30
+/// cells and less than it at 10. So the shop shows both: each the
+/// formula's number scaled by its family's measured kills against the
+/// Sentry's near (`TURRET_FIT`) over the formula's own ratio, so cards
+/// and rolls still move it as before and the Sentry's near is the old
+/// number.
+pub fn turret_pair(t: &Turret, cards: &[Card], rules: &Rules, rr: &RoundRules, depth: u32) -> Dps {
+    let base = turret_estimate(t, cards, rules, rr, depth);
+    let (near, far) = turret_fit(t.family);
+    let (dr, drr) = (Rules::default(), RoundRules::default());
+    let own = |f| turret_estimate(&Turret::average(f), &[], &dr, &drr, depth);
+    let ratio = own(t.family) / own(super::turrets::Family::Sentry).max(1e-6);
+    let k = 1.0 / ratio.max(1e-6);
+    Dps { stand: base * near * k, close: Some(base * far * k) }
+}
+
+/// Each family's planet-1 average's kills a second in the range box,
+/// over the Sentry's at 10 cells: (10 cells, 30 cells). Still slime
+/// (`Spec::dummy`), the squad holding fire, two seeds, 20 s each, on the
+/// software GPU, 2026-12-12 (`rangebox::probe_turret_families`, its
+/// output in the report). The Sentry reaches 24 cells, so its 30 is the
+/// body's near edge. The Picket and the Fan measured again after their
+/// rates were lifted (12-12: Picket 0.45 to 1.0, Fan 1.5 to 2.0); the
+/// Picket at 40 cells killed 3.0 a second to the Sentry's 0.25.
+const TURRET_FIT: [(super::turrets::Family, f32, f32); 11] = {
+    use super::turrets::Family::*;
+    [
+        (Sentry, 1.00, 0.29),
+        (Repeater, 1.71, 0.70),
+        (Picket, 1.00, 0.18),
+        (Flak, 1.26, 0.49),
+        (Mortar, 0.26, 1.98),
+        (Bombard, 0.63, 4.03),
+        (Howitzer, 0.34, 1.55),
+        (Sprayer, 0.40, 1.40),
+        (Fan, 1.15, 0.57),
+        (Hunter, 0.46, 1.77),
+        (Lancer, 0.23, 1.41),
+    ]
+};
+
+fn turret_fit(f: super::turrets::Family) -> (f32, f32) {
+    TURRET_FIT.iter().find(|x| x.0 == f).map_or((1.0, 0.29), |x| (x.1, x.2))
+}
+
 /// `turret_estimate` with each part scaled by `cal`.
 fn turret_estimate_cal(t: &Turret, cards: &[Card], rules: &Rules, rr: &RoundRules, cal: Cal) -> f32 {
     let sc = SCALE;
@@ -377,6 +430,25 @@ mod tests {
         assert!((extra - blast).abs() < 0.05 * blast.max(1.0), "needle blast adds {extra}, a blast {blast}");
         let pierced = est(&g, &[Card::Pierce, Card::Blast]) - est(&g, &[Card::Pierce]);
         assert!((pierced - 2.0 * blast).abs() < 0.05 * blast.max(1.0), "pierced blast adds {pierced}");
+    }
+
+    /// **Near and far** (12-12): the Sentry's near is its old number; a
+    /// Mortar reads under it near and far over it at range, as the range
+    /// box measured; a Rate card still moves both.
+    #[test]
+    fn a_turret_reads_near_and_far_as_the_box_measured() {
+        use super::super::turrets::Family;
+        let (rules, rr) = (Rules::default(), RoundRules::default());
+        let sentry = Turret::average(Family::Sentry);
+        let s = turret_pair(&sentry, &[], &rules, &rr, 1);
+        assert!((s.stand - turret_estimate(&sentry, &[], &rules, &rr, 1)).abs() < 1e-3);
+        let m = turret_pair(&Turret::average(Family::Mortar), &[], &rules, &rr, 1);
+        assert!(m.stand < s.stand && m.close.unwrap() > 4.0 * s.close.unwrap(), "mortar {m:?} sentry {s:?}");
+        for f in Family::ALL {
+            assert!(TURRET_FIT.iter().any(|x| x.0 == f), "{f:?} has a fit");
+        }
+        let fast = turret_pair(&sentry, &[Card::Rate], &rules, &rr, 1);
+        assert!(fast.stand > s.stand && fast.close.unwrap() > s.close.unwrap());
     }
 
     /// A turret's estimate (the review of 11-28) on the gun's terms: the

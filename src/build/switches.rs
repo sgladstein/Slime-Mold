@@ -366,14 +366,17 @@ pub const SWITCHES: &[Switch] = &[
     // The owner, 12-06 05:56Z: "an experiment to go back ... to the old
     // rock". One row for the whole pre-height rock, beside the 12-05 rows
     // that each turn one part back to 12-04.
+    // Its middle choice (the mountains look, 12-12): the rock before its
+    // foot, so today's mountains can be played against the 12-11 ones
+    // without a row of their own (`MOST_OFF`).
     Switch {
         key: "old_rock",
         label: "Old rock",
-        choices: &[OFF, on(&[("win:slab_rock", "1")])],
+        choices: &[OFF, Choice { name: "no foot", keys: &[("win:bare_rock", "1")] }, on(&[("win:slab_rock", "1")])],
         default: "off",
         lane: Lane::Look,
         since: "2026-12-06",
-        sees: "On: rock as before the 12-04 height work (PRs #1171 and #1180), flat slabs of one low height in the old straight outlines, no cliffs, rock allowed in water, and the land no longer climbing toward it; the land's own hills, valleys and rivers stay. While it is on, the Rock shapes, Cliffs and Rock in water rows wait",
+        sees: "No foot (12-12): the ranges as they were on 12-11, with no valleys cut by water, the land not climbing into the rock, no notches where gullies leave it and no scree at its foot. On: rock as before the 12-04 height work (PRs #1171 and #1180), flat slabs of one low height in the old straight outlines, no cliffs, rock allowed in water, and the land no longer climbing toward it; the land's own hills, valleys and rivers stay. While it is on, the Rock shapes, Cliffs and Rock in water rows wait",
         why_off: "The owner's ask (12-06 05:56Z) to play the old rock again; off is today's rock, ranges with real height",
     },
     // The owner, 12-11 22:53Z: the shield "should be not relate to damage

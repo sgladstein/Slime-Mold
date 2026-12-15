@@ -2,9 +2,10 @@
 title: Height (the planets' relief)
 kind: mechanism
 status: open
-updated: 2026-12-06
+updated: 2026-12-12
 sources:
   - Reports/cliffs-from-above-2026-12-04/README.md
+  - Reports/mountains-look-2026-12-12/README.md
   - Reports/planet-cliffs-2026-12-04/README.md
   - Reports/planet-crags-2026-12-04/README.md
   - Reports/planet-height-2026-12-04/README.md
@@ -97,10 +98,12 @@ Cliffs on open land (`levelgen::scarps`): escarpments in the land's own height. 
 - The steep rock's chutes and the talus at a formation's foot (`terrain_top`, `ground_cell`) are not timed on the 1070.
 - Faces on the core world and highlands run several cells wide where the land under them is gentle (the step's width is its height band over the land's slope); at zoom 3 every face reads as a thin line with its shadow.
 - Trees and boulders as map things, water flow and wakes: their own threads.
+- The look (review 2026-12-12): rock reads as smooth putty at zoom 6-12 and sits on the land with no foot; a mock-up of stream-power valleys in `crags` plus relief light and chutes in the view reads as mountains; which to build first is on the owner's card ([review](../../Reports/mountains-look-2026-12-12/README.md)). The owner then said the rock looked placed on top, even floating; three review rounds traced that to an offset outline shadow, a crisp lit rim and ground running unchanged to the edge, and a mock with no offset shadow, value tied to the ground, a land apron and a gravel foot reads as grounded. Built the same day (on by default, `old_rock`'s "no foot" plays the 12-11 rock): valleys cut by water in `crags`, the land's apron, notches where gullies leave the rock and `Map::scree` (`levelgen::foot`; not in the caves), read by the view from open ground's byte 1, because `terrain()` reaches only about half a cell past the rock's edge. Then the reviewers' last three: rock takes the planet's sun and sky colour like the ground (at 60%), its slope and value ease in over 4 cells from the edge, the long shadow is sharp at the foot and softer far out (`SKY_PEN`) with a contact shade round every foot, and the map's own soft rock (a nest's ring, hedges, gates) is drawn as rock with boulders, not as a laid wall (`draw::SOFT_ROCK`).
 
 ## Sources
 
 - [Cliffs from above](../../Reports/cliffs-from-above-2026-12-04/README.md) (2026-12-04).
+- [Mountains look review](../../Reports/mountains-look-2026-12-12/README.md) (2026-12-12).
 - [Cliffs on open land](../../Reports/planet-cliffs-2026-12-04/README.md) (2026-12-04).
 - [Cliffs, one attempt](../../Reports/rock-ranges-2026-12-05/cliffs/README.md) (2026-12-05).
 - [Rock formations](../../Reports/planet-crags-2026-12-04/README.md) (2026-12-04).

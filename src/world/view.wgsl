@@ -391,10 +391,13 @@ const CHAR_RGB: vec3<f32> = vec3<f32>(25.0, 24.0, 23.0);
 // and the char in the same 16 reads. Before (18:20Z to 21:30Z) the plants
 // were mixed into each cell's material through a 3 x 3 Gaussian and
 // blended between cells: soft blobs with no texture.
-struct PlantPx { d: vec4<f32>, heat: f32, char: f32, fresh: f32 }
+// `young` (2026-12-12, burns heal in stages) is the density-weighted sum
+// of the kind word's pioneer bit (a burn growing back, engine.wgsl
+// `PK_PIONEER`), read from the same word as the kind: no extra read.
+struct PlantPx { d: vec4<f32>, heat: f32, char: f32, fresh: f32, young: f32 }
 fn plant_px(x: f32, y: f32) -> PlantPx {
     var o: PlantPx;
-    o.d = vec4<f32>(0.0); o.heat = 0.0; o.char = 0.0; o.fresh = 0.0;
+    o.d = vec4<f32>(0.0); o.heat = 0.0; o.char = 0.0; o.fresh = 0.0; o.young = 0.0;
     if (P.plant_at == 0u) { return o; }
     let fx = x - 0.5; let fy = y - 0.5;
     let ix = i32(floor(fx)); let iy = i32(floor(fy));
@@ -405,8 +408,10 @@ fn plant_px(x: f32, y: f32) -> PlantPx {
             let c = cidx(ix - 1 + q, iy - 1 + j);
             let d = plant_d(c);
             if (d > 0.0) {
-                let k = plant_k(c);
+                let kw = pblock(1u, c);
+                let k = kw & 3u;
                 o.d += w * d * vec4<f32>(f32(k == 0u), f32(k == 1u), f32(k == 2u), f32(k == 3u));
+                o.young += w * d * f32((kw >> 10u) & 1u);
             }
             let hc = plant_heat(c);
             o.heat += w * hc;
@@ -501,11 +506,12 @@ struct Crown { a: f32, lit: f32, tone: f32, dome: f32, at: vec2<f32>, sh: f32 }
 // each crown's shadow falls from it, away from the light, in its own
 // radius: a plant that stands up off the ground (`sh` in `Crown`, the
 // share of the point in a crown's shadow).
-struct Form { s: f32, r0: f32, stretch: f32, lobe: f32, relief: f32, shape: u32, clump: f32, col: vec3<f32>, wet: f32, tip: vec3<f32>, fall: f32 }
+struct Form { s: f32, r0: f32, stretch: f32, lobe: f32, relief: f32, shape: u32, clump: f32, col: vec3<f32>, wet: f32, tip: vec3<f32>, fall: f32, dense: f32 }
 // `lobe` ruffles each crown's outline (five to eight lobes, so a grass tuft is
 // spiky and a tree's crown leafy, not a pebble: the first cut's round
 // domes read as cobbles, and seven deep lobes on every tuft as stars);
-// `relief` is how strongly its dome is lit.
+// `relief` is how strongly its dome is lit. `dense` (0-1) is how much the
+// clumps follow the kind's own density instead of their noise.
 // sin(n theta + phi) for the unit vector u = (cos theta, sin theta).
 fn lobe_wave(u: vec2<f32>, n: u32, phi: f32) -> f32 {
     let u2 = vec2<f32>(u.x * u.x - u.y * u.y, 2.0 * u.x * u.y);
@@ -569,6 +575,12 @@ fn crowns(x: f32, y: f32, fm: Form, dk: f32, seed: f32) -> Crown {
                 if (fm.wet > 0.0) {
                     let mo = plant_moist(i32(floor(ctr.x * s)), i32(floor(ctr.y * s * fm.stretch)));
                     g = mix(g, smoothstep(0.55, 0.95, mo) + 0.3 * (g - 0.5), fm.wet);
+                }
+                // Clumps where the stand is thick (the Barrens' scrub bands,
+                // 12-12): scrub is held to half the soil (`plants::KIND`),
+                // so 0.2-0.45 is its range.
+                if (fm.dense > 0.0) {
+                    g = mix(g, smoothstep(0.2, 0.45, dk) + 0.3 * (g - 0.5), fm.dense);
                 }
                 r *= mix(1.0, 1.45 * smoothstep(0.3, 0.7, g + 0.5 * (dk - 0.5)), fm.clump);
             }
@@ -1662,7 +1674,7 @@ const TREE_CANDS: u32 = 8u;
 fn flora_form(fl: u32, k: u32) -> Form {
     // Flora 0 (meadow), and every kind a flora leaves alone.
     var f: Form;
-    f.stretch = 1.0; f.shape = 0u; f.clump = 0.0; f.col = plant_rgb(k); f.wet = 0.0; f.tip = vec3<f32>(0.0); f.fall = 0.0;
+    f.stretch = 1.0; f.shape = 0u; f.clump = 0.0; f.col = plant_rgb(k); f.wet = 0.0; f.tip = vec3<f32>(0.0); f.fall = 0.0; f.dense = 0.0;
     // Meadow (planet 1's own trait, Look C 2026-11-20: at zoom 6 its even
     // tufts read as green felt, one tone from shore to shore): the tufts
     // gather into patches, thickest along the water (the moisture field),
@@ -1691,8 +1703,13 @@ fn flora_form(fl: u32, k: u32) -> Form {
         // olive with sun-bleached straw tips and a shadow down-light, so
         // it stands up off the dust; the oasis grass's blades bleach at
         // their tops, and palms cast a shadow too.
+        // The scrub's clumps follow its density (`dense`, 12-12): the
+        // world's generator lays the Barrens' scrub in bands along the land
+        // (`levelgen::ecology::banded`), and the clump noise alone broke
+        // each band into dotted beads (a looser clump, 0.3, kept the bands
+        // but drew them as a scatter of small bushes at zoom 12).
         if (k == 0u) { f.shape = 1u; f.s = 0.55; f.r0 = 0.7; f.relief = 0.3; f.col = vec3<f32>(52.0, 58.0, 38.0); f.tip = vec3<f32>(96.0, 92.0, 60.0); f.clump = 0.4; f.fall = 0.5; }
-        else if (k == 3u) { f.shape = 2u; f.s = 1.3; f.r0 = 0.68; f.lobe = 0.45; f.relief = 0.8; f.clump = 0.8; f.col = vec3<f32>(46.0, 44.0, 30.0); f.tip = vec3<f32>(112.0, 98.0, 62.0); f.fall = 0.55; }
+        else if (k == 3u) { f.shape = 2u; f.s = 1.3; f.r0 = 0.68; f.lobe = 0.45; f.relief = 0.8; f.clump = 0.8; f.dense = 0.75; f.col = vec3<f32>(46.0, 44.0, 30.0); f.tip = vec3<f32>(112.0, 98.0, 62.0); f.fall = 0.55; }
         else if (k == 1u) { f.shape = 2u; f.s = 1.6; f.lobe = 0.35; f.col = vec3<f32>(30.0, 48.0, 30.0); f.fall = 0.6; }
     } else if (fl == 2u) {
         // Fen: wet moss hummocks, dark olive-brown with yellow-green tips,
@@ -1753,6 +1770,14 @@ fn flora_form(fl: u32, k: u32) -> Form {
 // biome; under and round a wood the grass gives way to its floor, fallen
 // leaves with moss in the deep shade and ferns at its edge, where light
 // comes in from the side.
+// The pioneer flush on a burn growing back (2026-12-12): how thick its
+// flowers stand against a drift's, and its two colours.
+const FLUSH_FLOWERS: f32 = 0.85;
+const FLUSH_WHITE: vec3<f32> = vec3<f32>(214.0, 210.0, 194.0);
+const FLUSH_YELLOW: vec3<f32> = vec3<f32>(204.0, 184.0, 74.0);
+// Burnt ground growing back is a fresher, lighter green, by its share of
+// the plants here (the albedo of the plants is multiplied by this).
+const YOUNG_TINT: vec3<f32> = vec3<f32>(1.22, 1.42, 0.92);
 // A wildflower kind's petals by biome and drift (`k` 0-3): never the
 // crystals' cyan, the slime's gold or the fire's orange-red.
 fn flower_rgb(fl: u32, k: u32) -> vec3<f32> {
@@ -1786,15 +1811,22 @@ fn flower_rgb(fl: u32, k: u32) -> vec3<f32> {
 }
 // The flowers at (x, y): their colour and cover. `grass` is the meadow
 // kind's density there, `open` how far from any wood's floor.
-fn flowers_at(x: f32, y: f32, grass: f32, open: f32) -> vec4<f32> {
+// `young` (0-1) is the share of the grass here that is a burn growing
+// back (2026-12-12): it flowers as a pioneer flush, white and yellow (not
+// pink: the core planet's hue), denser than a drift, whatever the drifts'
+// noise says, so a burn's age reads from the map.
+fn flowers_at(x: f32, y: f32, grass: f32, open: f32, young: f32) -> vec4<f32> {
     if (P.flora == 6u || P.flora == 7u || grass < 0.05) { return vec4<f32>(0.0); }
     let p = vec2<f32>(x, y);
     // Drifts: a slow noise, each drift of one kind (a second, slower one).
     let drift = smoothstep(0.52, 0.66, vnoise(p * 0.055 + 31.0) + 0.15 * (plant_moist(i32(x), i32(y)) - 0.5));
-    let want = drift * smoothstep(0.1, 0.45, grass) * open * select(1.0, 0.35, P.flora == 1u);
+    let drifts = drift * smoothstep(0.1, 0.45, grass) * open * select(1.0, 0.35, P.flora == 1u);
+    let flush = young * smoothstep(0.15, 0.5, grass) * open * FLUSH_FLOWERS;
+    let want = max(drifts, flush);
     if (want <= 0.01) { return vec4<f32>(0.0); }
     let kind = u32(clamp(floor(vnoise(p * 0.021 + 91.0) * 5.0 - 0.5), 0.0, 3.0));
     var col = flower_rgb(P.flora, kind);
+    if (flush > drifts) { col = select(FLUSH_WHITE, FLUSH_YELLOW, vnoise(p * 0.13 + 57.0) > 0.55); }
     // On dry grass (straw, from team A's grass by moisture) white and
     // yellow heads vanish, so dry meadow and valley grow poppy red and
     // cornflower blue instead, as dry field edges do.
@@ -1879,7 +1911,7 @@ fn wood_floor(x: f32, y: f32, fl: f32) -> vec4<f32> {
     if (fd > 0.02) {
         var ff: Form;
         ff.s = 1.1; ff.r0 = 0.62; ff.stretch = 1.0; ff.lobe = 0.55; ff.relief = 0.7; ff.shape = 2u; ff.clump = 0.0;
-        ff.col = vec3<f32>(0.0); ff.wet = 0.0; ff.tip = vec3<f32>(0.0); ff.fall = 0.4;
+        ff.col = vec3<f32>(0.0); ff.wet = 0.0; ff.tip = vec3<f32>(0.0); ff.fall = 0.4; ff.dense = 0.0;
         let cr = crowns(x, y, ff, fd * 1.6, 433.0);
         let fern = select(vec3<f32>(52.0, 84.0, 40.0), vec3<f32>(40.0, 74.0, 46.0), P.flora == 4u) * cr.lit * (0.85 + 0.3 * cr.tone);
         col = mix(col * (1.0 - 0.4 * cr.sh), fern, cr.a);
@@ -2206,7 +2238,7 @@ const FEN_SHALLOW: vec3<f32> = vec3<f32>(36.0, 50.0, 38.0);
 // a ripple's crest takes of it.
 const WATER_BED: vec3<f32> = vec3<f32>(24.0, 46.0, 50.0);
 const WATER_SKY: vec3<f32> = vec3<f32>(0.6, 0.75, 1.1);
-const WATER_RIPPLE: f32 = 15.0;
+const WATER_RIPPLE: f32 = 10.0;
 fn wet_rgb() -> vec3<f32> { return select(WET_RGB, FEN_WET_RGB, P.flora == 2u); }
 fn deep_rgb() -> vec3<f32> { return select(DEEP_RGB, FEN_DEEP_RGB, P.flora == 2u); }
 // Weathered grey-brown, its value between rock and soft rock: gold is
@@ -5430,7 +5462,13 @@ fn soil_detail(x: f32, y: f32, bare: f32) -> vec4<f32> {
         var sky = WATER_SKY;
         if (P.sky != 0u) { sky = planet_sky(P.flora); }
         let open = smoothstep(0.1, 0.6, depth);
-        let zf = smoothstep(3.0, 7.0, P.look_zoom) * open;
+        // The ripples' crests fade in by their size in drawn pixels (12-12,
+        // Scott 05:04Z: "at some zooms it looks like it is writhing and
+        // flashing"): a crest's band repeats every 1.85 cells, so by the
+        // look zoom (3 to 7) they were 4-6 pixels apart at zoom 3 and,
+        // below 100% World detail, fewer, and aliased into crawling moire
+        // as the surface drifted. Now from 4.5 to 9 drawn pixels a cell.
+        let zf = smoothstep(4.5, 9.0, P.zoom) * open;
         let fl = flow_at(x, y);
         let bank_on = WATER_FOAM > 0.0 && depth < 0.5 && P.look_zoom > 2.0;
         let surf = water_surface(p, fl, zf > 0.0, bank_on);
@@ -5458,7 +5496,7 @@ fn soil_detail(x: f32, y: f32, bare: f32) -> vec4<f32> {
         if (bank_on) {
             let edge = 1.0 - smoothstep(0.05, 0.5, depth);
             let runs = 0.35 + 0.65 * min(length(fl) / FLOW_FULL, 1.0);
-            fleck = smoothstep(0.45, 0.72, surf.z) * edge * runs * smoothstep(2.0, 4.0, P.look_zoom) * WATER_FOAM;
+            fleck = smoothstep(0.45, 0.72, surf.z) * edge * runs * smoothstep(4.0, 7.0, P.zoom) * WATER_FOAM;
         }
         if (w.w >= 0.999) {
             want = mix(water, WATER_FOAM_RGB, fleck);
@@ -5664,6 +5702,14 @@ fn planet_rise(fl: u32) -> f32 {
 const SKY_STEPS: i32 = 16;
 const SKY_STEP: f32 = 0.85;
 const SKY_SHADE: f32 = 0.5;
+// The long shadow's soft edge, cells across, `x + y d` at `d` cells from
+// what casts it: sharp at the rock's foot, softer far out, as a real
+// shadow is (the mountains look's reviews, 12-12: "contact-hardening,
+// sharp at the foot, 2-3 cells soft far out"). It was 1.2 of height over
+// the sun's rise everywhere, a soft edge 3.4 cells across under the
+// meadow's sun and 10 under the barrens' low one, so rock's shadow came
+// away from its foot in a blur and the rock read as floating.
+const SKY_PEN: vec2<f32> = vec2<f32>(0.5, 0.2);
 // The caves (`cave_light`): the dark between lights, a crystal's pool by
 // its charge (cyan, a few of its radii wide), and the warm glow of the
 // slime's trail where it lies; rock's top in the dark, and how much of the
@@ -5740,9 +5786,9 @@ fn sky_ray(c: vec2<f32>, i0: i32, i1: i32) -> f32 {
             // land, partway up the step, the cells' rays caught the face
             // at different heights and the shadow fell in streaks).
             let up = max(land_of(g), land_c(qx + i32(round(ld.x)), qy + i32(round(ld.y))));
-            sh = max(sh, clamp((up - l0 - d * rise) / 1.2, 0.0, 1.0) * (1.0 - 0.025 * f32(i)));
+            sh = max(sh, clamp((up - l0 - d * rise) / (rise * (SKY_PEN.x + SKY_PEN.y * d)), 0.0, 1.0) * (1.0 - 0.025 * f32(i)));
         } else if (th > 0.0) {
-            sh = max(sh, clamp((th + land_of(g) - l0 - d * rise) / 1.2, 0.0, 1.0) * (1.0 - 0.025 * f32(i)));
+            sh = max(sh, clamp((th + land_of(g) - l0 - d * rise) / (rise * (SKY_PEN.x + SKY_PEN.y * d)), 0.0, 1.0) * (1.0 - 0.025 * f32(i)));
         }
         i += 1;
     }
@@ -6029,7 +6075,11 @@ fn flow_at(x: f32, y: f32) -> vec2<f32> {
 // holds a whole number of them: `water_t` wraps there).
 // The sun's glint on the ripples' crests and the bank's foam (its
 // strength and colour), `soil_detail`'s water.
-const WATER_GLINT: f32 = 15.0;
+// The sun's glints on the crests: 0 since 12-12 (Scott, twice: "too
+// shimmery", then "writhing and flashing"); each glint is a short piece of
+// a crest's top that winks on and off as the two layers cross-fade, so at
+// any strength they read as flashing.
+const WATER_GLINT: f32 = 0.0;
 const WATER_FOAM: f32 = 0.7;
 const WATER_FOAM_RGB: vec3<f32> = vec3<f32>(78.0, 92.0, 94.0);
 const WATER_WIND: vec2<f32> = vec2<f32>(0.11, -0.06);
@@ -6156,8 +6206,13 @@ fn shaded(x: f32, y: f32, e: f32) -> vec3<f32> {
     // the film). Before, `exp(-30 th)` left 40% of it at th 0.03, and the
     // plants took the per-fine-cell `vis` alone, 1 under any thin film.
     let under = 1.0 - smoothstep(0.004, 0.05, th_here);
-    let sd = soil_detail(x, y, exp(-30.0 * th_here) * under * m.vis);
+    // Scree at the rock's foot (`scree_over`), on the bare soil only: the
+    // soil's own detail (plates, cracks, ripples) fades under it, as under
+    // the film, so the gravel covers the ground rather than tinting it.
+    let scr = scree_at(x, y) * under * m.vis;
+    let sd = soil_detail(x, y, exp(-30.0 * th_here) * under * m.vis * (1.0 - 0.9 * smoothstep(0.0, 0.6, scr)));
     m.albedo = (m.albedo + sd.yzw) * sd.x;
+    if (scr > 0.004) { m.albedo = scree_over(m.albedo, x, y, scr); }
     // The barrens' trait (Look C, 2026-11-20): the slime's trail scuffs the
     // dust, so the lanes its threads run along stay on the bare ground as
     // pale worn tracks with the hardpan's seams rubbed out, fading as the
@@ -6253,6 +6308,9 @@ fn shaded(x: f32, y: f32, e: f32) -> vec3<f32> {
                 dp *= (1.0 - WATER_THIN * ws.x) * (1.0 - smoothstep(0.25, 0.6, ws.y));
             }
             pl = plant_layer(x, y, dp, hot);
+            let tot = max(dot(pp.d, vec4<f32>(1.0)), 1e-4);
+            let yf = clamp(pp.young / tot, 0.0, 1.0);
+            if (yf > 0.0) { pl.rgb *= mix(vec3<f32>(1.0), YOUNG_TINT, yf); }
         }
         if (P.flora == 4u && trk > 0.0) { pl.rgb = mix(pl.rgb, vec3<f32>(dot(pl.rgb, vec3<f32>(0.3, 0.55, 0.15))) * WILT_RGB, WILT * trk); }
         if (P.flora == 7u && trk > 0.0) { m.glow += CORE_FLORA_GLOW * pl.cover * gv * trk; }
@@ -6293,7 +6351,7 @@ fn shaded(x: f32, y: f32, e: f32) -> vec3<f32> {
         if (gv > 0.001 && pl.fc < 0.5) {
             let wf = wood_floor(x, y, tp.fl);
             if (wf.w > 0.0) { m.albedo = mix(m.albedo, wf.rgb, wf.w * gv); }
-            let fw = flowers_at(x, y, pp.d.x * (1.0 - smoothstep(0.25, 0.6, ws.y)), 1.0 - smoothstep(0.3, 0.9, tp.fl));
+            let fw = flowers_at(x, y, pp.d.x * (1.0 - smoothstep(0.25, 0.6, ws.y)), 1.0 - smoothstep(0.3, 0.9, tp.fl), clamp(pp.young / max(pp.d.x, 1e-4), 0.0, 1.0));
             if (fw.w > 0.0) { m.albedo = mix(m.albedo, fw.rgb, fw.w * gv); }
         }
         if (gv > 0.001 && (tp.cover > 0.0 || tp.sh > 0.0 || tp.ao > 0.0)) {
@@ -6863,6 +6921,8 @@ const TER_TALL: f32 = 32.0;
 // A rock top's steepest slope as the light sees it (height over cells):
 // a sheer face is a band a cell wide, lit or shaded, not black.
 const ROCK_SLOPE: f32 = 1.3;
+const MK_SLOPE: f32 = 2.6;
+const MK_EXAG: f32 = 1.5;
 // A cliff's face's slope at most, for its light (`terrain_top`).
 const FACE_SLOPE: f32 = 3.0;
 // The beds a slope or face of rock shows, fine cells of height apart, and
@@ -6878,6 +6938,18 @@ const TER_SHADOW: f32 = 0.35;
 // 0.45, so rock stands on the ground as the crystals do at play zoom.
 const TER_CAST: f32 = 1.6;
 const TER_SHADE: f32 = 0.55;
+const TER_CONTACT: f32 = 0.22;
+// The planet's soft rock drawn as rock (12-12): how far its outline is
+// pushed in and out (cells), and how steep its boulders swell.
+const SOFT_LUMP: f32 = 0.6;
+const SOFT_BOULDER: f32 = 1.5;
+// Boulders a noise cell across: 1 / this, cells (0.8, stones a cell across, read as crumpled foil at zoom 12).
+const SOFT_STONE: f32 = 0.5;
+// How much of the planet's light colour rock takes (`terrain_top`): its
+// stone already holds 40% of the ground's hue, and at the ground's full
+// grade the core world's rock went the magenta of its soil and the
+// highlands' a cold blue (first films, 12-12).
+const TER_GRADE: f32 = 0.6;
 // Rock's stone (`terrain_top`): the mottling's size in cells, and how dark
 // and wide (in the noise's units) its cracks are.
 const ROCK_MOTTLE: f32 = 2.5;
@@ -6916,7 +6988,13 @@ fn ter_pack(ix: i32, iy: i32) -> u32 {
     // health, so it changes as the wall hardens, a tenth at a time.
     // (Byte 2's low nibble is the wall's direction, read by `wall_dir`.)
     // A door's cells are its wall's stone (`door_over` draws the door).
-    else if (kind == WALL || kind == DOOR) { hard = (g >> 20u) & 15u; h = 0.6 + 2.6 * v + 0.2 * f32(hard) / 3.0; }
+    else if (kind == WALL || kind == DOOR) {
+        hard = (g >> 20u) & 15u;
+        h = 0.6 + 2.6 * v + 0.2 * f32(hard) / 3.0;
+        // The planet's own soft rock (`SOFT_ROCK`, level 15): a low rise
+        // of stone like rock's, lower as it is worn.
+        if (kind == WALL && hard == 15u) { h = 0.8 + 2.2 * v; }
+    }
     else { return 0u; }
     return 255u | (u32(min(h / TER_TALL, 1.0) * 255.0 + 0.5) << 8u) | ((kind | (hard << 4u)) << 16u) | (u32(val * 255.0 + 0.5) << 24u);
 }
@@ -7012,6 +7090,10 @@ fn ter_cell(p: u32) -> vec4<f32> {
     // wall hardening a tenth at a time crossfades from one to the next.
     // (A first cut only cooled the grey toward a blue slate; he found the
     // levels too alike, Reports/hardened-wall-look-2026-11-30/.)
+    // The planet's own soft rock (the map's hedges, a nest's ring, a
+    // cave's gate; `draw::SOFT_ROCK`): rock's stone a touch lighter (soft
+    // rock stands 60-72 at full health), darkening as it is worn.
+    if (kind == WALL && ((p >> 20u) & 15u) == 15u) { return vec4<f32>(vec3<f32>(62.0, 62.0, 60.0) * rock_tint() * mix(0.62, 1.08, v), h); }
     if (kind == WALL || kind == DOOR) {
         let hi = wall_rgb(hard);
         return vec4<f32>(mix(hi * 0.46, hi, v), h);
@@ -7034,13 +7116,13 @@ fn bcd(t: f32) -> vec4<f32> {
 
 // `rv`, `rg`: rock's rise as a cubic B-spline over the cells (open
 // cells 0) and its slope per cell, for the crags' faces (`terrain_top`).
-struct Ter { s: f32, grad: vec2<f32>, h: f32, albedo: vec3<f32>, wall: f32, wal: vec3<f32>, hd: f32, rv: f32, rg: vec2<f32>, face: f32 };
+struct Ter { s: f32, grad: vec2<f32>, h: f32, albedo: vec3<f32>, wall: f32, wal: vec3<f32>, hd: f32, rv: f32, rg: vec2<f32>, face: f32, soft: f32 };
 
 // The terrain field at world point (x, y): occupancy, its gradient (per
 // cell), and the solid cells' mean height and colour.
 fn terrain(x: f32, y: f32) -> Ter {
     var t: Ter;
-    t.s = 0.0; t.grad = vec2<f32>(0.0); t.h = 0.0; t.albedo = vec3<f32>(0.0); t.wall = 0.0; t.wal = vec3<f32>(0.0); t.hd = 0.0; t.rv = 0.0; t.rg = vec2<f32>(0.0); t.face = 0.0;
+    t.s = 0.0; t.grad = vec2<f32>(0.0); t.h = 0.0; t.albedo = vec3<f32>(0.0); t.wall = 0.0; t.wal = vec3<f32>(0.0); t.hd = 0.0; t.rv = 0.0; t.rg = vec2<f32>(0.0); t.face = 0.0; t.soft = 0.0;
     var hw = 0.0;
     let ux = x - 0.5; let uy = y - 0.5;
     let ix = i32(floor(ux)); let iy = i32(floor(uy));
@@ -7059,9 +7141,18 @@ fn terrain(x: f32, y: f32) -> Ter {
                 let c = ter_cell(p);
                 if (c.w > 0.0) {
                     t.h += w * c.w; t.albedo += w * c.xyz; hw += w;
-                    if (((p >> 16u) & 15u) == WALL || ((p >> 16u) & 15u) == DOOR) { t.wall += w; t.wal += w * c.xyz; t.hd += w * f32((p >> 20u) & 15u) / 3.0; }
-                    else if (((p >> 20u) & 15u) == 15u) { t.face += w; }
-                    else { t.rv += w * c.w; t.rg += c.w * vec2<f32>(dx[i] * wy[j], wx[i] * dy[j]); }
+                    let kk = (p >> 16u) & 15u;
+                    let hn = (p >> 20u) & 15u;
+                    // The planet's own soft rock (level 15) is drawn as rock
+                    // with its own rise (the mountains look, 12-12: as a
+                    // laid wall, level and beveled with an offset shadow,
+                    // a nest ring's arcs read as slabs stuck on the slime).
+                    if ((kk == WALL && hn != 15u) || kk == DOOR) { t.wall += w; t.wal += w * c.xyz; t.hd += w * f32(hn) / 3.0; }
+                    else if (kk == ROCK && hn == 15u) { t.face += w; }
+                    else {
+                        t.rv += w * c.w; t.rg += c.w * vec2<f32>(dx[i] * wy[j], wx[i] * dy[j]);
+                        if (kk == WALL) { t.soft += w; }
+                    }
                 }
             }
         }
@@ -7073,7 +7164,7 @@ fn terrain(x: f32, y: f32) -> Ter {
         let rk = t.albedo - t.wal;
         let wl = t.wall;
         if (wl > 0.0) { t.hd /= wl; }
-        t.h /= hw; t.wall = wl / hw; t.face /= hw;
+        t.h /= hw; t.wall = wl / hw; t.face /= hw; t.soft /= hw;
         if (wl > 0.0 && hw - wl > 0.0) {
             let js = smoothstep(0.5 - 1.5 / P.zoom, 0.5 + 1.5 / P.zoom, t.wall);
             t.albedo = mix(rk / (hw - wl), t.wal / wl, js);
@@ -7105,11 +7196,51 @@ fn terrain_at(x: f32, y: f32) -> TerAt {
             // Rough stone only: a worked wall's edge is cut straight.
             o.d += o.t.wall * 0.45 * (1.0 - smoothstep(1.0, 2.0, o.t.hd)) * (vnoise(q * 1.1 + 31.0) + 0.5 * vnoise(vec2<f32>(x, y) * 2.7 + 7.0) - 0.75);
         }
+        // The planet's soft rock (drawn as rock since 12-12): the map lays
+        // it as capsules, so its outline is broken in and out by a lumpy
+        // noise a few cells across (a cell either way), or every arc of a
+        // nest's ring read as a pill.
+        if (o.t.soft > 0.0) {
+            let q = vec2<f32>(0.6 * x + 0.8 * y, -0.8 * x + 0.6 * y);
+            o.d += o.t.soft * SOFT_LUMP * (vnoise(q * 0.45 + 13.0) + 0.6 * vnoise(q * 1.3 + 57.0) - 0.8);
+        }
+        let rk = (1.0 - o.t.wall) * (1.0 - o.t.face);
+        if (rk > 0.0) {
+            let q = vec2<f32>(0.8 * x - 0.6 * y, 0.6 * x + 0.8 * y);
+            let jag = (ridged(q * 0.9 + 3.0) - 0.5) * 0.35;
+            o.d += rk * jag * smoothstep(0.0, 0.6, length(o.t.grad));
+        }
         o.cov = clamp(0.5 + o.d * P.zoom, 0.0, 1.0);
     }
     return o;
 }
 
+// Soft rock's boulders (`terrain_top`): rounded swells, the square root
+// of a value noise's peaks so each stone has a round top and a crease
+// between it and the next.
+fn boulders(q: vec2<f32>) -> f32 {
+    let n = vnoise(q) * 0.7 + vnoise(q * 2.1 + 17.0) * 0.3;
+    return sqrt(max(n - 0.25, 0.0));
+}
+// The mountains look (2026-12-12): rock's own rise, bilinear over the terrain
+// cells, for curvature (crests lit, gullies in shade).
+fn rock_rise_c(ix: i32, iy: i32) -> f32 {
+    let p = tcell[tidx(ix, iy)];
+    let k = (p >> 16u) & 15u;
+    if (k != ROCK || ((p >> 20u) & 15u) == 15u || byte(p, 0u) <= 0.0) { return 0.0; }
+    return byte(p, 1u) * TER_TALL;
+}
+fn rock_rise(x: f32, y: f32) -> f32 {
+    let fx = x - 0.5; let fy = y - 0.5;
+    let ix = i32(floor(fx)); let iy = i32(floor(fy));
+    let tx = fx - floor(fx); let ty = fy - floor(fy);
+    let sx = tx * tx * (3.0 - 2.0 * tx); let sy = ty * ty * (3.0 - 2.0 * ty);
+    return mix(mix(rock_rise_c(ix, iy), rock_rise_c(ix + 1, iy), sx), mix(rock_rise_c(ix, iy + 1), rock_rise_c(ix + 1, iy + 1), sx), sy);
+}
+fn ridged(p: vec2<f32>) -> f32 {
+    let n = face_noise(p);
+    return 1.0 - abs(2.0 * n - 1.0);
+}
 // A cliff face's stone: value noise on two turned grids (on the cells'
 // own grid it shows their squares), `terrain_top` smears it down the face.
 fn face_noise(p: vec2<f32>) -> f32 {
@@ -7127,7 +7258,7 @@ fn terrain_top(ta: TerAt) -> vec3<f32> {
     let inward = t.grad / gl;
     // At most 5 pixels wide, so at zoom 12-24 the shaded side is a crisp
     // band, not a cell of blur (the planet review 11-15).
-    let k = (1.0 - smoothstep(0.0, min(TER_BEVEL, 5.0 / P.zoom), d)) * (1.0 - t.face);
+    let k = (1.0 - smoothstep(0.0, min(TER_BEVEL, 5.0 / P.zoom), d)) * (1.0 - t.face) * t.wall;
     // Raised: the bevel tilts enough that the side toward the light is lit
     // and the far side shaded (11-14, art lead: rock read as a flat
     // cutout at barren's value; the tilt was 0.35 + 0.15 h), and a thin
@@ -7154,9 +7285,33 @@ fn terrain_top(ta: TerAt) -> vec3<f32> {
         // in shade by the way it faces (at `ROCK_SLOPE` a face toward the
         // sun and one away read alike).
         lraw = lg;
-        let cap = mix(ROCK_SLOPE, FACE_SLOPE, t.face);
+        // One light across land and rock (the mountains look's reviews,
+        // 12-12): the rock's slope is drawn as the ground's is at its foot
+        // (no lift, the ground's cap) and gains its lift over 4 cells in, so
+        // a lit slope carries across the edge and the brightness changes
+        // over cells, not at the outline.
+        let fo = smoothstep(0.0, 4.0, d);
+        let cap = mix(mix(1.2, MK_SLOPE, fo), FACE_SLOPE, t.face);
+        lg *= mix(mix(1.0, MK_EXAG, fo), 1.0, t.face);
         let sl = length(lg);
         if (sl > cap) { lg *= cap / sl; }
+    }
+    // Soft rock (the map's hedges and rings) is a heap of boulders, each a
+    // cell or two across (`SOFT_BOULDER` the slope of their swell): its
+    // rise alone, over cells a capsule 3 to 6 wide, stood flat from a
+    // cell in, a pill with a bevel. (A dome from the distance in was
+    // tried: the field's distance runs off to many cells within a cell
+    // and a half of the edge, so the dome was a rim.)
+    if (t.soft > 0.0) {
+        let p = ta.p;
+        let q = vec2<f32>(0.6 * p.x + 0.8 * p.y, -0.8 * p.x + 0.6 * p.y) * SOFT_STONE;
+        let e = 0.25;
+        let b0 = boulders(q);
+        let bx = boulders(q + vec2<f32>(e, 0.0)) - b0;
+        let by = boulders(q + vec2<f32>(0.0, e)) - b0;
+        // Back from the turned grid to the world's axes.
+        let gq = vec2<f32>(bx, by) / e * SOFT_STONE;
+        lg += t.soft * SOFT_BOULDER * vec2<f32>(0.6 * gq.x - 0.8 * gq.y, 0.8 * gq.x + 0.6 * gq.y) * smoothstep(0.0, 0.8, d);
     }
     // A cliff's face: chutes and buttresses down its fall line (the land's
     // slope), each buttress lit on one side and shaded on the other, the
@@ -7202,36 +7357,58 @@ fn terrain_top(ta: TerAt) -> vec3<f32> {
     // buttresses down their fall line.
     var rch = 0.5;
     let lrl = length(lraw);
-    let st = smoothstep(0.5, 1.2, lrl) * (1.0 - t.face) * (1.0 - t.wall);
+    let st = smoothstep(0.08, 0.6, lrl) * (1.0 - t.face) * (1.0 - t.wall) * smoothstep(3.5, 6.5, P.look_zoom);
     if (st > 0.0) {
         let p = ta.p;
         let dn = lraw / lrl;
         let tg = vec2<f32>(-dn.y, dn.x);
         var c0 = 0.0;
         var c1 = 0.0;
+        var f0 = 0.0;
+        var f1 = 0.0;
         for (var j = 0; j < 4; j++) {
             let o = (p + dn * (0.7 * f32(j) - 1.05)) * 0.8;
-            c0 += face_noise(o);
-            c1 += face_noise(o + tg * 0.2);
+            c0 += ridged(o);
+            c1 += ridged(o + tg * 0.2);
+            let o2 = (p + dn * (0.35 * f32(j) - 0.5)) * 2.1 + 40.0;
+            f0 += ridged(o2);
+            f1 += ridged(o2 + tg * 0.12);
         }
-        c0 = clamp(0.5 + 1.6 * (c0 / 4.0 - 0.5), 0.0, 1.0);
-        c1 = clamp(0.5 + 1.6 * (c1 / 4.0 - 0.5), 0.0, 1.0);
+        c0 = clamp(0.5 + 1.8 * (c0 / 4.0 - 0.5), 0.0, 1.0);
+        c1 = clamp(0.5 + 1.8 * (c1 / 4.0 - 0.5), 0.0, 1.0);
+        let fz = smoothstep(5.0, 10.0, P.look_zoom);
         rch = mix(0.5, c0, st);
-        lg += tg * (c1 - c0) / 0.15 * 0.6 * st;
+        lg += tg * ((c1 - c0) / 0.2 * 0.62 + fz * (f1 - f0) / 0.12 * 0.3 / 4.0) * st;
+    }
+    var crest = 0.0;
+    var gully = 0.0;
+    var hgt = 0.0;
+    if (t.wall < 1.0 && t.face < 0.5) {
+        let p = ta.p;
+        let r = 1.25;
+        let h0 = rock_rise(p.x, p.y) + land_at(p.x, p.y);
+        let hs = rock_rise(p.x + r, p.y) + land_at(p.x + r, p.y) + rock_rise(p.x - r, p.y) + land_at(p.x - r, p.y) + rock_rise(p.x, p.y + r) + land_at(p.x, p.y + r) + rock_rise(p.x, p.y - r) + land_at(p.x, p.y - r);
+        let lap = hs * 0.25 - h0;
+        crest = smoothstep(0.15, 1.1, -lap) * (1.0 - t.wall);
+        gully = smoothstep(0.1, 1.0, lap) * (1.0 - t.wall);
+        hgt = t.rv;
     }
     let rim = mix(smoothstep(0.0, 2.0, t.h), 1.0, t.wall);
     let n = normalize(vec3<f32>(-inward * k * rim * (0.8 + 0.2 * min(t.h, 3.0)) * (1.0 - 0.85 * t.wall) - lg, 1.0));
     var shade = 1.0 + 1.25 * (dot(n, l) - l.z);
     // Rock's faces away from the sun keep the sky's light: at 2.2 a
     // hogback's long back went near black at zoom 12.
-    shade = mix(shade, 0.35 + 0.65 * shade, 1.0 - t.wall);
+    shade = mix(shade, 0.36 + 0.64 * shade, 1.0 - t.wall);
+    shade *= (1.0 - 0.45 * gully) * (1.0 + 0.35 * crest * max(dot(n, l), 0.2));
+    // aerial: high rock a little lighter and cooler, the foot darker
+    shade *= 1.1 * mix(0.92, 1.15, smoothstep(0.0, 10.0, hgt)) * mix(1.0, 1.0, t.wall);
     // A cliff's face in shade keeps more of the sky: from straight above
     // a face away from the sun is steep enough to go black, and a black
     // band with a lit rim read as a trench, not rock (the first films).
     shade = mix(shade, 0.42 + 0.6 * max(shade, 0.0), t.face);
     let half_v = normalize(l + vec3<f32>(0.0, 0.0, 1.0));
     let spec = pow(max(dot(n, half_v), 0.0), 20.0) * 0.08;
-    let lit_edge = max(dot(-inward, normalize(l.xy)), 0.0) * (1.0 - smoothstep(0.0, 2.0, d * P.zoom)) * (1.0 - t.face);
+    let lit_edge = max(dot(-inward, normalize(l.xy)), 0.0) * (1.0 - smoothstep(0.0, 2.0, d * P.zoom)) * (1.0 - t.face) * t.wall;
     // The hedge's grain: clumps a cell and a half across, finer leaves
     // in them, darker where the cells are worn (their health is already
     // the albedo's value), and a dark fringe where the lumpy edge ends.
@@ -7295,13 +7472,39 @@ fn terrain_top(ta: TerAt) -> vec3<f32> {
             alb = mix(alb, moss, MOSS_COVER * mp * (1.0 - t.wall));
         }
     }
+    // Rock takes 40% of its planet's ground hue (the mountains look's
+    // reviews, 12-12: one grey on every planet read as laid on top).
+    if (t.wall < 1.0) {
+        let gs = plain_soil(0.3);
+        let gl = max(dot(gs, vec3<f32>(0.3, 0.59, 0.11)), 1.0);
+        let al = dot(alb, vec3<f32>(0.3, 0.59, 0.11));
+        alb = mix(alb, gs / gl * al, 0.4 * (1.0 - t.wall));
+        // Never more than 1.7 times the ground's own value, so dark
+        // planets' rock does not glow on its floor.
+        let cap = 1.7 * dot(gs, vec3<f32>(0.3, 0.59, 0.11));
+        let a2 = dot(alb, vec3<f32>(0.3, 0.59, 0.11));
+        alb *= mix(1.0, min(1.0, cap / max(a2, 1e-3)), 1.0 - t.wall);
+        // And its value eases from the ground's at the foot to its own
+        // over 4 cells in (one light, above): the step in value was all at
+        // the outline.
+        let near = (1.0 - smoothstep(0.5, 4.5, d)) * (1.0 - t.face) * (1.0 - t.wall);
+        let a3 = dot(alb, vec3<f32>(0.3, 0.59, 0.11));
+        alb *= mix(1.0, gl / max(a3, 1e-3), 0.35 * near);
+    }
     // (A door's cells drew a timber grate on the map's grid here until
     // 2026-11-30; `door_over` draws the door now.)
     // Level 4's alloy: a little gloss, and its plate seams lit from
     // inside (a cool white, not the crystals' cyan or the slime's amber).
     let alloy = t.wall * smoothstep(3.0, 4.0, t.hd);
     let seam = alloy * future_glow(wall_uv(ta.p, inward, d)) * smoothstep(0.15, 0.35, d);
-    return alb * max(shade, 0.15) + vec3<f32>(255.0, 248.0, 230.0) * spec * (1.0 - t.wall + 2.5 * alloy) + vec3<f32>(60.0, 58.0, 52.0) * lit_edge * (1.0 - 0.7 * t.wall) + vec3<f32>(96.0, 90.0, 78.0) * lip + select(vec3<f32>(120.0, 170.0, 190.0) * 0.55, vec3<f32>(110.0, 175.0, 255.0) * 0.8, F_LOOK == 2u) * seam;
+    // The planet's light as on the ground (`shaded`'s grade): the sun's
+    // colour where the top is lit, the sky's in its shade. Rock was lit in
+    // white on ground lit in the sun's colour (one light, above).
+    var lit = vec3<f32>(max(shade, 0.15));
+    if (P.sky != 0u && P.flora != FLORA_CAVES) {
+        lit *= mix(vec3<f32>(1.0), mix(planet_sky(P.flora) * 0.85, planet_sun(P.flora), clamp(max(shade, 0.15) / 1.1, 0.0, 1.0)), TER_GRADE);
+    }
+    return alb * lit + vec3<f32>(255.0, 248.0, 230.0) * spec * (1.0 - t.wall + 2.5 * alloy) + vec3<f32>(60.0, 58.0, 52.0) * lit_edge * (1.0 - 0.7 * t.wall) + vec3<f32>(96.0, 90.0, 78.0) * lip + select(vec3<f32>(120.0, 170.0, 190.0) * 0.55, vec3<f32>(110.0, 175.0, 255.0) * 0.8, F_LOOK == 2u) * seam;
 }
 
 // A wall's own frame at point `p` (owner 2026-11-30 18:36Z: the patterns
@@ -7656,6 +7859,74 @@ fn wall_face(w: vec3<f32>, lv0: f32, rough: f32) -> vec3<f32> {
     return f;
 }
 
+// Scree on open ground (the mountains look, 2026-12-12; the owner 08:47Z:
+// the rock looked "placed on top or even floating a little instead of
+// integrated into the ground"): the generator sheds stone off the rock
+// onto the land at its foot, deepest just below it and in fans below its
+// gullies (`levelgen::foot`), into open ground's byte 1 (`look`), 0-1
+// here, bilinear over the cells round. Three review rounds settled the
+// look: gravel in the ground's own hue a little toward the rock's (a
+// rock-grey gravel read as a halo), stones one by one on a jittered grid,
+// bigger and denser where the scree is deep (stones keyed to a distance
+// drew contour rings), all laid on the soil under the plants and the
+// slime, so the ground's plates, cracks and ripples go under it. Before
+// it, a scan of the rock cells round each pixel stood in for the field:
+// about 120 reads a pixel, which a lookup replaces.
+fn scree_at(x: f32, y: f32) -> f32 {
+    let fx = x - 0.5; let fy = y - 0.5;
+    let ix = i32(floor(fx)); let iy = i32(floor(fy));
+    let tx = fx - floor(fx); let ty = fy - floor(fy);
+    var v = vec4<f32>(0.0);
+    for (var k = 0; k < 4; k++) {
+        let cx = clamp(ix + (k & 1), 0, i32(P.ww) - 1);
+        let cy = clamp(iy + (k >> 1), 0, i32(P.wh) - 1);
+        let g = ground[cidx(cx, cy)];
+        v[k] = select(0.0, byte(g, 1u), (g & 15u) == AGAR);
+    }
+    return mix(mix(v.x, v.y, tx), mix(v.z, v.w, tx), ty);
+}
+// The soil's albedo `a` with the scree `sc` (0-1) laid over it at (x, y).
+fn scree_over(a: vec3<f32>, x: f32, y: f32, sc: f32) -> vec3<f32> {
+    let p = vec2<f32>(x, y);
+    let lw = vec3<f32>(0.3, 0.59, 0.11);
+    let gl = max(dot(a, lw), 1e-3);
+    let ra = vec3<f32>(58.0, 58.5, 59.0) * rock_tint();
+    let rl = max(dot(ra, lw), 1e-3);
+    let gs = plain_soil(0.0);
+    let gh = gs / max(dot(gs, lw), 1e-3);
+    // The ragged outer edge: the field fades over a few cells, noise
+    // breaks the line it fades along.
+    let nr = vnoise(p * 0.22 + 17.0) * 0.6 + vnoise(p * 0.6 + 3.0) * 0.4;
+    let deb = clamp(sc * (1.0 + 0.9 * (nr - 0.5)) * 1.25, 0.0, 1.0);
+    if (deb <= 0.01) { return a; }
+    let grav0 = mix(gh, ra / rl, 0.3) * gl * 0.95;
+    let grav = mix(a, grav0, 0.55) * (0.94 + 0.12 * vnoise(p * 0.7));
+    var stone = 0.0;
+    var sn = vec2<f32>(0.0);
+    var sh = 0.0;
+    let cs = 0.85;
+    let g0 = floor(p / cs);
+    for (var j = -1; j <= 1; j++) {
+        for (var i = -1; i <= 1; i++) {
+            let g = g0 + vec2<f32>(f32(i), f32(j));
+            if (hash2(g + 11.3) > deb * 1.15) { continue; }
+            let ctr = (g + 0.15 + 0.7 * vec2<f32>(hash2(g + 3.1), hash2(g + 7.7))) * cs;
+            let rad = cs * mix(0.16, 0.42, hash2(g + 5.9)) * (0.55 + 0.45 * deb);
+            let v = (p - ctr) / rad;
+            if (dot(v, v) < 1.0) { stone = 1.0; sn = v; sh = hash2(g + 2.2); }
+        }
+    }
+    // Each stone a little dome lit from the key light (`LIGHT`); its
+    // albedo carries it, as the plants' crowns do.
+    let l = normalize(LIGHT);
+    let nz = sqrt(max(1.0 - dot(sn, sn), 0.0));
+    let lit = clamp(0.55 + 0.9 * dot(normalize(vec3<f32>(sn, nz + 0.2)), l), 0.45, 1.35);
+    let stc = mix(ra / rl * gl * 1.15, grav0, 0.45) * (0.85 + 0.3 * sh) * lit;
+    // Stones from zoom 4 in; farther out the gravel's flat tone alone.
+    let g = mix(grav, stc, stone * smoothstep(3.0, 5.0, P.look_zoom));
+    return mix(a, g, smoothstep(0.0, 0.4, deb) * 0.9);
+}
+
 // The ground's colour `c` at world point (x, y) with the hard terrain over
 // it (`terrain_at`): the shadow it casts, then its top, lit, with an
 // antialiased edge. Where the terrain covers the pixel whole, `base` takes
@@ -7682,15 +7953,41 @@ fn terrain_over(c0: vec3<f32>, x: f32, y: f32) -> vec3<f32> {
             // soft band 20-25 px wide at zoom 24; it faded over the field's
             // 0.05-0.6, a cell or so).
             let qd = (q.s - TER_ISO) / max(length(q.grad), 1e-4);
-            c *= 1.0 - TER_SHADE * reach * clamp(0.5 + 0.5 * qd * P.zoom, 0.0, 1.0);
+            // No offset copy of the outline under rock (it read as a drop
+            // shadow, so the rock floated); the long shadow from the
+            // height (`sky_ray`) carries it. Only walls keep theirs.
+            c *= 1.0 - TER_SHADE * reach * clamp(0.5 + 0.5 * qd * P.zoom, 0.0, 1.0) * q.wall;
         }
+        // The contact shade (the mountains look's reviews, 12-12): the
+        // ground at rock's foot sees less of the sky, on every side, so a
+        // darker seam about a cell wide ties the rock to it (the terrain's
+        // own field, which falls from the edge's `TER_ISO` to nothing about
+        // two cells out). Not under walls, which keep their cast shadow.
+        let ao = clamp(ta.t.s / TER_ISO, 0.0, 1.0);
+        c *= 1.0 - TER_CONTACT * ao * ao * (1.0 - ta.t.wall);
     }
-    if (cov <= 0.0) { return c; }
+    var cv = cov;
+    if (ta.t.s > 0.0 && ta.t.wall < 0.5 && ta.t.face < 0.5) {
+        let p = vec2<f32>(x, y);
+        let nb = vnoise(p * 2.2 + 41.0) - 0.5;
+        cv = clamp(0.5 + (ta.d + 0.25 * nb) * P.zoom, 0.0, 1.0);
+    }
+    if (cv <= 0.0) { return c; }
     // The top: flat, beveled down to the edge within TER_BEVEL, the bevel
     // a little steeper the taller the terrain.
     var top = terrain_top(ta);
+    // The foot: low rock is half buried in its own scree and the land's
+    // soil, so it rises out of the ground rather than sitting on it.
+    if (ta.t.wall < 0.5 && ta.t.face < 0.5) {
+        let p = vec2<f32>(x, y);
+        let nn = vnoise(p * 0.35 + 77.0) * 0.7 + vnoise(p * 0.8 + 5.0) * 0.3;
+        let em = smoothstep(0.2, 1.6, 0.7 * ta.d + 0.35 * ta.t.rv + 1.4 * (nn - 0.5));
+        let st = smoothstep(0.48, 0.62, vnoise(p * 0.85 + 9.0) * 0.6 + vnoise(p * 1.9 + 3.0) * 0.4);
+        let scree = mix(c, top * 0.9, 0.25 + 0.45 * st);
+        top = mix(scree, top, em);
+    }
     if (caves_lit()) { top = cave_rock(top, under_sky); }
-    return mix(c, top, cov);
+    return mix(c, top, cv);
 }
 
 // An absorbed walker (the engine's `ABSORB_BIT`, 11-14; art director:
@@ -8397,7 +8694,10 @@ fn base(@builtin(global_invocation_id) gid: vec3<u32>) {
             // most of the screen on a map smaller than it).
             let ta = terrain_at(fx, fy);
             let n = atomicExchange(&specks[y * P.stride + x], 0u);
-            if (ta.cov >= 1.0) {
+            // Rock's outer cells blend into the scree at its foot
+            // (`terrain_over`), so they take the ground's path too.
+            let foot_px = ta.near && ta.t.wall < 0.5 && ta.t.face < 0.5 && ta.d < 1.8;
+            if (ta.cov >= 1.0 && !foot_px) {
                 speck_gem = 1.0;
                 var top = terrain_top(ta);
                 if (caves_lit()) { top = cave_rock(top, sky_at(fx, fy)); }
@@ -9169,7 +9469,33 @@ fn anchor(b: u32) -> vec2<f32> {
 fn half(b: u32) -> vec2<f32> {
     var h = vec2<f32>(bitcast<f32>(marks[b + 4u]), bitcast<f32>(marks[b + 5u]));
     if ((marks[b + 10u] & 1u) != 0u) { h = max(h * P.zoom, vec2<f32>(2.0)); }
+    if (marks[b + 6u] == ANIMAL) { h = h * an_far(b, h.x); }
     return h;
+}
+
+// **Animals at play zoom** (12-12, round 6, after the adversarial review:
+// at zoom 6 the new grazer animals were a few pixels, the hoppers lost in
+// the grass, ground birds dark ticks). Zoomed out past where an animal
+// reads, it is drawn bigger than its size, up to 1.4 times, so its shape
+// still shows: until its box reaches 24 pixels from its middle for a
+// grazer, 18 for a heron, 15 for a ground bird. The meadow's shell, a
+// plain lit dome that read at zoom 6 already, only to 1.2 (at 1.4 it stood
+// as big as the trees). At zoom 6 a grown grazer (2.4-3.1 cells) gets
+// 1.3-1.4, a ground bird (2) 1.25, a heron (2.2-2.7) 1.1-1.4; by zoom 10
+// each is its own size (a ground bird by 8). Its place, and what the game reads, are unchanged; claim
+// box, shadow and drawing all take the same size (`half`), and the
+// window's cull reaches 2 sizes out (`draw.rs`).
+fn an_far(b: u32, px: f32) -> f32 {
+    let kind = marks[b + 11u] & 15u;
+    var most = 0.0;
+    var cap = 1.4;
+    if (kind == AN_GRAZER) {
+        most = 24.0;
+        if ((marks[b + 8u] & 255u) == 0u) { cap = 1.2; }
+    }
+    if (kind == AN_WADER) { most = 18.0; }
+    if (kind == AN_FORAGER) { most = 15.0; }
+    return clamp(most / max(px, 1.0), 1.0, cap);
 }
 
 // Each mark gets SPLIT workgroups (wg.x), which share its box (or line)
@@ -9263,11 +9589,23 @@ fn draw_marks(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_in
         // The body's reach and its shadow's, down the light: the box
         // round both, or round the one part the mark draws.
         let hh = half(b);
-        let rr = 1.15 * hh.x + 3.0;
-        let off = -normalize(LIGHT.xy) * hh.y;
+        // a raptor's fingers reach 1.35 body lengths out, a wader's legs
+        // 0.95 behind and its wings 1.45 across, flying, and its bill
+        // 1.45 ahead, standing (its side-view shadow about 1.6 down the
+        // light, within its shadow's reach); every other animal within
+        // 1.15 (the grazers had 1.3 from 12-12 to the review: none
+        // reaches past 0.8)
+        let ak = extra & 15u;
+        // The barrens' strider's shadow is its side view with the head
+        // held up, 1.95 body lengths down the light: the box reaches that
+        // way only (square round it, the box was 3.9 lengths across).
+        let strider = ak == AN_GRAZER && (marks[b + 8u] & 255u) == 1u;
+        let rr = select(select(1.15, 1.4, ak == AN_RAPTOR), 1.7, ak == AN_WADER) * hh.x + 3.0;
+        let down = -normalize(LIGHT.xy);
+        let off = down * (hh.y + select(0.0, 0.85 * hh.x, strider));
         var a0 = s;
         var a1 = s + off;
-        if ((extra & AN_SHADOW_ONLY) != 0u) { a0 = a1; }
+        if ((extra & AN_SHADOW_ONLY) != 0u && !strider) { a0 = a1; }
         if ((extra & AN_BODY_ONLY) != 0u) { a1 = a0; }
         let lo = max(floor(min(a0, a1) - vec2<f32>(rr)), vec2<f32>(0.0));
         let hi = min(ceil(max(a0, a1) + vec2<f32>(rr)), vec2<f32>(f32(P.sw) - 1.0, f32(P.sh) - 1.0));
@@ -10051,6 +10389,9 @@ const AN_GRAZER: u32 = 0u;
 const AN_BIRD: u32 = 1u;
 const AN_FORAGER: u32 = 2u;
 const AN_FISH: u32 = 3u;
+const AN_RAPTOR: u32 = 4u;
+const AN_WADER: u32 = 5u;
+const AN_LIZARD: u32 = 6u;
 const BIRD_WING: vec3<f32> = vec3<f32>(72.0, 61.0, 49.0);
 const BIRD_TIP: vec3<f32> = vec3<f32>(30.0, 26.0, 22.0);
 const BIRD_EDGE: vec3<f32> = vec3<f32>(88.0, 76.0, 62.0);
@@ -10113,14 +10454,17 @@ fn an_half(q: vec2<f32>, pts: ptr<function, array<vec2<f32>, 11>>, n: u32) -> f3
 // wingbeat and folds to under half between bursts (`fauna.py`'s
 // `bird_shape`).
 fn an_bird_pts(size: f32, flap: f32, fold: f32) -> array<vec2<f32>, 11> {
-    let span = 0.8 * size * (1.0 + 0.3 * flap) * mix(1.0, 0.4, fold);
-    let s = 0.22 - 0.18 * flap;
+    // Round 2 (12-12): a bird's wing, not a moth's: long, narrow and
+    // pointed (the chord a quarter of the body), swept back more on the
+    // upstroke, and folded to a dart along the body between bursts.
+    let span = 0.9 * size * (1.0 + 0.2 * flap) * mix(1.0, 0.3, fold);
+    let s = 0.16 - 0.14 * flap + 0.3 * fold;
     return array<vec2<f32>, 11>(
-        vec2<f32>(0.5 * size, 0.0), vec2<f32>(0.3 * size, 0.1 * size), vec2<f32>(0.18 * size, 0.16 * size),
-        vec2<f32>((0.1 - 0.3 * s) * size, 0.6 * span), vec2<f32>((-0.08 - s) * size, span),
-        vec2<f32>((-0.28 - 0.7 * s) * size, 0.72 * span), vec2<f32>((-0.3 - 0.3 * s) * size, 0.38 * span),
-        vec2<f32>(-0.2 * size, 0.14 * size), vec2<f32>(-0.55 * size, 0.14 * size), vec2<f32>(-0.62 * size, 0.06 * size),
-        vec2<f32>(-0.62 * size, 0.0));
+        vec2<f32>(0.5 * size, 0.0), vec2<f32>(0.4 * size, 0.055 * size), vec2<f32>(0.2 * size, 0.085 * size),
+        vec2<f32>((0.13 - 0.25 * s) * size, 0.5 * span), vec2<f32>((-0.08 - 0.95 * s) * size, span),
+        vec2<f32>((-0.15 - 0.8 * s) * size, 0.84 * span), vec2<f32>((-0.12 - 0.35 * s) * size, 0.42 * span),
+        vec2<f32>(-0.12 * size, 0.08 * size), vec2<f32>(-0.3 * size, 0.06 * size), vec2<f32>(-0.56 * size, 0.11 * size),
+        vec2<f32>(-0.53 * size, 0.0));
 }
 // The fish: slim, widest a third back, a narrow wrist and a forked tail,
 // `len` long.
@@ -10133,6 +10477,18 @@ fn an_fish_pts(len: f32) -> array<vec2<f32>, 11> {
 }
 fn an_local(d: vec2<f32>, hd: vec2<f32>) -> vec2<f32> {
     return vec2<f32>(dot(d, hd), d.x * -hd.y + d.y * hd.x);
+}
+// A body bent into a turn (`a` radians a body length `L`): a point `x`
+// ahead of its middle (or of `ahead` lengths ahead, when that is 0 or
+// more) turned about the middle by `a x / L`, toward +y when `a` is
+// positive; the shape is drawn in the unbent frame this returns.
+fn an_bend(q: vec2<f32>, L: f32, a: f32, ahead: f32) -> vec2<f32> {
+    var x = q.x;
+    if (ahead >= 0.0) { x = max(q.x - ahead * L, 0.0); }
+    let th = a * x / max(L, 1.0);
+    let c = cos(th);
+    let s = sin(th);
+    return vec2<f32>(c * q.x + s * q.y, -s * q.x + c * q.y);
 }
 // Mark `b` at `d` pixels from its anchor; `world` the lit world under it
 // (a fish is the water's own colour, darker), (`x`, `y`) the pixel.
@@ -10159,6 +10515,1225 @@ fn an_slime(x: u32, y: u32) -> f32 {
     return smoothstep(SLIME_ON_TH.x, SLIME_ON_TH.y, film_th(fx, fy)) * bite_share(fx, fy);
 }
 
+// **Grazers, round 2** (Scott 2026-12-12 04:01Z: "improve wildlife
+// visuals, animation, and variety"). Today's shell was flat fills with
+// two straight bars and stick legs: at zoom 12 a clip-art tick, at zoom 6
+// a pale speck. Now the shell is a lit dome (its normal from the
+// ellipsoid, the game's one key light, top left), its plates overlapping
+// front over back (a lit lip, a shadow behind each seam), a skirt that
+// darkens where the dome meets the ground, a wet glint; tapered, jointed
+// legs whose feet stand on the ground through a stride and swing between;
+// a head that crops the grass in bites and turns, its feelers sweeping.
+// Each planet's grazers are their own kind (`an_kin`), from its biome.
+fn an_hash(n: u32) -> f32 {
+    var x = n * 747796405u + 2891336453u;
+    x = ((x >> ((x >> 28u) + 4u)) ^ x) * 277803737u;
+    x = (x >> 22u) ^ x;
+    return f32(x) / 4294967295.0;
+}
+// A segment's distance and how far along it (0 at `a`).
+fn an_seg_t(p: vec2<f32>, a: vec2<f32>, b: vec2<f32>) -> vec2<f32> {
+    let ab = b - a;
+    let t = clamp(dot(p - a, ab) / max(dot(ab, ab), 1e-6), 0.0, 1.0);
+    return vec2<f32>(distance(p, a + ab * t), t);
+}
+// A grazer kind: its shell's colour, its seams' and markings', its legs';
+// how many plates, how high a keel down its spine, its spots, its pale
+// bands, the spines round its skirt, its gloss, the knobs on its plates,
+// and how wide it is for its length.
+struct Kin {
+    shell: vec3<f32>, seam: vec3<f32>, mark: vec3<f32>, leg: vec3<f32>,
+    plates: f32, keel: f32, spots: f32, bands: f32,
+    spines: f32, gloss: f32, knobs: f32, wide: f32,
+}
+fn an_kin(k: u32) -> Kin {
+    var o: Kin;
+    // meadow: the plated tan grazer (today's colours, lit)
+    o.shell = vec3<f32>(140.0, 128.0, 98.0); o.seam = vec3<f32>(60.0, 52.0, 40.0);
+    o.mark = vec3<f32>(172.0, 160.0, 128.0); o.leg = vec3<f32>(50.0, 43.0, 35.0);
+    o.plates = 4.0; o.keel = 0.0; o.spots = 0.0; o.bands = 0.25;
+    o.spines = 0.0; o.gloss = 0.25; o.knobs = 0.0; o.wide = 0.78;
+    if (k == 1u) {
+        // barrens: a pale, heavy dune crawler, a keel and a spiny skirt
+        o.shell = vec3<f32>(160.0, 146.0, 116.0); o.seam = vec3<f32>(78.0, 66.0, 50.0);
+        o.mark = vec3<f32>(176.0, 164.0, 134.0); o.leg = vec3<f32>(70.0, 60.0, 48.0);
+        o.plates = 5.0; o.keel = 0.7; o.bands = 0.0; o.spines = 1.0; o.gloss = 0.1; o.wide = 0.86;
+    } else if (k == 2u) {
+        // fen: a dark, glossy bog shell, pale spots
+        o.shell = vec3<f32>(92.0, 96.0, 70.0); o.seam = vec3<f32>(34.0, 36.0, 28.0);
+        o.mark = vec3<f32>(150.0, 146.0, 112.0); o.leg = vec3<f32>(36.0, 36.0, 28.0);
+        o.plates = 3.0; o.spots = 1.0; o.bands = 0.0; o.gloss = 0.9; o.wide = 0.82;
+    } else if (k == 3u) {
+        // valley: a rufous river shell with a pale rim
+        o.shell = vec3<f32>(140.0, 114.0, 86.0); o.seam = vec3<f32>(56.0, 42.0, 32.0);
+        o.mark = vec3<f32>(168.0, 146.0, 112.0); o.leg = vec3<f32>(52.0, 38.0, 30.0);
+        o.plates = 4.0; o.keel = 0.3; o.bands = 0.0; o.gloss = 0.45; o.wide = 0.74;
+    } else if (k == 4u) {
+        // jungle: a small dark shell barred in cream
+        o.shell = vec3<f32>(78.0, 64.0, 52.0); o.seam = vec3<f32>(30.0, 24.0, 20.0);
+        o.mark = vec3<f32>(168.0, 156.0, 124.0); o.leg = vec3<f32>(34.0, 28.0, 24.0);
+        o.plates = 5.0; o.bands = 1.0; o.gloss = 0.6; o.wide = 0.7;
+    } else if (k == 5u) {
+        // highlands: a slate crag shell, knobbed
+        o.shell = vec3<f32>(130.0, 130.0, 124.0); o.seam = vec3<f32>(50.0, 50.0, 48.0);
+        o.mark = vec3<f32>(132.0, 132.0, 124.0); o.leg = vec3<f32>(44.0, 44.0, 42.0);
+        o.plates = 3.0; o.keel = 0.4; o.bands = 0.0; o.knobs = 1.0; o.gloss = 0.15; o.wide = 0.84;
+    }
+    return o;
+}
+// The nearest scute middle to a point on the shell (`uv` the shell's
+// own coordinates, -1 to 1 each way; `r` its radii, px): x the distance
+// to the groove (half the gap between the nearest two middles, px), y how
+// far from the nearest middle as a share of its scute, z which scute.
+fn an_scutes(uv: vec2<f32>, r: vec2<f32>, L: f32) -> vec3<f32> {
+    var m = array<vec2<f32>, 9>(
+        vec2<f32>(0.55, 0.0), vec2<f32>(0.05, 0.0), vec2<f32>(-0.48, 0.0),
+        vec2<f32>(0.32, 0.6), vec2<f32>(-0.18, 0.66), vec2<f32>(-0.62, 0.42),
+        vec2<f32>(0.32, -0.6), vec2<f32>(-0.18, -0.66), vec2<f32>(-0.62, -0.42));
+    let rr = length(uv);
+    var d1 = 1e9; var d2 = 1e9; var k1 = 0u;
+    if (rr > 0.86) {
+        // the marginal ring: scutes by angle round the skirt
+        let ang = atan2(uv.y, uv.x) / 6.2831853 * 14.0;
+        let f = fract(ang);
+        let g = min(f, 1.0 - f) * 6.2831853 / 14.0 * length(r * normalize(uv));
+        let gr = (rr - 0.86) * min(r.x, r.y);
+        return vec3<f32>(min(g, gr), abs(f - 0.5) * 2.0, 20.0 + floor(ang));
+    }
+    for (var k = 0u; k < 9u; k++) {
+        let d = length((uv - m[k]) * r);
+        if (d < d1) { d2 = d1; d1 = d; k1 = k; } else if (d < d2) { d2 = d; }
+    }
+    let rim = (0.86 - rr) * min(r.x, r.y);
+    return vec3<f32>(min(0.5 * (d2 - d1), rim), d1 / (0.28 * L), f32(k1));
+}
+// **A different grazer on each planet** (Scott 2026-12-12 06:33Z: "I
+// meant make new creatures. they could all have similar behavior
+// (grazer), but different body shape, walking animation, maybe movement
+// differences", "actual different animals"). The meadow keeps the shell
+// grazer (his favourite, 12-05); the other five are their own animals,
+// each with its own body plan and gait on the same herd rules:
+// the barrens' strider (a tall long-necked browser in reticulated
+// patches, pacing; its shadow is its side view), the fen's bog newt (a
+// long flat six-legged body that wriggles as it walks and swims), the
+// valley's hopper (bounds in hops, big hind feet, long ears, a pale scut
+// that flashes when it is frightened), the jungle's rooter (a tapir-like
+// barrel with a pale saddle and a snout that sweeps the ground; striped
+// young), and the highlands' yak (a shaggy plodder, a
+// shaggy skirt that sways over its hooves, wide horns).
+struct Gz {
+    moving: f32, head: f32, alarm: f32, ph: f32, p3: f32, wet: f32, tuck: f32,
+    t: f32, calm: f32, bite: f32, yaw: f32, young: f32, seed: f32, fine: f32,
+}
+// A leg in two pieces, hip to knee to foot, tapering.
+fn an_leg2(q: vec2<f32>, a: vec2<f32>, k: vec2<f32>, f: vec2<f32>, w1: f32, w2: f32) -> f32 {
+    let s1 = an_seg_t(q, a, k);
+    let s2 = an_seg_t(q, k, f);
+    return min(s1.x - mix(w1, 0.8 * w1, s1.y), s2.x - mix(0.8 * w1, w2, s2.y));
+}
+// Where a foot is in its stride: x from 1 (forward, just set down) to -1
+// (back, about to lift) over the stance share of the cycle, then swung
+// forward; y how high it is lifted.
+fn an_stride(ph: f32, stance: f32) -> vec2<f32> {
+    if (ph < stance) { return vec2<f32>(1.0 - 2.0 * ph / stance, 0.0); }
+    let w = (ph - stance) / (1.0 - stance);
+    return vec2<f32>(-1.0 + 2.0 * w, sin(w * 3.14159265));
+}
+fn an_smin(a: f32, b: f32, k: f32) -> f32 {
+    let h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0);
+    return mix(b, a, h) - k * h * (1.0 - h);
+}
+
+// The barrens: the strider, a tall long-necked browser. From above its
+// long legs stand straight down under it and barely show; its shadow is
+// its side view (the sun about as high as it is far, so a shadow falls
+// about as long as the thing is tall): four long legs swinging in a pace
+// (both legs of a side together), the body up on them, the neck rising
+// to the head. First drawn with leg shadows a body length long and no
+// neck in the shadow: from above it read as a patterned slug with a
+// matchstick, its legs lost. Its neck reaches out and down to browse
+// (long from above, low in the shadow) and stands up when it is alert
+// (short from above, tall in the shadow); the neck swings with each
+// stride. Reticulated patches on the body and up the neck.
+fn an_retic(q: vec2<f32>, L: f32, seed: f32) -> f32 {
+    // the nearest two patch middles on a jittered grid: 1 inside a dark
+    // patch, 0 on the pale net between them
+    let pp = q / (0.11 * L) + vec2<f32>(seed * 13.0, seed * 7.0);
+    let cell = floor(pp);
+    var d1 = 9.0; var d2 = 9.0;
+    for (var j = -1; j <= 1; j++) {
+        for (var i2 = -1; i2 <= 1; i2++) {
+            let c = cell + vec2<f32>(f32(i2), f32(j));
+            let h = vec2<f32>(an_hash(u32(c.x + 500.0) * 73u + u32(c.y + 500.0) * 19u), an_hash(u32(c.x + 500.0) * 31u + u32(c.y + 500.0) * 97u));
+            let dd = length(pp - c - 0.2 - 0.6 * h);
+            if (dd < d1) { d2 = d1; d1 = dd; } else if (dd < d2) { d2 = dd; }
+        }
+    }
+    return smoothstep(0.08, 0.2, d2 - d1);
+}
+fn an_strider(q: vec2<f32>, hd: vec2<f32>, L: f32, g: Gz) -> Beast {
+    var o: Beast;
+    o.paint = vec3<f32>(0.0); o.a = 0.0; o.shade = 0.0;
+    let ll = normalize(vec3<f32>(an_local(LIGHT.xy, hd), LIGHT.z));
+    // a shadow's shift per pixel of height, down the light (|xy| / z:
+    // it was z / |xy|, 4% short, until the 12-12 review)
+    let sh = an_local(-normalize(LIGHT.xy), hd) * (length(LIGHT.xy) / LIGHT.z);
+    let up = max(max(g.head, 0.7 * g.alarm), g.tuck);
+    // how high its back stands
+    let hb = 0.75 * L;
+    let bc = vec2<f32>(-0.08 * L, 0.0);
+    let br = vec2<f32>(0.28 * L, 0.14 * L);
+    let w = max(0.032 * L, 0.7);
+    // the legs: hips and shoulders under the body's corners, feet on the
+    // ground a stride either way; from above only the hooves show
+    var legs = 1e9;
+    var hooves = 1e9;
+    for (var i = 0u; i < 4u; i++) {
+        let front = i < 2u;
+        let side = select(-1.0, 1.0, (i & 1u) == 0u);
+        let st = an_stride(fract(g.p3 + select(0.5, 0.0, side > 0.0)), 0.6);
+        let top = bc + vec2<f32>(select(-0.22, 0.2, front) * L, side * 0.08 * L);
+        let ft = top + vec2<f32>(st.x * 0.24 * L * g.moving, side * 0.02 * L);
+        let lift = st.y * 0.12 * L * g.moving;
+        legs = min(legs, an_seg(q, top + sh * hb, ft + sh * lift) - mix(w, 0.75 * w, 0.5));
+        hooves = min(hooves, length(q - ft) - 1.1 * w);
+    }
+    // the neck and head: out and down to browse, up when alert; the
+    // neck nods forward with each stride
+    let nod = 0.05 * L * sin(g.p3 * 12.566371) * g.moving;
+    let reachn = mix(0.44, 0.16, up) * L + nod;
+    let nb = bc + vec2<f32>(0.24 * L, 0.0);
+    let ndir = vec2<f32>(cos(g.yaw), sin(g.yaw));
+    let hc = nb + ndir * (reachn + 0.03 * L * g.bite);
+    let zn = hb + 0.12 * L;
+    let zh = hb + mix(-0.25, 0.95, up) * L - 0.6 * nod;
+    let tail = bc - vec2<f32>(br.x, 0.0);
+    let tt = tail + vec2<f32>(-0.06 * L, 0.04 * L * sin(g.t * 2.3));
+    let sd = min(min(min(an_ell(q - bc - sh * (hb + 0.08 * L), br * vec2<f32>(1.0, 0.85)), legs),
+        min(an_seg(q, nb + sh * zn, hc + sh * zh) - 0.05 * L,
+            an_ell(an_local(q - hc - sh * zh, ndir) - vec2<f32>(0.02 * L, 0.0), vec2<f32>(0.09 * L, 0.04 * L)))),
+        an_seg(q, tail + sh * hb, tt + sh * (hb - 0.3 * L)) - 0.6 * w);
+    // (darker when small: at zoom 6 the long shadow is what says a tall
+    // animal stands there, and at 0.55 it was lost on the dark ground)
+    o.shade = mix(0.72, 0.55, g.fine) * an_soft(sd) * (1.0 - 0.8 * g.wet);
+    let net = vec3<f32>(214.0, 194.0, 152.0);
+    let blot = vec3<f32>(150.0, 92.0, 52.0);
+    o = an_over(o, vec3<f32>(52.0, 40.0, 30.0), an_cov(hooves));
+    // the tail, a thin switch with a dark tuft
+    o = an_over(o, blot * 0.7, an_cov(an_seg(q, tail, tt) - 0.4 * w));
+    o = an_over(o, vec3<f32>(40.0, 30.0, 24.0), an_cov(length(q - tt) - max(0.025 * L, 0.6)));
+    // the body: a long lit dome, wider at the shoulders, in patches
+    let e = an_ell(q - bc, br * vec2<f32>(1.0, mix(0.86, 1.1, clamp((q.x - bc.x) / br.x * 0.5 + 0.5, 0.0, 1.0))));
+    if (e < 1.0) {
+        let uv = (q - bc) / br;
+        let z = sqrt(max(1.0 - dot(uv, uv), 0.0));
+        let n = normalize(vec3<f32>(uv.x / br.x, uv.y / br.y, z / (0.8 * br.y)));
+        // (the patches a few pixels across shimmer as it walks: small,
+        // the body takes their mean tone; the 12-12 review)
+        var pat = 0.42;
+        if (g.fine > 0.0) { pat = mix(0.42, 0.95 * an_retic(q, L, g.seed), g.fine); }
+        let c = mix(net, blot, pat);
+        o = an_over(o, c * (0.5 + 0.62 * max(dot(n, ll), 0.0)), an_cov(e));
+    }
+    // the neck, lit round, patched, a dark mane down its top
+    let ns = an_seg_t(q, nb, hc);
+    let nw = max(0.055 * L * (1.0 - 0.35 * ns.y), 0.8);
+    if (ns.x < nw + 1.0) {
+        let across = dot(q - mix(nb, hc, ns.y), vec2<f32>(-ndir.y, ndir.x));
+        let nn = normalize(vec3<f32>(0.0, clamp(across / nw, -1.0, 1.0), 1.0));
+        // the patches in the neck's own frame (along it, across it), so
+        // they ride it as it swings (in the body's they slid over it),
+        // and only near it: worked out over the whole box they cost a
+        // second patch net a pixel (the 12-12 review)
+        var pat = 0.38;
+        if (g.fine > 0.0) { pat = mix(0.38, 0.85 * an_retic(vec2<f32>(ns.y * distance(nb, hc) + 3.0 * L, across), L, g.seed), g.fine); }
+        let nc = mix(mix(net, blot, pat), vec3<f32>(70.0, 46.0, 30.0), (1.0 - smoothstep(0.05 * nw, 0.3 * nw, abs(across))) * 0.8 * g.fine);
+        o = an_over(o, nc * (0.55 + 0.6 * max(dot(an_rot3(nn, ndir), ll), 0.0)), an_cov(ns.x - nw));
+    }
+    // the head: a long tapered muzzle forward, two dark horns and two
+    // ears behind
+    let hq = an_local(q - hc, ndir);
+    for (var s = 0u; s < 2u; s++) {
+        let side = select(-1.0, 1.0, s == 0u);
+        o = an_over(o, net * 0.85, an_cov(an_seg(hq, vec2<f32>(-0.03 * L, side * 0.03 * L), vec2<f32>(-0.05 * L, side * 0.085 * L)) - max(0.016 * L, 0.5)));
+        o = an_over(o, vec3<f32>(56.0, 40.0, 30.0), an_cov(distance(hq, vec2<f32>(-0.045 * L, side * 0.03 * L)) - max(0.018 * L, 0.55)));
+    }
+    let hs = an_seg_t(hq, vec2<f32>(-0.03 * L, 0.0), vec2<f32>(0.11 * L, 0.0));
+    let hw = max(mix(0.04, 0.022, hs.y) * L, 0.7);
+    let hn = normalize(vec3<f32>(0.3 * hs.y, clamp(hq.y / hw, -1.0, 1.0), 1.0));
+    o = an_over(o, mix(net, blot, 0.25) * (0.6 + 0.5 * max(dot(an_rot3(hn, ndir), ll), 0.0)), an_cov(hs.x - hw));
+    return o;
+}
+// A normal turned from a part's own frame (x along `d`) to the body's.
+fn an_rot3(n: vec3<f32>, d: vec2<f32>) -> vec3<f32> {
+    return vec3<f32>(d.x * n.x - d.y * n.y, d.y * n.x + d.x * n.y, n.z);
+}
+
+// The fen: the bog newt.
+fn an_newt_bend(x: f32, L: f32, g: Gz, swim: f32) -> f32 {
+    let s = (0.5 * L - x) / L;
+    let a = 0.055 * L * max(g.moving, 0.35 * swim) * (1.0 + 0.8 * swim);
+    let tail = max(-0.2 * L - x, 0.0) / (0.65 * L);
+    return a * sin(g.ph - 6.2831853 * 0.75 * s) * smoothstep(0.05, 0.5, s) + 0.08 * L * sin(g.t * 0.6) * tail * tail * (1.0 - g.moving);
+}
+fn an_newt_sd(p: vec2<f32>, L: f32) -> f32 {
+    var d = an_ell(p - vec2<f32>(0.4 * L, 0.0), vec2<f32>(0.13 * L, 0.12 * L));
+    d = an_smin(d, an_ell(p - vec2<f32>(0.04 * L, 0.0), vec2<f32>(0.36 * L, 0.12 * L)), 0.04 * L);
+    let tl = an_seg_t(p, vec2<f32>(-0.22 * L, 0.0), vec2<f32>(-0.86 * L, 0.0));
+    return an_smin(d, tl.x - mix(0.085 * L, 0.012 * L, tl.y), 0.03 * L);
+}
+fn an_newt(q: vec2<f32>, qs: vec2<f32>, hd: vec2<f32>, L: f32, g: Gz) -> Beast {
+    var o: Beast;
+    o.paint = vec3<f32>(0.0); o.a = 0.0; o.shade = 0.0;
+    let ll = normalize(vec3<f32>(an_local(LIGHT.xy, hd), LIGHT.z));
+    let swim = smoothstep(0.25, 0.6, g.wet);
+    let pw = vec2<f32>(q.x, q.y - an_newt_bend(q.x, L, g, swim));
+    let pws = vec2<f32>(qs.x, qs.y - an_newt_bend(qs.x, L, g, swim));
+    o.shade = 0.3 * an_soft(an_newt_sd(pws, L)) * (1.0 - 0.85 * g.wet);
+    // four splayed legs, stepping in diagonal pairs; swimming, folded
+    // back (six, the first try, with the pale gloss read as a silverfish
+    // or a centipede; the 12-12 review)
+    let skin = vec3<f32>(40.0, 44.0, 34.0);
+    let w = max(0.036 * L, 0.7);
+    var legd = 1e9;
+    for (var i = 0u; i < 4u; i++) {
+        let row = f32(i / 2u) * 2.0;
+        let side = select(-1.0, 1.0, (i & 1u) == 0u);
+        let ax = (0.26 - 0.23 * row) * L;
+        let pair = ((i / 2u) + (i & 1u)) % 2u == 0u;
+        let st = an_stride(fract(g.p3 + select(0.5, 0.0, pair)), 0.6);
+        let bend = an_newt_bend(ax, L, g, swim);
+        let hip = vec2<f32>(ax, side * 0.09 * L + bend);
+        let fold = max(swim, g.tuck);
+        let el = hip + mix(vec2<f32>(0.02 * L, side * 0.13 * L), vec2<f32>(-0.08 * L, side * 0.06 * L), fold);
+        let ft = el + mix(vec2<f32>((0.08 * st.x * g.moving + select(-0.03, 0.05, row < 1.0)) * L, side * 0.06 * L), vec2<f32>(-0.1 * L, side * 0.01 * L), fold);
+        legd = min(legd, an_leg2(q, hip, el, ft, w, 0.8 * w));
+        // splayed toes
+        for (var k = 0u; k < 3u; k++) {
+            let ta = (f32(k) - 1.0) * 0.6;
+            let td = normalize(ft - el);
+            let tdir = vec2<f32>(td.x * cos(ta) - td.y * sin(ta), td.x * sin(ta) + td.y * cos(ta));
+            legd = min(legd, an_seg(q, ft, ft + tdir * 0.05 * L) - 0.5 * w);
+        }
+    }
+    o = an_over(o, skin * 0.8, an_cov(legd) * (1.0 - 0.7 * swim));
+    let d = an_newt_sd(pw, L);
+    if (d < 1.0) {
+        // flat and round across, wet and glossy
+        let wy = select(0.12 * L, 0.085 * L * (1.0 - 0.8 * clamp((-0.22 * L - pw.x) / (0.64 * L), 0.0, 1.0)), pw.x < -0.22 * L);
+        let n = normalize(vec3<f32>(0.0, clamp(pw.y / max(wy, 0.5), -1.0, 1.0), 1.6));
+        let dif = max(dot(n, ll), 0.0);
+        var c = skin;
+        // two rows of bold yellow blotches down the back, each newt its
+        // own (a fire salamander's warning: small and dull they were lost)
+        let cell = floor(pw.x / (0.11 * L));
+        let fx = fract(pw.x / (0.11 * L)) - 0.5;
+        let rnd = an_hash(u32(cell + 50.0) * 37u + u32(g.seed * 211.0) + select(0u, 7u, pw.y > 0.0));
+        let sp = length(vec2<f32>(fx * 0.11 * L, abs(pw.y) - 0.05 * L));
+        let spot = step(0.45, rnd) * an_cov(sp - (0.03 + 0.014 * rnd) * L) * step(-0.62 * L, pw.x) * step(pw.x, 0.34 * L);
+        c = mix(c, vec3<f32>(222.0, 178.0, 52.0), spot * mix(0.75, 1.0, g.fine));
+        // the orange belly showing at its flanks: near-black on the fen's
+        // dark ground, only the blotches showed at zoom 6, a dotted line
+        // (round 6, 12-12); the rim gives the body its outline
+        let rim = 1.0 - smoothstep(0.0, max(0.9, 0.035 * L), -d);
+        c = mix(c, vec3<f32>(196.0, 100.0, 38.0), rim * 0.85);
+        // bulging eyes at the head's corners, a wide mouth line
+        let hq = pw - vec2<f32>(0.42 * L, 0.0);
+        let eye = length(vec2<f32>(hq.x, abs(hq.y) - 0.1 * L)) - 0.035 * L;
+        c = mix(c, vec3<f32>(22.0, 22.0, 18.0), an_cov(eye) * g.fine);
+        var col = c * (0.5 + 0.65 * dif);
+        // the gloss of wet skin
+        let hv = normalize(ll + vec3<f32>(0.0, 0.0, 1.0));
+        col = col + vec3<f32>(60.0, 64.0, 52.0) * pow(max(dot(n, hv), 0.0), 40.0) * (0.35 + 0.65 * g.wet);
+        o = an_over(o, col, an_cov(d));
+    }
+    return o;
+}
+
+// The valley: the hopper.
+fn an_hopper(q0: vec2<f32>, hd: vec2<f32>, L: f32, g: Gz) -> Beast {
+    var o: Beast;
+    o.paint = vec3<f32>(0.0); o.a = 0.0; o.shade = 0.0;
+    let ll = normalize(vec3<f32>(an_local(LIGHT.xy, hd), LIGHT.z));
+    let sl = an_local(-normalize(LIGHT.xy), hd);
+    // Bounds: two fifths of each cycle on the ground crouched, the rest
+    // in the air stretched out. Its place in the game moves the same way
+    // (`step_grazers`' pace by kind: nearly still while its feet are
+    // down, quick in the air). `moving` is its will to go, not its
+    // speed (`Grazer::bound`): by its speed, nearly 0 between hops, each
+    // bound lifted late and low.
+    let go = smoothstep(0.1, 0.3, g.moving);
+    let u = g.p3;
+    let air = select(0.0, sin(3.14159265 * (u - 0.4) / 0.6), u >= 0.4) * go;
+    let stretch = 1.0 + 0.2 * air;
+    let up = 1.0 + 0.07 * air;
+    let q = vec2<f32>(q0.x / (stretch * up), q0.y / up);
+    // its shadow parts from it in a bound
+    let qs = q0 - sl * (0.05 * L + 0.4 * L * air);
+    let sd = min(an_ell(qs - vec2<f32>(-0.06 * L, 0.0), vec2<f32>(0.3 * L * stretch, 0.19 * L)), an_ell(qs - vec2<f32>(0.3 * L, 0.0), vec2<f32>(0.1 * L, 0.08 * L)));
+    o.shade = (0.4 - 0.15 * air) * an_soft(sd - 0.04 * L * air) * (1.0 - 0.8 * g.wet);
+    // (first a warm tan, the valley's straw's own value: at zoom 6 it
+    // was lost in the grass; the 12-12 review. Now a dark grey-brown
+    // with the pale rim and scut standing out round it.)
+    let fur = vec3<f32>(104.0, 82.0, 62.0);
+    let pale = vec3<f32>(200.0, 190.0, 168.0);
+    let dark = vec3<f32>(50.0, 38.0, 28.0);
+    // the big hind feet: by the rump on the ground, thrust out behind in
+    // the air; the small forepaws reach ahead
+    let crouch = 1.0 - air;
+    for (var s = 0u; s < 2u; s++) {
+        let side = select(-1.0, 1.0, s == 0u);
+        let hf = mix(vec2<f32>(-0.42 * L, side * 0.12 * L), vec2<f32>(-0.12 * L, side * 0.19 * L), crouch);
+        let fd = an_ell(an_local(q - hf, normalize(vec2<f32>(1.0, side * 0.15 * crouch))), vec2<f32>(0.16 * L, 0.045 * L));
+        o = an_over(o, fur * 0.7, an_cov(fd) * (1.0 - g.wet));
+        let fp = mix(vec2<f32>(0.36 * L, side * 0.06 * L), vec2<f32>(0.2 * L, side * 0.1 * L), crouch);
+        o = an_over(o, fur * 0.75, an_cov(an_ell(q - fp, vec2<f32>(0.05 * L, 0.03 * L))) * (1.0 - g.wet));
+    }
+    // the body: a round rump and a narrower chest
+    let rump = an_ell(q - vec2<f32>(-0.1 * L, 0.0), vec2<f32>(0.24 * L, 0.2 * L));
+    let chest = an_ell(q - vec2<f32>(0.12 * L, 0.0), vec2<f32>(0.17 * L, 0.13 * L));
+    let bd = an_smin(rump, chest, 0.06 * L);
+    if (bd < 1.0) {
+        let c0 = select(vec2<f32>(0.12 * L, 0.0), vec2<f32>(-0.1 * L, 0.0), rump < chest);
+        let r0 = select(vec2<f32>(0.17 * L, 0.13 * L), vec2<f32>(0.24 * L, 0.2 * L), rump < chest);
+        let uv = (q - c0) / r0;
+        let z = sqrt(max(1.0 - dot(uv, uv), 0.0));
+        let n = normalize(vec3<f32>(uv.x / r0.x, uv.y / r0.y, z / (0.8 * r0.y)));
+        var c = mix(fur, dark, 0.35 * smoothstep(0.06 * L, 0.0, abs(q.y)) * smoothstep(-0.3 * L, 0.0, q.x));
+        // pale flanks round the edge
+        c = mix(c, pale, 0.6 * smoothstep(0.7, 1.0, length(uv)));
+        o = an_over(o, c * (0.55 + 0.6 * max(dot(n, ll), 0.0)), an_cov(bd));
+    }
+    // the scut: a pale puff, raised and flashing when it is frightened
+    let scut = distance(q, vec2<f32>(-0.34 * L - 0.03 * L * g.alarm, 0.0)) - (0.055 + 0.03 * g.alarm) * L;
+    o = an_over(o, mix(pale, vec3<f32>(206.0, 198.0, 180.0), g.alarm), an_cov(scut));
+    // the head, nodding to crop; the long ears laid back along the
+    // back, up and spread when it is alert
+    let hc = vec2<f32>(0.32 * L + 0.03 * L * g.bite, 0.0);
+    let hq = an_local(q - hc, vec2<f32>(cos(g.yaw), sin(g.yaw)));
+    for (var s = 0u; s < 2u; s++) {
+        let side = select(-1.0, 1.0, s == 0u);
+        // (cornered, `tuck`, it freezes flat, ears pressed down its back)
+        let up_e = max(g.head, g.alarm) * (1.0 - g.tuck);
+        let ec = mix(vec2<f32>(-0.14 * L, side * 0.045 * L), vec2<f32>(-0.06 * L, side * 0.08 * L), up_e);
+        let er = mix(vec2<f32>(0.14 * L, 0.032 * L), vec2<f32>(0.08 * L, 0.035 * L), up_e);
+        let eq = an_local(hq - ec, normalize(vec2<f32>(1.0, -side * mix(0.12, 0.5, up_e))));
+        let ed = an_ell(eq, er);
+        o = an_over(o, mix(fur * 0.9, dark, smoothstep(0.3 * er.x, er.x, -eq.x)), an_cov(ed));
+    }
+    let hn = normalize(vec3<f32>(hq / (0.1 * L), 1.0));
+    o = an_over(o, fur * (0.6 + 0.5 * max(dot(hn, ll), 0.0)), an_cov(an_ell(hq - vec2<f32>(0.02 * L, 0.0), vec2<f32>(0.11 * L, 0.085 * L))));
+    let eye = length(vec2<f32>(hq.x - 0.03 * L, abs(hq.y) - 0.065 * L)) - 0.022 * L;
+    o = an_over(o, vec3<f32>(20.0, 16.0, 14.0), an_cov(eye) * g.fine);
+    return o;
+}
+
+// The jungle: the rooter.
+fn an_rooter(q0: vec2<f32>, qs: vec2<f32>, hd: vec2<f32>, L: f32, g: Gz) -> Beast {
+    var o: Beast;
+    o.paint = vec3<f32>(0.0); o.a = 0.0; o.shade = 0.0;
+    let ll = normalize(vec3<f32>(an_local(LIGHT.xy, hd), LIGHT.z));
+    // it rolls a little with its trot
+    let roll = 0.025 * L * sin(g.ph) * g.moving;
+    let q = q0 - vec2<f32>(0.0, roll);
+    let br = vec2<f32>(0.38 * L, 0.2 * L);
+    let bc = vec2<f32>(-0.06 * L, 0.0);
+    o.shade = 0.42 * an_soft(an_ell(qs - bc, br + vec2<f32>(0.06 * L, 0.02 * L))) * (1.0 - 0.85 * g.wet);
+    let dark = select(vec3<f32>(48.0, 42.0, 40.0), vec3<f32>(92.0, 70.0, 50.0), g.young > 0.5);
+    let saddle = select(vec3<f32>(150.0, 144.0, 132.0), vec3<f32>(176.0, 160.0, 120.0), g.young > 0.5);
+    // short legs: the feet peep out at the sides in a trot
+    for (var i = 0u; i < 4u; i++) {
+        let side = select(-1.0, 1.0, (i & 1u) == 0u);
+        let fx = select(-0.24, 0.16, i < 2u);
+        let pair = (i == 0u) || (i == 3u);
+        let st = an_stride(fract(g.p3 + select(0.5, 0.0, pair)), 0.55);
+        let ft = vec2<f32>(fx * L + st.x * 0.1 * L * g.moving, side * (0.19 - 0.06 * g.tuck) * L);
+        o = an_over(o, dark * 0.8, an_cov(an_ell(q - ft, vec2<f32>(0.055 * L, 0.04 * L))) * (1.0 - g.wet));
+    }
+    // the snout: sweeping the ground as it roots, curled up when alert
+    let sw = g.yaw * 1.6 + 0.25 * sin(g.t * 3.1) * g.calm;
+    let s0 = vec2<f32>(0.44 * L, 0.0);
+    let sdir = vec2<f32>(cos(sw), sin(sw));
+    let s1 = s0 + sdir * (0.13 * L + 0.07 * L * (1.0 - g.head) + 0.03 * L * g.bite);
+    let sn = an_seg_t(q, s0, s1);
+    o = an_over(o, dark * (0.9 + 0.3 * sn.y), an_cov(sn.x - max(0.04 * L * (1.0 - 0.3 * sn.y), 0.5)));
+    // the head, a wedge, and small round ears
+    let hc = vec2<f32>(0.34 * L, 0.0);
+    let he = an_ell(q - hc, vec2<f32>(0.14 * L, 0.11 * L));
+    for (var s = 0u; s < 2u; s++) {
+        let side = select(-1.0, 1.0, s == 0u);
+        let ear = distance(q, vec2<f32>(0.27 * L, side * 0.11 * L)) - 0.048 * L;
+        o = an_over(o, mix(dark * 1.2, saddle, 0.5 * smoothstep(-0.02 * L, 0.0, ear)), an_cov(ear));
+    }
+    let hn = normalize(vec3<f32>((q - hc) / vec2<f32>(0.14 * L, 0.11 * L), 1.0));
+    o = an_over(o, dark * (0.6 + 0.55 * max(dot(hn, ll), 0.0)), an_cov(he));
+    // the barrel: dark fore and aft, a pale saddle over its back half
+    // (the young brown with cream stripes and spots)
+    let e = an_ell(q - bc, br);
+    if (e < 1.0) {
+        let uv = (q - bc) / br;
+        let z = sqrt(max(1.0 - dot(uv, uv), 0.0));
+        let n = normalize(vec3<f32>(uv.x / br.x * 0.6, uv.y / br.y, z / (0.75 * br.y)));
+        var c = dark;
+        if (g.young > 0.5) {
+            let stripe = smoothstep(0.3, 0.45, abs(fract(uv.y * 3.2 + 0.15 * sin(uv.x * 9.0 + g.seed * 6.0)) - 0.5));
+            c = mix(c, saddle, 0.75 * stripe * mix(0.5, 1.0, g.fine));
+        } else {
+            c = mix(c, saddle, smoothstep(0.12, -0.02, uv.x) * smoothstep(-0.88, -0.7, uv.x) * smoothstep(1.0, 0.85, abs(uv.y)));
+        }
+        o = an_over(o, c * (0.5 + 0.65 * max(dot(n, ll), 0.0)), an_cov(e));
+    }
+    return o;
+}
+
+// The highlands: the yak, a shaggy plodder. From above: a
+// broad shaggy body whose hair skirt hides its legs and sways as it
+// walks, a hump of wool over its shoulders, a low dark face with wide
+// horns curving forward, a tail tuft. Only its hooves show under the hair.
+// (Its first form, a body of five humps on many short legs rippling down
+// its length, read as a maggot at zoom 14.)
+fn an_woolly(q: vec2<f32>, qs: vec2<f32>, hd: vec2<f32>, L: f32, g: Gz) -> Beast {
+    var o: Beast;
+    o.paint = vec3<f32>(0.0); o.a = 0.0; o.shade = 0.0;
+    let ll = normalize(vec3<f32>(an_local(LIGHT.xy, hd), LIGHT.z));
+    let bc = vec2<f32>(-0.06 * L, 0.0);
+    let br = vec2<f32>(0.36 * L, 0.22 * L);
+    // the skirt's hem: shaggy, swaying with the plod
+    let sway = 0.03 * L * sin(g.ph) * g.moving + 0.01 * L * sin(g.t * 1.3) * g.calm;
+    let qh = q - vec2<f32>(0.0, sway * smoothstep(0.1 * L, -0.4 * L, q.x));
+    let v = (qh - bc) / br;
+    let a = atan2(v.y, v.x);
+    // a boxy barrel (a rounded rectangle, not an ellipse: with pointed
+    // ends and a jagged rim all round it read as a leaf), the fringe
+    // ragged only down the sides and behind, where the hair hangs
+    let hang = smoothstep(0.3, 0.7, abs(v.y)) + smoothstep(0.0, -0.8, v.x);
+    let shag = min(hang, 1.0) * (0.06 * sin(a * 23.0 + g.seed * 9.0) + 0.045 * sin(a * 37.0 + 2.0 + g.seed * 4.0 + 0.9 * sin(g.ph)));
+    // broad over the shoulders, narrower to the rump (an even oval with a
+    // small dark head read as a beetle at zoom 12)
+    let wide = mix(0.86, 1.12, smoothstep(-0.9, 0.5, v.x));
+    let rimw = pow(pow(abs(v.x), 3.0) + pow(abs(v.y / wide), 3.0), 1.0 / 3.0);
+    let body = (rimw - 1.0 - shag) * min(br.x, br.y);
+    let vs = (qs - bc) / br;
+    o.shade = 0.42 * an_soft((pow(pow(abs(vs.x), 3.0) + pow(abs(vs.y), 3.0), 1.0 / 3.0) - 1.05) * min(br.x, br.y)) * (1.0 - 0.85 * g.wet);
+    // hooves under the hem
+    for (var i = 0u; i < 4u; i++) {
+        let side = select(-1.0, 1.0, (i & 1u) == 0u);
+        let pair = (i == 0u) || (i == 3u);
+        let st = an_stride(fract(g.p3 + select(0.5, 0.0, pair)), 0.6);
+        let ft = bc + vec2<f32>(select(-0.22, 0.2, i < 2u) * L + st.x * 0.1 * L * g.moving, side * 0.23 * L);
+        o = an_over(o, vec3<f32>(36.0, 32.0, 28.0), an_cov(an_ell(q - ft, vec2<f32>(0.04 * L, 0.03 * L))) * (1.0 - g.wet));
+    }
+    // the tail's tuft
+    let tt = an_seg_t(q, bc - vec2<f32>(0.32 * L, 0.0), bc - vec2<f32>(0.46 * L, -sway * 2.0));
+    o = an_over(o, vec3<f32>(70.0, 58.0, 46.0), an_cov(tt.x - 0.04 * L * (0.5 + tt.y)));
+    // the head, low and swinging as it grazes; wide horns
+    // cornered (`tuck`), it drops its head into the fringe, horns out
+    let hc = vec2<f32>((0.36 - 0.06 * g.tuck) * L + 0.03 * L * g.bite, 0.0) + vec2<f32>(0.0, 0.06 * L) * g.yaw;
+    for (var s = 0u; s < 2u; s++) {
+        let side = select(-1.0, 1.0, s == 0u);
+        // out from the poll, then round forward and in: first drawn
+        // thin from a small dark head they read as loose brackets
+        // (half again as wide since the 12-12 review: within the
+        // shoulders' width they were lost against the wool)
+        let h0 = hc + vec2<f32>(-0.04 * L, side * 0.05 * L);
+        let h1 = h0 + vec2<f32>(-0.02 * L, side * 0.19 * L);
+        let h2 = h1 + vec2<f32>(0.09 * L, side * 0.07 * L);
+        let h3 = h2 + vec2<f32>(0.08 * L, -side * 0.035 * L);
+        let hd2 = min(min(an_seg(q, h0, h1) - max(0.05 * L, 0.8), an_seg(q, h1, h2) - max(0.036 * L, 0.7)), an_seg(q, h2, h3) - max(0.02 * L, 0.55));
+        let tip = smoothstep(0.12 * L, 0.0, distance(q, h3));
+        let hl = 0.75 + 0.35 * clamp(dot(normalize(q - h1 + vec2<f32>(1e-3)), -normalize(LIGHT.xy)) * -1.0, -1.0, 1.0);
+        o = an_over(o, mix(vec3<f32>(206.0, 196.0, 170.0) * hl, vec3<f32>(56.0, 50.0, 44.0), tip), an_cov(hd2));
+    }
+    let hq = q - hc;
+    let hn = normalize(vec3<f32>(hq / vec2<f32>(0.11 * L, 0.085 * L), 1.0));
+    // a dark face, a paler muzzle, a fringe of wool over the brow joining
+    // the horns
+    let face = mix(vec3<f32>(58.0, 46.0, 38.0), vec3<f32>(118.0, 100.0, 84.0), smoothstep(0.03 * L, 0.09 * L, hq.x));
+    o = an_over(o, face * (0.6 + 0.6 * max(dot(hn, ll), 0.0)), an_cov(an_ell(hq, vec2<f32>(0.11 * L, 0.085 * L))));
+    let fr = an_ell(hq + vec2<f32>(0.04 * L, 0.0), vec2<f32>(0.05 * L, 0.075 * L)) - 0.012 * L * sin(atan2(hq.y, hq.x + 0.04 * L) * 9.0);
+    o = an_over(o, vec3<f32>(150.0, 126.0, 94.0) * (0.6 + 0.5 * max(dot(hn, ll), 0.0)), an_cov(fr));
+    // the wool: a hump over the shoulders, the hair streaked down from the
+    // spine, the hem's ends paler and lit
+    if (body < 1.0) {
+        let hump = exp(-dot((qh - vec2<f32>(0.1 * L, 0.0)) / (0.2 * L), (qh - vec2<f32>(0.1 * L, 0.0)) / (0.2 * L)));
+        let z = sqrt(max(1.0 - rimw * rimw * 0.85, 0.05)) + 0.55 * hump;
+        let n = normalize(vec3<f32>(v.x / br.x, v.y / br.y, z / (0.75 * br.y)));
+        // the hair parts at the spine and falls out and a little back in
+        // clumps of uneven shade, darker down the hanging sides. First
+        // drawn as a whorl of curls (a hedgehog), then as even stripes
+        // swept back from a dark spine (a feather, a trilobite).
+        var c = mix(vec3<f32>(118.0, 96.0, 72.0), vec3<f32>(96.0, 76.0, 58.0), smoothstep(0.3, 0.95, abs(v.y)));
+        c = mix(c, vec3<f32>(160.0, 136.0, 102.0), 0.4 * hump);
+        let side = select(0u, 977u, qh.y > bc.y);
+        // strands are lines of constant `s0`: along the back near the
+        // spine, spreading out down the flanks towards the tail (across
+        // the body they banded it into segments: a woodlouse)
+        let s0 = abs(qh.y - bc.y) * exp((qh.x - bc.x) / (0.45 * L)) / max(0.016 * L, 0.7) + 0.3 * sin(qh.x / (0.05 * L) + g.seed * 6.0);
+        let k0 = u32(floor(s0) + 400.0) + side + u32(g.seed * 5000.0);
+        let clump = mix(an_hash(k0), an_hash(k0 + 1u), smoothstep(0.2, 0.8, fract(s0)));
+        c = c * (1.0 + g.fine * (0.18 * clump - 0.09));
+        o = an_over(o, c * (0.5 + 0.6 * max(dot(n, ll), 0.0)), an_cov(body));
+    }
+    return o;
+}
+fn an_grazer(b: u32, q0: vec2<f32>, qs: vec2<f32>, hd: vec2<f32>, sz: f32, world: vec3<f32>) -> Beast {
+    var o: Beast;
+    o.paint = vec3<f32>(0.0); o.a = 0.0; o.shade = 0.0;
+    let sp = unpack(marks[b + 7u]) / 255.0;
+    let p3 = f32(marks[b + 7u] >> 24u) / 255.0;
+    let moving = sp.x; let head = sp.y; let alarm = sp.z; let ph0 = p3 * 6.2831853;
+    let wet = f32(marks[b + 11u] >> 24u) / 255.0;
+    let damp = f32((marks[b + 11u] >> 10u) & 63u) / 63.0;
+    // its planet's kind, its own markings and how far it is drawn into
+    // its shell (`Marks::animal`'s second colour)
+    let c2 = marks[b + 8u];
+    let kk = min(c2 & 255u, 5u);
+    let id = (c2 >> 8u) & 255u;
+    let tuck = f32((c2 >> 16u) & 255u) / 255.0;
+    let seed = an_hash(id + 1013u);
+    if (kk != 0u) {
+        // each other planet's grazer is its own creature (06:33Z)
+        var g: Gz;
+        g.moving = moving; g.head = head; g.alarm = alarm; g.ph = ph0; g.p3 = p3;
+        g.wet = wet; g.tuck = tuck; g.t = P.water_t + 37.0 * seed;
+        g.calm = (1.0 - head) * (1.0 - moving) * (1.0 - tuck);
+        g.bite = max(0.0, sin(g.t * 5.0)) * g.calm;
+        g.yaw = 0.35 * sin(g.t * 0.8) * g.calm;
+        g.young = f32((id >> 7u) & 1u); g.seed = seed; g.fine = smoothstep(12.0, 26.0, sz);
+        if (kk == 1u) { return an_strider(q0, hd, sz, g); }
+        if (kk == 2u) { return an_newt(q0, qs, hd, sz, g); }
+        if (kk == 3u) { return an_hopper(q0, hd, sz, g); }
+        if (kk == 4u) { return an_rooter(q0, qs, hd, sz, g); }
+        return an_woolly(q0, qs, hd, sz, g);
+    }
+    let kin = an_kin(kk);
+    let L = sz;
+    let wd = kin.wide * sz;
+    let t = P.water_t + 37.0 * seed;
+    // The body rolls with the tripod gait: a little to the side of the
+    // feet on the ground, the light sliding over the dome with it.
+    // Drawn into its shell (`tuck`, the behaviour thread's fright pose):
+    // legs and head in under the skirt, the shell sat down, still.
+    let sway = sin(ph0) * moving * (1.0 - tuck);
+    let q = q0 - vec2<f32>(0.0, 0.03 * L * sway);
+    // Its shadow, softer than the shell and mostly lost in water.
+    o.shade = (130.0 + 30.0 * tuck) / 255.0 * an_soft(an_ell(qs, vec2<f32>(0.6 * L, 0.6 * wd) * (1.0 - 0.1 * tuck))) * (1.0 - 0.85 * wet);
+    // Legs: three a side, femur thick at the hip, the shin thinner to the
+    // foot; a foot stands on the ground for six tenths of its stride
+    // (sliding back under the body as it walks) and swings forward over
+    // the rest, lifted. Alternate tripods.
+    let wl = max(0.7, 0.1 * sz);
+    var leg = 1e9;
+    var knee = 1e9;
+    for (var i = 0; i < 3; i++) {
+        var fb = 0.3; var base = 0.36;
+        if (i == 1) { fb = 0.0; base = 0.42; } else if (i == 2) { fb = -0.28; base = 0.38; }
+        for (var s = 0; s < 2; s++) {
+            let side = select(-1.0, 1.0, s == 1);
+            let odd = ((i + s) % 2) == 1;
+            let ph = fract(p3 + select(0.5, 0.0, odd));
+            var stp = 0.0; var lift = 0.0;
+            if (ph < 0.6) { stp = 1.0 - 2.0 * ph / 0.6; } else { let w = (ph - 0.6) / 0.4; stp = -1.0 + 2.0 * w; lift = sin(w * 3.14159265); }
+            let swing = stp * 0.2 * L * moving * (1.0 - tuck);
+            let root = vec2<f32>(fb * L, side * wd * 0.3);
+            let reach = (base + 0.12 - 0.1 * lift * moving) * wd * (1.0 - 0.9 * tuck);
+            let kn = root + vec2<f32>(swing * 0.5 + fb * L * 0.3, side * reach * 0.72);
+            let ft = kn + vec2<f32>(swing * 0.5 + fb * L * 0.4, side * reach * 0.42);
+            let a1 = an_seg_t(q, root, kn);
+            let a2 = an_seg_t(q, kn, ft);
+            leg = min(leg, min(a1.x - wl * mix(0.65, 0.5, a1.y), a2.x - wl * mix(0.5, 0.28, a2.y)));
+            knee = min(knee, distance(q, kn) - 0.45 * wl);
+        }
+    }
+    o = an_over(o, kin.leg, an_cov(leg) * (1.0 - wet));
+    o = an_over(o, kin.leg * 1.5, an_cov(knee) * 0.6 * (1.0 - wet));
+    // The head: cropping, it pokes forward in quick bites and sweeps
+    // slowly side to side; alert, it is raised clear of the shell.
+    let calm = (1.0 - head) * (1.0 - moving) * (1.0 - tuck);
+    let bite = max(0.0, sin(t * 7.0)) * calm;
+    let yaw = 0.35 * sin(t * 0.8) * calm;
+    let neck = vec2<f32>(0.42 * L, 0.0);
+    let hdir = vec2<f32>(cos(yaw), sin(yaw));
+    let hr = 0.17 * sz;
+    let hp = neck + hdir * (0.12 * L + 0.05 * L * head + 0.035 * L * bite) * (1.0 - tuck) - vec2<f32>(0.3 * L * tuck, 0.0);
+    let hq = an_local(q - hp, hdir);
+    // Feelers: two whips from the brow, long and still when alert, short
+    // and sweeping the grass while it crops.
+    let fl = mix(0.22, 0.42, head) * L * (1.0 - tuck);
+    let fw = max(0.45, 0.035 * sz);
+    var fe = 1e9;
+    for (var s = 0; s < 2; s++) {
+        let side = select(-1.0, 1.0, s == 1);
+        let sw = 0.35 * sin(t * 2.3 + side * 1.7) * (1.0 - head) * (1.0 - tuck);
+        let a = vec2<f32>(0.6 * hr, side * 0.45 * hr);
+        let ang = side * (0.55 + sw);
+        let mid = a + vec2<f32>(cos(ang), sin(ang)) * 0.55 * fl;
+        let ang2 = ang - side * 0.4;
+        let tip = mid + vec2<f32>(cos(ang2), sin(ang2)) * 0.45 * fl;
+        fe = min(fe, min(an_seg(hq, a, mid), an_seg(hq, mid, tip)));
+    }
+    o = an_over(o, kin.leg * 1.2, an_cov(fe - 0.5 * fw));
+    let he = an_ell(hq, vec2<f32>(hr * 1.05, hr * 0.9));
+    let hn = normalize(vec3<f32>(hq.x / hr, hq.y / hr, 0.8));
+    let lh = normalize(vec3<f32>(an_local(LIGHT.xy, hd), LIGHT.z));
+    o = an_over(o, kin.leg * (0.85 + 0.8 * max(dot(hn, lh), 0.0)), an_cov(he));
+    // eyes: two dark beads with a fleck of light
+    let ey = vec2<f32>(0.3 * hr, 0.55 * hr);
+    let eye = min(distance(hq, ey), distance(hq, vec2<f32>(ey.x, -ey.y))) - 0.13 * hr;
+    o = an_over(o, vec3<f32>(18.0, 16.0, 13.0), an_cov(eye) * 0.8);
+    // The shell: a dome with semi-axes a x b, height c.
+    let a = 0.5 * L; let bb = 0.5 * wd; let c = 0.62 * bb;
+    let ang = atan2(q.y / bb, q.x / a);
+    let spike = kin.spines * 0.045 * L * pow(abs(sin(ang * 7.0)), 6.0) * smoothstep(0.85, 0.3, abs(cos(ang)));
+    let e = an_ell(q, vec2<f32>(a, bb)) - spike;
+    let cov = an_cov(e);
+    if (cov <= 0.0) { return o; }
+    let u = clamp(q.x / a, -1.0, 1.0);
+    let v = clamp(q.y / bb, -1.0, 1.0);
+    let r2 = min(u * u + v * v, 1.0);
+    let z = sqrt(1.0 - r2);
+    // Scutes, as on a tortoise: a row down the spine, a row each side,
+    // and the marginal ring round the skirt, each a little domed, with
+    // growth rings; the seams are shallow grooves between them (the
+    // nearest two scute middles, `an_scutes`).
+    let sc = an_scutes(vec2<f32>(u, v), vec2<f32>(a, bb), L);
+    let groove = sc.x;
+    let sr = sc.y;
+    // The keel bends the normal across the spine; knobbed kinds raise
+    // each scute's middle.
+    var nx = u / a; var ny = v / bb;
+    ny = ny + kin.keel * smoothstep(0.0, 0.12, abs(v)) * sign(v) * 0.9 / bb * z;
+    let knob = kin.knobs * smoothstep(0.35, 0.0, sr) * step(sqrt(r2), 0.84);
+    let n = normalize(vec3<f32>(nx, ny, z / c));
+    let ll = normalize(vec3<f32>(an_local(LIGHT.xy, hd) + vec2<f32>(0.0, 0.25 * sway), LIGHT.z));
+    let dif = max(dot(n, ll), 0.0);
+    // each scute raised a little in its middle: lighter there, darker
+    // into its grooves
+    // The scutes' relief and grooves fade out on a small shell (zoom 6
+    // and below), where their dark lines would only darken it into the
+    // ground: there it reads by its lit dome.
+    let fine = smoothstep(12.0, 26.0, sz);
+    let rise = mix(1.0, mix(0.72, 1.06, smoothstep(0.0, 0.16 * L, groove)), fine);
+    let wk = 1.0 - 0.3 * damp;
+    var base = kin.shell * wk;
+    // growth rings round each scute's middle
+    let ring = 0.5 + 0.5 * cos(sr * 6.2831853 * 3.2);
+    base = base * (1.0 - 0.1 * fine * ring * smoothstep(0.02 * L, 0.08 * L, groove));
+    // markings: rays from each scute's middle (the jungle's), spots
+    // (the fen's), each grazer its own
+    if (kin.bands > 0.0) {
+        base = mix(base, kin.mark, kin.bands * 0.85 * smoothstep(0.34, 0.2, sr) * step(sqrt(r2), 0.86));
+    }
+    if (kin.spots > 0.0) {
+        var sd = 1e9;
+        for (var k = 0u; k < 6u; k++) {
+            let hu = an_hash(id * 131u + 17u * k);
+            let hv = an_hash(id * 257u + 29u * k + 7u);
+            let c0 = vec2<f32>((hu * 1.3 - 0.7), (hv * 1.4 - 0.7));
+            sd = min(sd, length((vec2<f32>(u, v) - c0) * vec2<f32>(a, bb)) - (0.04 + 0.03 * hv) * L);
+        }
+        base = mix(base, kin.mark, an_cov(sd) * kin.spots * 0.8);
+    }
+    // the river shell's pale skirt
+    base = mix(base, kin.mark, smoothstep(0.8, 0.9, sqrt(r2)) * select(0.0, 0.6, kk == 3u));
+    let ao = mix(0.55 - 0.2 * tuck, 1.0, smoothstep(0.0, 0.45 + 0.2 * tuck, z));
+    var col = base * (0.55 + 0.8 * dif) * rise * ao;
+    col = col + kin.mark * 0.35 * knob * dif;
+    // the gloss: a spot of the sky where the dome faces it; a wet shell
+    // all gloss
+    let hv3 = normalize(ll + vec3<f32>(0.0, 0.0, 1.0));
+    let gl = clamp(kin.gloss + 0.9 * damp, 0.0, 1.2);
+    col = col + vec3<f32>(235.0, 230.0, 215.0) * gl * 0.5 * pow(max(dot(n, hv3), 0.0), mix(16.0, 40.0, damp));
+    // the grooves
+    col = mix(col, kin.seam * ao, an_cov(groove - max(0.3, 0.018 * sz)) * mix(0.3, 0.75, fine));
+    // Alarm: the shell's pale fringe flares at the tail (a real state,
+    // the fear).
+    if (alarm > 0.05) {
+        col = mix(col, vec3<f32>(226.0, 214.0, 190.0), alarm * 0.75 * smoothstep(0.55, 0.85, -u) * smoothstep(0.6, 0.85, sqrt(r2)));
+    }
+    o = an_over(o, col, cov);
+    if (wet > 0.0) {
+        // From above, a dome in water shows its top: the waterline
+        // closes in to just over half its radius at full depth, the shell
+        // below it seen dim through the water.
+        let lw = 1.0 - 0.45 * wet;
+        let line = an_ell(q, vec2<f32>(a * lw, bb * lw));
+        let skirt = smoothstep(-0.6, 0.6, line) * cov;
+        o = an_over(o, mix(world, o.paint * 0.5, 0.25), skirt * min(1.0, 0.7 + 0.3 * wet));
+        o = an_over(o, min(world * 1.5 + vec3<f32>(30.0), vec3<f32>(235.0)), an_cov(abs(line) - 0.45) * 0.55 * min(1.0, 2.0 * wet));
+    }
+    return o;
+}
+
+// A bird kind's plumage, by planet: its wing, primaries, wing bar,
+// back and head (each biome its own bird; round 2, 12-12).
+// `belly`: the underside, seen on the ground as the breast between the
+// folded wings and the head (round 6, 12-12).
+struct Plume { wing: vec3<f32>, tip: vec3<f32>, bar: vec3<f32>, back: vec3<f32>, head: vec3<f32>, belly: vec3<f32> }
+fn an_plume(k: u32) -> Plume {
+    var p: Plume;
+    p.wing = vec3<f32>(88.0, 74.0, 58.0); p.tip = vec3<f32>(30.0, 26.0, 22.0); p.bar = vec3<f32>(156.0, 142.0, 114.0);
+    p.back = vec3<f32>(62.0, 52.0, 42.0); p.head = vec3<f32>(44.0, 36.0, 30.0); p.belly = vec3<f32>(196.0, 174.0, 132.0);
+    if (k == 1u) {
+        p.wing = vec3<f32>(124.0, 110.0, 88.0); p.tip = vec3<f32>(52.0, 44.0, 36.0); p.bar = vec3<f32>(176.0, 164.0, 136.0);
+        p.back = vec3<f32>(100.0, 88.0, 70.0); p.head = vec3<f32>(58.0, 50.0, 42.0); p.belly = vec3<f32>(214.0, 204.0, 178.0);
+    } else if (k == 2u) {
+        p.wing = vec3<f32>(42.0, 44.0, 42.0); p.tip = vec3<f32>(20.0, 20.0, 20.0); p.bar = vec3<f32>(180.0, 180.0, 170.0);
+        p.back = vec3<f32>(34.0, 36.0, 34.0); p.head = vec3<f32>(24.0, 24.0, 22.0); p.belly = vec3<f32>(220.0, 218.0, 206.0);
+    } else if (k == 3u) {
+        p.wing = vec3<f32>(96.0, 82.0, 66.0); p.tip = vec3<f32>(30.0, 26.0, 22.0); p.bar = vec3<f32>(150.0, 138.0, 116.0);
+        p.back = vec3<f32>(74.0, 58.0, 44.0); p.head = vec3<f32>(36.0, 34.0, 30.0); p.belly = vec3<f32>(200.0, 122.0, 70.0);
+    } else if (k == 4u) {
+        p.wing = vec3<f32>(56.0, 46.0, 38.0); p.tip = vec3<f32>(24.0, 20.0, 18.0); p.bar = vec3<f32>(172.0, 154.0, 112.0);
+        p.back = vec3<f32>(44.0, 36.0, 30.0); p.head = vec3<f32>(22.0, 20.0, 18.0); p.belly = vec3<f32>(212.0, 180.0, 70.0);
+    } else if (k == 5u) {
+        p.wing = vec3<f32>(90.0, 92.0, 94.0); p.tip = vec3<f32>(30.0, 30.0, 32.0); p.bar = vec3<f32>(154.0, 156.0, 154.0);
+        p.back = vec3<f32>(66.0, 68.0, 70.0); p.head = vec3<f32>(40.0, 40.0, 42.0); p.belly = vec3<f32>(218.0, 218.0, 212.0);
+    }
+    return p;
+}
+// **Soaring raptors** (Scott 2026-12-12 04:01Z, "improve wildlife
+// visuals, animation, and variety"; `fauna/raptor.rs`): a few big birds
+// circling high on the thermals. From above: broad wings, the hand split
+// into five fingered primaries, a fanned tail, a small head out in front.
+// Each wing is lit by its own tilt (the bank drops the inside wing, a
+// wingbeat lifts both), so a circling bird's wings glint and darken in
+// turn; a glide sweeps the hands back and closes the tail. Its shadow
+// falls far down the light and softer the higher it flies. Each planet
+// its own kind (`an_rap`), in earth tones and dark enough to read as a
+// silhouette over grass at zoom 6.
+struct Rap {
+    wing: vec3<f32>, covert: vec3<f32>, tip: vec3<f32>, body: vec3<f32>,
+    head: vec3<f32>, tail: vec3<f32>, bar: vec3<f32>, bars: f32, window: f32,
+}
+fn an_rap(k: u32) -> Rap {
+    var r: Rap;
+    // meadow: a red-tailed hawk. Round 6 (12-12): the first, a buzzard
+    // with pale coverts, pale hand windows (seen from below on a real
+    // buzzard, not from above) and a peach tail, washed to one mid-brown
+    // plank, a moth at zoom 6; now dark brown with near-black hands, a
+    // faint tawny covert bar, a tawny head, a brick-red tail (the highland
+    // eagle has the golden head).
+    r.wing = vec3<f32>(46.0, 34.0, 26.0); r.covert = vec3<f32>(112.0, 86.0, 60.0); r.tip = vec3<f32>(20.0, 17.0, 15.0);
+    r.body = vec3<f32>(66.0, 48.0, 34.0); r.head = vec3<f32>(146.0, 112.0, 76.0);
+    r.tail = vec3<f32>(156.0, 66.0, 38.0); r.bar = vec3<f32>(52.0, 34.0, 26.0); r.bars = 0.0; r.window = 0.0;
+    if (k == 1u) {
+        // barrens: a pale sand kite, barred tail
+        r.wing = vec3<f32>(104.0, 88.0, 68.0); r.covert = vec3<f32>(170.0, 152.0, 120.0); r.tip = vec3<f32>(40.0, 34.0, 28.0);
+        r.body = vec3<f32>(140.0, 122.0, 96.0); r.head = vec3<f32>(178.0, 164.0, 136.0);
+        r.tail = vec3<f32>(136.0, 116.0, 88.0); r.bar = vec3<f32>(76.0, 62.0, 48.0); r.bars = 0.6; r.window = 0.2;
+    } else if (k == 2u) {
+        // fen: a marsh harrier, dark with a cream head
+        r.wing = vec3<f32>(56.0, 42.0, 34.0); r.covert = vec3<f32>(98.0, 78.0, 58.0); r.tip = vec3<f32>(22.0, 20.0, 18.0);
+        r.body = vec3<f32>(66.0, 50.0, 40.0); r.head = vec3<f32>(176.0, 162.0, 126.0);
+        r.tail = vec3<f32>(104.0, 98.0, 86.0); r.bar = vec3<f32>(56.0, 52.0, 44.0); r.bars = 0.3; r.window = 0.0;
+    } else if (k == 3u) {
+        // valley: a river eagle, dark, its head and tail white
+        r.wing = vec3<f32>(46.0, 36.0, 30.0); r.covert = vec3<f32>(84.0, 64.0, 48.0); r.tip = vec3<f32>(22.0, 18.0, 16.0);
+        r.body = vec3<f32>(52.0, 40.0, 32.0); r.head = vec3<f32>(204.0, 198.0, 182.0);
+        r.tail = vec3<f32>(196.0, 190.0, 176.0); r.bar = vec3<f32>(196.0, 190.0, 176.0); r.bars = 0.0; r.window = 0.0;
+    } else if (k == 4u) {
+        // jungle: a dark crested eagle, its tail barred pale
+        r.wing = vec3<f32>(36.0, 32.0, 30.0); r.covert = vec3<f32>(66.0, 58.0, 48.0); r.tip = vec3<f32>(18.0, 16.0, 16.0);
+        r.body = vec3<f32>(42.0, 36.0, 32.0); r.head = vec3<f32>(34.0, 30.0, 28.0);
+        r.tail = vec3<f32>(40.0, 36.0, 32.0); r.bar = vec3<f32>(156.0, 146.0, 122.0); r.bars = 0.9; r.window = 0.3;
+    } else if (k == 5u) {
+        // highlands: a crag eagle, dark brown, a tawny nape
+        r.wing = vec3<f32>(58.0, 44.0, 32.0); r.covert = vec3<f32>(110.0, 86.0, 58.0); r.tip = vec3<f32>(24.0, 20.0, 18.0);
+        r.body = vec3<f32>(68.0, 52.0, 38.0); r.head = vec3<f32>(164.0, 126.0, 74.0);
+        r.tail = vec3<f32>(82.0, 70.0, 58.0); r.bar = vec3<f32>(52.0, 44.0, 38.0); r.bars = 0.3; r.window = 0.15;
+    }
+    return r;
+}
+// One wing, on the side of `q` (`L` the body's length, px; `sf` how much
+// of the span shows from above, its tilt's cosine; `sweep` 0-1 the hand
+// swept back): x its distance (inside negative), y how much is finger, z
+// how far across the wing from the trailing edge (0) to the leading (1),
+// w how far out along the span (0 root, 1 the fingers' base).
+fn an_rap_wing(q: vec2<f32>, L: f32, sf: f32, sweep: f32) -> vec4<f32> {
+    let W = 1.3 * L * sf * (1.0 - 0.12 * sweep);
+    var p = vec2<f32>(q.x, abs(q.y));
+    let s = clamp(p.y / max(W, 1e-3), 0.0, 1.4);
+    p.x = p.x + sweep * 0.3 * L * s * s;
+    // the leading edge bows forward to the wrist and the hand tapers
+    // back from it; the trailing edge bulges with the long secondaries
+    // and curves in to the body
+    var pts = array<vec2<f32>, 11>(
+        vec2<f32>(0.16 * L, 0.0), vec2<f32>(0.17 * L, 0.08 * W), vec2<f32>(0.25 * L, 0.36 * W),
+        vec2<f32>(0.26 * L, 0.55 * W), vec2<f32>(0.17 * L, 0.78 * W), vec2<f32>(0.07 * L, 0.9 * W),
+        vec2<f32>(-0.13 * L, 0.88 * W), vec2<f32>(-0.26 * L, 0.66 * W), vec2<f32>(-0.31 * L, 0.36 * W),
+        vec2<f32>(-0.23 * L, 0.08 * W), vec2<f32>(-0.23 * L, 0.0));
+    var d = an_half(p, &pts, 11u);
+    // the trailing edge's feather tips
+    let cf = clamp((p.x + 0.31 * L) / (0.55 * L), 0.0, 1.0);
+    d = d + 0.018 * L * smoothstep(0.25, 0.0, cf) * step(s, 0.86) * (0.5 + 0.5 * cos(p.y / (0.075 * L) * 6.2831853));
+    // the fingers: four, fanned wide enough that the ground shows between
+    // their ends at zoom 6 (round 6, 12-12: five close ones merged into a
+    // blunt end, and the meadow's buzzard read as a moth)
+    var fin = 1e9;
+    for (var i = 0u; i < 4u; i++) {
+        let f = f32(i);
+        let a = mix(vec2<f32>(0.06 * L, 0.84 * W), vec2<f32>(-0.13 * L, 0.83 * W), (f + 0.5) / 4.0);
+        let dir = normalize(vec2<f32>(mix(0.55, -0.8, f / 3.0) * mix(1.0, 0.4, sweep), 1.0));
+        let len = (0.3 - 0.03 * (f - 1.2) * (f - 1.2)) * W * mix(1.0, 0.75, sweep);
+        let st = an_seg_t(p, a, a + dir * len);
+        fin = min(fin, st.x - max(0.03 * L * (1.0 - 0.5 * st.y), 0.5));
+    }
+    return vec4<f32>(min(d, fin), an_cov(fin) * (1.0 - an_cov(d + 0.5)), cf, s / 0.88);
+}
+fn an_rap_tail(q: vec2<f32>, L: f32, sweep: f32) -> f32 {
+    // a short broad fan, spread wide circling (a narrow wedge read as a
+    // pointer arrow, the valley's white one most of all), closed gliding
+    let v = q - vec2<f32>(-0.18 * L, 0.0);
+    let r = length(v);
+    let ang = atan2(abs(v.y), -v.x);
+    let spread = mix(0.62, 0.16, sweep);
+    return max(r * sin(clamp(ang - spread, -1.5, 1.5)), r - mix(0.44, 0.5, sweep) * L);
+}
+// The tilt of the wing on `q`'s side, radians up: a slight V, the
+// wingbeat lifting both, the bank dropping the inside one.
+fn an_rap_tilt(q: vec2<f32>, beat: f32, roll: f32) -> f32 {
+    let s = select(-1.0, 1.0, q.y > 0.0);
+    return 0.1 + 0.5 * beat - s * 0.8 * roll;
+}
+fn an_raptor(b: u32, q: vec2<f32>, qs: vec2<f32>, hd: vec2<f32>, L: f32, sp: vec3<f32>, sweep: f32) -> Beast {
+    var o: Beast;
+    o.paint = vec3<f32>(0.0); o.a = 0.0; o.shade = 0.0;
+    let extra = marks[b + 11u];
+    let beat = sp.x * 2.0 - 1.0;
+    let roll = (sp.y * 2.0 - 1.0) * 0.55;
+    let alt = sp.z;
+    if ((extra & AN_BODY_ONLY) == 0u) {
+        // the shadow: the whole outline, softer the higher it flies
+        let ws = an_rap_wing(qs, L, cos(an_rap_tilt(qs, beat, roll)), sweep).x;
+        let sd = min(min(ws, an_rap_tail(qs, L, sweep)), an_ell(qs - vec2<f32>(0.02 * L, 0.0), vec2<f32>(0.36 * L, 0.13 * L)));
+        let bw = 1.2 + 0.05 * L * alt;
+        o.shade = (0.42 - 0.14 * alt) * (1.0 - smoothstep(-bw, bw, sd));
+        if ((extra & AN_SHADOW_ONLY) != 0u) { return o; }
+    }
+    let rp = an_rap(min(marks[b + 8u] & 255u, 5u));
+    let ll = normalize(vec3<f32>(an_local(LIGHT.xy, hd), LIGHT.z));
+    let fine = smoothstep(16.0, 34.0, L);
+    let me = an_hash((marks[b + 8u] >> 8u) & 255u);
+    // the tail
+    let td = an_rap_tail(q, L, sweep);
+    if (td < 1.0) {
+        let tx = length(q - vec2<f32>(-0.18 * L, 0.0));
+        let band = smoothstep(0.55, 0.85, 0.5 + 0.5 * cos(tx / (0.1 * L) * 6.2831853)) * step(0.16 * L, tx);
+        var tc = mix(rp.tail, rp.bar, rp.bars * band * mix(0.5, 1.0, fine));
+        // a dark band near its end, and the body's colour at its base
+        tc = mix(tc, rp.bar, 0.6 * smoothstep(0.32 * L, 0.36 * L, tx) * smoothstep(0.42 * L, 0.39 * L, tx));
+        tc = mix(rp.body, tc, smoothstep(0.12 * L, 0.24 * L, tx));
+        // the feathers' ends
+        let fa = atan2(q.y, -(q.x + 0.18 * L));
+        tc = tc * (1.0 - 0.15 * fine * smoothstep(0.3, 0.45, abs(fract(fa / 0.16) - 0.5)) * step(0.2 * L, tx));
+        let tn = normalize(vec3<f32>(0.0, -q.y / (0.3 * L) * 0.4 - sin(roll), 1.0));
+        o = an_over(o, tc * (0.45 + 0.55 * max(dot(tn, ll), 0.0)), an_cov(td));
+    }
+    // the wing on this pixel's side, lit by its own tilt
+    let e = an_rap_tilt(q, beat, roll);
+    let w = an_rap_wing(q, L, cos(e), sweep);
+    if (w.x < 1.0) {
+        let side = select(-1.0, 1.0, q.y > 0.0);
+        // the camber: the front faces forward, the back behind
+        let nw = normalize(vec3<f32>(0.5 * (w.z - 0.55), -side * sin(e), cos(e)));
+        let lit = 0.4 + 0.65 * max(dot(nw, ll), 0.0);
+        // pale coverts in front, mottled; dark flight feathers behind;
+        // the hand darkest
+        let cov = smoothstep(0.52, 0.64, w.z) * smoothstep(0.86, 0.72, w.w);
+        let mott = an_hash(u32(floor(q.x / max(0.06 * L, 1.0)) + 64.0) * 131u + u32(floor(abs(q.y) / max(0.06 * L, 1.0))) * 7u + u32(me * 97.0));
+        var wc = mix(rp.wing, rp.covert * (0.85 + 0.3 * mott * fine), cov);
+        wc = mix(wc, rp.tip, smoothstep(0.7, 0.95, w.w));
+        // the pale window at the base of the primaries
+        wc = mix(wc, rp.covert * 1.2, rp.window * smoothstep(0.62, 0.7, w.w) * smoothstep(0.9, 0.8, w.w) * smoothstep(0.55, 0.4, w.z));
+        // the flight feathers' rows and the dark trailing edge
+        let row = abs(fract(abs(q.y) / max(0.075 * L, 1.0)) - 0.5);
+        wc = wc * (1.0 - 0.22 * fine * smoothstep(0.36, 0.48, row) * smoothstep(0.5, 0.3, w.z) * step(w.w, 0.88));
+        wc = wc * (1.0 - 0.3 * smoothstep(0.12, 0.0, w.z));
+        wc = mix(wc, rp.tip, w.y);
+        // a lit leading edge
+        wc = wc * (1.0 + 0.2 * smoothstep(0.88, 1.0, w.z) * (1.0 - w.y));
+        o = an_over(o, wc * lit, an_cov(w.x));
+    }
+    // the body, rolled with the bank; the head and its hooked bill
+    let bn = normalize(vec3<f32>(0.0, q.y / (0.13 * L) - sin(roll), 1.0));
+    let bl = 0.45 + 0.6 * max(dot(bn, ll), 0.0);
+    let bd = an_ell(q - vec2<f32>(0.0, 0.0), vec2<f32>(0.3 * L, 0.13 * L));
+    let nape = smoothstep(0.08 * L, 0.24 * L, q.x);
+    o = an_over(o, mix(rp.body, rp.head, nape * 0.8) * bl, an_cov(bd));
+    let hc = vec2<f32>(0.31 * L, 0.0);
+    let hn = normalize(vec3<f32>((q - hc) / (0.09 * L), 1.0));
+    o = an_over(o, rp.head * (0.5 + 0.55 * max(dot(hn, ll), 0.0)), an_cov(an_ell(q - hc, vec2<f32>(0.1 * L, 0.082 * L))));
+    let bill = an_seg_t(q, vec2<f32>(0.39 * L, 0.0), vec2<f32>(0.45 * L, 0.0));
+    o = an_over(o, mix(vec3<f32>(186.0, 164.0, 96.0), vec3<f32>(40.0, 36.0, 30.0), smoothstep(0.5, 1.0, bill.y)), an_cov(bill.x - max(0.026 * L * (1.0 - 0.5 * bill.y), 0.45)));
+    return o;
+}
+// **Waders** (Scott 2026-12-12 04:01Z, "improve wildlife visuals,
+// animation, and variety"; `fauna/wader.rs`): long-legged birds standing
+// in the shallows. From above, standing: a slim body, the wings folded
+// over it, the neck up (short from above) or out low when it stalks and
+// jabs, a dagger bill; the legs show only in its shadow, which falls a
+// body length and more down the light with their two thin lines in it.
+// Flying: broad, rounded, bowed wings beating slowly, the neck drawn in
+// and the legs trailing past the tail. Each planet its own kind (`an_wad`).
+struct Wad { back: vec3<f32>, wing: vec3<f32>, tip: vec3<f32>, neck: vec3<f32>, crown: vec3<f32>, bill: vec3<f32> }
+fn an_wad(k: u32) -> Wad {
+    var w: Wad;
+    // meadow (and highlands): a grey heron, black flight feathers, a pale
+    // neck and a dark crown stripe
+    w.back = vec3<f32>(126.0, 130.0, 134.0); w.wing = vec3<f32>(110.0, 114.0, 120.0); w.tip = vec3<f32>(36.0, 38.0, 42.0);
+    w.neck = vec3<f32>(190.0, 190.0, 184.0); w.crown = vec3<f32>(32.0, 32.0, 36.0); w.bill = vec3<f32>(192.0, 166.0, 90.0);
+    if (k == 1u) {
+        // barrens: a sand-grey heron
+        w.back = vec3<f32>(150.0, 140.0, 122.0); w.wing = vec3<f32>(140.0, 130.0, 112.0); w.tip = vec3<f32>(58.0, 52.0, 44.0);
+        w.neck = vec3<f32>(186.0, 178.0, 160.0); w.crown = vec3<f32>(70.0, 62.0, 52.0); w.bill = vec3<f32>(178.0, 154.0, 90.0);
+    } else if (k == 2u) {
+        // fen: a streaked brown bittern-heron
+        w.back = vec3<f32>(116.0, 92.0, 64.0); w.wing = vec3<f32>(104.0, 84.0, 60.0); w.tip = vec3<f32>(54.0, 42.0, 30.0);
+        w.neck = vec3<f32>(154.0, 130.0, 94.0); w.crown = vec3<f32>(46.0, 36.0, 26.0); w.bill = vec3<f32>(168.0, 148.0, 90.0);
+    } else if (k == 3u) {
+        // valley: an egret, all pale, a yellow bill
+        w.back = vec3<f32>(184.0, 182.0, 172.0); w.wing = vec3<f32>(180.0, 178.0, 170.0); w.tip = vec3<f32>(168.0, 166.0, 158.0);
+        w.neck = vec3<f32>(190.0, 188.0, 180.0); w.crown = vec3<f32>(184.0, 182.0, 174.0); w.bill = vec3<f32>(196.0, 166.0, 70.0);
+    } else if (k == 4u) {
+        // jungle: a slate heron with a rufous neck
+        w.back = vec3<f32>(58.0, 62.0, 72.0); w.wing = vec3<f32>(50.0, 54.0, 62.0); w.tip = vec3<f32>(24.0, 26.0, 30.0);
+        w.neck = vec3<f32>(126.0, 76.0, 54.0); w.crown = vec3<f32>(30.0, 30.0, 34.0); w.bill = vec3<f32>(92.0, 86.0, 72.0);
+    }
+    return w;
+}
+// The flying wing on `q`'s side (`W` its half span): x its distance, y
+// how far across from the trailing edge (0) to the leading (1).
+fn an_wad_wing(q: vec2<f32>, L: f32, W: f32) -> vec2<f32> {
+    let p = vec2<f32>(q.x, abs(q.y));
+    // broad and round-tipped, the trailing edge long (a heron's wing is
+    // three quarters of its body across)
+    var pts = array<vec2<f32>, 11>(
+        vec2<f32>(0.14 * L, 0.0), vec2<f32>(0.16 * L, 0.1 * W), vec2<f32>(0.26 * L, 0.4 * W),
+        vec2<f32>(0.24 * L, 0.7 * W), vec2<f32>(0.14 * L, 0.9 * W), vec2<f32>(-0.02 * L, 1.0 * W),
+        vec2<f32>(-0.22 * L, 0.97 * W), vec2<f32>(-0.42 * L, 0.82 * W), vec2<f32>(-0.5 * L, 0.5 * W),
+        vec2<f32>(-0.4 * L, 0.12 * W), vec2<f32>(-0.3 * L, 0.0));
+    return vec2<f32>(an_half(p, &pts, 11u), clamp((p.x + 0.5 * L) / (0.76 * L), 0.0, 1.0));
+}
+// Its outline for the shadow and the body pass: the body, the neck to the
+// head, the bill; and flying, the wings and the trailing legs.
+fn an_wad_head(L: f32, neck: f32, jab: f32, fl: f32) -> vec2<f32> {
+    return vec2<f32>(L * (0.3 + (0.14 + 0.3 * neck + 0.32 * jab) * (1.0 - fl)), 0.0);
+}
+fn an_wader(b: u32, q: vec2<f32>, qs: vec2<f32>, hd: vec2<f32>, L: f32, sp: vec3<f32>, fl: f32, offl: vec2<f32>) -> Beast {
+    var o: Beast;
+    o.paint = vec3<f32>(0.0); o.a = 0.0; o.shade = 0.0;
+    let extra = marks[b + 11u];
+    let neck = sp.x;
+    let jab = sp.y;
+    let ph = sp.z * 6.2831853;
+    let wet = f32((extra >> 24u) & 255u) / 255.0;
+    let e = 0.6 * sin(ph) * fl;
+    let W = 1.45 * L * fl * cos(e);
+    let hc = an_wad_head(L, neck, jab, fl);
+    let flying = fl > 0.02;
+    if ((extra & AN_BODY_ONLY) == 0u) {
+        if (flying) {
+            var sd = an_ell(qs, vec2<f32>(0.38 * L, 0.14 * L));
+            let hs = vec2<f32>(L * (0.3 + (0.3 + 0.55 * neck + 0.3 * jab) * (1.0 - fl)), 0.0);
+            sd = min(sd, an_seg(qs, vec2<f32>(0.25 * L, 0.0), hs) - 0.05 * L);
+            sd = min(sd, an_seg(qs, hs, hs + vec2<f32>(0.34 * L, 0.0)) - 0.025 * L);
+            sd = min(sd, an_wad_wing(qs, L, W).x);
+            sd = min(sd, an_seg(vec2<f32>(qs.x, abs(qs.y)), vec2<f32>(-0.3 * L, 0.04 * L), vec2<f32>(-0.95 * L, 0.035 * L)) - 0.025 * L * fl);
+            let bw = 0.9 + 0.03 * length(offl);
+            o.shade = 0.34 * (1.0 - 0.5 * wet) * (1.0 - smoothstep(-bw, bw, sd));
+        } else {
+            // Standing, its shadow is its side view (as the strider's): the
+            // two long legs from its feet up to the body, the body, and
+            // the neck rising to the head, its bill out level (or down in
+            // a jab). Before the 12-12 review it was the body seen from
+            // above shifted off, the neck laid along its heading: a flat
+            // sliver, no bird standing in the water.
+            let sh = an_local(-normalize(LIGHT.xy), hd) * (length(LIGHT.xy) / LIGHT.z);
+            // the back's height over the water it stands in
+            let zb = 0.78 * L * (1.0 - 0.3 * wet);
+            var sd = an_ell(q - sh * (zb + 0.05 * L), vec2<f32>(0.36 * L, 0.12 * L));
+            sd = min(sd, an_ell(q - vec2<f32>(-0.05 * L, 0.0) - sh * (zb - 0.06 * L), vec2<f32>(0.26 * L, 0.09 * L)));
+            let lw = max(0.022 * L, 0.6);
+            for (var s = 0u; s < 2u; s++) {
+                let side = select(-1.0, 1.0, s == 0u);
+                let ft = vec2<f32>(0.0, side * 0.04 * L);
+                sd = min(sd, an_seg(q, ft, ft * 0.5 + sh * (zb - 0.08 * L)) - lw);
+            }
+            // the neck up from the shoulders to the head, the head lower
+            // and the bill down and ahead in a jab
+            let sz0 = zb + 0.1 * L;
+            let zh = zb + (0.14 + 0.5 * neck - 0.45 * jab) * L;
+            let nb = vec2<f32>(0.22 * L, 0.0);
+            sd = min(sd, an_seg(q, nb + sh * sz0, hc + sh * zh) - 0.045 * L);
+            sd = min(sd, an_ell(q - hc - sh * zh, vec2<f32>(0.07 * L, 0.045 * L)));
+            sd = min(sd, an_seg(q, hc + sh * zh, hc + vec2<f32>(0.37 * L, 0.0) + sh * (zh - (0.04 + 0.2 * jab) * L)) - max(0.02 * L, 0.5));
+            o.shade = 0.48 * (1.0 - 0.45 * wet) * an_soft(sd);
+        }
+        if ((extra & AN_SHADOW_ONLY) != 0u) { return o; }
+    }
+    let wp = an_wad(min(marks[b + 8u] & 255u, 5u));
+    let ll = normalize(vec3<f32>(an_local(LIGHT.xy, hd), LIGHT.z));
+    let fine = smoothstep(14.0, 30.0, L);
+    // flying: the trailing legs, then the wings
+    if (flying) {
+        let lq = vec2<f32>(q.x, abs(q.y));
+        let lg = an_seg_t(lq, vec2<f32>(-0.3 * L, 0.04 * L), vec2<f32>(-0.95 * L, 0.035 * L));
+        o = an_over(o, vec3<f32>(40.0, 36.0, 30.0) * (0.8 + 0.3 * lg.y), an_cov(lg.x - max(0.022 * L, 0.45)) * smoothstep(0.3, 0.8, fl));
+        let wg = an_wad_wing(q, L, W);
+        if (wg.x < 1.0) {
+            let side = select(-1.0, 1.0, q.y > 0.0);
+            let nw = normalize(vec3<f32>(0.4 * (wg.y - 0.55), -side * sin(e), cos(e)));
+            let lit = 0.45 + 0.65 * max(dot(nw, ll), 0.0);
+            let s = abs(q.y) / max(W, 1e-3);
+            // grey coverts in front, the flight feathers dark behind and
+            // all across the hand
+            var wc = mix(wp.tip, wp.wing, smoothstep(0.3, 0.42, wg.y) * smoothstep(0.74, 0.6, s));
+            wc = mix(wc, wp.back, smoothstep(0.75, 0.95, wg.y) * smoothstep(0.5, 0.2, s) * 0.6);
+            let row = abs(fract(abs(q.y) / max(0.07 * L, 1.0)) - 0.5);
+            wc = wc * (1.0 - 0.15 * fine * smoothstep(0.36, 0.48, row) * smoothstep(0.45, 0.25, wg.y));
+            o = an_over(o, wc * lit, an_cov(wg.x));
+        }
+    }
+    // the body, the folded wings over it, their dark tips behind
+    let bn = normalize(vec3<f32>(0.0, q.y / (0.14 * L), 1.0));
+    let bl = 0.5 + 0.6 * max(dot(bn, ll), 0.0);
+    let bd = an_ell(q, vec2<f32>(0.38 * L, 0.14 * L));
+    var bc = mix(wp.back, wp.wing, smoothstep(0.03 * L, 0.1 * L, abs(q.y)) * (1.0 - fl));
+    bc = mix(bc, wp.tip, smoothstep(-0.18 * L, -0.3 * L, q.x) * (1.0 - fl));
+    // the fen's streaks
+    if ((marks[b + 8u] & 255u) == 2u) {
+        bc = bc * (1.0 - 0.18 * fine * smoothstep(0.3, 0.45, abs(fract(q.y / max(0.05 * L, 1.0)) - 0.5)));
+    }
+    o = an_over(o, bc * bl, an_cov(bd));
+    // the neck and head, a crown stripe back from the eye; the bill
+    let nk = an_seg_t(q, vec2<f32>(0.22 * L, 0.0), hc);
+    o = an_over(o, wp.neck * (0.6 + 0.5 * max(dot(normalize(vec3<f32>(0.0, q.y / (0.05 * L), 1.0)), ll), 0.0)), an_cov(nk.x - 0.05 * L * (1.0 - 0.25 * nk.y)));
+    let hq = q - hc;
+    let hn = normalize(vec3<f32>(hq / (0.07 * L), 1.0));
+    var hcol = wp.neck * (0.55 + 0.55 * max(dot(hn, ll), 0.0));
+    hcol = mix(hcol, wp.crown, smoothstep(0.03 * L, 0.0, abs(hq.y)) * smoothstep(0.05 * L, -0.04 * L, hq.x) * fine);
+    o = an_over(o, hcol, an_cov(an_ell(hq, vec2<f32>(0.075 * L, 0.055 * L))));
+    let bill = an_seg_t(q, hc + vec2<f32>(0.05 * L, 0.0), hc + vec2<f32>(0.37 * L, 0.0));
+    o = an_over(o, wp.bill * (0.85 + 0.2 * (1.0 - bill.y)), an_cov(bill.x - max(0.028 * L * (1.0 - bill.y), 0.4)));
+    return o;
+}
+// **Rock lizards** (Scott 2026-12-12 04:01Z, "improve wildlife visuals,
+// animation, and variety"; `fauna/lizard.rs`): on the rock's rim. From
+// above: a flat head, a slim body, four splayed legs and a long tapering
+// tail. Running, a wave swings the body and tail side to side and the
+// legs paddle in diagonal pairs; basking, the tail lies curled to one side
+// and the head turns. Each planet its own kind and pattern (`an_liz`).
+struct Liz { base: vec3<f32>, mark: vec3<f32>, tail: vec3<f32>, pattern: u32 }
+fn an_liz(k: u32) -> Liz {
+    var z: Liz;
+    // meadow: olive brown, pale spots
+    z.base = vec3<f32>(96.0, 98.0, 62.0); z.mark = vec3<f32>(158.0, 156.0, 106.0); z.tail = z.base; z.pattern = 0u;
+    if (k == 1u) {
+        // barrens: sand, dark crossbands
+        z.base = vec3<f32>(170.0, 148.0, 106.0); z.mark = vec3<f32>(92.0, 74.0, 52.0); z.tail = z.base; z.pattern = 1u;
+    } else if (k == 2u) {
+        // fen: dark olive, two yellow stripes
+        z.base = vec3<f32>(62.0, 68.0, 46.0); z.mark = vec3<f32>(168.0, 158.0, 92.0); z.tail = z.base; z.pattern = 2u;
+    } else if (k == 3u) {
+        // valley: rust brown, a pale stripe down the back
+        z.base = vec3<f32>(124.0, 88.0, 60.0); z.mark = vec3<f32>(178.0, 152.0, 112.0); z.tail = z.base; z.pattern = 3u;
+    } else if (k == 4u) {
+        // jungle: green, a blue-grey tail
+        z.base = vec3<f32>(70.0, 100.0, 62.0); z.mark = vec3<f32>(120.0, 146.0, 96.0); z.tail = vec3<f32>(82.0, 98.0, 112.0); z.pattern = 0u;
+    } else if (k == 5u) {
+        // highlands: grey brown, dark chevrons
+        z.base = vec3<f32>(120.0, 110.0, 96.0); z.mark = vec3<f32>(62.0, 56.0, 50.0); z.tail = z.base; z.pattern = 1u;
+    }
+    return z;
+}
+// How far the body and tail swing aside at `x` along it (`L` its length):
+// the running wave, and basking, the tail's curl.
+fn an_liz_bend(x: f32, L: f32, ph: f32, run: f32, curl: f32) -> f32 {
+    let s = (0.42 * L - x) / L;
+    let wave = 0.07 * L * run * sin(ph - 6.2831853 * 0.9 * s) * smoothstep(0.1, 0.45, s);
+    let tail = max(-x, 0.0) / (0.58 * L);
+    return wave + curl * (1.0 - run) * 0.32 * L * tail * tail;
+}
+fn an_liz_sd(pw: vec2<f32>, L: f32, look: f32) -> f32 {
+    // the head turned about the neck
+    let nk = vec2<f32>(0.29 * L, 0.0);
+    let ca = cos(look); let sa = sin(look);
+    let hp = pw - nk;
+    let hq = vec2<f32>(ca * hp.x + sa * hp.y, -sa * hp.x + ca * hp.y);
+    var d = an_ell(hq - vec2<f32>(0.065 * L, 0.0), vec2<f32>(0.08 * L, 0.05 * L));
+    d = min(d, an_ell(pw - vec2<f32>(0.14 * L, 0.0), vec2<f32>(0.17 * L, 0.06 * L)));
+    let tl = an_seg_t(pw, vec2<f32>(0.0, 0.0), vec2<f32>(-0.58 * L, 0.0));
+    d = min(d, tl.x - mix(0.042 * L, 0.006 * L, tl.y));
+    return d;
+}
+fn an_lizard(b: u32, q: vec2<f32>, qs: vec2<f32>, hd: vec2<f32>, L: f32, sp: vec3<f32>, p3: f32) -> Beast {
+    var o: Beast;
+    o.paint = vec3<f32>(0.0); o.a = 0.0; o.shade = 0.0;
+    let ph = sp.x * 6.2831853;
+    let run = sp.y;
+    let curl = sp.z * 2.0 - 1.0;
+    let look = (p3 * 2.0 - 1.0) * 0.6;
+    // its shadow, close under it
+    let pws = vec2<f32>(qs.x, qs.y - an_liz_bend(qs.x, L, ph, run, curl));
+    o.shade = 0.3 * (1.0 - smoothstep(-1.0, 1.0, an_liz_sd(pws, L, look)));
+    let zk = an_liz(min(marks[b + 8u] & 255u, 5u));
+    let ll = normalize(vec3<f32>(an_local(LIGHT.xy, hd), LIGHT.z));
+    let fine = smoothstep(14.0, 30.0, L);
+    let pw = vec2<f32>(q.x, q.y - an_liz_bend(q.x, L, ph, run, curl));
+    // the legs: splayed, front feet forward and hind back, paddling in
+    // diagonal pairs when it runs
+    for (var i = 0u; i < 4u; i++) {
+        let front = i < 2u;
+        let side = select(-1.0, 1.0, (i & 1u) == 0u);
+        let ax = select(0.03 * L, 0.24 * L, front);
+        let diag = select(0.0, 3.14159265, front != (side > 0.0));
+        let sw = 0.07 * L * run * sin(ph + diag);
+        let a = vec2<f32>(ax, side * 0.045 * L);
+        let a2 = vec2<f32>(ax, a.y + an_liz_bend(ax, L, ph, run, curl));
+        let el = a2 + vec2<f32>(select(-0.02, 0.02, front) * L + 0.4 * sw, side * 0.09 * L);
+        let ft = el + vec2<f32>(select(-0.06, 0.06, front) * L + sw, side * 0.035 * L);
+        let lw = max(0.018 * L, 0.5);
+        let dl = min(an_seg(q, a2, el), an_seg(q, el, ft)) - lw;
+        let toe = distance(q, ft) - max(0.022 * L, 0.5);
+        o = an_over(o, zk.base * 0.72, an_cov(min(dl, toe)));
+    }
+    let d = an_liz_sd(pw, L, look);
+    if (d < 1.0) {
+        // round across: lit by the key light
+        let wy = select(0.06 * L, 0.042 * L * (1.0 - 0.8 * clamp(-pw.x / (0.58 * L), 0.0, 1.0)), pw.x < 0.0);
+        let n = normalize(vec3<f32>(0.0, clamp(pw.y / max(wy, 0.5), -1.0, 1.0), 1.0));
+        let lit = 0.55 + 0.55 * max(dot(n, ll), 0.0);
+        var c = mix(zk.base, zk.tail, smoothstep(0.0, -0.15 * L, pw.x));
+        let u = pw / L;
+        if (zk.pattern == 0u) {
+            // pale spots
+            let cell = floor(u * vec2<f32>(14.0, 30.0));
+            let rnd = an_hash(u32(cell.x + 40.0) * 61u + u32(cell.y + 40.0) * 7u);
+            let f = fract(u * vec2<f32>(14.0, 30.0)) - 0.5;
+            c = mix(c, zk.mark, step(0.55, rnd) * smoothstep(0.35, 0.2, length(f)) * fine * step(-0.4, u.x));
+        } else if (zk.pattern == 1u) {
+            // bands across the back and tail
+            // (bands under a pixel or two apart shimmered as it ran: small,
+            // their mean tone; the 12-12 review)
+            c = mix(c, zk.mark, 0.8 * mix(0.4, smoothstep(0.2, 0.32, abs(fract(u.x * 9.0) - 0.5)), fine) * step(u.x, 0.26));
+        } else if (zk.pattern == 2u) {
+            // two stripes along
+            c = mix(c, zk.mark, 0.85 * smoothstep(0.012, 0.004, abs(abs(u.y) - 0.026)) * step(-0.35, u.x) * step(u.x, 0.36) * fine);
+        } else {
+            // one stripe down the back
+            c = mix(c, zk.mark, 0.8 * smoothstep(0.018, 0.006, abs(u.y)) * step(-0.3, u.x) * step(u.x, 0.33) * mix(0.6, 1.0, fine));
+        }
+        // the eyes
+        let nk = vec2<f32>(0.29 * L, 0.0);
+        let ca = cos(look); let sa = sin(look);
+        let hp = pw - nk;
+        let hq = vec2<f32>(ca * hp.x + sa * hp.y, -sa * hp.x + ca * hp.y);
+        c = mix(c, vec3<f32>(20.0, 18.0, 16.0), fine * an_cov(distance(vec2<f32>(hq.x, abs(hq.y)), vec2<f32>(0.08 * L, 0.03 * L)) - 0.012 * L));
+        o = an_over(o, c * lit, an_cov(d));
+    }
+    return o;
+}
 fn animal_whole(b: u32, d: vec2<f32>, world: vec3<f32>, x: u32, y: u32) -> Beast {
     var o: Beast;
     o.paint = vec3<f32>(0.0); o.a = 0.0; o.shade = 0.0;
@@ -10172,129 +11747,128 @@ fn animal_whole(b: u32, d: vec2<f32>, world: vec3<f32>, x: u32, y: u32) -> Beast
     // Shadows fall away from the game's light, down and to the right.
     let sun = -normalize(LIGHT.xy);
     let off = sun * h.y;
-    let q = an_local(d, hd);
-    let qs = an_local(d - off, hd);
-    if (kind == AN_GRAZER) {
-        // A shell grazer: a domed, plated back lit from the top left, six
-        // legs splayed out from under it in a tripod gait, a small head.
-        let L = sz; let wd = 0.78 * sz;
-        let moving = sp.x; let head = sp.y; let alarm = sp.z; let ph0 = p3 * 6.2831853;
-        // Wading a ford (12-11, Scott 22:45Z: "make a good looking shell
-        // that crossed the river"): `wet` how far down in the water (0
-        // dry), `damp` how wet the shell still is; bits 24-31 and 10-15 of
-        // `extra` (`Marks::animal`).
-        let wet = f32(marks[b + 11u] >> 24u) / 255.0;
-        let damp = f32((marks[b + 11u] >> 10u) & 63u) / 63.0;
-        // In the water its shadow falls on the surface, broken: mostly
-        // gone; its legs are under it, out of sight.
-        o.shade = 120.0 / 255.0 * an_soft(an_ell(qs, vec2<f32>(0.62 * L, 0.62 * wd))) * (1.0 - 0.85 * wet);
-        let wl = max(0.6, 0.075 * sz);
-        var leg = 1e9;
-        for (var i = 0; i < 3; i++) {
-            var fb = 0.32; var base = 0.55;
-            if (i == 1) { fb = 0.0; base = 0.62; } else if (i == 2) { fb = -0.3; base = 0.55; }
-            for (var s = 0; s < 2; s++) {
-                let side = select(-1.0, 1.0, s == 1);
-                let odd = ((i + s) % 2) == 1;
-                let ph = ph0 + select(3.14159265, 0.0, odd);
-                let swing = sin(ph) * 0.22 * L * moving;
-                let lift = max(0.0, cos(ph)) * moving;
-                let root = vec2<f32>(fb * L, side * wd * 0.35);
-                let reach = (base + 0.18 - 0.08 * lift) * wd;
-                let knee = root + vec2<f32>(swing * 0.6 + fb * L * 0.25, side * reach * 0.75);
-                let foot = knee + vec2<f32>(swing * 0.5 + fb * L * 0.35, side * reach * 0.35);
-                leg = min(leg, min(an_seg(q, root, knee), an_seg(q, knee, foot)));
-            }
+    var q = an_local(d, hd);
+    var qs = an_local(d - off, hd);
+    // **Turning** (Scott 12-12 22:02Z: "The animals just rotating in place
+    // around an axis central to there body doesn't look like realistic
+    // turning"): an animal on the ground bends into a turn, its head
+    // leading and its hind end swinging out the other way, while the game
+    // walks it round or pivots it on its hind legs (`fauna.rs`,
+    // `Drawn::bend`). Its space is bent: a point along the body turns
+    // about its middle by `bend` times how far ahead it lies. The shell
+    // grazer's shell is rigid, so only its neck and head turn; a
+    // lizard's whole body whips round.
+    let bend = (f32(marks[b + 8u] >> 24u) - 128.0) / 127.0;
+    if (abs(bend) > 0.01) {
+        var a = 0.0;
+        var ahead = -1.0;
+        if (kind == AN_GRAZER) {
+            a = 0.8;
+            if ((marks[b + 8u] & 255u) == 0u) { a = 1.6; ahead = 0.25; }
         }
-        o = an_over(o, GRAZER_LEG, an_cov(leg - 0.5 * wl) * (1.0 - wet));
-        let hp = vec2<f32>(0.56 * L, 0.0);
-        let hr = 0.2 * sz;
-        o = an_over(o, GRAZER_HEAD, an_cov(an_ell(q - hp, vec2<f32>(hr * 1.1, hr * 0.95))));
-        if (head > 0.4) {
-            let fw = max(0.5, 0.05 * sz);
-            let f0 = hp + vec2<f32>(hr * 0.8, 0.0);
-            let fe = min(an_seg(q, f0, hp + vec2<f32>(hr * 2.0, hr)), an_seg(q, f0, hp + vec2<f32>(hr * 2.0, -hr)));
-            o = an_over(o, GRAZER_FEELER, an_cov(fe - 0.5 * fw) * min(1.0, head));
-        }
-        // A wet shell is darker, and its lit dome glints.
-        let wk = 1.0 - 0.25 * damp;
-        o = an_over(o, SHELL * 0.55 * wk, an_cov(an_ell(q, vec2<f32>(0.5 * L, 0.5 * wd))));
-        let inner = an_ell(q, vec2<f32>(0.45 * L, 0.45 * wd));
-        o = an_over(o, SHELL * wk, an_cov(inner));
-        // The lit dome toward the light (screen top left).
-        let lo = an_local(vec2<f32>(-0.12 * L, -0.12 * L), hd);
-        o = an_over(o, mix(SHELL * wk, SHELL_LIT, 0.35 + 0.3 * damp), an_cov(an_ell(q - lo, vec2<f32>(0.22 * L, 0.2 * wd))));
-        if (damp > 0.05) {
-            o = an_over(o, SHELL_ALARM, an_cov(an_ell(q - lo * 1.3, vec2<f32>(0.07 * L, 0.05 * wd))) * 0.7 * damp);
-        }
-        let pw = max(0.5, 0.05 * sz);
-        var pl = 1e9;
-        for (var k = 0; k < 2; k++) {
-            let u = select(-0.15, 0.12, k == 1);
-            pl = min(pl, an_seg(q, vec2<f32>(u * L, 0.42 * wd), vec2<f32>((u + 0.05) * L, -0.42 * wd)));
-        }
-        o = an_over(o, SHELL * 0.55 * wk, an_cov(pl - 0.5 * pw) * an_cov(inner));
-        if (wet > 0.0) {
-            // The water over its skirt: the lit water under the pixel
-            // (ripples and all) laid back over the shell's rim, the deeper
-            // it wades the more of the shell under it; and the bright line
-            // where the surface meets the shell.
-            // From above, a dome in water shows its top: the waterline
-            // closes in to just over half its radius at full depth, the
-            // shell below it seen dim through the water.
-            let lw = 1.0 - 0.45 * wet;
-            let line = an_ell(q, vec2<f32>(0.5 * L * lw, 0.5 * wd * lw));
-            let skirt = smoothstep(-0.6, 0.6, line) * an_cov(an_ell(q, vec2<f32>(0.5 * L, 0.5 * wd)));
-            o = an_over(o, mix(world, o.paint * 0.5, 0.25), skirt * min(1.0, 0.7 + 0.3 * wet));
-            o = an_over(o, min(world * 1.5 + vec3<f32>(30.0), vec3<f32>(235.0)), an_cov(abs(line) - 0.45) * 0.55 * min(1.0, 2.0 * wet));
-        }
-        // Alarm: the shell's pale fringe flares (a real state, the fear).
-        if (alarm > 0.05) {
-            o = an_over(o, mix(SHELL, SHELL_ALARM, alarm), an_cov(an_ell(q - vec2<f32>(-0.4 * L, 0.0), vec2<f32>(0.12 * L, 0.34 * wd))));
-        }
-        return o;
+        if (kind == AN_WADER) { a = 0.6; }
+        if (kind == AN_LIZARD) { a = 1.4; }
+        q = an_bend(q, sz, a * bend, ahead);
+        qs = an_bend(qs, sz, a * bend, ahead);
     }
+    if (kind == AN_GRAZER) { return an_grazer(b, q, qs, hd, sz, world); }
+    if (kind == AN_RAPTOR) { return an_raptor(b, q, qs, hd, sz, sp, p3); }
+    if (kind == AN_WADER) { return an_wader(b, q, qs, hd, sz, sp, p3, an_local(off, hd)); }
+    if (kind == AN_LIZARD) { return an_lizard(b, q, qs, hd, sz, sp, p3); }
     if (kind == AN_BIRD) {
+        // **Birds, round 2** (12-12): bigger (they read as moths at zoom
+        // 9), each planet's own plumage (`an_plume`), and the wingbeat
+        // read in the light as well as the span: a raised wing tilts its
+        // face from the key light or toward it, so the two wings flicker
+        // apart through each stroke; a pale bar along each wing, dark
+        // primaries, a lit leading edge.
+        let pl = an_plume(min(marks[b + 8u] & 255u, 5u));
         let flap = sp.x * 2.0 - 1.0;
         let fold = sp.y;
-        var pts = an_bird_pts(sz, flap, fold);
+        let s2 = sz;
+        var pts = an_bird_pts(s2, flap, fold);
         o.shade = sp.z * an_soft(an_half(qs, &pts, 11u));
-        o = an_over(o, BIRD_WING, an_cov(an_half(q, &pts, 11u)));
-        // dark primaries at the tips, the leading edge lit
-        let tip = pts[4]; let a1 = pts[3]; let b1 = pts[5];
-        var tq = array<vec2<f32>, 11>((tip * 3.0 + a1) / 4.0, tip, (tip * 2.0 + b1) / 3.0, (tip + a1 + b1) / 3.0,
-            vec2<f32>(0.0), vec2<f32>(0.0), vec2<f32>(0.0), vec2<f32>(0.0), vec2<f32>(0.0), vec2<f32>(0.0), vec2<f32>(0.0));
+        let bd = an_half(q, &pts, 11u);
         let qa = vec2<f32>(q.x, abs(q.y));
-        // the quad is off the axis: a closed polygon of four, all edges
-        var td = 1e9;
-        var tin = false;
-        for (var i = 0u; i < 4u; i++) {
-            let a = tq[i]; let c = tq[(i + 1u) % 4u];
-            td = min(td, an_seg(qa, a, c));
-            if ((a.y > qa.y) != (c.y > qa.y)) {
-                let xx = a.x + (qa.y - a.y) / (c.y - a.y) * (c.x - a.x);
-                if (qa.x < xx) { tin = !tin; }
-            }
-        }
-        o = an_over(o, BIRD_TIP, an_cov(select(td, -td, tin)));
-        let ew = max(0.4, 0.1 * sz);
-        o = an_over(o, BIRD_EDGE, an_cov(min(an_seg(qa, pts[2], pts[3]), an_seg(qa, pts[3], pts[4])) - 0.5 * ew));
-        o = an_over(o, BIRD_BACK, an_cov(an_ell(q, vec2<f32>(0.5 * sz, 0.17 * sz))));
-        o = an_over(o, BIRD_HEAD, an_cov(distance(q, vec2<f32>(0.48 * sz, 0.0)) - 0.13 * sz));
+        let side = select(-1.0, 1.0, q.y > 0.0);
+        let th = 0.75 * flap * (1.0 - fold);
+        let nw = vec3<f32>(0.0, -side * sin(th), cos(th));
+        let ll = normalize(vec3<f32>(an_local(LIGHT.xy, hd), LIGHT.z));
+        let lit = 0.55 + 0.75 * max(dot(nw, ll), 0.0);
+        // the inner wing the back's colour, the outer the wing's, the
+        // primaries darkest at the tip; a faint pale bar at the wrist
+        let span = max(pts[4].y, 1e-3);
+        let outw = clamp(qa.y / span, 0.0, 1.0);
+        var wc = mix(pl.back, pl.wing, smoothstep(0.25, 0.45, outw));
+        wc = mix(wc, pl.tip, smoothstep(0.6, 0.85, outw));
+        let le = an_seg_t(qa, pts[2], pts[4]);
+        wc = mix(wc, pl.bar, 0.45 * smoothstep(0.02, 0.05, le.x / s2) * smoothstep(0.11, 0.07, le.x / s2) * smoothstep(0.3, 0.45, outw) * smoothstep(0.7, 0.55, outw));
+        o = an_over(o, wc * lit, an_cov(bd));
+        // body, head and beak
+        let bn = normalize(vec3<f32>(0.0, q.y / (0.17 * s2), 1.0));
+        let bl = 0.6 + 0.6 * max(dot(bn, ll), 0.0);
+        o = an_over(o, pl.back * bl, an_cov(an_ell(q - vec2<f32>(-0.02 * s2, 0.0), vec2<f32>(0.46 * s2, 0.15 * s2))));
+        o = an_over(o, pl.head * bl, an_cov(distance(q, vec2<f32>(0.42 * s2, 0.0)) - 0.12 * s2));
+        o = an_over(o, pl.bar * 0.8, an_cov(an_seg(q, vec2<f32>(0.5 * s2, 0.0), vec2<f32>(0.6 * s2, 0.0)) - max(0.35, 0.03 * s2)));
         return o;
     }
     if (kind == AN_FORAGER) {
-        // On open ground: a small body, the head dipping in bouts of pecks.
-        let peck = (sp.x * 0.25 - 0.1) * sz;
-        o.shade = 110.0 / 255.0 * an_soft(an_ell(qs, vec2<f32>(0.45 * sz, 0.24 * sz)));
-        o = an_over(o, BIRD_BACK, an_cov(an_ell(q, vec2<f32>(0.45 * sz, 0.24 * sz))));
-        o = an_over(o, BIRD_HEAD, an_cov(distance(q, vec2<f32>(0.42 * sz + peck, 0.0)) - 0.14 * sz));
+        // On open ground, in its planet's plumage. Round 6 (12-12): at zoom
+        // 6 the round 2 bird, one brown lozenge narrowing to a point, read
+        // as a tick or a seed. A bird that small reads by its bands down
+        // its length, not its outline: a dark head, a pale breast (each
+        // planet's own: buff, white, a robin's orange, gold), the folded
+        // brown wings with a pale bar across and a dark split between
+        // them, a dark squared tail standing out behind (a pointed rear is
+        // a bug's abdomen). The head dips in bouts of pecks; a pale beak.
+        let pl = an_plume(min(marks[b + 8u] & 255u, 5u));
+        let s2 = sz;
+        let peck = (sp.x * 0.25 - 0.1) * s2;
+        let ll = normalize(vec3<f32>(an_local(LIGHT.xy, hd), LIGHT.z));
+        // narrower toward the tail
+        let nar = 1.0 - 0.4 * smoothstep(0.0, 0.4, -q.x / s2);
+        let qt = vec2<f32>(q.x, q.y / nar);
+        let hp = vec2<f32>(0.4 * s2 + peck, 0.0);
+        // the tail: a fan from under the wings to a squared end
+        let tw = mix(0.11, 0.06, clamp((q.x / s2 + 0.62) / 0.4, 0.0, 1.0)) * s2;
+        let tail = max(abs(q.y) - tw, max(-0.62 * s2 - q.x, q.x + 0.2 * s2));
+        let nars = 1.0 - 0.4 * smoothstep(0.0, 0.4, -qs.x / s2);
+        let tws = mix(0.11, 0.06, clamp((qs.x / s2 + 0.62) / 0.4, 0.0, 1.0)) * s2;
+        let shp = min(min(an_ell(vec2<f32>(qs.x, qs.y / nars), vec2<f32>(0.36 * s2, 0.21 * s2)),
+            max(abs(qs.y) - tws, max(-0.62 * s2 - qs.x, qs.x + 0.2 * s2))), distance(qs, hp) - 0.14 * s2);
+        o.shade = 130.0 / 255.0 * an_soft(shp);
+        o = an_over(o, mix(pl.tip, pl.back, 0.35), an_cov(tail));
+        // the body: its pale underside, seen as the breast
+        let be = an_ell(qt, vec2<f32>(0.36 * s2, 0.21 * s2));
+        let bn = normalize(vec3<f32>(q.x / (0.36 * s2), qt.y / (0.21 * s2), 0.9));
+        let bl = 0.55 + 0.7 * max(dot(bn, ll), 0.0);
+        o = an_over(o, pl.belly * min(bl, 1.0), an_cov(be));
+        // the folded wings over the back, a pale bar across them, a pale
+        // edge, the dark split down the middle, the dark primaries
+        // crossing behind
+        let wq = vec2<f32>(q.x + 0.1 * s2, qt.y);
+        let wd = an_ell(wq, vec2<f32>(0.27 * s2, 0.205 * s2));
+        let wc = an_cov(wd);
+        o = an_over(o, mix(pl.back, pl.wing, smoothstep(0.02, 0.14, abs(q.y) / s2)) * bl, wc);
+        let pale = mix(pl.bar, vec3<f32>(236.0, 230.0, 212.0), 0.3);
+        o = an_over(o, pale * min(bl, 1.0), an_cov(abs(q.x + 0.02 * s2) - max(0.4, 0.022 * s2)) * an_cov(wd + 0.6) * 0.7);
+        o = an_over(o, pl.bar * bl, an_cov(abs(wd) - max(0.3, 0.018 * s2)) * 0.4 * smoothstep(0.1, -0.2, q.x / s2));
+        o = an_over(o, pl.tip, an_cov(abs(q.y) - max(0.25, 0.012 * s2)) * an_cov(wd + 0.8) * smoothstep(0.05, -0.1, q.x / s2) * 0.7);
+        let cr = min(an_seg(q, vec2<f32>(-0.2 * s2, 0.08 * s2), vec2<f32>(-0.46 * s2, -0.03 * s2)), an_seg(q, vec2<f32>(-0.2 * s2, -0.08 * s2), vec2<f32>(-0.46 * s2, 0.03 * s2)));
+        o = an_over(o, pl.tip * bl, an_cov(cr - 0.035 * s2));
+        let hn = normalize(vec3<f32>((q - hp) / (0.14 * s2), 0.8));
+        o = an_over(o, pl.head * (0.6 + 0.7 * max(dot(hn, ll), 0.0)), an_cov(distance(q, hp) - 0.14 * s2));
+        o = an_over(o, mix(pl.bar, vec3<f32>(214.0, 196.0, 150.0), 0.5), an_cov(an_seg(q, hp + vec2<f32>(0.11 * s2, 0.0), hp + vec2<f32>(0.23 * s2, 0.0)) - max(0.4, 0.03 * s2)));
         return o;
     }
     // A fish: seen mostly by its shadow on the bed and by moving; its back
     // the water's own colour, darker and a touch greener, flashing silver
-    // on a hard turn; only over open water, faded with depth.
-    let wag = (sp.x - 0.5) * 0.3 * sz;
+    // on a hard turn; only over open water, faded with depth. Round 2
+    // (12-12): its beat is a wave running down the whole body, the head
+    // barely moving and the tail most (before, only the tail bent), and
+    // its two side fins scull, seen when it hovers.
+    let amp = sp.x * 0.3;
+    let ph = p3 * 6.2831853;
     let flash = sp.y;
     let clear = sp.z;
     let wx = P.cx + (f32(x) + 0.5) / P.zoom;
@@ -10302,18 +11876,53 @@ fn animal_whole(b: u32, d: vec2<f32>, world: vec3<f32>, x: u32, y: u32) -> Beast
     let water = smoothstep(0.75, 1.0, water_share(wx, wy).x);
     if (water <= 0.0) { return o; }
     var pts = an_fish_pts(sz);
-    let bend = vec2<f32>(0.0, wag * 2.2);
-    let qb = q - bend * max(0.0, -q.x / sz);
-    let qsb = qs - bend * max(0.0, -qs.x / sz);
-    o.shade = 150.0 / 255.0 * clear * water * an_soft(an_half(qsb, &pts, 9u));
+    let qb = an_fish_wave(q, sz, amp, ph);
+    let qsb = an_fish_wave(qs, sz, amp, ph);
+    let body = an_half(qb, &pts, 9u);
+    // the fins: a little paddle each side behind the gills, swept back,
+    // beating twice to the tail's once
+    var fin = 1e9;
+    for (var k = 0; k < 2; k++) {
+        let side = select(-1.0, 1.0, k == 1);
+        let a = (2.4 + 0.35 * sin(2.0 * ph + side)) * side;
+        let fd = vec2<f32>(cos(a), sin(a));
+        let fq = an_local(qb - vec2<f32>(0.2 * sz, side * 0.07 * sz), fd);
+        fin = min(fin, an_ell(fq - vec2<f32>(0.07 * sz, 0.0), vec2<f32>(0.075 * sz, 0.028 * sz)));
+    }
+    o.shade = 150.0 / 255.0 * clear * water * an_soft(min(an_half(qsb, &pts, 9u), fin + 0.5));
     let back = mix(world * 0.42 + vec3<f32>(0.0, 4.0, 0.0), vec3<f32>(150.0, 160.0, 150.0), flash);
-    o = an_over(o, back, an_cov(an_half(qb, &pts, 9u)) * 0.92 * clear * water);
+    o = an_over(o, back * 1.1, an_cov(fin) * 0.6 * clear * water);
+    o = an_over(o, back, an_cov(body) * 0.92 * clear * water);
+    // a darker line down its spine
+    o = an_over(o, back * 0.75, an_cov(abs(qb.y) - 0.018 * sz) * an_cov(body + 0.04 * sz) * 0.8 * clear * water);
     return o;
+}
+// A fish's body bent by its beat: a wave from the nose (0) to past the
+// tail, small at the head and growing to `amp` (a share of its length) at
+// the tail, `ph` where it is in its beat.
+fn an_fish_wave(q: vec2<f32>, len: f32, amp: f32, ph: f32) -> vec2<f32> {
+    let s = clamp(0.5 - q.x / len, 0.0, 1.25);
+    let env = pow(smoothstep(0.1, 1.12, s), 1.4);
+    return q - vec2<f32>(0.0, 1.4 * amp * len * env * sin(ph - 6.2831853 * 0.9 * s));
 }
 // The leaves over an animal on the ground or in the water: the world's
 // pixel laid back over it by the crowns' cover (the mock-up laid the
 // frame's own leaves over it; a grazer walking into a grove goes under
 // the crown's edge).
+// The jungle's canopy (the plant layer's tall kind, not the trees) over
+// an animal on the ground under it: until the 12-12 review the jungle's
+// rooters and ground birds walked on top of the crowns, pale saddles on
+// the leaves. Laid back at half the canopy's cover, as the squad is under
+// a tree (`CANOPY_OVER`), so a herd is glimpsed moving under the leaves
+// (at the full cover the jungle's herds were never seen; at 0.7, round 5,
+// little more at zoom 6). Only for the jungle's animals (their kind byte
+// 4), so no other planet pays the read.
+const AN_CANOPY: f32 = 0.5;
+fn an_canopy(b: u32, x: u32, y: u32) -> f32 {
+    if (P.plant_at == 0u || (marks[b + 8u] & 255u) != 4u) { return 0.0; }
+    let pp = plant_px(P.cx + (f32(x) + 0.5) / P.zoom, P.cy + (f32(y) + 0.5) / P.zoom);
+    return AN_CANOPY * plant_cover(pp.d.y);
+}
 fn leaves_on(x: u32, y: u32) -> f32 {
     if (P.plant_at == 0u) { return 0.0; }
     tree_ground = false;
@@ -10366,7 +11975,10 @@ fn compose(@builtin(global_invocation_id) gid: vec3<u32>) {
             c = c * (1.0 - f.a) + f.paint;
             // Birds in the air are over the crowns; the rest under them,
             // and under the slime's film where it reaches them.
-            if ((marks[b + 11u] & 15u) != AN_BIRD) { c = mix(c, world, max(leaves_on(x, y), an_slime(x, y))); }
+            let ak = marks[b + 11u] & 15u;
+            // (a wader in the air is drawn as two marks, as a bird)
+            let up = ak == AN_BIRD || ak == AN_RAPTOR || (ak == AN_WADER && (marks[b + 11u] & (AN_SHADOW_ONLY | AN_BODY_ONLY)) != 0u);
+            if (!up) { c = mix(c, world, max(max(leaves_on(x, y), an_slime(x, y)), an_canopy(b, x, y))); }
         } else if (marks[b + 6u] == BUILDING && !in_minimap(x, y)) {
             let d = vec2<f32>(f32(x) + 0.5, f32(y) + 0.5) - anchor(b);
             let f = building_at(b, d, half(b).x);

@@ -44,11 +44,12 @@ use super::big::{spray_picked, spray_share_q, spray_timer, BigDish, LIFE_DEAD, L
 
 /// Most units, shots and shot cells in one frame (the GPU's buffer sizes).
 /// Units 256 since 2026-11-16 (the soldier-cap thread; 96 before, 64
-/// before 11-12): soldiers, the home and up to `BuildRules::max` (40)
+/// before 11-12): soldiers, the home and up to `BuildRules::max` (110)
 /// buildings share them, so at 96 a soldier past about 55 dropped out of
 /// the frame silently (no bite, harvest or aim). 256 left room for 200
 /// soldiers with every building; 512 since 2026-12-02, for the owner's
-/// 400 (`Rules::max_squad`; 400 + the home + 40 buildings is 441).
+/// 400 (`Rules::max_squad`; 400 + the home + 110 buildings is 511; the
+/// building cap was 40 until 2026-12-13).
 /// `engine.wgsl`'s `Squad` arrays must match (`the_shader_holds_the_frame`).
 pub const UNITS_MAX: usize = 512;
 /// Shots (bullet legs) a frame, so bullets in flight (`Game::bullets`).
@@ -353,6 +354,17 @@ pub struct Burst {
     /// lights the fuel it laid. It kills nothing; a later fire does. 0:
     /// none.
     pub fuel: f32,
+    /// **Rock blocks it** (the shield's Pulse and Repulse in caves, owner's
+    /// card 2026-12-12 08:41Z, "Rock blocks, throws go down tunnel"): the
+    /// kill and the fling take only the walkers (and clear only the trail)
+    /// with a clear line through open ground from the centre or from a
+    /// soldier within this many dish cells of it; one the centre can't
+    /// see is thrown straight away from the nearest soldier that can. 0:
+    /// none, rock ignored as before. GPU only (the owner's 11-17 19:21Z
+    /// card: new slime rules on the GPU engine); the CPU's `burst` ignores
+    /// it.
+    #[serde(default)]
+    pub sight: f32,
 }
 
 impl Burst {

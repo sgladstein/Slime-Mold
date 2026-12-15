@@ -1,0 +1,12 @@
+TURRET d10 depth1 Sentry seed1 placed=true turret_kills=197 squad=0 secs=20.0 mould 1200->1003 per_s=9.9
+TURRET d10 depth1 Sentry seed2 placed=true turret_kills=264 squad=0 secs=20.0 mould 1200->936 per_s=13.2
+TURRET d10 depth1 Picket seed1 placed=true turret_kills=151 squad=0 secs=20.0 mould 1200->1049 per_s=7.6
+TURRET d10 depth1 Picket seed2 placed=true turret_kills=247 squad=0 secs=20.0 mould 1200->953 per_s=12.4
+TURRET d10 depth1 Fan seed1 placed=true turret_kills=268 squad=0 secs=20.0 mould 1200->932 per_s=13.4
+TURRET d10 depth1 Fan seed2 placed=true turret_kills=263 squad=0 secs=20.0 mould 1200->938 per_s=13.1
+TURRET d30 depth1 Sentry seed1 placed=true turret_kills=80 squad=0 secs=20.0 mould 1200->1120 per_s=4.0
+TURRET d30 depth1 Sentry seed2 placed=true turret_kills=54 squad=0 secs=20.0 mould 1200->1147 per_s=2.7
+TURRET d30 depth1 Picket seed1 placed=true turret_kills=45 squad=0 secs=20.0 mould 1200->1155 per_s=2.2
+TURRET d30 depth1 Picket seed2 placed=true turret_kills=40 squad=0 secs=20.0 mould 1200->1160 per_s=2.0
+TURRET d30 depth1 Fan seed1 placed=true turret_kills=158 squad=0 secs=20.0 mould 1200->1043 per_s=7.9
+TURRET d30 depth1 Fan seed2 placed=true turret_kills=105 squad=0 secs=20.0 mould 1200->1095 per_s=5.2

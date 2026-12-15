@@ -208,6 +208,16 @@ pub struct Rules {
     /// disc sat mostly under the soldier's own sprite and hardly showed.
     pub trample_r: f32,
     pub trample_speed: f32,
+    /// **Burns heal in stages** (the owner's card 2026-12-12 04:04Z, thread
+    /// "Make flora a living ecosystem"): a burnt cell grows back as pioneer
+    /// grass with
+    /// flowers, then, once dense, takes back its old kind with this
+    /// chance a plant step beside an unburnt cell of it (a thirtieth of
+    /// it elsewhere), so brush and jungle creep back in from a burn's rim.
+    /// 0.0074 is about 9 s a cell at 15 plant steps a second. 0 off: a
+    /// burn grows back as what it was. GPU only (engine.wgsl `plant`).
+    #[serde(default = "flora_regrow_default")]
+    pub flora_regrow: f32,
     /// **Your own sleep gas** (2026-11-18, the owner's Noita rule: "Any
     /// single spell that is incredibly powerful is also really
     /// dangerous"): a soldier standing where the gas cloud is this many
@@ -608,6 +618,13 @@ pub struct Rules {
     /// of a planet 1 or 8 walk as a column.
     #[serde(default = "super::yes")]
     pub squeeze: bool,
+    /// A funnelling squad's anchor goes at this share of a soldier's speed
+    /// (`squads::PACE`, 0.75, otherwise). 1 since 2026-12-12 (owner 06:12Z
+    /// on the caves, "soldiers getting in the way of eachother"): most cave
+    /// passages are one or two soldiers wide, and the file walked at its
+    /// head's 3/4 pace (`cave_tests`; `set=column_pace=0.75` for before).
+    #[serde(default = "column_pace_default")]
+    pub column_pace: f32,
     /// Which way a steered squad's formation faces (owner 2026-12-03
     /// 22:05Z, of three ways offered on a card: "I would like to test out
     /// all three of your options to compare"; the Experiments row
@@ -1189,6 +1206,13 @@ pub const DREAD_ONSET: f32 = 57.0;
 /// so the ramp takes `DREAD_LIFE` x ln(57 / 7.7) = 40 s.
 pub const DREAD_FULL: f32 = 7.7;
 
+/// `Rules::flora_regrow`'s default (2026-12-12).
+pub const FLORA_REGROW: f32 = 0.0074;
+
+fn flora_regrow_default() -> f32 {
+    FLORA_REGROW
+}
+
 fn dread_life_default() -> f32 {
     DREAD_LIFE
 }
@@ -1232,6 +1256,10 @@ fn canopy_default() -> f32 {
 }
 
 /// `Rules::shot_spread`'s default: a quarter of the gap.
+fn column_pace_default() -> f32 {
+    1.0
+}
+
 fn shot_spread_default() -> f32 {
     0.25
 }
@@ -1351,6 +1379,10 @@ impl Rules {
         }
         if name == "squeeze" {
             self.squeeze = v > 0.0;
+            return true;
+        }
+        if name == "column_pace" {
+            self.column_pace = v.clamp(0.3, 1.0);
             return true;
         }
         if name == "steer_face" {
@@ -1510,6 +1542,7 @@ impl Rules {
             "steer" => on(self.steer),
             "funnel" => on(self.funnel),
             "squeeze" => on(self.squeeze),
+            "column_pace" => self.column_pace,
             "steer_face" => self.steer_face as f32,
             "fruit" => on(self.fruit.on),
             "star" => on(self.star.on),
@@ -1906,6 +1939,7 @@ impl Rules {
             "trample_to" => &mut self.trample_to,
             "trample_r" => &mut self.trample_r,
             "trample_speed" => &mut self.trample_speed,
+            "flora_regrow" => &mut self.flora_regrow,
             _ => return None,
         })
     }
@@ -1948,6 +1982,7 @@ impl Default for Rules {
             trample_to: 0.1,
             trample_r: 2.5,
             trample_speed: 2.0,
+            flora_regrow: FLORA_REGROW,
             doze: 1.0,
             touch: 1.5,
             elbow: 1.6,
@@ -2005,6 +2040,7 @@ impl Default for Rules {
             fireway: true,
             funnel: true,
             squeeze: true,
+            column_pace: column_pace_default(),
             steer_face: super::STEER_FACE_AIM,
             steer: true,
             larder: true,

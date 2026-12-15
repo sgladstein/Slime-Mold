@@ -21,8 +21,46 @@ late: planet 2, 0 at 2:56, 3,418 at 2:57, lunge 2:58).
 Level seams: Slime fights lands `level_mix` 0.01 (a vote of each walker
 with a neighbour's level; both lanes agreed).
 
+**One light, contact shadow, soft rock as rock (12-12, same thread, part
+two).** `terrain_top` takes the planet's grade (`TER_GRADE` 0.6), its slope
+lift and value ease in over 4 cells from the edge; `sky_ray`'s penumbra
+`SKY_PEN` (sharp at the foot); `TER_CONTACT` contact shade. The nest rings'
+"pill slabs" were map walls: `draw::wall_dirs` marks unheld wall cells
+`SOFT_ROCK` (0xF0) and the view draws them as rock with `boulders`. Open:
+1070 timing; the slime pool's capsule hole round soft rock.
+
+**Mountains grow out of the ground (12-12, thread "Make the mountains
+look better"; page https://claude.ai/artifact/GfZRG6pXmKS78KuMUCcWFt,
+`Reports/mountains-look-2026-12-12/`).** Scott 08:47Z: rock looked "placed
+on top or even floating"; three review rounds, then built on his 15:43Z
+ask. `levelgen`: stream-power valleys in `crags` (`ERODE_K` 0.04 x 14 on
+`rock_drain`, rock cells only), the land apron in `relief_with`, the rock
+eased up over its first 7 coarse cells, then `foot`: notches where the top
+15% of the rock's water leaves it (`NOTCH_*`, only where the rock is 6+
+coarse cells thick) and `Map::scree` (a load per edge cell spread down the
+land, `SCREE_*`), trees off scree over half (`thin_on_scree`); not in the
+caves (their walls are tuned passages). Build +0.1-0.5 s a planet (core
+13.3 -> 13.8 s, cloud); notches take 3-5% of the rock. Plumbing:
+`BigDish::scree` -> `look::Fields::scree` -> open ground's byte 1.
+`view.wgsl`: `scree_at`/`scree_over` in `shaded` (gravel in the ground's
+hue, stones on a jittered grid, the soil's detail fading under it), no
+`TER_CAST` outline shadow under rock (walls keep it), rock albedo 40% to
+the ground hue and capped at 1.7x its value, curvature light and chutes
+(`rock_rise`, `ridged`). Switch: `old_rock`'s "no foot" (`bare_rock`).
+Open: 1070 timing (PC jobs paused 12-12 06:28Z); light land and rock from
+one height; a contact-hardening cast shadow (`sky_ray`); the pill slabs in
+slime pools.
+
 **Backlog (top first):**
 
+0. Done 12-14: films of every slime, one fight each, zoom 6 and 12
+   (page https://claude.ai/artifact/2Ao6HzYMCeux1ZWBJnPRuz,
+   `Reports/slime-films-2026-12-14/`). Tool: `LARDER_CLIP=DIR` on branch
+   `claude/look-slime-films` (league.rs streams the near view into ffmpeg
+   each step) with `slime-films.yml` (16 GitHub jobs, about 25-120 min
+   each) and `slime-cuts.yml` (cuts windows, pushes to `look-films-out`;
+   artifacts can't be fetched from the cloud). Land the tool with Engine
+   if a second filming round is wanted.
 1. Check the 1070 night's Auto numbers (Engine): seconds at detail=40 in
    a 4K window, before and after #1279.
 2. A minute-long murmur as the muster builds (optional): needs a muster
@@ -59,6 +97,9 @@ with a neighbour's level; both lanes agreed).
    first (recommended: roll each planet's biome). Record his picks in
    `wiki/decisions-game.md`. Planet variety waits for the frame budget
    (about Dec 21).
+5c. Done 12-12: the water's crests fade by `P.zoom` (4.5-9), foam by
+   `P.zoom` (4-7), glints off: at 40% detail they aliased and flashed
+   (Scott 05:04Z), `Reports/water-calm-2026-12-12/`.
 5b. Done 12-11: the water calmed (Scott 07:13Z, "water seems to be too
    shimmery or waving too fast"): `FLOW_SHOW` 0.5 (drawn current), wind
    halved, `FLOW_CYCLE` 6 s (was 2.4: its layer swap pulsed), glints and
@@ -113,6 +154,78 @@ launch is heard by the two nearest roosts within 150 (`hear_launch`). 21
 fauna tests. `LARDER_WILDLIFE_LOG=1` prints a tier A
 line every 30 frames (stirs, crossings per herd, tallies). Next: Scott's
 look notes; tier B/C wait on him.
+
+**Round 2 looks, 12-12** (Scott 04:01Z "improve wildlife visuals,
+animation, and variety"; thread "Improve wildlife looks, animation and
+variety", branch `claude/project-thread-2m0hck`,
+[report](../Reports/wildlife-looks-2026-12-12/README.md)): each planet's
+grazers and birds are its biome's kind (`Drawn::kin`, `view.wgsl` `an_kin`,
+`an_plume`), each animal its own markings (`Drawn::id`); grazers are lit
+tortoise-like shells with planted-foot steps and cropping heads, birds have
+long pointed wings whose beat shows in the light, ground birds sit folded,
+fish ripple the whole body (`an_fish_wave`), one grazer in four is young.
+`Drawn::tuck` (the behaviour thread's "into its shell") is drawn; that thread
+sets it. `Marks::animal` packs kin, id and tuck in the second colour word.
+Merged as #1343. New kinds (`src/world/fauna/{raptor,wader,lizard}.rs`,
+`Drawn::kind` 4-6, `an_raptor`/`an_wader`/`an_lizard`): soaring raptors on
+drifting thermals, waders in the shallows (their legs press the ripple
+field), lizards on the rock's rim; each their own random numbers. Then (Scott
+06:33Z, "actual different animals") a different grazer animal per planet on
+the same herd rules: `an_grazer` hands kins 1-5 to `an_strider` (giraffe-like,
+its shadow its side view; claim box 1.95), `an_newt`, `an_hopper`,
+`an_rooter`, `an_woolly` (yak); the meadow keeps the shell. Barrens herds
+need `Fauna::lush` 0.12. Then (#1351 merged) each kind walks at its own pace
+(`step_grazers`, `pace`: it scales the push too when over 1, else a higher
+cap was never reached; the hopper stops between hops, `HOP_STRIDES`, and is
+drawn by `Grazer::bound`, its will to go). Adversarial review (Scott 15:44Z,
+four reviewers; report section "Round 5"): fixed herons that never stalked,
+lizards spinning, raptors snapping a quarter turn onto a thermal, first
+timers in game time; striders' shadows go in first as their own marks
+(`draw.rs`) so they no longer cut other bodies; claim boxes 1.15 for
+grazers, the strider's stretched down the light; the heron's standing
+shadow its side view; newt four legs, bold spots; hopper darker; yak horns
+wider; jungle animals under the plant canopy are veiled by it
+(`an_canopy`). Round 6 (reading at zoom 6, report section): zoomed out,
+animals are drawn up to 1.4 times their size (`an_far` in `half`: grazer
+box 24 px, heron 18, ground bird 15; meadow shell 1.2), ground birds in
+bands (dark head, pale breast per planet `Plume::belly`, wing bar, squared
+tail), the meadow raptor a dark red-tailed hawk, every raptor's hand four
+wide-fanned fingers, strider shadows darker when small, newts an orange flank rim,
+the jungle veil half the canopy's cover (`CANOPY_OVER`'s). Open: a 1070
+timing (his PC is paused); rooters in dense jungle only glimpsed.
+Turning (Scott 12-12 22:02Z, animals "rotating in place around an axis
+central to there body"): a grazer's push (`vx`, `vy`) is only where it
+would go; it moves along its heading (a little sideways slip, none
+backwards), turns no faster than `1.3 (4 alarmed) + speed / half a body`
+rad/s, and always about its hind legs (`step_grazers`, `body_scale`;
+`Grazer::turn`, `mv`); herons step round to an `aim` at 1.4 rad/s and
+wheel round lifting off; lizards turn to an `aim` at 5 rad/s; ground birds
+turn in hops (`Bird::hop_t`). `Drawn::bend` (colour2 byte 3) bends the
+drawn body into the turn (`an_bend`; the shell grazer's neck only).
+Measure with `LARDER_WILDLIFE_DUMP` (P1 seed 1, 10 s: turning on the
+middle 47% -> 0%, about the hind legs 85%, walking arcs 15%).
+WGSL reserves `throw`, `patch` and `from` as names.
+
+**Five more behaviours, 12-12** (Scott 04:03Z "Brinstorm additional animal
+behaviors"; card 04:09Z "Top five together";
+[doc](https://claude.ai/artifact/Es91sovKFjmaprWpdgcA6c)): same thread and
+branch, [report](../Reports/wildlife-behaviours-2026-12-12/README.md). Life
+comes back (`coming_back`, `back_spots`: ground the slime left 20-300 s
+ago and drained crystals, from `Now::charge`), birds mob a lone slime
+piece (`Slime::lone`, `Circle::mob`), into the shell (`Grazer::tucked`,
+`Drawn::tuck`, the pose drawn by round 2 looks), sentinels
+(`Herd::sentinel`, `SENT_REACH`) and the alarm between kinds (`head_calls`,
+`bird_calls`, `hooves`). 26 fauna tests. The tier A log line adds mobbing,
+in shells, on watch and five tallies. Split with the thread "Improve
+wildlife looks, animation and variety": it owns looks, poses and new
+species (`Drawn`, marks, `view.wgsl`); behaviour in `fauna.rs` stays here.
+Tuned from real-game logs and dumps, not the tests (P1 seed 1 greedy): stray
+walkers are everywhere, so a shell needs 3+ walkers (`TUCK_MASS`), a lone
+piece is 15-120 walkers with nothing within 15, seen twice, and a walk back
+moves the herd's core (`herd_core`, `CORE_R` 40; strays graze 100+ cells
+off). 3 min: 13 walks back (4 arrive), 9 mobs, 26 tucks, 61 sentinel calls.
+[Page](https://claude.ai/artifact/HRAokDTditnwHYe3KMcjnV). Next, if he asks:
+the other 19 ideas in the doc; tier B/C wait on him.
 
 ## Food panel sources and rate (2026-12-05)
 

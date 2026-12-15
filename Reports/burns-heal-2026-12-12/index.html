@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Burns heal in stages</title>
+<meta name="claude:search" content="Before and after of a grass fire in a game: today the burn stays bare ash; in the new build it greens again with young grass and flowers that will not burn for about five minutes. A side-by-side time-lapse and stills at one to seven minutes.">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#111,#eee);--panel:light-dark(#d8d8d4,#2a2a28);--acc:#ffe600}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'Hanken Grotesk',system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:24px 16px 64px}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:8px 0 12px;font-weight:500}
+h2{font-size:22px;margin:40px 0 8px;font-weight:700}
+p{max-width:70ch}
+figure{margin:12px 0 28px}
+img,video{width:100%;height:auto;display:block;border:1px solid var(--panel)}
+figcaption{font-size:14px;margin-top:6px;max-width:90ch}
+.lead{font-size:18px}
+.key{background:var(--panel);padding:12px 16px;max-width:none}
+mark{background:var(--acc);color:#111;padding:0 3px}
+table{border-collapse:collapse;font-size:15px}td,th{padding:4px 12px 4px 0;text-align:left;border-bottom:1px solid var(--panel)}
+</style></head><body><main>
+<h1>Burns heal in stages</h1>
+<p class="lead">Today a fire leaves bare ash for the rest of the game. Now a burn greens again from its roots as young grass with white and yellow flowers, starting about a minute after the flames pass. The young grass will not burn for about five minutes, so a fresh burn is a firebreak. After that it turns back to what grew there before, working in from the edge.</p>
+<p class="key">Your pick on 12-12 ("Burns heal in stages"). Planet 1 (the meadow), a fire lit at 0:10, zoom 6. In every pair, the game as it is today is on the left and the new version on the right. One thing to watch in play: once the grass has grown back, a big fire can run over the same ground again.</p>
+
+<h2>The whole fire, 0:10 to 7:00</h2>
+<figure><video src="burn-timelapse.mp4" controls loop muted playsinline></video><figcaption>One frame every 10 seconds of game time, played at 4 frames a second.</figcaption></figure>
+
+<h2>3:00</h2>
+<figure><img src="burn-3min.jpg" alt="Today: bare ash. New: young grass and flowers over the burn"><figcaption>Today the burn is bare ash. In the new version, young grass and flowers cover the oldest part of the burn.</figcaption></figure>
+<h2>5:00</h2>
+<figure><img src="burn-5min.jpg" alt="Today: ash with fronts burning. New: green with almost no flame"><figcaption>Today the fronts are still burning across the ash. In the new version the burn is green, and there is almost no flame because the young grass does not catch.</figcaption></figure>
+<h2>7:00</h2>
+<figure><img src="burn-7min.jpg" alt="Today: ash everywhere. New: green, with fire running back over the oldest regrowth"><figcaption>Today the whole view is ash. In the new version it is green, and fire is running back over the oldest regrowth, which has turned back into ordinary grass.</figcaption></figure>
+<h2>Earlier: 1:00 and 2:00</h2>
+<figure><img src="burn-1min.jpg" alt="The fire spreading, the same on both"><figcaption>1:00: the fire spreads the same way in both.</figcaption></figure>
+<figure><img src="burn-2min.jpg" alt="The first burn greening on the right"><figcaption>2:00: the first part of the burn starts to green on the right.</figcaption></figure>
+
+<h2>Tried and dropped</h2>
+<p>The kill ground blooms: ground where the squad killed slime would have grown back a deeper green. The frames looked the same with it and without, because the slime dies on bare ground around the crystals, so it is not in this change.</p>
+<p>The source and stills are in <code>Reports/burns-heal-2026-12-12/</code> in the repo.</p>
+</main></body></html>

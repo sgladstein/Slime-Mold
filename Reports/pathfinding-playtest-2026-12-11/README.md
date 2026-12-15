@@ -83,3 +83,52 @@ wall, open ground, taps and swaps unchanged. Test
    route is right; check the drawn route shows it before he wonders why the
    squad walked away from the goal.
 3. **Replays that keep his cards**, so later reviews can follow planets 4+.
+
+## Caves (2026-12-12)
+
+Scott, 06:12Z: "improve pathfinding smoothness, wasd smoothness, soldiers
+getting in the way of eachother in the cave levels". His log of the cave
+planet he had just won (05:51Z, run 1797050681, step 6 Hard,
+`planet:7:1967413926032887418`) read once a second: sent squads of 41 or
+more moved a median 8.6 cells a second (quartile 4.1) against 14.0 for 8
+or fewer. The full replay drifted by 107 s (his bought cards are not
+rebuilt), so the measuring is a probe on the same map's CPU world:
+`cave_tests::probe_cave` walks a squad of 24 to 72 over fixed legs of 40
+to 110 dish cells of walk between caverns, sent and steered (WASD aimed
+14 cells down the shortest way, re-aimed every quarter second), and
+compares each leg's time with the shortest walk at a soldier's speed.
+
+- **What holds a big squad**: most cave passages are one or two soldiers
+  wide. A squad of 72 walked 84% of its way as a column (`Game::funnel`),
+  in single file, and the file moved at its head's pace, `squads::PACE`
+  0.75 of a soldier's speed: the anchor of a 72-squad went 13 cells a
+  second, its members 7-9 on average, and the tail came out of a long
+  tunnel 9 s after the head (5 soldiers a second). Pace (shortest walk's
+  time over the time taken) 0.77 at 24, 0.64 at 48, 0.57 at 72.
+- **Built: a column walks at a soldier's pace** (`Rules::column_pace` 1).
+  48 and 72 soldiers, 3 seeds, 6 legs each, sent and steered, paired by
+  leg: 55 legs quicker, 8 slower (sign test p < 0.0001; survives a
+  correction for the 10 comparisons), median time 0.92x; stalled
+  member-steps 14% -> 12%; steered 48 alone not significant (11 quicker,
+  4 slower). 0.95 was close (52 quicker, 10 slower, 0.94x). Test
+  `a_column_walks_a_long_tunnel_at_a_soldiers_pace`: 24 through a 4-cell
+  tunnel 60 long in 17.2 s, was 19.5 s, no worse knot.
+- **Tried and dropped: the anchor kept off rock** (the walking map's
+  shortest way hugs rock, and a blob's places there fall in it): the
+  anchor's step aimed at the middle of the free ground across its way, up
+  to half its formation's width off rock, eased in near the goal. Columns
+  fell (72: 85% -> 74% of the walk) but no time was saved (48: pace 0.64
+  -> 0.60, 72: 0.57 -> 0.54, a leg each never arrived).
+- **Jerky walking** (member-steps turning more than 45 degrees from the
+  last): 1.7-4.0%, lower with the column at full pace; not where the time
+  goes.
+- **The shield in tunnels** (from the code, not measured): the bubble is
+  shaped from where the soldiers stand and cut at rock, so a column in a
+  tunnel keeps one bubble; Repulse and Pulse are a disc round the squad's
+  middle out to its farthest soldier with no rock test (`fling` and
+  `strike` in `engine.wgsl`), so they kill and throw slime in the next
+  tunnel behind rock, and slime thrown into a tunnel's wall stops there
+  and turns at random (the flight's `shut`). Asked of him on a card.
+- **The 06:15Z last stand** (step 7, 13 of 19 soldiers lost at 447-448 s):
+  no movement jam (7-12 cells a second under WASD); the gun heat rose to
+  0.95 and jammed at 447 and 448. Sent to the difficulty review.

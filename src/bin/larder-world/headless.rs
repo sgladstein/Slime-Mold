@@ -2000,11 +2000,12 @@ fn card_step(app: &mut App, step: &str) -> Result<(), String> {
         "hold" => {
             app.hud_event(HudEvent::Command { id: HOLD_FIRE })?;
         }
-        "blob" | "ring" | "line" | "column" => {
+        "blob" | "ring" | "line" | "column" | "arc" => {
             let id = match step {
                 "ring" => F_RING,
                 "line" => F_LINE,
                 "column" => F_COLUMN,
+                "arc" => F_ARC,
                 _ => F_BLOB,
             };
             app.hud_event(HudEvent::Command { id })?;
@@ -2115,7 +2116,9 @@ fn card_step(app: &mut App, step: &str) -> Result<(), String> {
         // `frontX1:Y1>X2:Y2[*SPREAD]` (owner 2026-11-29 21:12Z card, "Drag
         // the front rank"): the move button held on the point X1, Y1 cells
         // off the squad's middle and dragged to X2, Y2, for a line; the
-        // wheel's spread after `*`. `release` sends it.
+        // wheel's spread after `*`. `release` sends it. With a third point,
+        // `frontX1:Y1>XB:YB>X2:Y2`, the drag bows through XB, YB on its
+        // way (his card "Draw it", 2026-12-12): an arc.
         s if s.starts_with("front") => {
             let (s, x) = s[5..].split_once('*').map_or((&s[5..], 0.0), |(a, b)| (a, b.parse::<f32>().unwrap_or(0.0)));
             let pt = |v: &str| {
@@ -2123,7 +2126,8 @@ fn card_step(app: &mut App, step: &str) -> Result<(), String> {
                 (p.next().unwrap_or(0.0), p.next().unwrap_or(0.0))
             };
             let Some((a, b)) = s.split_once('>') else { return Err(format!("front step {s}: want X1:Y1>X2:Y2")) };
-            let (a, b) = (pt(a), pt(b));
+            let (bow, b) = b.split_once('>').map_or((None, b), |(m, e)| (Some(m), e));
+            let (a, b, bow) = (pt(a), pt(b), bow.map(pt));
             let g = app.game.as_mut().unwrap();
             let Some(q) = g.active else { return Ok(()) };
             let Some(m) = g.middle(q) else { return Ok(()) };
@@ -2132,6 +2136,10 @@ fn card_step(app: &mut App, step: &str) -> Result<(), String> {
             let end = (m.0 + b.0 * sc, m.1 + b.1 * sc);
             if let Some(sq) = app.sq.as_mut() {
                 let mut d = super::squadmode::MoveDrag::shown_at(q as u8, at, Some(Order::Move(at.0, at.1)), x, None);
+                if let Some(p) = bow {
+                    d.stroke_to((m.0 + p.0 * sc, m.1 + p.1 * sc), 0.0);
+                }
+                d.stroke_to(end, 0.0);
                 d.end = Some(end);
                 sq.drag = Some(d);
             }

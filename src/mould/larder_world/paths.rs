@@ -1314,7 +1314,15 @@ impl<W: World> Game<W> {
         // Past this far from the goal no straight walk to `to` is tried.
         let near = goal.map(|g| (to.0 - g.0).hypot(to.1 - g.1) + EVERY as f32 * 2.0);
         let mut out = vec![from];
-        for n in 1..ROUTE_CELLS {
+        // A point where the distance left crosses a multiple of EVERY side
+        // steps (5 each, `distance_map`), not every EVERY cells from the
+        // start: counted from the start, every point slid as the squad
+        // walked a cell and the line shimmered (owner 2026-12-12 04:55Z:
+        // "it isn't stable when moving and shifts around"); fixed to the
+        // map, they stay put.
+        let band = |i: usize| map[i] / (5 * EVERY as u32);
+        let mut last = band(at);
+        for _ in 1..ROUTE_CELLS {
             let next = downhill(w, h, map, at, self.rules.corners);
             if next == at {
                 break;
@@ -1323,7 +1331,8 @@ impl<W: World> Game<W> {
             let p = ((at % w) as f32 + 0.5, (at / w) as f32 + 0.5);
             // A map near `to` serves it (`map_for`): its goal is a
             // straight walk from `to`, so the route ends with that walk.
-            if n % EVERY == 0 {
+            if band(at) != last {
+                last = band(at);
                 out.push(p);
                 if let (Some(g), Some(near)) = (goal, near) {
                     if (p.0 - g.0).hypot(p.1 - g.1) <= near && self.walk_line(p, to) {

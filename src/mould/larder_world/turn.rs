@@ -546,6 +546,9 @@ impl<W: World> Game<W> {
         self.time_surges(out.units.iter().map(|u| u.took as f64).sum());
         // Still soldiers tread a firebreak (`trample.rs`, 11-24).
         self.costed("trample", |g| g.trample(dt));
+        // Burns heal in stages (12-12): written to the GPU only when it
+        // changes.
+        self.world.set_flora(r.flora_regrow);
         let now = self.world.ticks();
         if now / r.tps as u64 != t / r.tps as u64 {
             // The mass: the living walkers and what condensed strikers

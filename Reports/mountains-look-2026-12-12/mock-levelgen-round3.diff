@@ -1,0 +1,71 @@
+diff --git a/src/mould/levelgen.rs b/src/mould/levelgen.rs
+index 3c846b2b..dfce037b 100644
+--- a/src/mould/levelgen.rs
++++ b/src/mould/levelgen.rs
+@@ -695,8 +695,16 @@ fn relief_with(p: &Planet, m: &Map, rock_rise: bool) -> Vec<u16> {
+         // Half a lift's height over 24 map cells in made a ridge's shaded
+         // flank near black at zoom 12.
+         let crest = if spine[i] > 0.0 && rocky(centre(y) * w + centre(x)) { 0.3 * lie.lift * ease(spine[i] * k / 40.0) } else { 0.0 };
++        // MOCK (mountain foot 12-12): a steeper apron in the last cells
++        // before rock, so the land climbs into the rock's foot.
++        let apron = if std::env::var("MK_FOOT").is_ok() {
++            let t = (1.0 - dr / 22.0).max(0.0);
++            0.4 * lie.lift * t * t + 0.35 * lie.lift * (-dr / 5.0).exp()
++        } else {
++            0.0
++        };
+         if rock_rise {
+-            tilt + up + held * lie.lift * lift + crest
++            tilt + up + held * (lie.lift * lift + apron) + crest
+         } else {
+             tilt + up
+         }
+@@ -1378,6 +1386,48 @@ pub fn crags(p: &Planet, m: &Map) -> Vec<u16> {
+                 }
+             }
+         }
++        // MOCK (mountain look 12-12): stream-power erosion on the range's
++        // rock, so valleys branch and ridges stand sharp between them.
++        if let Some(kk) = std::env::var("MK_ERODE").ok().and_then(|v| v.parse::<f32>().ok()) {
++            let orig = out.clone();
++            for _ in 0..14 {
++                let a = drain_area(cw, ch, &out, |i| into[i] > 0.0);
++                let mut e = vec![0f32; cw * ch];
++                for i in 0..cw * ch {
++                    if !ranged(i) {
++                        continue;
++                    }
++                    let (x, y) = ((i % cw) as isize, (i / cw) as isize);
++                    let mut s = 0f32;
++                    for (dx, dy) in [(-1isize, -1isize), (0, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (0, 1), (1, 1)] {
++                        let (xx, yy) = (x + dx, y + dy);
++                        if xx < 0 || yy < 0 || xx >= cw as isize || yy >= ch as isize {
++                            continue;
++                        }
++                        let j = yy as usize * cw + xx as usize;
++                        let zj = if into[j] > 0.0 { out[j] } else { 0.0 };
++                        let dd = if dx != 0 && dy != 0 { 1.414 } else { 1.0 };
++                        s = s.max((out[i] - zj) / dd);
++                    }
++                    e[i] = (kk * a[i].sqrt() * s).min(0.4 * s);
++                }
++                for i in 0..cw * ch {
++                    if ranged(i) {
++                        out[i] = (out[i] - e[i]).max(0.12 * orig[i]);
++                    }
++                }
++            }
++        }
++    }
++    // MOCK (mountain foot 12-12): rock rises from the land at its edge
++    // (no slab step), over its first few cells in.
++    if std::env::var("MK_FOOT").is_ok() {
++        for i in 0..cw * ch {
++            if into[i] > 0.0 {
++                let t = (d_at[i] / 7.0).clamp(0.0, 1.0);
++                out[i] *= 0.08 + 0.92 * ease(t);
++            }
++        }
+     }
+     // To the map's rock cells, each its coarse cell's.
+     let mut full = vec![0u16; w * h];
