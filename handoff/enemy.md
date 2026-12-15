@@ -64,7 +64,11 @@ and never resolves itself. It pulls work from the top of this list:
    of 7 maps (1 today), 55 vs 49 soldiers fell over 8 maps, planets 2-3
    as today. It missed the land line by one map (fell after the quarter
    on 3 of 7, asked 4). On planets 1-4 (Drifter, Sprawler, Trunk) since
-   12-11, his card open; not the Swarmer (its own last stand), untried.
+   12-15 (#1329), landed on its card's recommended option after the card
+   sat unanswered from 12-11 22:20Z; not the Swarmer (its own last stand),
+   untried. If he picks "planet 1 only", take the three keys out of
+   `SPRAWLER_RULES` and `TRUNK_RULES`; if "drop", revert #1329 and add a
+   dead-ends line (from the peak on it moved the whole game).
    **The peak forgets starved walkers** (#1327, 12-11, his Adis losses):
    `Game::peak` drops by the walkers the slime starves (`check_broken`),
    so the late threats (strikers 0.6, fruit, the late wave 0.4, the last
@@ -76,12 +80,41 @@ and never resolves itself. It pulls work from the top of this list:
    is Direction's #1331 (pip_size, tier_size) from this lane's census.
    The Swarmer's front on Hard (12-12, lab #1340): stays; Hard steps 5-6
    games swing more between runs of one build than the front's whole toll.
-5. The Sporer's front (week 3); the Sleeper's front and the retire-list card
-   with each scripted attack's share of bites (week 4).
-6. The Grudge's and Dozer's fronts, mid-January, on his PC through Engine
+5. **NEXT: the Sporer's front** (week 3, steps 7-8: league step N plays the
+   tier nearest `curve_depth(N)`, so 7 and 8 are the Sporer, 9 the
+   Sleeper, 10-11 the Grudge, 12 the Dozer). Today it attacks by raids,
+   and its raids go for pumps; on Scott's 12-11 run those pump raids are
+   what made his death feel good (the difficulty review thread, 12-12), so
+   a Sporer front keeps a pump hunt (as `DOZER_RULES` keep raids), or its
+   front carries it. Pump scent is per tier since 12-12 (`pump_hunt`, the
+   difficulty thread's PR: the Drifter none, the Sporer 20). Its landing
+   was cut to 0.75 (`tier_size`, Direction's #1331) after this lane's
+   census: it starved 13-34k of 87-107k walkers by 1:30 with an idle
+   squad. Steps 7-8 cost 3-4x a step-5 game on GitHub (90 s of idle play
+   took 220-390 s of wall), so plan 300 s games at about 2 a shard on 18
+   shards. Pass line first, two batches, then land or a dead-ends line
+   (the research rule above).
+6. The Sleeper's front and the retire-list card with each scripted
+   attack's share of bites (week 4).
+7. The Grudge's and Dozer's fronts, mid-January, on his PC through Engine
    (their maps are too big for GitHub's 60-minute lab job).
 
 Steps 7-12 get soft-lock and landing fixes only until their fronts land.
+
+Lessons from 12-11 to 12-15:
+- Don't wait on a card for a choice that can be undone: land the
+  recommended option, say so, and move to the next item (this lane sat
+  idle 12-12 to 12-15 on one).
+- GitHub games repeat exactly on Fair steps 1-2 only. The Trunk's differ
+  batch to batch, and Hard steps 5-6 swing more between two runs of one
+  build (93 and 146 soldiers over 8 maps) than a front's whole toll: use
+  16+ maps or repeat the control there.
+- Arms takes a pip through the seconds field: `ARM DEPTH SEED 300:hard`
+  runs `league=DEPTH:SEED:300:hard`. Some seeds have no Hard planet at a
+  step (step 5: seeds 2 and 7; step 6: 1, 7 and 1796057728).
+- Landing census (lab #1328's reader `research/landing_census_read.py` on
+  its branch): `look` with `hand=idle`, `set=wipe_ends=0
+  set=soldier_cost=0` so a wiped squad doesn't end the game.
 
 Not the Sprawler's counter from the slime's side (12-10, two lab batches,
 `Reports/dead-ends.md`): fire spending its muster, or running along its
