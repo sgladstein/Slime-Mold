@@ -22,6 +22,54 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
 
 ## State, 2026-11-28
 
+- **12-15, the bot thread hands its work to this lane** (CLAUDE.md: the
+  bots fold into Engine and measurement after Dec 16). Scott's aim, his
+  cards 12-04 and 12-10: the run bot wins steps 5-6, Hard included ("Keep
+  at Hard"); steps 7-8 keep their difficulty; he wants choices learned,
+  not hand rules (12-01), and a harder slime is fine: the bot must get
+  better (12-02). The rule: a bot piece goes on in the run plan only when
+  it wins paired whole games (`research/drills/arm_pairs.py ROWS`, sign
+  test; won sooner > open with more alive > lost later).
+  - **On in the plan**: the opening look-ahead on steps 5-6 only
+    (`ahead=30:30::600` in stages 5 and 6 of `scripts/run-bot-plan.txt`,
+    mirrored in `runbot.rs` PLAN; a test keeps them equal). ahead4: 18
+    better, 4 worse (p 0.004; Fair 12 of 12 won). Cost on the 1070: 1.4-2.7
+    wall s a game second for 600 s; run its curves at -Parallel 2.
+  - **Open: wave1** (`research/drills/wave1-arms.txt`, Hard steps 5-6,
+    seeds 1-6, 3600 s, LARDER_OBS, logs kept): main against `every15`
+    (`ahead=30:15::600`), `see60` (`ahead=60:30::600`) and `noahead`
+    (`ahead=0`). Why: on cd77a44d (storm5) the plan lost all 10 Hard
+    games, and in 5:3 one strike took 19 of 20 soldiers in 4 s at 131 s,
+    after the look-ahead chose at 100 s (seeing to 130) and at 130 s.
+    Read: if `every15` or `see60` beats main on Hard pairs, it replaces
+    the stage dial (plan file and PLAN), then a Fair check; if `noahead`
+    ties main, the look-ahead no longer pays on today's Hard (#1327,
+    #1331's half-size landing) and its cost should come out of the plan
+    after a Fair check. Main moved since storm5, so compare only within
+    wave1.
+  - **What kills Hard squads** (films and logs): the economy trap (bank
+    under 400 soldier price, no pump, at 2-6 min); hunters, surges and
+    plain bites (Slime fights' lab #1340: Hard 5-6 squads peak at 10-15
+    soldiers without the look-ahead, and the Swarmer's front takes 3-5 a
+    map); the Burrower has no counter. The league line's `waves=` counts
+    the hunt's waves (`waves.rs`), not the front's.
+  - **Dead ends, all off** (`Reports/dead-ends.md`): the learned mover
+    (12-02), storm-first, dodge, distil (a chooser fitted on the look-ahead's picks
+    loses to the plan: obs1, hard2 91:117), jobs=2, sidestep, stormlow,
+    stormbig, stormwalk, arc (Squad's cup dial). Off without a dead-ends
+    line: learned postures (`learn=0.05`, dropped 12-02 for attacking 71%
+    of the time on the food slime) and the micro dials press, kite,
+    spread and late (12-03 curves 52ebcf8a, 111bb421: whole-game neutral).
+  - **Next ideas, in order**: wave1's verdict; teach the plan the
+    look-ahead's Hard picks (`ahead_read.py GAMES_DIR` on wave1's obs:
+    its Hard gain was harvest over the plan's pick in 0-4 min, 45 of 57
+    choices in hard2); an exit from the economy trap; a Burrower counter.
+    Pairs on the 1070 carry noise while games part from themselves (the
+    drift above).
+  - Tools: `arm_pairs.py`, `ahead_read.py`, `ahead_fit.py`,
+    `tune_read.py`, `curve_tune.py`, `rewind.sh` (branch drills);
+    `pc-curve.ps1 -ArmFile` (dial arms per line). STRAT_DBG prints FIGHT,
+    THINK, JOBS, EDGE lines a second, the look-ahead's branches included.
 - **12-10, the soft-lock sweep** (`.github/workflows/softlock-sweep.yml`,
   `scripts/softlock_sweep.py`): every step on its own (`league=STEP:SEED:0:PIP`,
   the planet's clock and a minute), the run bot's plan, with STRAT_DBG; the
