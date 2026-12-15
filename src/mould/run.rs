@@ -1056,7 +1056,9 @@ pub fn does_to_you(tier: Tier) -> DoesToYou {
         Tier::Trunk => DoesToYou { says: "Shot, it sets in amber, and the amber springs at you all at once. Its crystal walls charge when you come near. Burn the amber first.", rules: TRUNK_RULES, keys: TRUNK_KEYS },
         Tier::Swarmer => DoesToYou { says: "Its surges charge you from far off, and it smells your pumps. Cut it to a quarter and all of it comes.", rules: SWARMER_RULES, keys: SWARMER_KEYS },
         Tier::Sporer => DoesToYou { says: "Struck, it scatters spores that grow new slime, and it raids your pumps. Kill it fast, or fight its seedlings.", rules: &[], keys: SPORER_KEYS },
-        Tier::Sleeper => DoesToYou { says: "It grows while it sleeps. Every minute you farm, there is more to wake.", rules: &[], keys: SLEEPER_KEYS },
+        // Since 2026-12-15 it attacks from its own body where it smells
+        // your soldiers (`SLEEPER_RULES`), in place of the raid timer.
+        Tier::Sleeper => DoesToYou { says: "It grows while it sleeps, and where it smells you it gathers and charges in waves. Every minute you farm, there is more to wake.", rules: SLEEPER_RULES, keys: SLEEPER_KEYS },
         Tier::Grudge => DoesToYou { says: "Where you hurt it, it grows back tough. Don't fight on old ground.", rules: &[], keys: GRUDGE_KEYS },
         Tier::Dozer => DoesToYou { says: "It sleeps off every charge. Each shot wakes it, and awake it charges.", rules: DOZER_RULES, keys: DOZER_KEYS },
     }
@@ -1314,7 +1316,33 @@ const SPORER_KEYS: &[(&str, &str)] = &[("spore_burst", "0.2"), ("spore_alarm", "
 // ceiling and off the crystals' scent (`gpu::Settings::dream`), so the time
 // you farm before it wakes is time it grows. 0.003 is the Lab's pick (one
 // seed); its growth is bounded by the ceiling and its free edge.
-const SLEEPER_KEYS: &[(&str, &str)] = &[("wake_alarm", "0.3"), ("dream", "0.003")];
+//
+// **Its front** (2026-12-15, the Slime fights lane, backlog item 6): it
+// attacks from its own body in place of the raid timer, mustering where
+// it smells your soldiers as the Sprawler does, but gentler (`muster_smell`
+// 10 against 20, local groups going at a mass of 1 against 0.5); the
+// Drifter's muster alone, from fed walkers that cannot bud, barely fired
+// on the Sporer next to it (lab #1376). Lab #1380, step 9 x 16 seeds x
+// 300 s, the run bot without its opening look-ahead: waves on all 16 maps
+// (about five a map of a median 1,200 walkers, the first at 0:47-2:21),
+// soldiers fell 56 against the raids' 51 (paired 4 more, 3 fewer, 9
+// ties), maps lost 2 against 2, pumps lost 25 against 8 (its pump scent,
+// `pump_hunt` 25), the slime at 2:00 0.97x. With the raids kept too
+// (`front_raids`, lab only) 10 fell against 18 on the first 8 maps.
+// Not the Sporer's (steps 7-8): the same front cost it 73-97 against
+// 41-45 (`Reports/dead-ends.md`).
+const SLEEPER_RULES: &[(&str, f32)] = &[("front", 60.0)];
+const SLEEPER_KEYS: &[(&str, &str)] = &[
+    ("wake_alarm", "0.3"),
+    ("dream", "0.003"),
+    ("muster_smell", "10"),
+    ("muster_smell_r", "150"),
+    ("muster_spread", "0"),
+    ("muster_fed", "0.1"),
+    ("mass_spread", "0.1"),
+    ("mass_go", "1"),
+    ("call_keep", "0.8"),
+];
 // The Dozer, planet 8 (2026-11-24, Direction's card: "It sleeps off every
 // charge. Each shot wakes it, and awake it charges"): the Swarmer's lunge
 // and last stand (`DOZER_RULES`, the Swarmer's before its front) on a body that sleeps away from its
@@ -5250,8 +5278,9 @@ mod tests {
                 assert!(pump_hunt(*t) >= pump_hunt(LADDER[d - 1]), "{}", t.name());
             }
             // The biting front is the Drifter's (12-09), the Sprawler's and
-            // the Trunk's (12-10) and the Swarmer's (12-11).
-            assert_eq!(r.front > 0.0, matches!(*t, Tier::Drifter | Tier::Sprawler | Tier::Trunk | Tier::Swarmer), "{}", t.name());
+            // the Trunk's (12-10), the Swarmer's (12-11) and the Sleeper's
+            // (12-15).
+            assert_eq!(r.front > 0.0, matches!(*t, Tier::Drifter | Tier::Sprawler | Tier::Trunk | Tier::Swarmer | Tier::Sleeper), "{}", t.name());
             // The fire-shy Sprawler, on both engines; no other rung is.
             // The CPU setter takes the keys it has: the Trunk's are the GPU
             // engine's alone (`TRUNK_KEYS`).
