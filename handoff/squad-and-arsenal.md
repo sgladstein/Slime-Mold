@@ -99,6 +99,10 @@ cost), not built.
 
 ## State (kept current; newest first)
 
+- 2026-12-15 (thread "Rework the shield as a battery"): a battery run dry
+  is locked until full (`ShieldRules::dry_lock`, `Shield::locked`,
+  `ShieldRules::need`; Scott 14:40Z); a merge is locked by the soldier
+  majority. #1333 (the battery) merged 12-12.
 - 2026-12-12 (thread "Design an arc formation and its controls", branch
   `claude/project-thread-phkfpe`): the arc formation, Scott's card "Draw
   it" (06:12Z; doc https://claude.ai/artifact/QkXWpF8dtpBXFBJhnszwjP,

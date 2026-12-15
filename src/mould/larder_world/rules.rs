@@ -1331,6 +1331,11 @@ impl Rules {
                 self.shield.battery = v.clamp(0.0, 1.0) as u8;
                 return true;
             }
+            // Run dry, wait for full (12-15): 1 the default, 0 from `least`.
+            "shield_dry_lock" => {
+                self.shield.dry_lock = v.clamp(0.0, 1.0) as u8;
+                return true;
+            }
             _ => {}
         }
         // Mini-bosses' whole numbers (`BossRules`).

@@ -1530,7 +1530,7 @@ pub const ITEMS: [Item; 24] = [
     // upgraded to become more and more useful"): Space raises a bubble
     // round the squad the slime can't cross (`larder_world::shields`);
     // each level holds it longer, takes more and cools faster.
-    Item { key: "shield", name: "Energy shield", group: Group::Squad, about: "Space turns a bubble round your squad on and off that the slime can't cross. It runs on a battery: on, it drains; off, it refills from where it stopped. Each level holds longer and refills faster", max: 4, cost: 150, needs: None },
+    Item { key: "shield", name: "Energy shield", group: Group::Squad, about: "Space turns a bubble round your squad on and off that the slime can't cross. It runs on a battery: on, it drains; off, it refills from where it stopped; run it dry and it must refill all the way. Each level holds longer and refills faster", max: 4, cost: 150, needs: None },
     // The shield's own cards (the owner, 12-03 22:35Z: "pulse on break,
     // push on raise"; built 12-04): each needs the shield, and each
     // throws the slime as the mortars and burrowers do (`Burst::fling`).
