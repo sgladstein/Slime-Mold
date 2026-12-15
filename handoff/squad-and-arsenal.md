@@ -29,7 +29,7 @@ Direction's difficulty ledger (his card 3, 12-10).
    the recommended one, is built. At 700-900 points no arm lost soldiers,
    so a cheaper squad's losses would be the next measure. The sweep's
    step 3 (Trunk) doesn't repeat even on main.
-1. **Formation rules**, now unblocked (item 6 below has the details).
+1. **Formation rules**: built 12-15 on `claude/formation-rules-*` (lane thread 2): `larder_world/formfight.rs` (`FormRules`, keys `form_*`, on in squad mode), hooks in `turn.rs` (aim through `Game::line_of_fire`; bite times `Game::guard_share`), Experiments row `old_formations`, `MOST_OFF` 18. Bite retune: decided by the sweep (steps 1-3, main vs branch); see State. Next: a front-rank snap to rock for lines in gaps (the 12-03 gap result), then the facing arc with Slime fights (needs arc-first targets on the GPU).
 2. **The Hard economy trap**: once a Hard planet's pumps fall the bank sat
    under a soldier's 400 with no income for minutes (bot thread hard1:
    5:5 at 163 from 150 s to its loss at 372 s; 5:3 at 360 with 13
@@ -72,6 +72,8 @@ estimate for removing the cap (a bigger `squad::UNITS_MAX` and its GPU
 cost), not built.
 
 ## State (kept current; newest first)
+
+- 2026-12-15 (lane thread 2, "Grow the squad and arsenal (2)"): formation rules built as the 12-03 prototype's numbers (block_near 3, block_w 0.7, guard 0.1 within 3.5, least 0.4), facing arc and splash left out. Re-aim: a held soldier takes the nearest of its squad mates' aims it can hit past friends, at most 6 tries, no farther than its own aim + 4 cells; a volley's member waits. Squad mode only (`Rules::squads`).
 
 - 2026-12-15 (lane thread): the Trunk's counter, "Burn the amber first": fuse (`wick` 0.5 in TRUNK_KEYS) runs only through amber/cut-off slime where fire_fed (wicked() checks slime_fire). Arms 49595321850: kills > torch 7/8, soldiers lost 1 vs 11, won 3 vs 2 (most maps open at 420 s). Stacked on #1372. Sweep step 3 (Trunk) isn't repeatable on main: quote steps 1-2.
 - 2026-12-15 (thread "Rework the shield as a battery"): a battery run dry

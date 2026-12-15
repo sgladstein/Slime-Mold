@@ -163,7 +163,12 @@ const fn on(keys: &'static [(&'static str, &'static str)]) -> Choice {
 /// Seventeen on the owner's ask of 2026-12-11 22:53Z (the energy shield as
 /// a battery he turns on and off, landed on by default, the old timed
 /// shield kept as a row so he can play both): `old_shield`.
-pub const MOST_OFF: usize = 17;
+///
+/// Eighteen on the owner's ask of 2026-12-10 21:57Z, of the formation
+/// rules he picked on his card that evening ("once this is built we will
+/// need to playtest to make sure it is fun"): `old_formations`, the fight
+/// before line of fire and shoulder to shoulder, to compare in play.
+pub const MOST_OFF: usize = 18;
 
 /// True while the list is over `MOST_OFF`. It stood at four after the
 /// Enemy lane settled its rows of ROADMAP's table (11-17). Two left on
@@ -391,6 +396,20 @@ pub const SWITCHES: &[Switch] = &[
         since: "2026-12-11",
         sees: "On: the energy shield as before 12-11, Space raises it for a set time (6 s at level 1), slime pressing on it wears it down and breaks it, then it cools 30 s; Shield pulse fires when it breaks. Off (the game): a battery you turn on and off with Space, drained only by time",
         why_off: "The owner's ask (12-11 22:53Z) to rework the shield as a battery; off is the battery, the old shield kept to compare in play",
+    },
+    // The owner's card, 12-10 21:55Z ("Yes, after the first two
+    // counters"), and 21:57Z: "once this is built we will need to playtest
+    // to make sure it is fun". The rules are the game; the fight before
+    // them stays a row to play against (`formfight.rs`).
+    Switch {
+        key: "old_formations",
+        label: "Old formation fight",
+        choices: &[OFF, on(&[("set:form_block", "0"), ("set:form_guard", "0")])],
+        default: "off",
+        lane: Lane::Squad,
+        since: "2026-12-15",
+        sees: "On: the fight before 12-15, shots pass through friends and a soldier's neighbours don't shield it, so a tight blob wins every fight. Off (the game): soldiers don't shoot through each other (they re-aim past or wait), and each neighbour close by cuts the slime's bite on a soldier by 10%",
+        why_off: "The owner's ask (12-10 21:57Z) to playtest the formation rules for fun; off is the rules, the old fight kept to compare in play",
     },
 ];
 

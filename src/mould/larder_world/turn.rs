@@ -202,6 +202,10 @@ impl<W: World> Game<W> {
             let mut shot = false;
             if !dozing && !self.jammed(q) && (volley.is_some() || (!firing && s.ready <= t)) && self.bank >= r.price {
                 let aim = if firing { volley } else { self.target(k) };
+                // Line of fire (`FormRules::block`, `formfight.rs`): a
+                // friend on the shot's line holds it, or the soldier re-aims
+                // past its friends, before the shot's clock is touched.
+                let aim = aim.and_then(|at| self.line_of_fire(k, at, volley.is_some()));
                 if let Some(at) = aim {
                     let (dx, dy) = (at.0 - s.x, at.1 - s.y);
                     let d = dx.hypot(dy).max(0.1);
@@ -456,6 +460,8 @@ impl<W: World> Game<W> {
                     // Its read of the slime, near first (`Game::read_aim`).
                     self.read_aim(k, u.touching, u.target, u.dense);
                     let worth = c.map_or(1.0, |c| self.drain_worth(c));
+                    // Shoulder to shoulder (`FormRules::guard`, `formfight.rs`).
+                    let guard = if u.touching > 0 { self.guard_share(k) } else { 1.0 };
                     let s = &mut self.soldiers[k];
                     s.heat = u.heat;
                     s.carry += u.took / r.charge * worth;
@@ -515,7 +521,7 @@ impl<W: World> Game<W> {
                         }
                         // Whole walkers: each bites `drain` at any mass, so walking into a thick body is very deadly (owner 11-12 22:22Z, #174).
                         // Not while the last-stand heart is sated (`StandRules::sated`).
-                        let bite = if sated { 0.0 } else { r.drain * u.touching as f32 * dt };
+                        let bite = if sated { 0.0 } else { r.drain * u.touching as f32 * dt * guard };
                         self.bitten_hp += bite.min(s.hp.max(0.0));
                         s.hp -= bite;
                         if s.hp <= 0.0 {
