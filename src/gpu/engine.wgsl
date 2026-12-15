@@ -6984,6 +6984,19 @@ fn slime_fire(i: u32) -> u32 {
     return 0u;
 }
 
+// Cell `i` burns as a fuse (`Settings::wick`, plant word 40 over 0): it
+// holds slime, its trail at `fire_damp` (word 8). The trail is the step's,
+// read-only in the fire pass, so every thread agrees on its neighbours.
+fn wicked(i: u32) -> bool {
+    return pf(40u) > 0.0 && agar[i] != 0u && trail_out[i] >= pf(8u);
+}
+
+// Cell `i`'s plant fire's heat: a fuse's (over 1) is none.
+fn plant_heat(i: u32) -> f32 {
+    let h = pget(PB_FA, i);
+    return select(h, 0.0, h > 1.0);
+}
+
 @compute @workgroup_size(256)
 fn fire(@builtin(global_invocation_id) gid: vec3<u32>) {
     let i = gid.x;
@@ -7003,6 +7016,50 @@ fn fire(@builtin(global_invocation_id) gid: vec3<u32>) {
     let dice = froll(i, pw(45u));
     var to = 0.0;
     var ate = 0.0;
+    // **Slime burns as a fuse** (`Settings::wick`, plant words 40-42; Squad
+    // and arsenal for the Sprawler's counter, 2026-12-14): with `wick` on,
+    // a cell of slime (`wicked`: trail at `fire_damp`, the mark that wets it
+    // against plant fire) catches from any burning neighbour at `wick` a
+    // neighbour and flares as a fuse, its heat stored as 1 + h (plant fire
+    // never tops 1): h starts at 1, so `firekill` takes the walkers on it,
+    // and falls by `wick_keep` a fire step, the cell eating no plants, even
+    // once its slime is dead and its trail has faded. A fuse cell burns once
+    // until its char (1 as it catches) has cooled under `wick_char`
+    // (`char_keep` a step: about 20 s), so a lit thread burns out along its
+    // length instead of flaring back and forth. Fuse fire lights no plants
+    // (the catch below counts only heat up to 1), so a Torch on a thread
+    // runs away from the squad along the slime and never comes back over
+    // the grass. Why: on planet 2 every fire form tried (Tinder, Torch,
+    // wider gaps, Fireproof) burned more of the squad than the Sprawler's
+    // strikes bit, because grass fire spreads to the squad whatever lit it
+    // (`Reports/sprawler-fire-counter-2026-12-10/`).
+    let slimy = wicked(i);
+    if (slimy || heat > 1.0) {
+        let ch0 = pget(PB_CHAR, i);
+        var caught = false;
+        if (heat > 1.0) {
+            let h = (heat - 1.0) * pf(41u);
+            to = select(0.0, 1.0 + h, h >= 0.05);
+        } else if (heat > 0.0) {
+            // Lit by a Torch or a grass fire beside it last step.
+            to = 2.0; caught = true;
+        } else if (ch0 < pf(42u)) {
+            let x = i % P.w; let y = i / P.w;
+            var n = 0.0;
+            if (x > 0u && pget(PB_FA, i - 1u) > 0.0) { n += 1.0; }
+            if (x + 1u < P.w && pget(PB_FA, i + 1u) > 0.0) { n += 1.0; }
+            if (y > 0u && pget(PB_FA, i - P.w) > 0.0) { n += 1.0; }
+            if (y + 1u < P.h && pget(PB_FA, i + P.w) > 0.0) { n += 1.0; }
+            if (n > 0.0 && dice < pf(40u) * n) { to = 2.0; caught = true; }
+        }
+        pset(PB_FB, i, to);
+        pset(PB_FRESH, i, select(0.0, select(pget(PB_FRESH, i) * FRESH_KEEP, 1.0, caught), to > 0.0));
+        pset(PB_CHAR, i, select(ch0 * pf(11u), 1.0, caught));
+        if (to > 0.0 && agar[i] != 0u && alarms() && pf(44u) > 0.0) { germ_out[P.w * P.h + i] += pf(44u) * min(to, 1.0); }
+        if (to > 0.0 && P.scar_burn != 0u) { atomicStore(&crater[P.w * P.h + i], 0u); }
+        pset(PB_A, i, pl);
+        return;
+    }
     if (wet) {
         to = 0.0;
         pset(PB_FRESH, i, 0.0);
@@ -7021,10 +7078,11 @@ fn fire(@builtin(global_invocation_id) gid: vec3<u32>) {
     } else {
         let x = i % P.w; let y = i / P.w;
         var n = 0.0;
-        if (x > 0u) { n += pget(PB_FA, i - 1u); }
-        if (x + 1u < P.w) { n += pget(PB_FA, i + 1u); }
-        if (y > 0u) { n += pget(PB_FA, i - P.w); }
-        if (y + 1u < P.h) { n += pget(PB_FA, i + P.w); }
+        // A burning fuse (heat over 1) lights no plants.
+        if (x > 0u) { n += plant_heat(i - 1u); }
+        if (x + 1u < P.w) { n += plant_heat(i + 1u); }
+        if (y > 0u) { n += plant_heat(i - P.w); }
+        if (y + 1u < P.h) { n += plant_heat(i + P.w); }
         let kw = atomicLoad(&news[pblk(PB_KIND, i)]);
         // Young green grass on a burn doesn't catch until it has turned
         // back (`plant`'s burns heal in stages): with it catching, a burn
@@ -7202,7 +7260,7 @@ fn treeburn(@builtin(global_invocation_id) gid: vec3<u32>) {
             for (var dx = -1; dx <= 1; dx++) {
                 let qx = i32(x) + dx; let qy = i32(y) + dy;
                 if (qx < 0 || qy < 0 || qx >= i32(P.w) || qy >= i32(P.h)) { continue; }
-                hot = max(hot, pget(PB_FA, u32(qy) * P.w + u32(qx)));
+                hot = max(hot, plant_heat(u32(qy) * P.w + u32(qx)));
             }
         }
         if (hot < pf(35u)) { return; }
@@ -7281,7 +7339,8 @@ fn ignite(@builtin(global_invocation_id) gid: vec3<u32>) {
     // Gas over `gas_burn` is fuel enough, wet or not, and lights whatever
     // the share (C5).
     let gas = gas_hot(i, true);
-    if (!gas && (pwet(i) || fuel < pf(7u))) { return; }
+    // A fuse cell (`wicked`) lights on slime alone, with no plants under it.
+    if (!gas && !wicked(i) && (pwet(i) || fuel < pf(7u))) { return; }
     let x = i32(i % P.w); let y = i32(i / P.w);
     // Lights from word 49: x, y, r and the share of cells lit (by the
     // chance `plants::roll` keyed as `BigDish::ignite` keys it).
@@ -7296,7 +7355,9 @@ fn ignite(@builtin(global_invocation_id) gid: vec3<u32>) {
 // Fire's heat on a unit's cell (`squad::heats`): 0 without plants.
 fn unit_heat(x: u32, y: u32) -> f32 {
     if (!world(PLANTS)) { return 0.0; }
-    return pget(PB_FA, y * P.w + x);
+    // A fuse's heat is stored as 1 + h (`fire`): a soldier feels h.
+    let h = pget(PB_FA, y * P.w + x);
+    return select(h, h - 1.0, h > 1.0);
 }
 
 // **A Mind status stamped** (`Engine::mind_pass`, the CPU's

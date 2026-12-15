@@ -576,6 +576,14 @@ pub struct Settings {
     /// (`fort`) to sortie. GPU only, no CPU twin.
     pub set_spring: f32,
     pub fort_sortie: f32,
+    /// **Slime burns as a fuse** (2026-12-14, Squad and arsenal, the
+    /// Sprawler's counter; engine.wgsl's `wicked`, plant words 40-42): the
+    /// chance a fire step a slime cell (trail at `fire_damp`) catches for
+    /// each burning neighbour; it flares at full heat, dies down by
+    /// `WICK_KEEP` a fire step, burns once until its char cools under
+    /// `WICK_CHAR`, and lights no plants. 0 off (the old rule: thick slime
+    /// is wet against fire). GPU only, no CPU twin.
+    pub wick: f32,
     /// Dry slime burns (`BigParams::fire_dry`, the plan's C1), and fed
     /// slime is fireproof (`fire_fed`).
     pub fire_dry: bool,
@@ -1293,6 +1301,7 @@ impl Settings {
             set_armour: t.set_armour,
             set_spring: 0.0,
             fort_sortie: 0.0,
+            wick: 0.0,
             fire_dry: t.fire_dry,
             fire_fed: t.fire_fed,
             fire_alarm: t.fire_alarm,
@@ -1689,6 +1698,9 @@ pub fn set(s: &mut Settings, key: &str, v: &str) -> Result<(), String> {
         // springs as a striker (0 off), and the dish cells a soldier comes
         // within for a ring's set walker to sortie.
         "set_spring" => s.set_spring = f()?.max(0.0),
+        // Slime burns as a fuse (`wick=F`, a chance per burning neighbour;
+        // 0 off).
+        "wick" => s.wick = f()?.clamp(0.0, 1.0),
         "fort_sortie" => s.fort_sortie = f()?.max(0.0),
         // Dry slime burns (`fire_dry=1`, the plan's C1): the trail wets a
         // cell against fire only where the slime is fed; cut-off and set
@@ -2441,6 +2453,8 @@ pub struct Engine {
     /// The flora's plant words 36-39 (`set_flora`; all 0 off, as the CPU
     /// twin tests run), kept so a re-upload of the plants keeps them.
     pub flora: [u32; 4],
+    /// The fuse's plant words 40-42 (`set_wick`; all 0 off).
+    pub wick: [u32; 3],
     /// The dish has trees (`BigDish::tree`; `treeburn` runs, fire or not).
     pub trees: bool,
     /// Setting runs (`set_scar` over 0 with the crust and the scar), so the
@@ -2831,6 +2845,7 @@ impl Engine {
             plants: !d.plant.is_empty(),
             fire_on: !d.fire.is_empty(),
             flora: [0; 4],
+            wick: [0; 3],
             trees: d.tree.iter().any(|&t| t & 0xFF != 0),
             setting: false,
             plant_every: d.p.plant_every.max(1) as u64,
@@ -3024,6 +3039,7 @@ impl Engine {
         if self.plants {
             let mut w = plant_words(d);
             w[36..40].copy_from_slice(&self.flora);
+            w[40..43].copy_from_slice(&self.wick);
             self.queue.write_buffer(&self.news, self.plant_at, &u32_bytes(&w));
         }
         assert_eq!(d.crust.is_empty(), self.crust_at == 0, "a dish with this engine's crust");
@@ -3076,6 +3092,7 @@ impl Engine {
     }
 
     pub fn write_params(&mut self, s: &Settings, hand: Hand, ticks: u32) {
+        self.set_wick(s.wick);
         self.ceiling_on = s.ceiling > 0 && !self.garden && self.grows;
         let seed = s.seed;
         let (w, h) = (self.dish.w as u32, self.dish.h as u32);
@@ -3851,6 +3868,20 @@ impl Engine {
             return;
         }
         self.discs(shared, discs, 1);
+    }
+
+    /// **Slime burns as a fuse** (`Settings::wick`): plant words 40-42 for
+    /// engine.wgsl's `fire` and `ignite`. Written only when it changes.
+    pub fn set_wick(&mut self, wick: f32) {
+        if !self.plants {
+            return;
+        }
+        let w = if wick > 0.0 { [wick.to_bits(), WICK_KEEP.to_bits(), WICK_CHAR.to_bits()] } else { [0; 3] };
+        if w == self.wick {
+            return;
+        }
+        self.wick = w;
+        self.queue.write_buffer(&self.news, self.plant_at + 4 * 40, &u32_bytes(&w));
     }
 
     /// **Burns heal in stages** (2026-12-12, the owner's card, thread "Make
@@ -5205,6 +5236,12 @@ impl Engine {
 /// plants A and B; fire A and B; char), or none without plants. Rates are
 /// a plant step's, as the CPU's `plant_rates` and `fire_rates` give them.
 pub const PLANT_HEAD: usize = 64;
+/// A fuse cell's heat kept a fire step (`Settings::wick`; stored as 1 + h):
+/// from its flare at h 1 it is out (h 0.05) in 14 fire steps.
+pub const WICK_KEEP: f32 = 0.8;
+/// A fuse cell catches again only once its char has cooled under this
+/// (`char_keep` 0.999 a step: from 1, about 700 fire steps).
+pub const WICK_CHAR: f32 = 0.5;
 pub fn plant_words(d: &BigDish) -> Vec<u32> {
     let mut w = vec![0u32; PLANT_HEAD];
     if d.plant.is_empty() {
@@ -5227,7 +5264,7 @@ pub fn plant_words(d: &BigDish) -> Vec<u32> {
     // Word 48: the plants at which a fire can burn at full heat.
     w[48] = p.fire_full.to_bits();
     // Word 44: the alarm fire lays a step (`fire_alarm`, C4); word 43 the
-    // gas that burns (`gas_burn`, C5). (Words 32-42 are free; 49-61 hold
+    // gas that burns (`gas_burn`, C5). (Words 40-42 are the fuse's, `set_wick`; 49-61 hold
     // `Engine::ignite`'s and `lay`'s discs.)
     w[44] = p.fire_alarm.to_bits();
     w[43] = p.gas_burn.to_bits();
