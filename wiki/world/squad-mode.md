@@ -35,23 +35,23 @@ code:
   - Cmd::FormFace
   - Cmd::Spread
   - Engine::fling_slide
+  - FormRules
   - Formation::Arc
   - Formation::Column
   - Formation::Line
   - Formation::Ring
-  - FormRules
-  - Game::line_of_fire
-  - Game::guard_share
   - Game::clear_of_gap
   - Game::column_about
   - Game::demolish
   - Game::drawn_between
   - Game::fight_turn
   - Game::ghost_places
+  - Game::guard_share
   - Game::guard_zone
   - Game::heal
   - Game::huddle_crystal
   - Game::lay
+  - Game::line_of_fire
   - Game::mark_hot
   - Game::pinch_turn
   - Game::rank_squad
