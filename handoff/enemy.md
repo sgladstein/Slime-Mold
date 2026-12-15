@@ -80,21 +80,22 @@ and never resolves itself. It pulls work from the top of this list:
    is Direction's #1331 (pip_size, tier_size) from this lane's census.
    The Swarmer's front on Hard (12-12, lab #1340): stays; Hard steps 5-6
    games swing more between runs of one build than the front's whole toll.
-5. **NEXT: the Sporer's front** (week 3, steps 7-8: league step N plays the
-   tier nearest `curve_depth(N)`, so 7 and 8 are the Sporer, 9 the
-   Sleeper, 10-11 the Grudge, 12 the Dozer). Today it attacks by raids,
-   and its raids go for pumps; on Scott's 12-11 run those pump raids are
-   what made his death feel good (the difficulty review thread, 12-12), so
-   a Sporer front keeps a pump hunt (as `DOZER_RULES` keep raids), or its
-   front carries it. Pump scent is per tier since 12-12 (`pump_hunt`, the
-   difficulty thread's PR: the Drifter none, the Sporer 20). Its landing
-   was cut to 0.75 (`tier_size`, Direction's #1331) after this lane's
-   census: it starved 13-34k of 87-107k walkers by 1:30 with an idle
-   squad. Steps 7-8 cost 3-4x a step-5 game on GitHub (90 s of idle play
-   took 220-390 s of wall), so plan 300 s games at about 2 a shard on 18
-   shards. Pass line first, two batches, then land or a dead-ends line
-   (the research rule above).
-6. The Sleeper's front and the retire-list card with each scripted
+5. **The Sporer's front: a dead end for now (12-15)**, steps 7-8 keep
+   their raids. Lab #1376 (closed; six Arms batches, step 7 x 8 seeds x
+   300 s, 16 shards of about 1-2 games, 30-60 min a batch; reader
+   `research/slime-model/sporer_read.py` on its branch). Today: 41-45
+   soldiers fell over 8 maps, 1 lost, 12-15 pumps lost (step 8: 43, 2).
+   The Drifter's muster barely fires on the Sporer (waves on 1 map of 8);
+   the Sprawler's smell muster (`muster_smell` 10-20, `mass_go` 0.5-1)
+   waves on 7-8 maps from 0:30, pumps 15-22 by scent alone, but 73-97
+   fell (step 8 82-90). The cause is not the front: with the raids off
+   the strikers kill more (front, no waves: 66-68); with the strikers off
+   too, today 55 and that front 78. `front_no_cond` (the front's walkers
+   never condense) did not help (73), so it was not kept. Scott's card
+   (12-15 ~20:00Z) on landing it anyway is open; the recommended option
+   (keep raids, Sleeper next) is taken. Next time: find why the raids keep
+   the strikers down before trying a Sporer front again.
+6. **NEXT: the Sleeper's front** and the retire-list card with each scripted
    attack's share of bites (week 4).
 7. The Grudge's and Dozer's fronts, mid-January, on his PC through Engine
    (their maps are too big for GitHub's 60-minute lab job).
