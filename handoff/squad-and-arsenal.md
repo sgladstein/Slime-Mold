@@ -21,41 +21,15 @@ Direction's difficulty ledger (his card 3, 12-10).
 
 ## Backlog (pull from the top)
 
-1. **The Sprawler's counter** (planet 2's card: "It fears fire: bring
-   Tinder and a Torch"). Both are sold before planet 2 (`run::bring`,
-   `run::bring_shell`, tests `the_shop_before_the_sprawler_offers_tinder`,
-   `the_first_shops_sell_the_planets_bullet_and_no_doubles`); Tinder 100 and a Torch at
-   most 100 fit the least a won planet 1 pays. But the run bot never
-   carried fire to planet 2 (its plan buys Split and Rate first and runs
-   out of points), so the phase 3 games that landed the strikes (#1267)
-   measured no counter. 12-10: arms batch, draft PR #1274 (this lane's
-   branch `claude/project-thread-8uelb3`), planet 2 x 12 maps x 300 s,
-   arms plain / torch / fire. Deciding measure: soldiers bitten by the
-   front and strikes of 50+ walkers, paired by seed, fire against plain.
-   Read with `python3 research/fun/arms_phase3.py plain,torch,fire LOGS`.
-   **Batch 1 (run 48655897795, games in
-   `Reports/sprawler-fire-counter-2026-12-10/batch1-games.txt`):** plain
-   (Split+Rate) won 9 lost 2 open 1, 21 strikes, 64 front bites; torch
-   (Rate+Torch) won 2 lost 9; fire (Tinder+Torch, no damage card) lost 11
-   open 1, 6 strikes, 34 front bites. Fire cuts strikes ~70% but the
-   squad kills half as much (~5k vs ~10k) and burns 1-18 of its own a
-   game. Told Scott; Slime fights builds `fire_muster` (lab PR #1277,
-   fire spends a thread's muster). Built here: `RoundRules::own_fire_margin`
-   3 (a soldier's own Torch on auto-fire lights no fire within 3 cells of
-   the squad; test `an_auto_torch_lights_no_fire_at_the_squads_feet`).
-   Batch 3 (run 48676994820, 400 points, fire on top of Split+Rate):
-   plus 11 won / 0 lost, burned 1; fireplus (margin 3) 8 / 2, burned 65,
-   front bites 29 to 12; fireplus0 (margin 0) 6 / 3, burned 96. Landed:
-   `own_fire_margin` 3 and scavenging (#1274, 12-11). Batches 4-5 (draft
-   PR #1293): margin 6 / 10 did not cut burns (93 / 73); Tinder's brush 12
-   off cut burns to 41 but bites rose to 26. At 700 points (carbine) no
-   fire lost 1 soldier on the planet; fire with Fireproof 1 burned 13,
-   worse in 7 of 12 pairs. The strikes don't threaten a squad that hits
-   hard; fire never nets a gain in any form tried. Direction rewords the
-   card. Next: Fireproof sold beside fire before planet 2, or a fire card
-   that runs out along slime (then Slime fights ports `fire_muster`). Full
-   table:
-   `Reports/sprawler-fire-counter-2026-12-10/README.md`.
+0. **Done 12-15: the first two counters.** The Sprawler's slime burns as a
+   fuse (#1372, `wick` 0.1) and so does the Trunk's amber (#1378, `wick`
+   0.5; fed Trunk slime stays fireproof). Numbers are in
+   `Reports/sprawler-fire-counter-2026-12-10/README.md` (*The fuse*, *The
+   Trunk's amber*). Scott's 12-11 fire card is still unanswered: option A,
+   the recommended one, is built. At 700-900 points no arm lost soldiers,
+   so a cheaper squad's losses would be the next measure. The sweep's
+   step 3 (Trunk) doesn't repeat even on main.
+1. **Formation rules**, now unblocked (item 6 below has the details).
 2. **The Hard economy trap**: once a Hard planet's pumps fall the bank sat
    under a soldier's 400 with no income for minutes (bot thread hard1:
    5:5 at 163 from 150 s to its loss at 372 s; 5:3 at 360 with 13
@@ -73,7 +47,7 @@ Direction's difficulty ledger (his card 3, 12-10).
    person's safety net. The first full soft-lock sweep (before #1274)
    found traps on 1 Fair and 8 Fair/Hard; re-run on main with
    scavenging: softlock-sweep run 48702518297.
-3. **The Trunk's counter**, as its front lands (Slime fights' phase 3).
+3. ~~The Trunk's counter~~ (done 12-15, #1378).
 4. Swarmer, Sporer, Sleeper counters as each front lands.
 5. Walls and turrets get their job on Hold planets (built in January).
 6. **Formation rules** (Scott's card 12-10 21:55Z, "Yes, after the
