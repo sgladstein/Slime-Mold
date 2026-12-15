@@ -993,6 +993,13 @@ pub struct Rules {
     /// not feed), so it would have lost its attacks.
     #[serde(default)]
     pub front: f32,
+    /// The raid timer keeps running beside the front (`front` over 0), 1
+    /// on: the slime attacks from its body and its raids still go for the
+    /// richest pump (2026-12-15, the Slime fights lane's Sporer lab; the
+    /// owner liked the Sporer's pump raids on his 12-11 run). 0 off, the
+    /// front in the timer's place.
+    #[serde(default)]
+    pub front_raids: f32,
     /// The run planet this is, 1 the landing world (`Run::rules`); 0
     /// outside a run (free play, the gun range, the censuses).
     #[serde(default)]
@@ -1878,6 +1885,7 @@ impl Rules {
             "bud_allowance" => &mut self.bud_allowance,
             "bud_allowance_life" => &mut self.bud_allowance_life,
             "front" => &mut self.front,
+            "front_raids" => &mut self.front_raids,
             "late_margin" => &mut self.late_margin,
             "late_haste" => &mut self.late_haste,
             "surge_food" => &mut self.surge_food,
@@ -2050,6 +2058,7 @@ impl Default for Rules {
             bud_allowance: bud_allowance_default(),
             bud_allowance_life: bud_allowance_life_default(),
             front: 0.0,
+            front_raids: 0.0,
             planet: 0,
             late_margin: 25.0,
             late_haste: 3.0,

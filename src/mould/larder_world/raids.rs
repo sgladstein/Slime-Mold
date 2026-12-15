@@ -981,7 +981,7 @@ impl<W: World> Game<W> {
         }
         // The biting front (`Rules::front`, 12-09) attacks in the clock's
         // place: the slime's own body says when, not a drawn time.
-        if r.every <= 0.0 || self.front_on() {
+        if r.every <= 0.0 || (self.front_on() && self.rules.front_raids <= 0.0) {
             return;
         }
         let gap = |raids: &mut Raids, m: f32, sd: f32| secs(raids.normal(m, sd).max(r.min).max(r.gap_min));
