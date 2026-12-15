@@ -11,34 +11,32 @@
 # taking Safe, then Hard, at each fork (run seeds 1 to 3). Deciding measure:
 # `stall=` paired by seed; the pip runs are the first rows for test 3.
 #
-# LAB (12-15, the Slime fights lane): the Sporer's front, batch 3.
-# Batch 2 (Arms 49587186877), step 7 x 8 seeds: now fell 41, lost 1,
-# pumps 15; f60m (fires from 0.1 of the birth line) no more waves than
-# the plain front, fell 66; f60s (the Sprawler's smell muster) waves on 8
-# of 8 maps from 0:30-1:44, median 453 walkers, pumps lost 21, fell 81
-# (front 53, strikers 6), lost 3: too deadly. Gentler forms of f60s:
-# s10 (smell 10), s10g1 (smell 10, mass_go 1), s20b2 (bite 2).
-s10 7 1 300 set=front=60 muster_spread=0 muster_fed=0.1 mass_spread=0.1 call_keep=0.8 muster_smell_r=150 muster_smell=10 mass_go=0.5
-s10g1 7 1 300 set=front=60 muster_spread=0 muster_fed=0.1 mass_spread=0.1 call_keep=0.8 muster_smell_r=150 muster_smell=10 mass_go=1
-s20b2 7 1 300 set=front=60 muster_spread=0 muster_fed=0.1 mass_spread=0.1 call_keep=0.8 muster_smell_r=150 muster_smell=20 mass_go=0.5 lunge_bite=2
-s10 7 2 300 set=front=60 muster_spread=0 muster_fed=0.1 mass_spread=0.1 call_keep=0.8 muster_smell_r=150 muster_smell=10 mass_go=0.5
-s10g1 7 2 300 set=front=60 muster_spread=0 muster_fed=0.1 mass_spread=0.1 call_keep=0.8 muster_smell_r=150 muster_smell=10 mass_go=1
-s20b2 7 2 300 set=front=60 muster_spread=0 muster_fed=0.1 mass_spread=0.1 call_keep=0.8 muster_smell_r=150 muster_smell=20 mass_go=0.5 lunge_bite=2
-s10 7 3 300 set=front=60 muster_spread=0 muster_fed=0.1 mass_spread=0.1 call_keep=0.8 muster_smell_r=150 muster_smell=10 mass_go=0.5
-s10g1 7 3 300 set=front=60 muster_spread=0 muster_fed=0.1 mass_spread=0.1 call_keep=0.8 muster_smell_r=150 muster_smell=10 mass_go=1
-s20b2 7 3 300 set=front=60 muster_spread=0 muster_fed=0.1 mass_spread=0.1 call_keep=0.8 muster_smell_r=150 muster_smell=20 mass_go=0.5 lunge_bite=2
-s10 7 1796057728 300 set=front=60 muster_spread=0 muster_fed=0.1 mass_spread=0.1 call_keep=0.8 muster_smell_r=150 muster_smell=10 mass_go=0.5
-s10g1 7 1796057728 300 set=front=60 muster_spread=0 muster_fed=0.1 mass_spread=0.1 call_keep=0.8 muster_smell_r=150 muster_smell=10 mass_go=1
-s20b2 7 1796057728 300 set=front=60 muster_spread=0 muster_fed=0.1 mass_spread=0.1 call_keep=0.8 muster_smell_r=150 muster_smell=20 mass_go=0.5 lunge_bite=2
-s10 7 4 300 set=front=60 muster_spread=0 muster_fed=0.1 mass_spread=0.1 call_keep=0.8 muster_smell_r=150 muster_smell=10 mass_go=0.5
-s10g1 7 4 300 set=front=60 muster_spread=0 muster_fed=0.1 mass_spread=0.1 call_keep=0.8 muster_smell_r=150 muster_smell=10 mass_go=1
-s20b2 7 4 300 set=front=60 muster_spread=0 muster_fed=0.1 mass_spread=0.1 call_keep=0.8 muster_smell_r=150 muster_smell=20 mass_go=0.5 lunge_bite=2
-s10 7 5 300 set=front=60 muster_spread=0 muster_fed=0.1 mass_spread=0.1 call_keep=0.8 muster_smell_r=150 muster_smell=10 mass_go=0.5
-s10g1 7 5 300 set=front=60 muster_spread=0 muster_fed=0.1 mass_spread=0.1 call_keep=0.8 muster_smell_r=150 muster_smell=10 mass_go=1
-s20b2 7 5 300 set=front=60 muster_spread=0 muster_fed=0.1 mass_spread=0.1 call_keep=0.8 muster_smell_r=150 muster_smell=20 mass_go=0.5 lunge_bite=2
-s10 7 6 300 set=front=60 muster_spread=0 muster_fed=0.1 mass_spread=0.1 call_keep=0.8 muster_smell_r=150 muster_smell=10 mass_go=0.5
-s10g1 7 6 300 set=front=60 muster_spread=0 muster_fed=0.1 mass_spread=0.1 call_keep=0.8 muster_smell_r=150 muster_smell=10 mass_go=1
-s20b2 7 6 300 set=front=60 muster_spread=0 muster_fed=0.1 mass_spread=0.1 call_keep=0.8 muster_smell_r=150 muster_smell=20 mass_go=0.5 lunge_bite=2
-s10 7 1796057729 300 set=front=60 muster_spread=0 muster_fed=0.1 mass_spread=0.1 call_keep=0.8 muster_smell_r=150 muster_smell=10 mass_go=0.5
-s10g1 7 1796057729 300 set=front=60 muster_spread=0 muster_fed=0.1 mass_spread=0.1 call_keep=0.8 muster_smell_r=150 muster_smell=10 mass_go=1
-s20b2 7 1796057729 300 set=front=60 muster_spread=0 muster_fed=0.1 mass_spread=0.1 call_keep=0.8 muster_smell_r=150 muster_smell=20 mass_go=0.5 lunge_bite=2
+# LAB (12-15, the Slime fights lane): the Sporer's front, batch 4.
+# Batch 3 (Arms 49595137668), step 7 x 8 seeds against batch 2's now
+# (fell 41, lost 1, pumps 15): s10 fell 97, s10g1 74 (lost 3, waves on 7
+# maps, pumps 15), s20b2 84. Without the raids alone 66 fell (f60m).
+# Step 7 s10g1 with bite 2; step 8 now and s10g1.
+s10g1b2 7 1 300 set=front=60 muster_spread=0 muster_fed=0.1 mass_spread=0.1 call_keep=0.8 muster_smell_r=150 muster_smell=10 mass_go=1 lunge_bite=2
+now 8 1 300
+s10g1 8 1 300 set=front=60 muster_spread=0 muster_fed=0.1 mass_spread=0.1 call_keep=0.8 muster_smell_r=150 muster_smell=10 mass_go=1
+s10g1b2 7 2 300 set=front=60 muster_spread=0 muster_fed=0.1 mass_spread=0.1 call_keep=0.8 muster_smell_r=150 muster_smell=10 mass_go=1 lunge_bite=2
+now 8 2 300
+s10g1 8 2 300 set=front=60 muster_spread=0 muster_fed=0.1 mass_spread=0.1 call_keep=0.8 muster_smell_r=150 muster_smell=10 mass_go=1
+s10g1b2 7 3 300 set=front=60 muster_spread=0 muster_fed=0.1 mass_spread=0.1 call_keep=0.8 muster_smell_r=150 muster_smell=10 mass_go=1 lunge_bite=2
+now 8 3 300
+s10g1 8 3 300 set=front=60 muster_spread=0 muster_fed=0.1 mass_spread=0.1 call_keep=0.8 muster_smell_r=150 muster_smell=10 mass_go=1
+s10g1b2 7 1796057728 300 set=front=60 muster_spread=0 muster_fed=0.1 mass_spread=0.1 call_keep=0.8 muster_smell_r=150 muster_smell=10 mass_go=1 lunge_bite=2
+now 8 1796057728 300
+s10g1 8 1796057728 300 set=front=60 muster_spread=0 muster_fed=0.1 mass_spread=0.1 call_keep=0.8 muster_smell_r=150 muster_smell=10 mass_go=1
+s10g1b2 7 4 300 set=front=60 muster_spread=0 muster_fed=0.1 mass_spread=0.1 call_keep=0.8 muster_smell_r=150 muster_smell=10 mass_go=1 lunge_bite=2
+now 8 4 300
+s10g1 8 4 300 set=front=60 muster_spread=0 muster_fed=0.1 mass_spread=0.1 call_keep=0.8 muster_smell_r=150 muster_smell=10 mass_go=1
+s10g1b2 7 5 300 set=front=60 muster_spread=0 muster_fed=0.1 mass_spread=0.1 call_keep=0.8 muster_smell_r=150 muster_smell=10 mass_go=1 lunge_bite=2
+now 8 5 300
+s10g1 8 5 300 set=front=60 muster_spread=0 muster_fed=0.1 mass_spread=0.1 call_keep=0.8 muster_smell_r=150 muster_smell=10 mass_go=1
+s10g1b2 7 6 300 set=front=60 muster_spread=0 muster_fed=0.1 mass_spread=0.1 call_keep=0.8 muster_smell_r=150 muster_smell=10 mass_go=1 lunge_bite=2
+now 8 6 300
+s10g1 8 6 300 set=front=60 muster_spread=0 muster_fed=0.1 mass_spread=0.1 call_keep=0.8 muster_smell_r=150 muster_smell=10 mass_go=1
+s10g1b2 7 1796057729 300 set=front=60 muster_spread=0 muster_fed=0.1 mass_spread=0.1 call_keep=0.8 muster_smell_r=150 muster_smell=10 mass_go=1 lunge_bite=2
+now 8 1796057729 300
+s10g1 8 1796057729 300 set=front=60 muster_spread=0 muster_fed=0.1 mass_spread=0.1 call_keep=0.8 muster_smell_r=150 muster_smell=10 mass_go=1
