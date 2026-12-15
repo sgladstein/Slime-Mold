@@ -95,9 +95,9 @@ and never resolves itself. It pulls work from the top of this list:
    (12-15 ~20:00Z) on landing it anyway is open; the recommended option
    (keep raids, Sleeper next) is taken. Next time: find why the raids keep
    the strikers down before trying a Sporer front again.
-6. **The Sleeper's front: landed 12-15** (#1381): `SLEEPER_RULES` front
+6. **The Sleeper's front: landed 12-15** (#1380): `SLEEPER_RULES` front
    60 and the smell muster in `SLEEPER_KEYS` (`muster_smell` 10 over 150,
-   `mass_go` 1, the Sprawler's other front keys). Lab #1380 (closed):
+   `mass_go` 1, the Sprawler's other front keys). Lab batches on #1380 (Arms 49650346614, 49661263335):
    step 9 x 16 seeds, 56 fell against 51, 2 maps lost each, waves on all
    16 maps. NEXT: the retire-list card with each scripted attack's share
    of bites (the Sporer's and the Dozer's raids are what remains; why the
