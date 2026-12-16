@@ -1,0 +1,78 @@
+== g3-cliffs-r1 (lw-g-d275.exe = d275fa9ed): bench=15 run=1:8 hand=boom screen=3840x2004 centre=larder,6 detail=40 viewpasses=120 try=cliffs:none
+== card before: 1936 MHz, 4006 MHz, 62, 46.93 W, 0 %
+larder-world machine at the start: RAM 3.6 GB free of 8.0; GPU memory 1569 MB in use of 8192, 0% busy; on the GPU too: explorer.exe, TextInputHost.exe, Video.UI.exe, msedgewebview2.exe, Malwarebytes.exe, copilotapphost.exe, SearchApp.exe, ShellExperienceHost.exe, ProtonDrive.exe, LockApp.exe, CalculatorApp.exe, copilotapp.exe, claude.exe
+larder-world: NVIDIA GeForce GTX 1070 (Vulkan)
+head start: the slime grew 25 s alone in 0.9 s
+  view: zoom 6 at 667,295
+larder-world bench: planet:5:1460561711384496013 seed 5525260916452582203, 728 x 456 cells, 220372 slots, one walker a cell, scale 2 walkers 72069 win:cliffs=2; hand boom, 15 game s at 60 frames a second, screen 3840x2004
+  GPU buffers: 1300.8 MB for 728 x 456 cells (3918 bytes a cell), the biggest 153.9 MB
+  900 frames, 225 game steps; 1.01 read-backs a step, 1.68 waits a step (3.10 ms a step waiting); steps finished once in 224, when the next was due 0
+  every frame (900 of them), ms: frame p50 23.52 p95 24.82 max 75.31; step  p50 0.09 p95 0.62 max 49.59; prepare  p50 1.41 p95 2.14 max 3.61; record  p50 0.19 p95 0.24 max 1.43; GPU tail  p50 21.71 p95 22.05 max 22.51
+  frames with a step (225 of them), ms: frame p50 23.94 p95 25.01 max 27.13; step  p50 0.53 p95 0.79 max 3.38; prepare  p50 1.45 p95 2.20 max 2.61; record  p50 0.20 p95 0.26 max 1.43; GPU tail  p50 21.70 p95 22.04 max 22.44
+  after the first game second (840 frames), ms: frame max 30.34; step max 6.92; prepare max 3.61
+  longest frames, at game time: 0.00 s: 75.31 (step 49.59, prepare 2.88, record 0.33, tail 22.51); 1.02 s: 30.34 (step 6.92, prepare 2.21, record 0.20, tail 21.01); 13.02 s: 27.84 (step 2.57, prepare 3.13, record 0.24, tail 21.90)
+  world detail (40%): 40% from 0.0 s
+  ground refresh: 28 starts and takes, ms: mean 1.00 max 2.14, of which the read-back at most 0.00; 24112 live cells
+  GPU: no step timestamps, as each step ran in shares (spread=0 for them)
+  t 15 s: mould 75241, soldiers 5, buildings 0, harvested 600, shots 65, killed 20
+  CPU a step, by part (ms): total, mean a call, longest, calls
+    begin_step             132.2    0.588    3.366    225
+    frame_start            106.1    0.471    1.676    225
+    frame_finish            31.9    0.142    1.871    225
+    finish_step             27.6    0.123    4.974    225
+    pump_maps               10.8    0.048    2.748    225
+    time_hunt                6.9    0.458    0.565     15
+    time_unit_paths          6.8    0.454    0.542     15
+    solid                    5.5    0.025    0.029    225
+    time_food_paths          4.1    0.277    0.565     15
+    squad_turn               3.0    0.013    0.119    225
+    time_heart               2.6    0.173    1.969     15
+    time_origin              2.5    0.168    1.636     15
+    time_ceiling             1.6    0.108    0.114     15
+    gear_turn                1.0    0.004    0.024    225
+    fight_turn               0.3    0.001    0.004    225
+    shields                  0.1    0.000    0.006    225
+    trample                  0.1    0.000    0.002    225
+    time_levels              0.0    0.003    0.004     15
+    time_bosses              0.0    0.002    0.011     15
+    time_starfall            0.0    0.001    0.007     15
+    mark_bulwark             0.0    0.001    0.009     15
+    check_broken             0.0    0.001    0.004     15
+    time_fruit               0.0    0.001    0.004     15
+    time_lure_paths          0.0    0.001    0.003     15
+    count_stuck              0.0    0.001    0.001     15
+    keep_panic_reach         0.0    0.001    0.001     15
+    time_raids               0.0    0.001    0.004     15
+    time_fort                0.0    0.000    0.004     15
+    time_endless             0.0    0.000    0.003     15
+    time_cores               0.0    0.000    0.004     15
+    time_front               0.0    0.000    0.002     15
+    time_stand               0.0    0.000    0.002     15
+    time_waves               0.0    0.000    0.001     15
+    time_rescue              0.0    0.000    0.002     15
+    cover_turn               0.0    0.000    0.002     15
+    guard_pay                0.0    0.000    0.000     15
+    time_twist               0.0    0.000    0.000     15
+    time_strikers            0.0    0.000    0.000     15
+    mass                     0.0    0.000    0.000     15
+  the engine's own submits (bursts, tools): 0.00 a step, 0 workgroups a step; the step's ticks: 42 passes, 32378 workgroups (2 engine ticks a step)
+  the engine's record: 0.239 ms a call, 375 calls
+  the engine's submit: 0.039 ms a call, 375 calls
+  blocking read-backs by caller (ms waited in all, count): 40.3 ms
+    src\gpu\larder_world.rs:625                       29.0     29
+    src\gpu\mod.rs:5228                                9.0      1
+    src\gpu\mod.rs:5207                                1.3      1
+    src\gpu\mod.rs:4461                                0.4      1
+    src\gpu\mod.rs:4102                                0.3      1
+    src\gpu\mod.rs:5208                                0.3      1
+  view, every pass timed alone (median of 120 frames): 20.648 ms in all
+    base      12.665 ms   61.3%  (120 frames)
+    marks      0.395 ms    1.9%  (120 frames)
+    compose    0.870 ms    4.2%  (120 frames)
+    specks     0.129 ms    0.6%  (120 frames)
+    prep       4.651 ms   22.5%  (120 frames)
+    drain      0.004 ms    0.0%  (120 frames)
+    ripple     0.018 ms    0.1%  (120 frames)
+    trees      1.915 ms    9.3%  (120 frames)
+  machine at the end: RAM 3.4 GB free of 8.0; GPU memory 1797 MB in use of 8192, 0% busy; on the GPU too: explorer.exe, TextInputHost.exe, Video.UI.exe, msedgewebview2.exe, Malwarebytes.exe, copilotapphost.exe, SearchApp.exe, ShellExperienceHost.exe, ProtonDrive.exe, LockApp.exe, CalculatorApp.exe, copilotapp.exe, claude.exe
+== card after: 1936 MHz, 4006 MHz, 64, 47.51 W, 0 %

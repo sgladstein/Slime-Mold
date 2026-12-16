@@ -1,0 +1,40 @@
+2026-12-16T16:23:46.3889087-06:00 holds set; cool-down 30 s; runs on d275fa9ed
+2026-12-16T16:25:06.6254854-06:00 g3-baseline-r1-1 done: p50 23.56 p95 24.80; 728 x 456 cells, zoom 6 at 667,295; view 20.664 ms over 120 frames: base 12.661, prep 4.776, trees 1.798, compose 0.862
+2026-12-16T16:25:46.7519720-06:00 g3-bare_rock-r1 done: p50 23.41 p95 24.65; 728 x 456 cells, zoom 6 at 667,295; view 20.331 ms over 120 frames: base 12.335, prep 4.651, trees 1.932, compose 0.843
+2026-12-16T16:26:27.4846112-06:00 g3-baseline-r1-2 done: p50 23.62 p95 24.92; 728 x 456 cells, zoom 6 at 667,295; view 20.772 ms over 120 frames: base 12.718, prep 4.803, trees 1.811, compose 0.864
+2026-12-16T16:27:07.1347246-06:00 g3-cliffs-r1 done: p50 23.52 p95 24.82; 728 x 456 cells, zoom 6 at 667,295; view 20.648 ms over 120 frames: base 12.665, prep 4.651, trees 1.915, compose 0.870
+2026-12-16T16:27:47.8837394-06:00 g3-baseline-r1-3 done: p50 23.63 p95 24.94; 728 x 456 cells, zoom 6 at 667,295; view 20.761 ms over 120 frames: base 12.724, prep 4.802, trees 1.810, compose 0.864
+2026-12-16T16:28:28.5484618-06:00 g3-solid_faces-r1 done: p50 23.64 p95 24.98; 728 x 456 cells, zoom 6 at 667,295; view 20.766 ms over 120 frames: base 12.725, prep 4.801, trees 1.811, compose 0.864
+2026-12-16T16:29:09.2414089-06:00 g3-baseline-r2-1 done: p50 23.61 p95 24.87; 728 x 456 cells, zoom 6 at 667,295; view 20.758 ms over 120 frames: base 12.715, prep 4.801, trees 1.811, compose 0.863
+2026-12-16T16:29:49.4090980-06:00 g3-bare_rock-r2 done: p50 23.41 p95 24.75; 728 x 456 cells, zoom 6 at 667,295; view 20.334 ms over 120 frames: base 12.327, prep 4.649, trees 1.930, compose 0.843
+2026-12-16T16:30:30.2223878-06:00 g3-baseline-r2-2 done: p50 23.77 p95 24.94; 728 x 456 cells, zoom 6 at 667,295; view 20.768 ms over 120 frames: base 12.725, prep 4.802, trees 1.811, compose 0.864
+2026-12-16T16:31:09.8385477-06:00 g3-cliffs-r2 done: p50 23.46 p95 24.78; 728 x 456 cells, zoom 6 at 667,295; view 20.590 ms over 120 frames: base 12.628, prep 4.640, trees 1.911, compose 0.869
+2026-12-16T16:31:50.5621797-06:00 g3-baseline-r2-3 done: p50 23.62 p95 24.93; 728 x 456 cells, zoom 6 at 667,295; view 20.760 ms over 120 frames: base 12.716, prep 4.802, trees 1.811, compose 0.864
+2026-12-16T16:32:31.1960324-06:00 g3-solid_faces-r2 done: p50 23.63 p95 24.94; 728 x 456 cells, zoom 6 at 667,295; view 20.766 ms over 120 frames: base 12.721, prep 4.802, trees 1.810, compose 0.864
+2026-12-16T16:32:31.2116543-06:00 RUNS DONE: g3-baseline-r1-1 base 12.661 prep 4.776 trees 1.798 compose 0.862 ;; g3-bare_rock-r1 base 12.335 prep 4.651 trees 1.932 compose 0.843 ;; g3-baseline-r1-2 base 12.718 prep 4.803 trees 1.811 compose 0.864 ;; g3-cliffs-r1 base 12.665 prep 4.651 trees 1.915 compose 0.870 ;; g3-baseline-r1-3 base 12.724 prep 4.802 trees 1.810 compose 0.864 ;; g3-solid_faces-r1 base 12.725 prep 4.801 trees 1.811 compose 0.864 ;; g3-baseline-r2-1 base 12.715 prep 4.801 trees 1.811 compose 0.863 ;; g3-bare_rock-r2 base 12.327 prep 4.649 trees 1.930 compose 0.843 ;; g3-baseline-r2-2 base 12.725 prep 4.802 trees 1.811 compose 0.864 ;; g3-cliffs-r2 base 12.628 prep 4.640 trees 1.911 compose 0.869 ;; g3-baseline-r2-3 base 12.716 prep 4.802 trees 1.811 compose 0.864 ;; g3-solid_faces-r2 base 12.721 prep 4.802 trees 1.810 compose 0.864
+2026-12-16T16:38:14.3970352-06:00 g3-bisect-63db68ca2 done: p50 20.68 p95 22.11; 728 x 456 cells, zoom 6 at 667,295; view 18.048 ms over 120 frames: base 10.500, prep 4.640, trees 1.798, compose 0.737
+2026-12-16T16:38:14.4126557-06:00 bisect: 63db68ca2 is bad (base 10.500); 2026-12-11 Merge pull request #1274 from claude/project-thread-8uelb3
+2026-12-16T16:38:15.0601315-06:00 bisect before the import (68402e8b6..63db68ca2): 495 first-parent commits, 68402e8b6 good, 63db68ca2 bad
+2026-12-16T16:42:45.9355713-06:00 g3-bisect-cb1430781 done: p50 13.61 p95 14.66; 728 x 456 cells, zoom 6 at 667,295; view 11.429 ms over 120 frames: base 7.512, prep 3.017, trees , compose 0.666
+2026-12-16T16:42:45.9355713-06:00 bisect: cb1430781 is good (base 7.512); 2026-12-01 Merge pull request #1034 from claude/project-thread-du0n6i
+2026-12-16T16:47:35.1199834-06:00 g3-bisect-1f4332548 done: p50 14.08 p95 15.40; 728 x 456 cells, zoom 6 at 667,295; view 11.939 ms over 120 frames: base 7.528, prep 3.496, trees , compose 0.667
+2026-12-16T16:47:35.1199834-06:00 bisect: 1f4332548 is good (base 7.528); 2026-12-03 Merge pull request #1152 from claude/project-thread-et7i1v
+2026-12-16T16:52:51.6231028-06:00 g3-bisect-9557ffaa2 done: p50 22.46 p95 23.75; 728 x 456 cells, zoom 6 at 667,295; view 20.385 ms over 120 frames: base 15.052, prep 4.344, trees , compose 0.724
+2026-12-16T16:52:51.6231028-06:00 bisect: 9557ffaa2 is bad (base 15.052); 2026-12-05 Merge pull request #1209 from claude/project-thread-8iu6no
+2026-12-16T16:57:52.6833293-06:00 g3-bisect-37fca5014 done: p50 19.98 p95 21.28; 728 x 456 cells, zoom 6 at 667,295; view 18.052 ms over 120 frames: base 13.148, prep 3.905, trees , compose 0.724
+2026-12-16T16:57:52.6853242-06:00 bisect: 37fca5014 is bad (base 13.148); 2026-12-04 Merge pull request #1184 from claude/project-thread-0is1bo
+2026-12-16T17:02:41.3544662-06:00 g3-bisect-c59399e0c done: p50 14.64 p95 15.94; 728 x 456 cells, zoom 6 at 667,295; view 12.507 ms over 120 frames: base 7.798, prep 3.798, trees , compose 0.670
+2026-12-16T17:02:41.3544662-06:00 bisect: c59399e0c is good (base 7.798); 2026-12-04 Merge pull request #1166 from claude/project-thread-5jd8cu
+2026-12-16T17:07:37.9219775-06:00 g3-bisect-2cafcafc0 done: p50 18.82 p95 20.17; 728 x 456 cells, zoom 6 at 667,295; view 16.687 ms over 120 frames: base 11.844, prep 3.855, trees , compose 0.728
+2026-12-16T17:07:37.9219775-06:00 bisect: 2cafcafc0 is bad (base 11.844); 2026-12-04 Merge pull request #1170 from claude/project-thread-gx8z9a
+2026-12-16T17:12:26.8688567-06:00 g3-bisect-f521d9825 done: p50 14.78 p95 16.13; 728 x 456 cells, zoom 6 at 667,295; view 12.613 ms over 120 frames: base 7.927, prep 3.769, trees , compose 0.671
+2026-12-16T17:12:26.8688567-06:00 bisect: f521d9825 is good (base 7.927); 2026-12-04 Merge pull request #1172 from claude/project-thread-5jd8cu
+2026-12-16T17:17:15.8080913-06:00 g3-bisect-c70e8c575 done: p50 14.87 p95 16.24; 728 x 456 cells, zoom 6 at 667,295; view 12.703 ms over 120 frames: base 7.997, prep 3.768, trees , compose 0.671
+2026-12-16T17:17:15.8080913-06:00 bisect: c70e8c575 is good (base 7.997); 2026-12-04 Merge pull request #1176 from claude/project-thread-0is1bo
+2026-12-16T17:22:06.9199723-06:00 g3-bisect-fa39d0a6f done: p50 15.03 p95 16.41; 728 x 456 cells, zoom 6 at 667,295; view 12.861 ms over 120 frames: base 8.071, prep 3.856, trees , compose 0.672
+2026-12-16T17:22:06.9199723-06:00 bisect: fa39d0a6f is good (base 8.071); 2026-12-04 Merge pull request #1171 from claude/project-thread-eu230o
+2026-12-16T17:27:32.1602783-06:00 g3-bisect-e4ae063be done: p50 20.48 p95 21.95; 728 x 456 cells, zoom 6 at 667,295; view 17.950 ms over 120 frames: base 10.435, prep 4.612, trees 1.787, compose 0.741
+2026-12-16T17:27:32.1602783-06:00 bisect: e4ae063be is bad (base 10.435); 2026-12-11 Merge pull request #1287 from claude/project-thread-8iu6no
+2026-12-16T17:27:32.1668029-06:00 RESULT: before the import (68402e8b6..63db68ca2): first bad is 2cafcafc0 (2026-12-04 Merge pull request #1170 from claude/project-thread-gx8z9a), base 11.844 ms; the one before, fa39d0a6f, base 8.071 ms
+2026-12-16T17:27:32.1693527-06:00 RESULT: after the import (e4ae063be..d275fa9ed): already bad where it starts, e4ae063be base 10.435 ms, so there is no first bad commit to find at this limit
+2026-12-16T17:27:32.1693527-06:00 holds released
