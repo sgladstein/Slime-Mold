@@ -2,8 +2,8 @@
 # each with a tick the game remembers on that PC. The Direction lane owns
 # this file; other lanes ask Direction for a line. One thing a line, in
 # plain words, the most important first. Lines starting with # are notes.
-Planet 1's slime no longer raids on a timer: once it is well fed with nowhere to grow, it gathers just past your guns' reach and lunges at your nearest soldiers for about ten seconds. Did you see the wave building before it hit, and could you hold the line?
 Reach step 5 and watch the Swarmer's waves gather well past your guns' reach, then stream across open ground at your squad, glowing as they come. Could you see a wave massing in time to meet it?
 Planet 2's Sprawler strikes from its threads instead of on a timer: threads that have smelled your soldiers for a while gather and bite in small groups, often from two or three sides. Could you tell where the next strike would come from?
+Reach step 7 or 8: the Sporer, which ended your last long run, no longer raids on a timer. It gathers past your guns where it smells your soldiers and comes in at half the usual charge speed, and it still hunts your pumps. Did you get time to thin a group before it landed?
 Buy the shield and press Space to switch the bubble on and off: it is now a battery that drains only while on and refills while off, one for each squad. Did you find a rhythm for when to switch it on?
 Rate each planet on its end card: press 1 (too easy) to 5 (too hard). It goes into your play log, so every change to difficulty can be checked against how the game felt to you.
