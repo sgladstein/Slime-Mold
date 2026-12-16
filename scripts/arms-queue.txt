@@ -5,42 +5,39 @@
 # or a whole run from planet 1 to N when DEPTH is `runN`. Line i goes to
 # shard i mod 8.
 #
-# 2026-12-15, Squad and arsenal, the Trunk's counter ("Burn the amber
-# first"): planet 3, seeds 1-8, 420 s, 900 points. plain buys no Torch;
-# torch buys one with today's fire (the amber, set slime, already burns as
-# dry slime, fed slime is fireproof); amberN the same with the fuse on
-# (`wick=N`), which on the Trunk runs only through amber and cut-off slime.
-# Deciding measure: soldiers lost (peak_alive - alive), won, the planet's
-# time, paired by seed against torch.
-plain 3 1 420 dials=points=900,want=split/rate,shop=hp wick=0
-torch 3 1 420 dials=points=900,want=split/rate/torch,shop=hp wick=0
-amber10 3 1 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.1
-amber50 3 1 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.5
-plain 3 2 420 dials=points=900,want=split/rate,shop=hp wick=0
-torch 3 2 420 dials=points=900,want=split/rate/torch,shop=hp wick=0
-amber10 3 2 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.1
-amber50 3 2 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.5
-plain 3 3 420 dials=points=900,want=split/rate,shop=hp wick=0
-torch 3 3 420 dials=points=900,want=split/rate/torch,shop=hp wick=0
-amber10 3 3 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.1
-amber50 3 3 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.5
-plain 3 4 420 dials=points=900,want=split/rate,shop=hp wick=0
-torch 3 4 420 dials=points=900,want=split/rate/torch,shop=hp wick=0
-amber10 3 4 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.1
-amber50 3 4 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.5
-plain 3 5 420 dials=points=900,want=split/rate,shop=hp wick=0
-torch 3 5 420 dials=points=900,want=split/rate/torch,shop=hp wick=0
-amber10 3 5 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.1
-amber50 3 5 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.5
-plain 3 6 420 dials=points=900,want=split/rate,shop=hp wick=0
-torch 3 6 420 dials=points=900,want=split/rate/torch,shop=hp wick=0
-amber10 3 6 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.1
-amber50 3 6 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.5
-plain 3 7 420 dials=points=900,want=split/rate,shop=hp wick=0
-torch 3 7 420 dials=points=900,want=split/rate/torch,shop=hp wick=0
-amber10 3 7 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.1
-amber50 3 7 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.5
-plain 3 8 420 dials=points=900,want=split/rate,shop=hp wick=0
-torch 3 8 420 dials=points=900,want=split/rate/torch,shop=hp wick=0
-amber10 3 8 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.1
-amber50 3 8 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.5
+# LAB (12-16, the Slime fights lane): do the timed waves really hold the
+# strikers down? Batch 2 of the retire list (steps 5-6, seeds 1-6 + 2)
+# turned on two seeds a step. Eight fresh seeds (7-14) a step, paired now / nowave,
+# 300 s. Deciding measure: soldiers fell, paired by seed (sign test).
+now 5 7 300
+nowave 5 7 300 set=wave=0
+now 5 8 300
+nowave 5 8 300 set=wave=0
+now 5 9 300
+nowave 5 9 300 set=wave=0
+now 5 10 300
+nowave 5 10 300 set=wave=0
+now 5 11 300
+nowave 5 11 300 set=wave=0
+now 5 12 300
+nowave 5 12 300 set=wave=0
+now 5 13 300
+nowave 5 13 300 set=wave=0
+now 5 14 300
+nowave 5 14 300 set=wave=0
+now 6 7 300
+nowave 6 7 300 set=wave=0
+now 6 8 300
+nowave 6 8 300 set=wave=0
+now 6 9 300
+nowave 6 9 300 set=wave=0
+now 6 10 300
+nowave 6 10 300 set=wave=0
+now 6 11 300
+nowave 6 11 300 set=wave=0
+now 6 12 300
+nowave 6 12 300 set=wave=0
+now 6 13 300
+nowave 6 13 300 set=wave=0
+now 6 14 300
+nowave 6 14 300 set=wave=0
