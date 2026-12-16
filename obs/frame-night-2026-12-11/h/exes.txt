@@ -1,0 +1,2 @@
+﻿lw-h-87cf.exe = 87cf0c4da Merge pull request #1341 from claude/project-thread-o4gy5p; build rc 0
+lw-h-587f.exe = 587f19aa9 Merge pull request #1343 from claude/project-thread-2m0hck; build rc 0

@@ -1,0 +1,23 @@
+2026-12-11T23:06:22.1165891-06:00 waiting for the wave1 (runner PID 14244) to end
+2026-12-11T23:28:46.1360475-06:00 waiting for the wave1 (runner PID 15316) to end
+2026-12-16T13:42:43.2514407-06:00 after = 587f19aa9 (#1343's merge on main); before = 87cf0c4da
+2026-12-16T13:47:43.8433751-06:00 SHA=87cf0c4da (Merge pull request #1341 from claude/project-thread-o4gy5p); build rc 0;     Finished `release` profile [optimized] target(s) in 4m 58s
+2026-12-16T13:52:20.2103154-06:00 SHA=587f19aa9 (Merge pull request #1343 from claude/project-thread-2m0hck); build rc 0;     Finished `release` profile [optimized] target(s) in 4m 35s
+2026-12-16T13:52:20.2259362-06:00 holds set; cool-down 60 s; steps 4,5 x zoom 6,12 x 2 runs, alternating 87cf0c4da and 587f19aa9
+2026-12-16T13:55:07.1194964-06:00 h-87cf-s4-z6-r1 done: 3600 frames; frame p50 21.23 p95 22.56; view 19.228 ms in all, base 12.750, marks 0.181, compose 0.747
+2026-12-16T13:56:54.3745679-06:00 h-587f-s4-z6-r1 done: 3600 frames; frame p50 21.54 p95 22.87; view 19.450 ms in all, base 12.875, marks 0.200, compose 0.769
+2026-12-16T13:58:27.6300085-06:00 h-87cf-s4-z6-r2 done: 3600 frames; frame p50 21.57 p95 22.86; view 19.450 ms in all, base 12.909, marks 0.179, compose 0.747
+2026-12-16T14:00:01.1189784-06:00 h-587f-s4-z6-r2 done: 3600 frames; frame p50 21.65 p95 22.93; view 19.496 ms in all, base 12.911, marks 0.196, compose 0.767
+2026-12-16T14:01:25.5488780-06:00 h-87cf-s4-z12-r1 done: 3600 frames; frame p50 19.28 p95 20.53; view 16.524 ms in all, base 12.016, marks 0.362, compose 0.730
+2026-12-16T14:02:50.2479384-06:00 h-587f-s4-z12-r1 done: 3600 frames; frame p50 19.35 p95 20.67; view 16.516 ms in all, base 12.002, marks 0.368, compose 0.728
+2026-12-16T14:04:14.6759633-06:00 h-87cf-s4-z12-r2 done: 3600 frames; frame p50 19.29 p95 20.55; view 16.495 ms in all, base 11.995, marks 0.362, compose 0.729
+2026-12-16T14:05:39.2709882-06:00 h-587f-s4-z12-r2 done: 3600 frames; frame p50 19.32 p95 20.64; view 16.513 ms in all, base 11.982, marks 0.388, compose 0.736
+2026-12-16T14:06:38.3391121-06:00 h-87cf-s5-z6-r1 done: 1754 frames; frame p50 25.81 p95 27.33; view 0.000 ms in all, base , marks , compose 
+2026-12-16T14:07:37.6172437-06:00 h-587f-s5-z6-r1 done: 1754 frames; frame p50 25.89 p95 27.45; view 0.000 ms in all, base , marks , compose 
+2026-12-16T14:08:36.7614453-06:00 h-87cf-s5-z6-r2 done: 1754 frames; frame p50 25.81 p95 27.35; view 0.000 ms in all, base , marks , compose 
+2026-12-16T14:09:36.0451925-06:00 h-587f-s5-z6-r2 done: 1754 frames; frame p50 25.88 p95 27.44; view 0.000 ms in all, base , marks , compose 
+2026-12-16T14:10:25.3399308-06:00 h-87cf-s5-z12-r1 done: 1754 frames; frame p50 20.22 p95 21.08; view 0.000 ms in all, base , marks , compose 
+2026-12-16T14:11:14.6818556-06:00 h-587f-s5-z12-r1 done: 1754 frames; frame p50 20.30 p95 21.15; view 0.000 ms in all, base , marks , compose 
+2026-12-16T14:12:03.9904113-06:00 h-87cf-s5-z12-r2 done: 1754 frames; frame p50 20.23 p95 21.03; view 0.000 ms in all, base , marks , compose 
+2026-12-16T14:12:53.4512986-06:00 h-587f-s5-z12-r2 done: 1754 frames; frame p50 20.35 p95 21.14; view 0.000 ms in all, base , marks , compose 
+2026-12-16T14:12:53.4512986-06:00 holds released
