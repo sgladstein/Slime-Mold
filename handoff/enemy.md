@@ -91,8 +91,11 @@ and never resolves itself. It pulls work from the top of this list:
    is Direction's #1331 (pip_size, tier_size) from this lane's census.
    The Swarmer's front on Hard (12-12, lab #1340): stays; Hard steps 5-6
    games swing more between runs of one build than the front's whole toll.
-5. **The Sporer's front: a dead end for now (12-15)**, steps 7-8 keep
-   their raids. Lab #1376 (closed; six Arms batches, step 7 x 8 seeds x
+5. **The Sporer's front: landed 12-16** at half the charge (`lunge_haste` 2,
+   the Grudge's lesson) with the Sleeper's smell muster (lab #1394: step 7
+   166 against 134 fell, step 8 158 against 155, 16 maps each, waves on 29
+   of 32). The x4 history below stays for the record. Was: a dead end for
+   now (12-15), steps 7-8 keeping their raids. Lab #1376 (closed; six Arms batches, step 7 x 8 seeds x
    300 s, 16 shards of about 1-2 games, 30-60 min a batch; reader
    `research/slime-model/sporer_read.py` on its branch). Today: 41-45
    soldiers fell over 8 maps, 1 lost, 12-15 pumps lost (step 8: 43, 2).
@@ -144,7 +147,7 @@ and never resolves itself. It pulls work from the top of this list:
    all no better); at x2 52 against 73, then 195 against 174 on 16 fresh
    maps (steps 10-11), waves on 20 of 24 maps. Its timed waves stay. NEXT:
    the Dozer (step 12, 15-45 min a game: 8 seeds a batch, 2 arms), and the
-   same slow charge on the Sporer (steps 7-8), whose front failed at x4.
+   same slow charge on the Sporer (steps 7-8): landed 12-16 (item 5).
 
 Steps 7-12 get soft-lock and landing fixes only until their fronts land.
 
