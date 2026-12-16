@@ -6,39 +6,39 @@
 # shard i mod 8.
 #
 # LAB (12-16, the Slime fights lane): the Grudge's front (step 10).
-# Batch 1: s10 (the Sleeper's smell muster) waved on 8 of 8 maps but 144
-# fell against 68 (front credited 114), 7 maps lost against 1. Batch 2,
-# gentler: s5g2 (smell 5, mass_go 2: fewer, later waves), s10b2 (lunge_bite
-# 2: softer bites), f60 (the Drifter's muster, no smell). Step 10 x 8 x 300 s.
+# Batch 1: s10 144 fell vs 68, 7 maps lost vs 1. Batch 2: now 53, f60 98
+# (3 lost), s5g2 129 (5), s10b2 129 (7): softer bites and later waves did
+# not help. On the Swarmer a x6 charge was 3x as deadly as x4, so batch 3
+# slows the charge: f60h2 / f60h3 (lunge_haste 2 / 3), s10h2.
 now 10 1 300
-s5g2 10 1 300 set=front=60 muster_spread=0 muster_fed=0.1 mass_spread=0.1 call_keep=0.8 muster_smell_r=150 muster_smell=5 mass_go=2
-s10b2 10 1 300 set=front=60 muster_spread=0 muster_fed=0.1 mass_spread=0.1 call_keep=0.8 muster_smell_r=150 muster_smell=10 mass_go=1 lunge_bite=2
-f60 10 1 300 set=front=60
+f60h2 10 1 300 set=front=60 lunge_haste=2
+f60h3 10 1 300 set=front=60 lunge_haste=3
+s10h2 10 1 300 set=front=60 muster_spread=0 muster_fed=0.1 mass_spread=0.1 call_keep=0.8 muster_smell_r=150 muster_smell=10 mass_go=1 lunge_haste=2
 now 10 2 300
-s5g2 10 2 300 set=front=60 muster_spread=0 muster_fed=0.1 mass_spread=0.1 call_keep=0.8 muster_smell_r=150 muster_smell=5 mass_go=2
-s10b2 10 2 300 set=front=60 muster_spread=0 muster_fed=0.1 mass_spread=0.1 call_keep=0.8 muster_smell_r=150 muster_smell=10 mass_go=1 lunge_bite=2
-f60 10 2 300 set=front=60
+f60h2 10 2 300 set=front=60 lunge_haste=2
+f60h3 10 2 300 set=front=60 lunge_haste=3
+s10h2 10 2 300 set=front=60 muster_spread=0 muster_fed=0.1 mass_spread=0.1 call_keep=0.8 muster_smell_r=150 muster_smell=10 mass_go=1 lunge_haste=2
 now 10 3 300
-s5g2 10 3 300 set=front=60 muster_spread=0 muster_fed=0.1 mass_spread=0.1 call_keep=0.8 muster_smell_r=150 muster_smell=5 mass_go=2
-s10b2 10 3 300 set=front=60 muster_spread=0 muster_fed=0.1 mass_spread=0.1 call_keep=0.8 muster_smell_r=150 muster_smell=10 mass_go=1 lunge_bite=2
-f60 10 3 300 set=front=60
+f60h2 10 3 300 set=front=60 lunge_haste=2
+f60h3 10 3 300 set=front=60 lunge_haste=3
+s10h2 10 3 300 set=front=60 muster_spread=0 muster_fed=0.1 mass_spread=0.1 call_keep=0.8 muster_smell_r=150 muster_smell=10 mass_go=1 lunge_haste=2
 now 10 4 300
-s5g2 10 4 300 set=front=60 muster_spread=0 muster_fed=0.1 mass_spread=0.1 call_keep=0.8 muster_smell_r=150 muster_smell=5 mass_go=2
-s10b2 10 4 300 set=front=60 muster_spread=0 muster_fed=0.1 mass_spread=0.1 call_keep=0.8 muster_smell_r=150 muster_smell=10 mass_go=1 lunge_bite=2
-f60 10 4 300 set=front=60
+f60h2 10 4 300 set=front=60 lunge_haste=2
+f60h3 10 4 300 set=front=60 lunge_haste=3
+s10h2 10 4 300 set=front=60 muster_spread=0 muster_fed=0.1 mass_spread=0.1 call_keep=0.8 muster_smell_r=150 muster_smell=10 mass_go=1 lunge_haste=2
 now 10 5 300
-s5g2 10 5 300 set=front=60 muster_spread=0 muster_fed=0.1 mass_spread=0.1 call_keep=0.8 muster_smell_r=150 muster_smell=5 mass_go=2
-s10b2 10 5 300 set=front=60 muster_spread=0 muster_fed=0.1 mass_spread=0.1 call_keep=0.8 muster_smell_r=150 muster_smell=10 mass_go=1 lunge_bite=2
-f60 10 5 300 set=front=60
+f60h2 10 5 300 set=front=60 lunge_haste=2
+f60h3 10 5 300 set=front=60 lunge_haste=3
+s10h2 10 5 300 set=front=60 muster_spread=0 muster_fed=0.1 mass_spread=0.1 call_keep=0.8 muster_smell_r=150 muster_smell=10 mass_go=1 lunge_haste=2
 now 10 6 300
-s5g2 10 6 300 set=front=60 muster_spread=0 muster_fed=0.1 mass_spread=0.1 call_keep=0.8 muster_smell_r=150 muster_smell=5 mass_go=2
-s10b2 10 6 300 set=front=60 muster_spread=0 muster_fed=0.1 mass_spread=0.1 call_keep=0.8 muster_smell_r=150 muster_smell=10 mass_go=1 lunge_bite=2
-f60 10 6 300 set=front=60
+f60h2 10 6 300 set=front=60 lunge_haste=2
+f60h3 10 6 300 set=front=60 lunge_haste=3
+s10h2 10 6 300 set=front=60 muster_spread=0 muster_fed=0.1 mass_spread=0.1 call_keep=0.8 muster_smell_r=150 muster_smell=10 mass_go=1 lunge_haste=2
 now 10 7 300
-s5g2 10 7 300 set=front=60 muster_spread=0 muster_fed=0.1 mass_spread=0.1 call_keep=0.8 muster_smell_r=150 muster_smell=5 mass_go=2
-s10b2 10 7 300 set=front=60 muster_spread=0 muster_fed=0.1 mass_spread=0.1 call_keep=0.8 muster_smell_r=150 muster_smell=10 mass_go=1 lunge_bite=2
-f60 10 7 300 set=front=60
+f60h2 10 7 300 set=front=60 lunge_haste=2
+f60h3 10 7 300 set=front=60 lunge_haste=3
+s10h2 10 7 300 set=front=60 muster_spread=0 muster_fed=0.1 mass_spread=0.1 call_keep=0.8 muster_smell_r=150 muster_smell=10 mass_go=1 lunge_haste=2
 now 10 8 300
-s5g2 10 8 300 set=front=60 muster_spread=0 muster_fed=0.1 mass_spread=0.1 call_keep=0.8 muster_smell_r=150 muster_smell=5 mass_go=2
-s10b2 10 8 300 set=front=60 muster_spread=0 muster_fed=0.1 mass_spread=0.1 call_keep=0.8 muster_smell_r=150 muster_smell=10 mass_go=1 lunge_bite=2
-f60 10 8 300 set=front=60
+f60h2 10 8 300 set=front=60 lunge_haste=2
+f60h3 10 8 300 set=front=60 lunge_haste=3
+s10h2 10 8 300 set=front=60 muster_spread=0 muster_fed=0.1 mass_spread=0.1 call_keep=0.8 muster_smell_r=150 muster_smell=10 mass_go=1 lunge_haste=2
