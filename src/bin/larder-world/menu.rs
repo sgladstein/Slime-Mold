@@ -415,6 +415,42 @@ pub(super) fn beat_it(tier: Tier) -> Option<&'static str> {
     }
 }
 
+/// **The offers that beat a slime** (the store review, 12-16, mock-up 2:
+/// cards and turrets that answer the planet's Beat it line carry a mark):
+/// the bullet the line names (`run::bring_shell`, the one the shop puts
+/// first), the Sleeper's Germ too ("Flare it awake, then Germ it"), and a
+/// turret before the Drifter ("Guard each pump with a turret"). Not the
+/// Sprawler's Tinder (`run::bring`): alone it lays brush and kills
+/// nothing until a fire runs along it, and the pinned line names the
+/// Torch, so a mark on it would send a player to a dead buy. Offers only:
+/// an owned card is already yours. The Grudge has no counter yet, so no
+/// marks.
+pub(super) fn counters(tier: Tier, face: Face, pick: Pick) -> bool {
+    match (pick, face) {
+        (Pick::Turret(_), _) => tier == Tier::Drifter,
+        (Pick::Offer(_), Face::Card(c)) => {
+            let shell = match c {
+                rounds::Card::Ammo(a) => Some(a.shell),
+                c => Shell::of(c),
+            };
+            shell.is_some_and(|x| run::bring_shell(tier) == Some(x) || (tier == Tier::Sleeper && x == Shell::Germ))
+        }
+        _ => false,
+    }
+}
+
+/// The planet ahead's slime and what beats it, pinned in the shop's pane
+/// while an offer is picked (`Shop::pin`, 12-16). The Sprawler's and the
+/// Trunk's own lines name their counter (`beat_it` leaves them out for
+/// that); in the pin, with the briefing out of view, it is said again.
+pub(super) fn pin_of(tier: Tier) -> Option<String> {
+    match tier {
+        Tier::Sprawler => Some("It fears fire: add a Torch to a gun that already hits hard.".into()),
+        Tier::Trunk => Some("Burn its amber first: a Torch.".into()),
+        t => beat_it(t).map(|b| format!("{} {b}.", slime_mould::world::ui::BEAT_IT)),
+    }
+}
+
 /// The shop page's contents for run `r` (the gun range's armory when
 /// `r` is the range's).
 pub(super) fn shop_of(r: &Run) -> Shop {
@@ -543,6 +579,9 @@ pub(super) fn shop_of(r: &Run) -> Shop {
                 s.dps = Some(slime_mould::mould::dps::turret_pair(&t, &cards, &rules, &rr, r.depth));
             }
             s.stats = after.map_or(Vec::new(), |a| profile_bars(&a.0));
+            if !r.range && !r.endless && !r.field && counters(l.tier, row.face, row.pick) {
+                s.counter = Some(format!("vs the {}", draw::capital(l.tier.name())));
+            }
             match row.face {
                 Face::Item(key) => {
                     s.icon = item_icon(key);
@@ -678,6 +717,7 @@ pub(super) fn shop_of(r: &Run) -> Shop {
         run: (!r.range && !r.endless).then(|| run_view(r)),
         slime: (!r.range && !does.is_empty()).then(|| (title_case(l.tier.name()), does.to_string())),
         beat: beat_it(l.tier).filter(|_| !r.range).map(str::to_string),
+        pin: (!r.range && !r.endless && !r.field).then(|| pin_of(l.tier).map(|p| (title_case(l.tier.name()), p))).flatten(),
         twist: r.planet_line(),
         shots: shots
             .into_iter()

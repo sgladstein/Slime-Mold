@@ -2,7 +2,7 @@
 title: The roguelike run
 kind: design
 status: open
-updated: 2026-12-12
+updated: 2026-12-16
 sources:
   - Reports/balance-review-2026-11-20/README.md
   - Reports/balance-review-2026-11-24/README.md
@@ -962,7 +962,12 @@ its own (x1.7, higher better), as a card's Aim multiplier does, and Damage
 says Shot damage (a gun's, each shot) or Hit damage (a bullet card's). The
 bigger changes are drawn in the shop's look on a mock-up page, with the
 owner's pick open on how the shelf shows a card's DPS:
-[report](../../Reports/store-mockups-2026-12-16/README.md).
+[report](../../Reports/store-mockups-2026-12-16/README.md). The first of
+them: the offers that beat the planet ahead's slime carry an amber "vs the
+Sprawler" mark (`menu::counters`: the bullet its Beat it line names, the
+Sleeper's Germ too, a turret before the Drifter; not Tinder alone, which
+kills nothing without a fire), and the slime's one line stays pinned at the
+top of the pane while anything is picked (`Shop::pin`).
 
 ## Fireproof
 

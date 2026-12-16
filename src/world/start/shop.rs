@@ -419,6 +419,25 @@ fn test_block(c: &mut Canvas, t: &TestFight, x: f32, y: f32, iw: f32, limit: f32
     yy - y + 12.0 * s
 }
 
+/// The amber mark of an offer that beats the planet ahead's slime
+/// (`ShopRow::counter`, the store review's mock-up 2, 12-16): a pill whose
+/// text sits on `base`, starting at `x` (centred on it when `centre`).
+/// Amber as the slime's block in the pane is, so the two read together.
+/// Returns its width.
+#[allow(clippy::too_many_arguments)]
+fn counter_pill(c: &mut Canvas, text: &str, x: f32, base: f32, px: f32, centre: bool, s: f32, dim: f32) -> f32 {
+    let w = c.atlas.measure(Weight::SemiBold, px, text) + 14.0 * s;
+    let h = px + 8.0 * s;
+    let x0 = if centre { x - w / 2.0 } else { x };
+    c.rrect(Rect::new(x0, base - px * 0.78 - 4.0 * s, w, h), h / 2.0, with_alpha(WARN, 0.92 * dim));
+    c.text(Weight::SemiBold, px, (x0 + 7.0 * s, base), Align::Left, text, [33, 24, 6, 255]);
+    w
+}
+
+/// The room a hand card's counter mark takes under its name (`hand_card`,
+/// `hand_need`), at the plain size.
+const COUNTER_LINE: f32 = 22.0;
+
 /// `dps_parts` as a pill whose right edge is at `right` and whose text
 /// sits on `base`. Returns its width (0: nothing to say).
 #[allow(clippy::too_many_arguments)]
@@ -1892,7 +1911,14 @@ impl StartMenu {
             let ic = 18.0 * s;
             c.icon(row.icon, (r.x + 8.0 * s, r.y + (r.h - ic) / 2.0), ic, row.tint);
             let name = if row.on { format!("{} (yours)", row.name) } else { row.name.clone() };
-            c.text_fit(Weight::SemiBold, 14.5 * s, (r.x + 14.0 * s + ic, mid), Align::Left, &name, name_w - 22.0 * s - ic, TEXT);
+            let nw = c.text_fit(Weight::SemiBold, 14.5 * s, (r.x + 14.0 * s + ic, mid), Align::Left, &name, name_w - 22.0 * s - ic, TEXT);
+            // A turret before the Drifter (12-16): its mark after the name.
+            if let Some(m) = &row.counter {
+                let px = 11.5 * s;
+                if nw + 10.0 * s + c.atlas.measure(Weight::SemiBold, px, m) + 14.0 * s <= name_w - 22.0 * s - ic {
+                    counter_pill(c, m, r.x + 14.0 * s + ic + nw + 10.0 * s, mid - 1.0 * s, px, false, s, 1.0);
+                }
+            }
             for (k, l) in labels.iter().enumerate() {
                 if dps && k == 0 {
                     // A gun against the gun you carry; a turret against
@@ -2050,6 +2076,31 @@ impl StartMenu {
         let all = shop.trial.as_ref().filter(|t| t.count >= 2 && row.trying);
         let all_btn = all.map(|_| Rect::new(btn.x, btn.y - 52.0 * s, iw, 44.0 * s));
         let limit = all_btn.unwrap_or(btn).y - 12.0 * s;
+        // The planet ahead's slime and what beats it, pinned over whatever
+        // is picked (the store review, 12-16: the briefing went away once
+        // a card was picked, just when the buy was weighed). Its name in
+        // amber, as its block in the briefing, the line after it.
+        if let Some((name, line)) = &shop.pin {
+            let px = 13.5 * s;
+            let inner = iw - 24.0 * s;
+            let nw = c.atlas.measure(Weight::SemiBold, px, name) + 7.0 * s;
+            let one = nw + c.atlas.measure(Weight::Medium, px, line) <= inner;
+            let lines = if one { Vec::new() } else { c.wrap(Weight::Medium, px, inner, line) };
+            let n = lines.len().min(2) as f32;
+            let h = 32.0 * s + n * 18.0 * s;
+            let b = Rect::new(r.x + p, y - 6.0 * s, iw, h);
+            c.rrect(b, 8.0 * s, [255, 196, 72, 18]);
+            c.rrect(Rect::new(b.x, b.y + 6.0 * s, 3.0 * s, h - 12.0 * s), 1.5 * s, WARN);
+            let base = b.y + 21.0 * s;
+            c.text(Weight::SemiBold, px, (b.x + 12.0 * s, base), Align::Left, name, WARN);
+            if one {
+                c.text(Weight::Medium, px, (b.x + 12.0 * s + nw, base), Align::Left, line, TEXT);
+            }
+            for (k, l) in lines.iter().take(2).enumerate() {
+                c.text_fit(Weight::Medium, px, (b.x + 12.0 * s, base + (k + 1) as f32 * 18.0 * s), Align::Left, l, inner, TEXT);
+            }
+            y += h + 6.0 * s;
+        }
         // Its icon and name.
         let ic = 28.0 * s;
         c.icon(row.icon, (r.x + p, y), ic, if owned(row) { GOOD } else { row.tint });
@@ -2344,7 +2395,8 @@ impl StartMenu {
                 let pips = row.area == ShopArea::Cards && row.cost > 0 || row.level.1 > 1;
                 // Icon box and name (38 + 56 + 30), the gap to the bars
                 // (26), the lines, the foot.
-                (38.0 + 56.0 + 30.0 + 26.0) * s + bars + lines as f32 * 18.0 * s + if pips { 26.0 * s } else { 10.0 * s } + 4.0 * s
+                let mark = if row.counter.is_some() { COUNTER_LINE * s } else { 0.0 };
+                (38.0 + 56.0 + 30.0 + 26.0) * s + mark + bars + lines as f32 * 18.0 * s + if pips { 26.0 * s } else { 10.0 * s } + 4.0 * s
             })
             .fold(0.0, f32::max)
     }
@@ -2398,6 +2450,9 @@ impl StartMenu {
         if row.trying {
             c.outline(r, 10.0 * s, 1.5 * s, with_alpha(ACCENT, 0.9));
             c.text(Weight::SemiBold, 11.5 * s, (r.right() - pad, r.bottom() - 10.0 * s), Align::Right, "TRYING", with_alpha(ACCENT, 0.95));
+        } else if row.counter.is_some() {
+            // What beats the planet ahead's slime (12-16): edged in amber.
+            c.outline(r, 10.0 * s, 1.5 * s, with_alpha(WARN, 0.7 * dim.max(0.6)));
         }
         // The badge top left, and after it, small and second to the
         // bars, what it does to the gun's estimated damage a second.
@@ -2457,6 +2512,12 @@ impl StartMenu {
         let name_y = top + name_dy;
         c.text_fit(Weight::SemiBold, px, (r.x + r.w / 2.0, name_y), Align::Centre, &row.name, room, ink);
         let mut ty = name_y + 26.0 * s;
+        // Its mark against the planet ahead's slime, under the name, where
+        // the face moves down for it (`hand_need` counts it).
+        if let Some(m) = &row.counter {
+            counter_pill(c, m, r.x + r.w / 2.0, name_y + 23.0 * s, 12.0 * s, true, s, dim.max(0.6));
+            ty += COUNTER_LINE * s;
+        }
         let floor = r.bottom() - foot - 4.0 * s;
         if own {
             ty += stat_bars(c, bars, None, r.x + pad, ty - 12.0 * s, room, lead_b, 12.5 * s, row.tint, dim.max(0.6), floor, s) + 4.0 * s;
@@ -2522,11 +2583,23 @@ impl StartMenu {
         // The name, a badge after it, and the sentence.
         let room = (rx - right - 14.0 * s - tx).max(40.0 * s);
         let ink = with_alpha(TEXT, dim.max(0.6));
-        let nw = c.text_fit(Weight::SemiBold, 15.5 * s, (tx, r.y + 24.0 * s), Align::Left, &row.name, room, ink);
+        let mut nw = c.text_fit(Weight::SemiBold, 15.5 * s, (tx, r.y + 24.0 * s), Align::Left, &row.name, room, ink);
         if let Some(b) = row.badge {
             let bs = 14.0 * s;
             if nw + 8.0 * s + bs <= room {
                 c.icon(b, (tx + nw + 8.0 * s, r.y + 12.0 * s), bs, with_alpha(TEXT, 0.8 * dim.max(0.6)));
+                nw += 8.0 * s + bs;
+            }
+        }
+        // Its mark against the planet ahead's slime after the name, where
+        // it fits (12-16); its amber edge in any case.
+        if let Some(m) = &row.counter {
+            let px = 11.5 * s;
+            if nw + 10.0 * s + c.atlas.measure(Weight::SemiBold, px, m) + 14.0 * s <= room {
+                counter_pill(c, m, tx + nw + 10.0 * s, r.y + 23.0 * s, px, false, s, dim.max(0.6));
+            }
+            if !row.trying {
+                c.outline(r, 8.0 * s, 1.5 * s, with_alpha(WARN, 0.7 * dim.max(0.6)));
             }
         }
         // The text: the first sentence of `about`, two lines at most; in a
@@ -2640,6 +2713,10 @@ impl StartMenu {
         if row.trying {
             c.outline(r, 6.0 * s, 1.5 * s, with_alpha(ACCENT, 0.9));
             c.text(Weight::SemiBold, 11.5 * s, (r.right() - 6.0 * s, r.bottom() - 6.0 * s), Align::Right, "trying", ACCENT);
+        } else if row.counter.is_some() {
+            // What beats the planet ahead's slime (12-16): too small a tile
+            // for the words, so its amber edge alone.
+            c.outline(r, 6.0 * s, 1.5 * s, with_alpha(WARN, 0.7 * dim.max(0.6)));
         }
     }
 }

@@ -3910,3 +3910,39 @@ fn a_generated_planet_saves_and_loads_as_it_was() {
         eprintln!("step {depth}: {tag}, a {:.1} MB save, {} slime at {:.1} s", saved.len() as f64 / 1e6, g.mould, g.time());
     }
 }
+
+/// The store review's mock-up 2 (12-16): the offers that beat the planet
+/// ahead's slime carry a "vs the ..." mark, as its Beat it line names
+/// them, and the shop pins that line for the pane while something is
+/// picked; the gun range's armory has neither.
+#[test]
+fn the_shops_offers_that_beat_the_planet_are_marked() {
+    use slime_mould::mould::bullets::{Ammo, Set, Shell};
+    use slime_mould::mould::run::{Face, Pick};
+    use slime_mould::mould::tiers::Tier;
+    let ammo = |shell, seed| rounds::Card::Ammo(Ammo::roll_of(shell, Set::Standard, seed, 2));
+    let (torch, bomb, germ) = (ammo(Shell::Torch, 1), ammo(Shell::Bomb, 2), ammo(Shell::Germ, 3));
+    let offer = |c| (Face::Card(c), Pick::Offer(0));
+    let marks = |t: Tier, (f, p): (Face, Pick)| menu::counters(t, f, p);
+    assert!(marks(Tier::Sprawler, offer(torch)) && marks(Tier::Trunk, offer(torch)));
+    assert!(!marks(Tier::Sprawler, offer(bomb)) && !marks(Tier::Sprawler, offer(rounds::Card::Tinder)), "only what the line names");
+    assert!(marks(Tier::Swarmer, offer(bomb)) && marks(Tier::Dozer, offer(bomb)));
+    assert!(marks(Tier::Sporer, offer(germ)) && marks(Tier::Sleeper, offer(germ)));
+    assert!(marks(Tier::Drifter, (Face::Card(torch), Pick::Turret(0))) && !marks(Tier::Sprawler, (Face::Card(torch), Pick::Turret(0))));
+    assert!(!marks(Tier::Sprawler, (Face::Card(torch), Pick::Card(0))), "an owned card is not an offer");
+    assert!([torch, bomb, germ].into_iter().all(|c| !marks(Tier::Grudge, offer(c))), "the Grudge has no counter yet");
+    let mut r = Run::new(9);
+    r.depth = 2;
+    assert_eq!(r.level().tier, Tier::Sprawler);
+    r.offers = vec![rounds::Card::Pierce, torch, bomb];
+    let shop = menu::shop_of(&r);
+    let marked: Vec<&str> = shop.rows.iter().filter(|x| x.counter.is_some()).map(|x| x.name.as_str()).collect();
+    let torch_name = r.shop().into_iter().find(|x| x.pick == Pick::Offer(1)).unwrap().name;
+    assert_eq!(marked, [torch_name.as_str()]);
+    assert_eq!(shop.rows.iter().find_map(|x| x.counter.clone()).as_deref(), Some("vs the Sprawler"));
+    let (who, line) = shop.pin.clone().unwrap();
+    assert_eq!(who, "The Sprawler");
+    assert!(line.contains("Torch"), "{line}");
+    let armory = menu::shop_of(&Run::range(9));
+    assert!(armory.pin.is_none() && armory.rows.iter().all(|x| x.counter.is_none()));
+}
