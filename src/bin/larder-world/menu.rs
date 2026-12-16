@@ -408,10 +408,12 @@ pub(super) fn run_args(base: &Args, menu: &StartMenu, r: &Run) -> Args {
 pub(super) fn beat_it(tier: Tier) -> Option<&'static str> {
     match tier {
         Tier::Drifter => Some("Guard each pump with a turret"),
-        Tier::Swarmer | Tier::Dozer => Some("Bomb bullets throw its charge back"),
+        Tier::Dozer => Some("Bomb bullets throw its charge back"),
         Tier::Sporer => Some("Germ bullets rot it from within"),
         Tier::Sleeper => Some("Flare it awake, then Germ it"),
-        Tier::Sprawler | Tier::Trunk | Tier::Grudge => None,
+        // The Swarmer's Bomb cost the bot against its front (12-16,
+        // `run::bring_shell`): no line till a counter beats it.
+        Tier::Sprawler | Tier::Trunk | Tier::Swarmer | Tier::Grudge => None,
     }
 }
 
