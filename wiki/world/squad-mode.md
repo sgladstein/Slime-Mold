@@ -2,7 +2,7 @@
 title: Squad mode
 kind: design
 status: open
-updated: 2026-12-15
+updated: 2026-12-16
 sources:
   - Reports/arc-formation-2026-12-12/README.md
   - Reports/auto-fire-2026-11-18/README.md
@@ -56,6 +56,7 @@ code:
   - Game::pinch_turn
   - Game::rank_squad
   - Game::rim_spots
+  - Game::snap_front
   - Game::squeeze_turn
   - Game::steer_face_turn
   - Game::steer_point
@@ -247,6 +248,9 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   tight blob's 2.8, and a tight ring kept the most when surrounded
   ([report](../../Reports/formations-in-a-fight-2026-12-03/README.md)).
   Squad mode only; the Experiments row Old formation fight turns both off.
+  A straight front rank dragged to within 1.5 gaps of rock or a wall
+  snaps its end to it (`Game::snap_front`, 12-16), so a line closes a gap
+  wall to wall (the review's recommendation 4).
 - **Shots spread in time** (2026-11-28, the owner: "All soldier in a squad
   shouldn't fire exactly in sync"). Each soldier fires on its own clock, a
   held volley too: every wait is the gun's gap give or take a quarter

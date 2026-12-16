@@ -1614,6 +1614,16 @@ impl App {
         let end = d.end.filter(|_| self.front_drag(d))?;
         let g = self.game.as_ref()?;
         let q = d.q as usize;
+        // A straight rank's ends snap to rock or a wall near them
+        // (`Game::snap_front`), so a line across a gap closes it; a bowed
+        // one (an arc) and a wheel-held count are left as drawn.
+        let gap0 = g.front_gap(if d.sent > 0.0 { d.sent } else { g.spread_own(q) });
+        let chord0 = (end.0 - d.at.0).hypot(end.1 - d.at.1).max(1e-3);
+        let face0 = ((end.1 - d.at.1) / chord0, -(end.0 - d.at.0) / chord0);
+        let straight = d.bow(end).and_then(|b| bow_bend(d.at, end, b, face0, gap0)).is_none();
+        let (start, end) = if straight && d.lock == 0 { g.snap_front(d.at, end, gap0) } else { (d.at, end) };
+        // Its stroke kept only while bowed: a snapped straight rank stays straight.
+        let d = &MoveDrag { at: start, strokes: if straight { 0 } else { d.strokes }, ..*d };
         let (dx, dy) = (end.0 - d.at.0, end.1 - d.at.1);
         let chord = dx.hypot(dy);
         if chord < 1e-3 {

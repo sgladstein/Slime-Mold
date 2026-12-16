@@ -29,7 +29,7 @@ Direction's difficulty ledger (his card 3, 12-10).
    the recommended one, is built. At 700-900 points no arm lost soldiers,
    so a cheaper squad's losses would be the next measure. The sweep's
    step 3 (Trunk) doesn't repeat even on main.
-1. **Formation rules**: built 12-15 on `claude/formation-rules-*` (lane thread 2): `larder_world/formfight.rs` (`FormRules`, keys `form_*`, on in squad mode), hooks in `turn.rs` (aim through `Game::line_of_fire`; bite times `Game::guard_share`), Experiments row `old_formations`, `MOST_OFF` 18. Bite retune: decided by the sweep (steps 1-3, main vs branch); see State. Next: a front-rank snap to rock for lines in gaps (the 12-03 gap result), then the facing arc with Slime fights (needs arc-first targets on the GPU).
+1. **Formation rules**: built 12-15 on `claude/formation-rules-*` (lane thread 2): `larder_world/formfight.rs` (`FormRules`, keys `form_*`, on in squad mode), hooks in `turn.rs` (aim through `Game::line_of_fire`; bite times `Game::guard_share`), Experiments row `old_formations`, `MOST_OFF` 18. Bite retune: decided by the sweep (steps 1-3, main vs branch); see State. Merged #1382. Front-rank snap built 12-16 (`Game::snap_front`, `FRONT_SNAP` 1.5 gaps, in the window's `move_front`; straight unlocked drags only). Next: the facing arc with Slime fights (arc-first targets on the GPU), or tune `form_guard` after his play. Was next: a front-rank snap to rock for lines in gaps (the 12-03 gap result), then the facing arc with Slime fights (needs arc-first targets on the GPU).
 2. **The Hard economy trap**: once a Hard planet's pumps fall the bank sat
    under a soldier's 400 with no income for minutes (bot thread hard1:
    5:5 at 163 from 150 s to its loss at 372 s; 5:3 at 360 with 13
