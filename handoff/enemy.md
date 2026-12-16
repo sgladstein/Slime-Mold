@@ -93,8 +93,10 @@ and never resolves itself. It pulls work from the top of this list:
    too, today 55 and that front 78. `front_no_cond` (the front's walkers
    never condense) did not help (73), so it was not kept. Scott's card
    (12-15 ~20:00Z) on landing it anyway is open; the recommended option
-   (keep raids, Sleeper next) is taken. Next time: find why the raids keep
-   the strikers down before trying a Sporer front again.
+   (keep raids, Sleeper next) is taken. "The raids keep the strikers
+   down" rests on 8-map batches whose control moved 41-55 between
+   batches (strikers off made today worse, 55): read it as noise until a
+   16-map paired batch shows it. A Sporer front retry needs that first.
 6. **The Sleeper's front: landed 12-15** (#1380): `SLEEPER_RULES` front
    60 and the smell muster in `SLEEPER_KEYS` (`muster_smell` 10 over 150,
    `mass_go` 1, the Sprawler's other front keys). Lab batches on #1380 (Arms 49650346614, 49661263335):
@@ -104,12 +106,24 @@ and never resolves itself. It pulls work from the top of this list:
    The retire-list census (lab #1383 batch 1, Arms 49685677775, today's
    game steps 1-6 and 10-12, falls credited to the nearest live attack):
    timed waves 26%, strikers 20%, fronts 20%, surges 9%, raids 3%, none
-   19%. Waves off elsewhere: step 4 48 against 43, step 5 64 against 21,
-   step 6 67 against 46 (the scripted attacks spend slime into the guns
-   and hold the later strikers down, as the raids did on the Sporer).
-   Scott's card (12-16 ~02:05Z) is open. Was: the retire-list card with each scripted attack's share
-   of bites (the Sporer's and the Dozer's raids are what remains; why the
-   raids hold the Sporer's strikers down is open, item 5).
+   19%. Waves off elsewhere (lab #1383 batch 2, 8 maps a step): step 4
+   48 against 43, step 5 64 against 21, step 6 67 against 46. That read as
+   "the scripted attacks hold the later strikers down"; **it did not hold
+   up (12-16, lab #1384, Arms 49717174501)**. On 8 fresh seeds a step
+   (7-14) no strikers were credited with a fall in either arm: step 5 10
+   against 21 (2 maps worse, 1 better), step 6 31 against 38 (1 worse, 2
+   better). Over all 16 seeds a step: step 5 6 worse, 2 better (sign test
+   p 0.29), step 6 5 worse, 4 better (p 1.0). Batch 2's two big step 5
+   maps replay locally (lavapipe, same build, both arms) as 0 against 0
+   (seed 5: no timed wave fired at all, so both arms played one game, and
+   GitHub's 26 striker deaths were run-to-run chance) and 9 against 8
+   (seed 2, GitHub 3 against 21). Timed waves fire rarely on steps 5-6
+   (on seed 2 the arms part only at 2:00), so turning them off moves
+   little; the totals swing on one or two maps. The Swarmer keeps them
+   for now (step 5 fresh seeds 10 against 21 is outside the land band's
+   "within 8"); retiring them is a small, undoable call for later, not a
+   finding about strikers. Scott's card (12-16 ~02:05Z) was closed on its
+   recommended option (Sleeper's waves off, #1383 merged 12-16).
 7. The Grudge's and Dozer's fronts, mid-January, on his PC through Engine
    (their maps are too big for GitHub's 60-minute lab job).
 
@@ -123,6 +137,10 @@ Lessons from 12-11 to 12-15:
   batch to batch, and Hard steps 5-6 swing more between two runs of one
   build (93 and 146 soldiers over 8 maps) than a front's whole toll: use
   16+ maps or repeat the control there.
+- Steps 5-6 too (12-16, #1384): one map can swing 0 to 26 fell between
+  two GitHub runs of one game. Read a difference as a finding only paired
+  by seed over 16 maps with a sign test, and replay the outlier maps
+  locally before building a story on them.
 - Arms takes a pip through the seconds field: `ARM DEPTH SEED 300:hard`
   runs `league=DEPTH:SEED:300:hard`. Some seeds have no Hard planet at a
   step (step 5: seeds 2 and 7; step 6: 1, 7 and 1796057728).
