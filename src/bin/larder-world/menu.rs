@@ -788,12 +788,20 @@ pub(super) fn shop_with(r: &Run, trial: Option<&Trial>) -> Shop {
     let first = picks.iter().position(|p| matches!(p, Pick::Card(_)));
     let n = picks.iter().filter(|p| matches!(p, Pick::Card(_))).count();
     let mine: Vec<usize> = t.on.iter().filter_map(|&(_, c)| t.run.trial_at(c, r.in_gun(c))).collect();
-    let (dps, stats) = (shop.dps, shop.stats.clone());
     for (i, row) in shop.rows.iter_mut().enumerate() {
         match picks.get(i) {
             Some(&Pick::Card(ci)) => row.trying = mine.contains(&ci),
+            // A card on trial shows what it does on its own, as every
+            // other card on the shelf does: the run's offers come before
+            // its cards, so the real shop's row is this one. The bench and
+            // the pane show the gun with all of them (the store review,
+            // 2026-12-16: with two on trial each tile showed the pair's
+            // change, so Pierce beside Needle torch claimed Needle torch's
+            // speed and aim, +14 / +33 DPS on both tiles).
             Some(&Pick::Offer(k)) if t.has(k) => {
-                (row.dps, row.no_room, row.stats) = (dps, false, stats.clone());
+                if let Some(o) = real.rows.get(i) {
+                    (row.dps, row.no_room, row.stats) = (o.dps, o.no_room, o.stats.clone());
+                }
                 row.trying = true;
             }
             _ => {
@@ -985,6 +993,17 @@ fn profile_with(r: &Run, cards: &[rounds::Card]) -> Option<Profile> {
 /// starting rifle's, which sits in the middle (damage to sixteen times), so a card's bar and the
 /// tick of the gun without it share one scale. Aim is the spread turned
 /// over, so a longer bar is better on every row.
+/// A spread (dish cells at the target) as the store writes aim: how much
+/// tighter than the rifle's, "x1.0" for the rifle, "x1.7" for the long
+/// gun, "x0.1" for a scattergun. Higher is better everywhere, as on a
+/// bullet card's Aim (`ammo_bars`). Until the store review (2026-12-16)
+/// guns and turrets wrote the spread itself, where lower is better, so a
+/// scattergun's "Aim 4.2" read as good aim beside a Needle's "Aim x1.8".
+fn aim_text(spread: f32) -> String {
+    let x = guns::RIFLE_SPREAD / spread.max(1e-3);
+    if x < 0.95 { format!("x{x:.2}").trim_end_matches('0').to_string() } else { format!("x{x:.1}") }
+}
+
 fn profile_bars(p: &Profile) -> Vec<(String, f32, String)> {
     let bar = |x: f32| (0.5 + x.max(1e-3).ln() / 16f32.ln()).clamp(0.04, 1.0);
     let rules = Rules::default();
@@ -992,11 +1011,15 @@ fn profile_bars(p: &Profile) -> Vec<(String, f32, String)> {
         // Damage on a longer scale, a quarter to sixteen times the rifle's
         // (the rifle a third of the way): a scattergun's shot is 58 and a
         // pierce on it 144, both past four times.
-        ("Damage".to_string(), ((p.damage / 10.0 * 4.0).max(1e-3).ln() / 64f32.ln()).clamp(0.04, 1.0), format!("{:.0}", p.damage)),
+        // "Shot damage", not "Damage" (the store review, 2026-12-16): a
+        // bullet card's own row is its one hit, this the whole shot's,
+        // and side by side both read "Damage" (Needle 6 beside Pierce
+        // "99 -> 197").
+        ("Shot damage".to_string(), ((p.damage / 10.0 * 4.0).max(1e-3).ln() / 64f32.ln()).clamp(0.04, 1.0), format!("{:.0}", p.damage)),
         ("Fire rate".to_string(), bar(p.rate / (1.0 / rules.shot_every.max(1e-3))), format!("{:.1}/s", p.rate)),
         ("Range".to_string(), bar(p.range / rules.range.max(1e-3)), format!("{:.0}", p.range)),
         ("Speed".to_string(), bar(p.speed / rules.bullet_speed.max(1e-3)), format!("{:.0}", p.speed)),
-        ("Aim".to_string(), bar(guns::RIFLE_SPREAD / p.spread.max(1e-3)), format!("{:.1}", p.spread)),
+        ("Aim".to_string(), bar(guns::RIFLE_SPREAD / p.spread.max(1e-3)), aim_text(p.spread)),
     ]
 }
 
@@ -1052,7 +1075,7 @@ fn ammo_bars(a: &slime_mould::mould::bullets::Ammo) -> Vec<(String, f32, String)
     let bar = |x: f32| (0.5 + x.max(1e-3).ln() / 16f32.ln()).clamp(0.04, 1.0);
     let times = |x: f32| format!("x{x:.1}");
     vec![
-        ("Damage".to_string(), bar(a.damage() / DAMAGE), format!("{:.0}", a.damage())),
+        ("Hit damage".to_string(), bar(a.damage() / DAMAGE), format!("{:.0}", a.damage())),
         ("Speed".to_string(), bar(a.speed()), times(a.speed())),
         ("Range".to_string(), bar(a.range()), times(a.range())),
         ("Aim".to_string(), bar(1.0 / a.spread().max(1e-3)), times(1.0 / a.spread().max(1e-3))),
@@ -1231,7 +1254,7 @@ fn item_icon(key: &str) -> Icon {
         "squad" => Icon::Recruit,
         "bank" => Icon::Crystal,
         "harvest" => Icon::Upgrade,
-        "fireproof" => Icon::Shield,
+        "fireproof" => Icon::Fireproof,
         "shield" => Icon::Shield,
         "shield_pulse" => Icon::Blast,
         "shield_push" => Icon::Heave,
@@ -1403,7 +1426,7 @@ fn turret_bars(t: &slime_mould::mould::turrets::Turret) -> Vec<(String, f32, Str
         ("Rate".to_string(), (rate / 5.0).sqrt(), format!("{rate:.2}/s")),
     ];
     match t.kind {
-        TurretKind::Gun => b.push(("Aim".to_string(), 1.0 - t.spread / 8.0, format!("{:.1}", t.spread))),
+        TurretKind::Gun => b.push(("Aim".to_string(), 1.0 - t.spread / 8.0, aim_text(t.spread))),
         TurretKind::Sprayer => b.push(("Arc".to_string(), t.spread / 180.0, format!("{:.0}\u{b0}", t.spread))),
         _ => {}
     }
@@ -1423,7 +1446,7 @@ fn gun_bars(g: &slime_mould::mould::guns::Gun) -> Vec<(String, f32, String)> {
     let mut b = vec![
         ("Range".to_string(), g.range / 48.0, format!("{:.0}", g.range)),
         ("Rate".to_string(), g.rate / 3.0, format!("{:.1}/s", g.rate)),
-        ("Aim".to_string(), 1.0 - g.spread / 8.0, format!("{:.1}", g.spread)),
+        ("Aim".to_string(), 1.0 - g.spread / 8.0, aim_text(g.spread)),
     ];
     if g.shots > 1 {
         b.push(("Shots".to_string(), g.shots as f32 / 6.0, format!("{}", g.shots)));
