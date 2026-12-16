@@ -52,7 +52,11 @@ and never resolves itself. It pulls work from the top of this list:
    step 5 87 and 33 fell against 54 and 34, step 6 42 against 40, a map lost
    on two runs of each; x6 from the margin 10, 183 and 5 maps lost, out).
    The corner rule (item 4) fires on 1 Swarmer map of 16 inside 300 s
-   (its share left stays 0.8-0.9): not added; its last stand stays its end. The tell is Look's front glow
+   (its share left stays 0.8-0.9): not added; its last stand stays its end.
+   Its timed waves are off since 12-16 (`("wave", 0.0)` in `SWARMER_RULES`;
+   lab #1387, steps 5-6 x 24 maps: 80 fell against 76, maps lost 2 against 1).
+   Scripted attacks left: the Sporer's and the Dozer's raids, the timed
+   waves on steps 3-4 (Trunk) and 7-8, 10-12, and every slime's last stand. The tell is Look's front glow
    (lunging walkers stream pink across the map); its counter is a kill
    zone (turrets, walls), today's buys. Arms on steps 5-6 strip the plan's
    opening look-ahead (#1316): it costs minutes a game second on runners.
