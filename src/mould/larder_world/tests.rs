@@ -2075,6 +2075,10 @@ fn the_controlled_squad_fires_by_its_mode_and_defends_what_is_near() {
 #[test]
 fn a_volley_fires_every_member_at_the_point_within_a_quarter_gap_and_the_active_squad_faster() {
     let mut g = squads(5);
+    // The volley's clock and edge, not the squad's shape: with the line of
+    // fire (`FormRules::block`, 12-15) a blob's back rows hold a volley
+    // while a friend stands on the shot (`formfight::tests`).
+    g.rules.form.block = 0.0;
     for _ in 0..4 {
         g.apply(Cmd::Buy);
     }

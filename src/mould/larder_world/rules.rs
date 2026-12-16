@@ -598,6 +598,10 @@ pub struct Rules {
     /// "whoever you are actively controlling is stronger"; 04:18Z: faster
     /// fire and harder hits, seen in the bullets and the holes).
     pub lead: super::LeadRules,
+    /// Formations in a fight (`formfight.rs`, 2026-12-03): line of
+    /// fire and shoulder to shoulder, on in squad mode (Scott 12-10).
+    #[serde(default)]
+    pub form: super::FormRules,
     /// The squad mode (`squads`, owner 2026-11-14 04:49Z: "a separate
     /// mode for right now. Not erase the other game"): formations by
     /// squad, the controlled squad's edge and bought
@@ -1581,6 +1585,9 @@ impl Rules {
 
     /// The rules that are one number each, by name (`set` and `get`).
     fn float_mut(&mut self, name: &str) -> Option<&mut f32> {
+        if name.starts_with("form_") {
+            return self.form.field(name);
+        }
         Some(match name {
             "raid_first" => &mut self.raid.first,
             "raid_first_sd" => &mut self.raid.first_sd,
@@ -2041,6 +2048,7 @@ impl Default for Rules {
             spray_reach: 7.0,
             spray_share: 1.0,
             lead: super::LeadRules::default(),
+            form: super::FormRules::default(),
             squads: false,
             fireway: true,
             funnel: true,
