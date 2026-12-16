@@ -1055,7 +1055,7 @@ pub fn does_to_you(tier: Tier) -> DoesToYou {
         // Since 2026-12-01 its amber springs back (`set_spring`, `fort_sortie`).
         Tier::Trunk => DoesToYou { says: "Shot, it sets in amber, and the amber springs at you all at once. Its crystal walls charge when you come near. Burn the amber first.", rules: TRUNK_RULES, keys: TRUNK_KEYS },
         Tier::Swarmer => DoesToYou { says: "Its surges charge you from far off, and it smells your pumps. Cut it to a quarter and all of it comes.", rules: SWARMER_RULES, keys: SWARMER_KEYS },
-        Tier::Sporer => DoesToYou { says: "Struck, it scatters spores that grow new slime, and it raids your pumps. Kill it fast, or fight its seedlings.", rules: &[], keys: SPORER_KEYS },
+        Tier::Sporer => DoesToYou { says: "Struck, it scatters spores that grow new slime, and it hunts your pumps. Where it smells you it gathers and comes in slowly. Kill it fast, or fight its seedlings.", rules: SPORER_RULES, keys: SPORER_KEYS },
         // Since 2026-12-15 it attacks from its own body where it smells
         // your soldiers (`SLEEPER_RULES`), in place of the raid timer.
         Tier::Sleeper => DoesToYou { says: "It grows while it sleeps, and where it smells you it gathers and charges in waves. Every minute you farm, there is more to wake.", rules: SLEEPER_RULES, keys: SLEEPER_KEYS },
@@ -1322,7 +1322,28 @@ const DOZER_RULES: &[(&str, f32)] = &[("panic_margin", 25.0), ("last_stand", 1.0
 // tier's 1, at 0.2 a step, not 0.05: 4 soldiers at 27 health -> none.
 // Tried: burst 0.2 alone (health 20, 3 soldiers: weak); burst 0.5 with
 // spore_rate 1e-4 (health 74: backfired, the spores left the fight).
-const SPORER_KEYS: &[(&str, &str)] = &[("spore_burst", "0.2"), ("spore_alarm", "0.3")];
+//
+// **Its front** (12-16, lab #1394; a dead end at full charge on 12-15, lab
+// #1376): the Sleeper's smell muster (`front` 60; `muster_smell` 10 over
+// 150, `mass_go` 1, the Sprawler's other front keys) in place of the raid
+// timer, its holders lunging at x2 as the Grudge's do (`lunge_haste` 2).
+// At x4 every muster was 1.6-2.2x as deadly (73-97 fell against 41-45 on
+// 8 maps). Step 7 x 16 seeds x 300 s: 166 fell against 134 (5 maps lost
+// each), waves on 14 of 16 maps; step 8 x 16: 158 against 155 (4 against
+// 6), waves on 15. The Drifter's muster at x2 waved on 1 map of 16.
+const SPORER_RULES: &[(&str, f32)] = &[("front", 60.0)];
+const SPORER_KEYS: &[(&str, &str)] = &[
+    ("spore_burst", "0.2"),
+    ("spore_alarm", "0.3"),
+    ("muster_smell", "10"),
+    ("muster_smell_r", "150"),
+    ("muster_spread", "0"),
+    ("muster_fed", "0.1"),
+    ("mass_spread", "0.1"),
+    ("mass_go", "1"),
+    ("call_keep", "0.8"),
+    ("lunge_haste", "2"),
+];
 // Sleeper, planet 6, attack-move: wakes at an alarm of 0.3, not 1: one
 // soldier at 14 health -> the squad gone by 1:30. Tried and backfired:
 // wake_alarm 3 (a higher bar is a deeper sleep: 4 soldiers at 99).
@@ -5320,8 +5341,8 @@ mod tests {
             }
             // The biting front is the Drifter's (12-09), the Sprawler's and
             // the Trunk's (12-10), the Swarmer's (12-11) and the Sleeper's
-            // (12-15), and the Grudge's (12-16).
-            assert_eq!(r.front > 0.0, matches!(*t, Tier::Drifter | Tier::Sprawler | Tier::Trunk | Tier::Swarmer | Tier::Sleeper | Tier::Grudge), "{}", t.name());
+            // (12-15), and the Grudge's and the Sporer's (12-16).
+            assert_eq!(r.front > 0.0, matches!(*t, Tier::Drifter | Tier::Sprawler | Tier::Trunk | Tier::Swarmer | Tier::Sporer | Tier::Sleeper | Tier::Grudge), "{}", t.name());
             // The fire-shy Sprawler, on both engines; no other rung is.
             // The CPU setter takes the keys it has: the Trunk's are the GPU
             // engine's alone (`TRUNK_KEYS`).
