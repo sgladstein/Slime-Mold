@@ -55,7 +55,7 @@ and never resolves itself. It pulls work from the top of this list:
    (its share left stays 0.8-0.9): not added; its last stand stays its end.
    Its timed waves are off since 12-16 (`("wave", 0.0)` in `SWARMER_RULES`;
    lab #1387, steps 5-6 x 24 maps: 80 fell against 76, maps lost 2 against 1).
-   Scripted attacks left: the Sporer's and the Dozer's raids, the timed
+   Scripted attacks left: the Dozer's raids, the timed
    waves on steps 3-4 (Trunk) and 7-8, 10-12, and every slime's last stand.
    The Trunk keeps its timed waves (12-16, lab #1390, 300 s a map, today vs
    `wave=0`): step 3 x 16 maps 70 against 63 fell (12 maps the same game:
@@ -145,9 +145,16 @@ and never resolves itself. It pulls work from the top of this list:
    `lunge_haste` 2. At x4 every front was 1.8-2.5x as deadly (98-144 fell
    against 53-68, 3-7 maps lost; smell muster, softer bites, later waves
    all no better); at x2 52 against 73, then 195 against 174 on 16 fresh
-   maps (steps 10-11), waves on 20 of 24 maps. Its timed waves stay. NEXT:
-   the Dozer (step 12, 15-45 min a game: 8 seeds a batch, 2 arms), and the
+   maps (steps 10-11), waves on 20 of 24 maps. Its timed waves stay. The
    same slow charge on the Sporer (steps 7-8): landed 12-16 (item 5).
+   **The Dozer keeps its raids** (12-16, lab #1398, step 12, 300 s, games
+   10-68 min on GitHub: give the lab's shards 100 min, one game a shard):
+   the Drifter's muster at x2 fell 84 against 33 on the same 5 maps; the
+   Sleeper's smell muster at x2 133 against 48 on 8 maps, maps lost 5
+   against 1. Dead end (`Reports/dead-ends.md`). Every front is now tried;
+   NEXT: the Swarmer's gentler far charge is landed, so the open items are
+   Look's tells and Squad's counters for the fronts, and the 1070 drift
+   lead (Engine's pass probe).
 
 Steps 7-12 get soft-lock and landing fixes only until their fronts land.
 
