@@ -47,6 +47,12 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   line for difficulty (his card 3), a `NOW.md` scorecard check, a save test
   on generated planets, the scorecard measured by Jan 4. Only this lane
   queues PC jobs, by a calendar in `NOW.md`.
+- **12-16, wave1 read** (bot thread's Hard 5-6 test, run on the 1070 on
+  53726462, `curve-53726462-wave1.txt` on curve-out, UTF-16): no arm won.
+  see60 (ahead=60:30::600) 7:3 against main, p 0.34, 3 open to main's 2;
+  every15 4:6; noahead 4:6 and loses far sooner (592 s mean vs 1051), so
+  the look-ahead stays. wave2 (`research/drills/wave2-arms.txt`) reruns
+  see60 on seeds 7-18 before any dial swap.
 - **12-14, save test on generated planets** (week 3, Milestone 2 test 4):
   `a_generated_planet_saves_and_loads_as_it_was` (larder-world tests)
   lands run 3's steps 2, 5 and 9 as the window does, saves at 5 s, reads
