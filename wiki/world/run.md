@@ -982,7 +982,17 @@ loadouts' row, and the old Squad tab, renamed Upgrades, stands in three
 columns, Fight, Survive and Earn (`menu::item_part`). Turrets stay on the
 Guns tab, as the owner ruled 11-28 ("it should be in the gun section"),
 not the mock-up's tab of their own; the mock-up's "new" mark was left out,
-since cards, guns and tool bodies are all new each shop.
+since cards, guns and tool bodies are all new each shop. The fifth, the
+owner's pick B on the DPS card (2026-12-16 21:42Z): the shelf says a
+card's or upgrade's change to the gun's estimate as a plain grey number
+("+8.5 / +21 DPS", "no DPS change"), and the Guns table's DPS column is one
+ink; green and red stay in the pane of what you picked and on the gun's
+own estimate once a card is tried. Each card carries a role tag under its
+name, Damage, Fire, Control or Combo (`draw::card_role`; a rolled bullet
+its payload's), so the shelf says what a card is for, not which to buy.
+The gun table's other columns keep their green and red against your gun:
+they compare one number each, not the whole gun. His 21:43Z call dropped
+the mock-up's bigger card art.
 
 ## Fireproof
 

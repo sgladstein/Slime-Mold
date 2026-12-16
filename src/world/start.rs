@@ -330,12 +330,18 @@ pub struct ShopRow {
     /// "Fight", "Survive" or "Earn"; the tab lays them out in a column
     /// each, headed, where they fit (`menu::item_part`). Empty: none.
     pub part: String,
+    /// What a card is for, as a tag under its name (Scott's pick B on the
+    /// store review's card, 12-16 21:42Z: the shelf's DPS change in plain
+    /// grey, with a tag for the card's role): "Damage", "Fire",
+    /// "Control" or "Combo"; a rolled bullet its payload's
+    /// (`draw::card_role`). Empty: none.
+    pub role: String,
 }
 
 impl ShopRow {
     /// A row with the plain look; the game sets the rest.
     pub fn new(group: &str, area: ShopArea, icon: Icon, name: &str) -> Self {
-        ShopRow { group: group.into(), area, icon, tint: TEXT, name: name.into(), about: String::new(), price: String::new(), state: String::new(), ready: false, on: false, level: (0, 0), bars: Vec::new(), cost: 0, badge: None, cell: None, dps: None, no_room: false, stats: Vec::new(), trying: false, counter: None, part: String::new() }
+        ShopRow { group: group.into(), area, icon, tint: TEXT, name: name.into(), about: String::new(), price: String::new(), state: String::new(), ready: false, on: false, level: (0, 0), bars: Vec::new(), cost: 0, badge: None, cell: None, dps: None, no_room: false, stats: Vec::new(), trying: false, counter: None, part: String::new(), role: String::new() }
     }
 }
 
