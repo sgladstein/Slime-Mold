@@ -99,7 +99,15 @@ and never resolves itself. It pulls work from the top of this list:
    60 and the smell muster in `SLEEPER_KEYS` (`muster_smell` 10 over 150,
    `mass_go` 1, the Sprawler's other front keys). Lab batches on #1380 (Arms 49650346614, 49661263335):
    step 9 x 16 seeds, 56 fell against 51, 2 maps lost each, waves on all
-   16 maps. NEXT: the retire-list card with each scripted attack's share
+   16 maps. Its timed waves are off since 12-16 (`("wave", 0.0)` in
+   `SLEEPER_RULES`; lab #1383 batch 2: 33 fell against 39 on 8 maps).
+   The retire-list census (lab #1383 batch 1, Arms 49685677775, today's
+   game steps 1-6 and 10-12, falls credited to the nearest live attack):
+   timed waves 26%, strikers 20%, fronts 20%, surges 9%, raids 3%, none
+   19%. Waves off elsewhere: step 4 48 against 43, step 5 64 against 21,
+   step 6 67 against 46 (the scripted attacks spend slime into the guns
+   and hold the later strikers down, as the raids did on the Sporer).
+   Scott's card (12-16 ~02:05Z) is open. Was: the retire-list card with each scripted attack's share
    of bites (the Sporer's and the Dozer's raids are what remains; why the
    raids hold the Sporer's strikers down is open, item 5).
 7. The Grudge's and Dozer's fronts, mid-January, on his PC through Engine
