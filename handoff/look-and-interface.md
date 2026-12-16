@@ -76,9 +76,10 @@ table's DPS column one ink (`ENERGY`); the pane keeps green and red.
 rolled bullet its payload's alone, as "Fire · Damage" beside the counter
 mark took two lines at 1080 and cut the sentence), `role_pill` under a hand
 card's name beside the mark (`tag_lines`), after a shelf row's name.
-Next: icon always on card faces, the picked card's dish in the pane
+Built: icon always on card faces, the picked card's dish in the pane
 (Scott 22:19Z leaned to removing the small dish; my recommendation, his
-thumbs up); then the armory and Endless store.
+thumbs up; details in `handoff/field-notes.md`). Next: the armory and
+Endless store.
 
 **One light, contact shadow, soft rock as rock (12-12, same thread, part
 two).** `terrain_top` takes the planet's grade (`TER_GRADE` 0.6), its slope

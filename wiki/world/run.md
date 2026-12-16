@@ -992,7 +992,12 @@ name, Damage, Fire, Control or Combo (`draw::card_role`; a rolled bullet
 its payload's), so the shelf says what a card is for, not which to buy.
 The gun table's other columns keep their green and red against your gun:
 they compare one number each, not the whole gun. His 21:43Z call dropped
-the mock-up's bigger card art.
+the mock-up's bigger card art, and the living card art left the cards'
+faces (he leaned to removing it, 22:19Z): a card always shows its icon,
+and the card picked plays its dish, the planet ahead's slime with a squad
+firing it, larger in the pane ("At work on the planet ahead"). On the
+card the dish took the icon's place under the cursor and a still of it
+after, so a hand mixed icons and pictures.
 
 ## Fireproof
 

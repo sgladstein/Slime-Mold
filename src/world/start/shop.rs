@@ -1155,7 +1155,6 @@ impl StartMenu {
     pub(super) fn shop_page(&mut self, c: &mut Canvas, s: f32, focus: Option<Hit>) {
         self.hot_card = None;
         self.hot_shot.clear();
-        self.hand_rows.clear();
         let mut strip: Option<(Rect, Rgba, String)> = None;
         self.settle_shelves();
         let Some(shop) = self.shop.clone() else { return };
@@ -1710,8 +1709,7 @@ impl StartMenu {
                             self.sold_place(p, r, c, s);
                             continue;
                         };
-                        let live = self.live_here(i, hot(r));
-                        self.hand_card(&shop.rows[i], shop.base().0, shop.base().1, r, fit, hot(r), ring(Hit::Buy(i)), live, c, s);
+                        self.hand_card(&shop.rows[i], shop.base().0, shop.base().1, r, fit, hot(r), ring(Hit::Buy(i)), c, s);
                         self.hits.push((r, Hit::Buy(i)));
                     }
                 }
@@ -1752,8 +1750,7 @@ impl StartMenu {
                                 self.sold_place(p, r, c, s);
                                 continue;
                             };
-                            let live = self.live_here(i, hot(r) && drag.is_none());
-                            self.hand_card(&shop.rows[i], shop.base().0, shop.base().1, r, fit, hot(r) && drag.is_none(), ring(Hit::Buy(i)), live, c, s);
+                            self.hand_card(&shop.rows[i], shop.base().0, shop.base().1, r, fit, hot(r) && drag.is_none(), ring(Hit::Buy(i)), c, s);
                             self.hits.push((r, Hit::Buy(i)));
                             if drag == Some(i) {
                                 from = Some(r);
@@ -2705,6 +2702,28 @@ impl StartMenu {
                 y += 4.0 * s;
             }
         }
+        // The card at work (living card art, 2026-12-01; here since the
+        // store review, 12-16, when the cards' faces went back to their
+        // icons): the planet ahead's slime with a squad firing this card,
+        // played by the window for the card picked (`hot_card`), in the
+        // room left over the buttons, twice as wide as tall. Until its
+        // first picture the frame holds the card's icon, so nothing moves.
+        if peek.is_none() && row.area == ShopArea::Cards {
+            let w = iw.min(2.0 * (limit - y - 26.0 * s));
+            if w >= 160.0 * s {
+                self.hot_card = Some(i);
+                y = head(c, y, "AT WORK ON THE PLANET AHEAD");
+                let at = Rect::new(r.x + p + (iw - w) / 2.0, y + 2.0 * s, w, w / 2.0);
+                if self.live_card == Some(i) {
+                    c.live(at, 8.0 * s, 0, 255);
+                } else {
+                    c.rrect(at, 8.0 * s, [255, 255, 255, 8]);
+                    let ic = 36.0 * s;
+                    c.icon(row.icon, (at.x + (at.w - ic) / 2.0, at.y + (at.h - ic) / 2.0), ic, with_alpha(row.tint, 0.35));
+                }
+                c.outline(at, 8.0 * s, 1.0 * s, with_alpha(row.tint, 0.6));
+            }
+        }
         // A look under the pointer: the button belongs to the picked
         // thing, so it says how to get this one's.
         if peek.is_some() {
@@ -2866,24 +2885,8 @@ impl StartMenu {
             .fold(0.0, f32::max)
     }
 
-    /// Living card art (2026-12-01): row `i` of the hand, under the
-    /// cursor when `hot`, is noted as the hovered card; true when the
-    /// window's dish shows it, so its face draws the dish for its icon.
-    fn live_here(&mut self, i: usize, hot: bool) -> Option<u32> {
-        self.hand_rows.push(i);
-        if hot {
-            self.hot_card = Some(i);
-        }
-        if hot && self.live_card == Some(i) {
-            return Some(0);
-        }
-        // Not under the cursor: the still of its dish, once made (a
-        // hovered card waits for its live picture with its icon).
-        self.card_stills.iter().find(|x| x.0 == i).filter(|_| !hot).map(|x| x.1)
-    }
-
     #[allow(clippy::too_many_arguments)]
-    fn hand_card(&self, row: &ShopRow, now: Option<Dps>, mine: &[(String, f32, String)], r: Rect, fit: f32, hot: bool, focused: bool, live: Option<u32>, c: &mut Canvas, s: f32) {
+    fn hand_card(&self, row: &ShopRow, now: Option<Dps>, mine: &[(String, f32, String)], r: Rect, fit: f32, hot: bool, focused: bool, c: &mut Canvas, s: f32) {
         // A card taller than `HAND_TALL` (`hand`, 11-24) draws its face up
         // to a seventh larger, and centres it in the height; never so much
         // larger that the hand's fullest card (`fit`, its height at the
@@ -2960,18 +2963,12 @@ impl StartMenu {
         // (Never lowered past the room the fullest card leaves: `fit` at
         // this face's size.)
         let top = r.y + 38.0 * s + (0.3 * (grown - 16.0 * s).max(0.0)).min((r.h - fit * grow).max(0.0));
-        if let Some(slot) = live {
-            // The live dish for the icon (living card art, 2026-12-01):
-            // twice as wide as tall, from just under the DPS line to just
-            // over the name, so no other line of the face moves.
-            let h = ic_box + 10.0 * s;
-            let w = (2.0 * h).min(room);
-            let at = Rect::new(r.x + (r.w - w) / 2.0, top - 6.0 * s, w, w / 2.0);
-            c.live(at, 6.0 * s, slot, if slot == 0 { 255 } else { (255.0 * dim.max(0.6)) as u8 });
-            c.outline(at, 6.0 * s, 1.0 * s, with_alpha(tint, 0.7));
-        } else {
-            c.icon(row.icon, (r.x + (r.w - ic) / 2.0, top + ic_box - ic), ic, tint);
-        }
+        // Always its icon (12-16, the store review: the living card art's
+        // dish took the icon's place once hovered, and a still of it stayed
+        // after, so a hand mixed icons and pictures and a card changed
+        // look under the cursor; Scott leaned to removing it, 22:19Z). The
+        // dish plays in the pane of the card picked (`pane`), larger.
+        c.icon(row.icon, (r.x + (r.w - ic) / 2.0, top + ic_box - ic), ic, tint);
         let ink = with_alpha(TEXT, dim.max(0.6));
         let px = fit_px(c, &row.name, 17.0 * s, 13.5 * s, room);
         let name_y = top + name_dy;
