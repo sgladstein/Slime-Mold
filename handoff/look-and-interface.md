@@ -39,9 +39,25 @@ map). `menu::aim_text`: a gun's Aim is the rifle's spread over its own
 Whole sentences on shelf rows, whole parts on Owned and the loadout rail,
 the idle pane's how-to before the map. `Icon::Fireproof`. Headless
 `menu=shop-mid@Cards@buy:NAME` buys an offer after noting the shelf.
-Next: mock-ups (facts not chips on the shelf, counter marks, one compare
-view, trials that survive a tab change), then the armory and Endless
-store.
+Mock-ups: page https://claude.ai/artifact/EnJnCnJ5gVPNeov5Shi7bb
+(`Reports/store-mockups-2026-12-16/`); Scott's card on shelf DPS chips
+(A green/red, B grey number + role tag recommended, C facts only) open.
+Batch 2, item 1 built: counter marks. `menu::counters` (the bullet
+`run::bring_shell` names, the Sleeper's Germ, a turret before the
+Drifter; offers only, not Tinder alone) sets `ShopRow::counter` ("vs the
+Sprawler", an amber pill under a hand card's name, after a shelf or gun
+table row's, an amber edge); `menu::pin_of` sets `Shop::pin`, the slime and
+its counter line pinned at the top of the pane while anything is picked.
+Item 2 built: the compare tab (`TabKind::Compare`, `COMPARE`,
+`StartMenu::compare` by shelf key, `toggle_compare`/`compared`/
+`compare_table`): right click or C on a card, gun or turret (not the one
+in use), three at most, cleared with a new heading; a right click on any
+shop row no longer goes back. A tab, not the mock-up's tray: the hand
+needs the counter's height at 1080. Film word `@cmp:NAME` (opens the tab).
+Next, in the order told to Scott: trials that survive a tab change
+(ghosts, test-fight bars), tabs by what you buy (Owned drawer, Upgrades
+grouped), bigger card art (frame cost on the 1070); then the armory and
+Endless store.
 
 **One light, contact shadow, soft rock as rock (12-12, same thread, part
 two).** `terrain_top` takes the planet's grade (`TER_GRADE` 0.6), its slope

@@ -87,7 +87,16 @@ pub(super) enum TabKind {
     /// Every gun, turret and device owned, each with the loadout it is in
     /// (`OWNED`).
     Owned,
+    /// Your gun and up to three offers side by side (`COMPARE`).
+    Compare,
 }
+
+/// The compare tab's name (the store review's mock-up 3, 12-16).
+pub const COMPARE: &str = "Compare";
+
+/// At most this many offers in the compare tab, beside yours: a fourth
+/// put in takes the place of the first.
+pub(super) const COMPARE_MOST: usize = 3;
 
 /// A tab of the shop's counter.
 #[derive(Clone, Debug, PartialEq)]
@@ -419,6 +428,25 @@ fn test_block(c: &mut Canvas, t: &TestFight, x: f32, y: f32, iw: f32, limit: f32
     yy - y + 12.0 * s
 }
 
+/// The amber mark of an offer that beats the planet ahead's slime
+/// (`ShopRow::counter`, the store review's mock-up 2, 12-16): a pill whose
+/// text sits on `base`, starting at `x` (centred on it when `centre`).
+/// Amber as the slime's block in the pane is, so the two read together.
+/// Returns its width.
+#[allow(clippy::too_many_arguments)]
+fn counter_pill(c: &mut Canvas, text: &str, x: f32, base: f32, px: f32, centre: bool, s: f32, dim: f32) -> f32 {
+    let w = c.atlas.measure(Weight::SemiBold, px, text) + 14.0 * s;
+    let h = px + 8.0 * s;
+    let x0 = if centre { x - w / 2.0 } else { x };
+    c.rrect(Rect::new(x0, base - px * 0.78 - 4.0 * s, w, h), h / 2.0, with_alpha(WARN, 0.92 * dim));
+    c.text(Weight::SemiBold, px, (x0 + 7.0 * s, base), Align::Left, text, [33, 24, 6, 255]);
+    w
+}
+
+/// The room a hand card's counter mark takes under its name (`hand_card`,
+/// `hand_need`), at the plain size.
+const COUNTER_LINE: f32 = 22.0;
+
 /// `dps_parts` as a pill whose right edge is at `right` and whose text
 /// sits on `base`. Returns its width (0: nothing to say).
 #[allow(clippy::too_many_arguments)]
@@ -739,7 +767,66 @@ impl StartMenu {
                 }
             }
         }
+        // The compare tab, last, while something is in it (12-16): its
+        // rows are each tab's own, so a pick there picks the same offer.
+        let cmp = self.compared();
+        if !cmp.is_empty() {
+            let mut t = ShopTab::new(COMPARE, TabKind::Compare);
+            t.places = cmp.iter().map(|&i| Spot::Row(i)).collect();
+            t.rows = cmp;
+            v.push(t);
+        }
         v
+    }
+
+    /// A row that can go in the compare tab: a card on the shelf, a gun or
+    /// a turret, not the one in use (yours heads the table anyway).
+    pub(super) fn comparable(row: &ShopRow) -> bool {
+        !row.on && row.group != LOADOUT_ROW && row.group != BAG && matches!(row.area, ShopArea::Cards | ShopArea::Guns | ShopArea::Turrets)
+    }
+
+    /// The shop's rows in the compare tab, in the order they were put in
+    /// (`compare`, by `shelf_key`, so a reflow or a buy elsewhere keeps
+    /// them; one bought leaves, as it is no longer on offer). Not the
+    /// loadout panel on a planet.
+    pub(super) fn compared(&self) -> Vec<usize> {
+        let Some(shop) = self.shop.as_ref().filter(|s| !s.field) else { return Vec::new() };
+        self.compare.iter().filter_map(|k| shop.rows.iter().position(|r| Self::comparable(r) && shelf_key(r) == *k)).collect()
+    }
+
+    /// Row `i` into the compare tab, or out of it if it is there (a right
+    /// click on it, or C on the row the keyboard is on). False when it
+    /// can't be compared.
+    pub(super) fn toggle_compare(&mut self, i: usize) -> bool {
+        let Some(row) = self.shop.as_ref().and_then(|s| s.rows.get(i)).filter(|r| Self::comparable(r)) else { return false };
+        let key = shelf_key(row);
+        // Keys no row matches now (bought, another shop's) go first.
+        let live: Vec<String> = self.compared().into_iter().filter_map(|j| self.shop.as_ref().map(|s| shelf_key(&s.rows[j]))).collect();
+        let on_tab = self.shop_tabs().get(self.shop_tab).is_some_and(|t| t.kind == TabKind::Compare);
+        self.compare = live;
+        if let Some(k) = self.compare.iter().position(|x| *x == key) {
+            self.compare.remove(k);
+            // The tab gone with its last: the first tab, not past the end.
+            if on_tab && self.compare.is_empty() {
+                self.open_shop_tab(0);
+            }
+        } else {
+            if self.compare.len() >= COMPARE_MOST {
+                self.compare.remove(0);
+            }
+            self.compare.push(key);
+        }
+        true
+    }
+
+    /// Puts the shop's offer named `name` in the compare tab, or takes it
+    /// out (the films, `menu=shop@TAB@cmp:NAME`). False if there is none.
+    pub fn compare_named(&mut self, name: &str) -> bool {
+        // (The shop's visit noted first, or its first draw, a new heading
+        // to it, would clear what is put in now.)
+        self.settle_shelves();
+        let at = self.shop.as_ref().and_then(|s| s.rows.iter().position(|r| r.name == name && Self::comparable(r)));
+        at.is_some_and(|i| self.toggle_compare(i))
     }
 
     /// Notes each tab's places as they stand now, so a buy leaves its
@@ -756,13 +843,14 @@ impl StartMenu {
         if self.shelf_visit != shop.heading {
             self.shelf_visit = shop.heading.clone();
             self.shelves.clear();
+            self.compare.clear();
         }
         let tabs = self.shop_tabs();
         let Some(shop) = &self.shop else { return };
         let rows = &shop.rows;
         self.shelves = tabs
             .into_iter()
-            .filter(|t| t.kind != TabKind::Owned)
+            .filter(|t| !matches!(t.kind, TabKind::Owned | TabKind::Compare))
             .map(|t| {
                 let places = t.places.into_iter().filter_map(|p| match p {
                     Spot::Row(i) if rows[i].on => None,
@@ -1011,10 +1099,11 @@ impl StartMenu {
             bx += 14.0 * s;
         }
         // The hint whole, or a shorter one, or none (never cut short).
-        let hints: [&str; 2] = if shop.range {
-            ["Click picks  ·  Enter takes it  ·  drag a card into or out of the gun  ·  Tab next tab  ·  Esc to the gun range", "Click picks  ·  Enter takes it  ·  Esc back"]
+        // (Right-click compares, 12-16, where the bar has the room.)
+        let hints: [&str; 3] = if shop.range {
+            ["Click picks  ·  Enter takes it  ·  drag a card into or out of the gun  ·  Right-click compares  ·  Tab next tab  ·  Esc to the gun range", "Click picks  ·  Enter takes it  ·  drag a card into or out of the gun  ·  Tab next tab  ·  Esc to the gun range", "Click picks  ·  Enter takes it  ·  Esc back"]
         } else {
-            ["Click picks  ·  Enter buys  ·  drag a card into the gun, or out to put it back  ·  Tab next tab  ·  Esc back", "Click picks  ·  Enter buys  ·  Esc back"]
+            ["Click picks  ·  Enter buys  ·  drag a card into the gun, or out to put it back  ·  Right-click compares  ·  Tab next tab  ·  Esc back", "Click picks  ·  Enter buys  ·  drag a card into the gun, or out to put it back  ·  Tab next tab  ·  Esc back", "Click picks  ·  Enter buys  ·  Esc back"]
         };
         let room = sw - x - bx;
         let base = by + BOTTOM * s / 2.0 + 5.0 * s;
@@ -1415,6 +1504,7 @@ impl StartMenu {
                         self.gun_table(&shop, &t_rows, &g_rows, ShopArea::Turrets, sub, head, rh, &ring, c, s);
                     }
                 }
+                TabKind::Compare => self.compare_table(&shop, &tab.rows, area, &ring, c, s),
                 TabKind::Owned => {
                     let (per_row, w, per, pages) = flow(n, area, OWNED_W * s, area.w, OWNED_H * s, g, PAGER * s);
                     let range = page(per, pages, self);
@@ -1819,6 +1909,178 @@ impl StartMenu {
         true
     }
 
+    /// **The compare tab** (the store review's mock-up 3, 12-16; the
+    /// owner: "We want clear ways to compare across cards and guns"): your
+    /// gun and up to three offers side by side, a column each, every row in
+    /// the same units: the estimate standing and walking in, then the gun's
+    /// numbers (with a card in it; a gun with your cards; a turret its own,
+    /// its DPS near and far against your turret's), the budget, the price.
+    /// Each gap to yours is a plain grey number after the value, never
+    /// green or red, so the table compares without picking for you (his
+    /// "balance between informative ... and players just automatically
+    /// grabbing what the store says is better"). The mock-up drew it as a
+    /// tray under the counter; at 1080 the hand of cards needs that height,
+    /// so it is a tab of its own. A column's head picks its offer.
+    #[allow(clippy::too_many_arguments)]
+    fn compare_table(&mut self, shop: &Shop, cols: &[usize], area: Rect, ring: &impl Fn(Hit) -> bool, c: &mut Canvas, s: f32) {
+        struct Col {
+            name: String,
+            kind: String,
+            icon: Option<(Icon, Rgba)>,
+            row: Option<usize>,
+            dps: Option<Dps>,
+            /// Against what (a turret's: your turret's near / far).
+            vs: Option<(String, Dps)>,
+            stats: Vec<(String, String)>,
+            budget: String,
+            price: String,
+        }
+        let bar = |label: &str, bars: &[(String, f32, String)]| bars.iter().find(|b| b.0 == label).map(|b| b.2.clone());
+        let (base_dps, base_stats) = shop.base();
+        let carried = shop.rows.iter().find(|r| r.area == ShopArea::Guns && r.on);
+        let mut v = vec![Col {
+            name: carried.map_or_else(|| "Your gun".to_string(), |r| r.name.clone()),
+            kind: "yours".into(),
+            icon: carried.map(|r| (r.icon, r.tint)),
+            row: None,
+            dps: base_dps,
+            vs: None,
+            stats: base_stats.iter().map(|b| (b.0.clone(), b.2.clone())).collect(),
+            budget: format!("{} of {}", shop.budget.0, shop.budget.1),
+            price: String::new(),
+        }];
+        for &i in cols {
+            let r = &shop.rows[i];
+            let price = if r.price.is_empty() { r.state.clone() } else { format!("{} points", r.price) };
+            let mut col = Col { name: r.name.clone(), kind: String::new(), icon: Some((r.icon, r.tint)), row: Some(i), dps: r.dps, vs: None, stats: r.stats.iter().map(|b| (b.0.clone(), b.2.clone())).collect(), budget: String::new(), price };
+            match r.area {
+                // A turret's own numbers, by the gun's names where they
+                // mean the same; its DPS against your turret's.
+                ShopArea::Turrets => {
+                    col.kind = "turret".into();
+                    col.vs = shop.turret_base.clone();
+                    col.stats = [("Fire rate", "Rate"), ("Range", "Range"), ("Aim", "Aim")].iter().filter_map(|(to, from)| bar(from, &r.bars).map(|x| (to.to_string(), x))).collect();
+                    col.budget = bar("Budget", &r.bars).map_or_else(String::new, |b| format!("its own {b}"));
+                }
+                ShopArea::Guns => {
+                    col.kind = "gun, with your cards".into();
+                    col.budget = bar("Budget", &r.bars).map_or_else(String::new, |b| format!("{} of {b}", shop.budget.0));
+                }
+                _ => {
+                    col.name = format!("+ {}", r.name);
+                    col.kind = "card, in your gun".into();
+                    col.budget = format!("{} of {}{}", shop.budget.0 + r.cost, shop.budget.1, if r.no_room { ": no room" } else { "" });
+                }
+            }
+            v.push(col);
+        }
+        // The rows: the estimate, the gun's numbers in yours's order (then
+        // any a column adds), the budget, the price.
+        let mut labels: Vec<String> = Vec::new();
+        for col in &v {
+            for (l, _) in &col.stats {
+                if !labels.contains(l) {
+                    labels.push(l.clone());
+                }
+            }
+        }
+        let hover = self.hover;
+        let label_w = (area.w * 0.2).clamp(150.0 * s, 240.0 * s);
+        let col_w = ((area.w - label_w) / v.len() as f32).max(1.0);
+        let head = 58.0 * s;
+        let rh = (((area.h - head - 40.0 * s) / (labels.len() + 3) as f32).floor()).clamp(26.0 * s, 38.0 * s);
+        // Yours shaded, as the mock-up's; each head a button that picks it.
+        c.rrect(Rect::new(area.x + label_w, area.y, col_w, head + (labels.len() + 3) as f32 * rh), 8.0 * s, [255, 255, 255, 10]);
+        for (k, col) in v.iter().enumerate() {
+            let x = area.x + label_w + k as f32 * col_w;
+            let r = Rect::new(x + 4.0 * s, area.y, col_w - 8.0 * s, head - 6.0 * s);
+            if let Some(i) = col.row {
+                if hover.is_some_and(|p| r.contains(p)) {
+                    c.rrect(r, 7.0 * s, [255, 255, 255, 14]);
+                }
+                if ring(Hit::Buy(i)) {
+                    c.outline(r, 7.0 * s, 1.5 * s, ACCENT);
+                }
+                self.hits.push((r, Hit::Buy(i)));
+            }
+            let ic = 20.0 * s;
+            let mut tx = r.x + 8.0 * s;
+            if let Some((icon, tint)) = col.icon {
+                c.icon(icon, (tx, r.y + 9.0 * s), ic, tint);
+                tx += ic + 8.0 * s;
+            }
+            c.text_fit(Weight::SemiBold, 15.0 * s, (tx, r.y + 24.0 * s), Align::Left, &col.name, r.right() - 6.0 * s - tx, TEXT);
+            c.text_fit(Weight::Medium, 12.5 * s, (tx, r.y + 42.0 * s), Align::Left, &col.kind, r.right() - 6.0 * s - tx, MUTED);
+        }
+        // A number from a cell ("19", "1.0/s", "x1.8", "5 of 10"), and the
+        // decimals it is written with.
+        let num = |t: &str| -> Option<(f32, usize)> {
+            let t = t.trim_start_matches(['x', '+']);
+            let n: String = t.chars().take_while(|ch| ch.is_ascii_digit() || *ch == '.' || *ch == '-').collect();
+            n.parse::<f32>().ok().map(|x| (x, n.split_once('.').map_or(0, |d| d.1.len())))
+        };
+        let gap = |mine: &str, this: &str| -> String {
+            match (num(mine), num(this)) {
+                (Some((a, da)), Some((b, db))) if (b - a).abs() >= 0.5 * 10f32.powi(-(da.max(db) as i32)) => format!("{:+.*}", da.max(db), b - a),
+                _ => String::new(),
+            }
+        };
+        let mut y = area.y + head;
+        let line = |c: &mut Canvas, y: f32| c.rrect(Rect::new(area.x, y, area.w, 1.0 * s), 0.0, [255, 255, 255, 16]);
+        let cell = |c: &mut Canvas, k: usize, y: f32, value: &str, tail: &str| {
+            let right = area.x + label_w + (k + 1) as f32 * col_w - 12.0 * s;
+            let base = y + rh / 2.0 + 5.0 * s;
+            let tw = if tail.is_empty() { 0.0 } else { c.text(Weight::Medium, 12.5 * s, (right, base), Align::Right, tail, FAINT) + 6.0 * s };
+            c.text_fit(Weight::SemiBold, 14.5 * s, (right - tw, base), Align::Right, value, col_w - 20.0 * s - tw, if value == "\u{2013}" { FAINT } else { TEXT });
+        };
+        // The estimate: standing / walking in; a turret's near / far.
+        line(c, y);
+        c.text(Weight::SemiBold, 14.0 * s, (area.x + 8.0 * s, y + rh / 2.0 + 5.0 * s), Align::Left, "DPS standing / walking in", MUTED);
+        for (k, col) in v.iter().enumerate() {
+            let value = col.dps.map_or_else(|| "\u{2013}".to_string(), |d| if col.vs.is_some() || col.kind == "turret" { format!("{} near / far", dps_pair(d)) } else { dps_pair(d) });
+            let tail = match (col.vs.as_ref(), col.dps, base_dps) {
+                (Some((name, d)), _, _) => format!("{name} {}", dps_pair(*d)),
+                (None, Some(d), Some(b)) if k > 0 && col.kind != "turret" => {
+                    let one = |a: f32, b: f32| if (a - b).abs() < 0.05 { "0".to_string() } else { format!("{:+}", dps_text(a - b).parse::<f32>().unwrap_or(a - b)) };
+                    match (d.close, b.close) {
+                        (Some(x), Some(y)) => format!("{} / {}", one(d.stand, b.stand), one(x, y)),
+                        _ => one(d.stand, b.stand),
+                    }
+                }
+                _ => String::new(),
+            };
+            cell(c, k, y, &value, &tail);
+        }
+        y += rh;
+        for l in &labels {
+            line(c, y);
+            c.text(Weight::SemiBold, 14.0 * s, (area.x + 8.0 * s, y + rh / 2.0 + 5.0 * s), Align::Left, l, MUTED);
+            let mine = v[0].stats.iter().find(|x| x.0 == *l).map(|x| x.1.clone());
+            for (k, col) in v.iter().enumerate() {
+                let this = col.stats.iter().find(|x| x.0 == *l).map(|x| x.1.clone());
+                let tail = match (&mine, &this) {
+                    (Some(m), Some(t)) if k > 0 && col.kind != "turret" => gap(m, t),
+                    _ => String::new(),
+                };
+                cell(c, k, y, this.as_deref().unwrap_or("\u{2013}"), &tail);
+            }
+            y += rh;
+        }
+        for (label, get) in [("Budget used", 0), ("Price", 1)] {
+            line(c, y);
+            c.text(Weight::SemiBold, 14.0 * s, (area.x + 8.0 * s, y + rh / 2.0 + 5.0 * s), Align::Left, label, MUTED);
+            for (k, col) in v.iter().enumerate() {
+                let t = if get == 0 { &col.budget } else { &col.price };
+                let tail = if get == 0 && k > 0 && col.kind != "turret" { gap(&v[0].budget, t) } else { String::new() };
+                cell(c, k, y, if t.is_empty() { "\u{2013}" } else { t }, &tail);
+            }
+            y += rh;
+        }
+        line(c, y);
+        let say = "Each gap to yours is a plain number. Right-click a card, gun or turret (or press C on it) to put it here or take it out; three at most.";
+        para(c, Weight::Medium, 13.0 * s, (area.x + 8.0 * s, y + 24.0 * s), area.w - 16.0 * s, 18.0 * s, say, MUTED, area.bottom());
+    }
+
     /// The guns on a page of the Guns tab as a table: name, each number
     /// coloured against the carried gun's (green better, red worse), and
     /// its price or where it is. `others` is the other table's rows on
@@ -1892,7 +2154,14 @@ impl StartMenu {
             let ic = 18.0 * s;
             c.icon(row.icon, (r.x + 8.0 * s, r.y + (r.h - ic) / 2.0), ic, row.tint);
             let name = if row.on { format!("{} (yours)", row.name) } else { row.name.clone() };
-            c.text_fit(Weight::SemiBold, 14.5 * s, (r.x + 14.0 * s + ic, mid), Align::Left, &name, name_w - 22.0 * s - ic, TEXT);
+            let nw = c.text_fit(Weight::SemiBold, 14.5 * s, (r.x + 14.0 * s + ic, mid), Align::Left, &name, name_w - 22.0 * s - ic, TEXT);
+            // A turret before the Drifter (12-16): its mark after the name.
+            if let Some(m) = &row.counter {
+                let px = 11.5 * s;
+                if nw + 10.0 * s + c.atlas.measure(Weight::SemiBold, px, m) + 14.0 * s <= name_w - 22.0 * s - ic {
+                    counter_pill(c, m, r.x + 14.0 * s + ic + nw + 10.0 * s, mid - 1.0 * s, px, false, s, 1.0);
+                }
+            }
             for (k, l) in labels.iter().enumerate() {
                 if dps && k == 0 {
                     // A gun against the gun you carry; a turret against
@@ -2024,10 +2293,12 @@ impl StartMenu {
             // How to buy, whole: the map takes only the room left over it
             // (the store review, 12-16: the map left it two lines and a
             // half, cut at "...; drag").
-            let how = if shop.range { "Pick a gun, a bullet or a card to see it here. Drag a card onto a slot of the gun; the squad fires them left to right." } else { "Pick a card to try it in the gun, free, beside any others you try; drag it onto a slot to try it there. Then Buy it, or Buy all." };
+            let how = if shop.range { "Pick a gun, a bullet or a card to see it here. Drag a card onto a slot of the gun; the squad fires them left to right. Right-click any to compare it." } else { "Pick a card to try it in the gun, free, beside any others you try; drag it onto a slot to try it there. Then Buy it, or Buy all. Right-click a card, gun or turret to compare it." };
             let how_h = c.wrap(Weight::Medium, 13.5 * s, iw, how).len() as f32 * 19.0 * s + 8.0 * s;
             if let Some(gl) = shop.glance.as_ref().filter(|g| g.w > 0 && g.h > 0) {
-                let room = limit - y - how_h - 12.0 * s;
+                // (Less the map's own gap, key line and gap under it,
+                // 46 units, which a third line of how-to went under.)
+                let room = limit - y - how_h - 46.0 * s;
                 let mw = iw.min(room * gl.w as f32 / gl.h as f32);
                 let mh = mw * gl.h as f32 / gl.w as f32;
                 if mw >= 120.0 * s {
@@ -2050,6 +2321,31 @@ impl StartMenu {
         let all = shop.trial.as_ref().filter(|t| t.count >= 2 && row.trying);
         let all_btn = all.map(|_| Rect::new(btn.x, btn.y - 52.0 * s, iw, 44.0 * s));
         let limit = all_btn.unwrap_or(btn).y - 12.0 * s;
+        // The planet ahead's slime and what beats it, pinned over whatever
+        // is picked (the store review, 12-16: the briefing went away once
+        // a card was picked, just when the buy was weighed). Its name in
+        // amber, as its block in the briefing, the line after it.
+        if let Some((name, line)) = &shop.pin {
+            let px = 13.5 * s;
+            let inner = iw - 24.0 * s;
+            let nw = c.atlas.measure(Weight::SemiBold, px, name) + 7.0 * s;
+            let one = nw + c.atlas.measure(Weight::Medium, px, line) <= inner;
+            let lines = if one { Vec::new() } else { c.wrap(Weight::Medium, px, inner, line) };
+            let n = lines.len().min(2) as f32;
+            let h = 32.0 * s + n * 18.0 * s;
+            let b = Rect::new(r.x + p, y - 6.0 * s, iw, h);
+            c.rrect(b, 8.0 * s, [255, 196, 72, 18]);
+            c.rrect(Rect::new(b.x, b.y + 6.0 * s, 3.0 * s, h - 12.0 * s), 1.5 * s, WARN);
+            let base = b.y + 21.0 * s;
+            c.text(Weight::SemiBold, px, (b.x + 12.0 * s, base), Align::Left, name, WARN);
+            if one {
+                c.text(Weight::Medium, px, (b.x + 12.0 * s + nw, base), Align::Left, line, TEXT);
+            }
+            for (k, l) in lines.iter().take(2).enumerate() {
+                c.text_fit(Weight::Medium, px, (b.x + 12.0 * s, base + (k + 1) as f32 * 18.0 * s), Align::Left, l, inner, TEXT);
+            }
+            y += h + 6.0 * s;
+        }
         // Its icon and name.
         let ic = 28.0 * s;
         c.icon(row.icon, (r.x + p, y), ic, if owned(row) { GOOD } else { row.tint });
@@ -2344,7 +2640,8 @@ impl StartMenu {
                 let pips = row.area == ShopArea::Cards && row.cost > 0 || row.level.1 > 1;
                 // Icon box and name (38 + 56 + 30), the gap to the bars
                 // (26), the lines, the foot.
-                (38.0 + 56.0 + 30.0 + 26.0) * s + bars + lines as f32 * 18.0 * s + if pips { 26.0 * s } else { 10.0 * s } + 4.0 * s
+                let mark = if row.counter.is_some() { COUNTER_LINE * s } else { 0.0 };
+                (38.0 + 56.0 + 30.0 + 26.0) * s + mark + bars + lines as f32 * 18.0 * s + if pips { 26.0 * s } else { 10.0 * s } + 4.0 * s
             })
             .fold(0.0, f32::max)
     }
@@ -2398,6 +2695,9 @@ impl StartMenu {
         if row.trying {
             c.outline(r, 10.0 * s, 1.5 * s, with_alpha(ACCENT, 0.9));
             c.text(Weight::SemiBold, 11.5 * s, (r.right() - pad, r.bottom() - 10.0 * s), Align::Right, "TRYING", with_alpha(ACCENT, 0.95));
+        } else if row.counter.is_some() {
+            // What beats the planet ahead's slime (12-16): edged in amber.
+            c.outline(r, 10.0 * s, 1.5 * s, with_alpha(WARN, 0.7 * dim.max(0.6)));
         }
         // The badge top left, and after it, small and second to the
         // bars, what it does to the gun's estimated damage a second.
@@ -2457,6 +2757,12 @@ impl StartMenu {
         let name_y = top + name_dy;
         c.text_fit(Weight::SemiBold, px, (r.x + r.w / 2.0, name_y), Align::Centre, &row.name, room, ink);
         let mut ty = name_y + 26.0 * s;
+        // Its mark against the planet ahead's slime, under the name, where
+        // the face moves down for it (`hand_need` counts it).
+        if let Some(m) = &row.counter {
+            counter_pill(c, m, r.x + r.w / 2.0, name_y + 23.0 * s, 12.0 * s, true, s, dim.max(0.6));
+            ty += COUNTER_LINE * s;
+        }
         let floor = r.bottom() - foot - 4.0 * s;
         if own {
             ty += stat_bars(c, bars, None, r.x + pad, ty - 12.0 * s, room, lead_b, 12.5 * s, row.tint, dim.max(0.6), floor, s) + 4.0 * s;
@@ -2522,11 +2828,23 @@ impl StartMenu {
         // The name, a badge after it, and the sentence.
         let room = (rx - right - 14.0 * s - tx).max(40.0 * s);
         let ink = with_alpha(TEXT, dim.max(0.6));
-        let nw = c.text_fit(Weight::SemiBold, 15.5 * s, (tx, r.y + 24.0 * s), Align::Left, &row.name, room, ink);
+        let mut nw = c.text_fit(Weight::SemiBold, 15.5 * s, (tx, r.y + 24.0 * s), Align::Left, &row.name, room, ink);
         if let Some(b) = row.badge {
             let bs = 14.0 * s;
             if nw + 8.0 * s + bs <= room {
                 c.icon(b, (tx + nw + 8.0 * s, r.y + 12.0 * s), bs, with_alpha(TEXT, 0.8 * dim.max(0.6)));
+                nw += 8.0 * s + bs;
+            }
+        }
+        // Its mark against the planet ahead's slime after the name, where
+        // it fits (12-16); its amber edge in any case.
+        if let Some(m) = &row.counter {
+            let px = 11.5 * s;
+            if nw + 10.0 * s + c.atlas.measure(Weight::SemiBold, px, m) + 14.0 * s <= room {
+                counter_pill(c, m, tx + nw + 10.0 * s, r.y + 23.0 * s, px, false, s, dim.max(0.6));
+            }
+            if !row.trying {
+                c.outline(r, 8.0 * s, 1.5 * s, with_alpha(WARN, 0.7 * dim.max(0.6)));
             }
         }
         // The text: the first sentence of `about`, two lines at most; in a
@@ -2640,6 +2958,10 @@ impl StartMenu {
         if row.trying {
             c.outline(r, 6.0 * s, 1.5 * s, with_alpha(ACCENT, 0.9));
             c.text(Weight::SemiBold, 11.5 * s, (r.right() - 6.0 * s, r.bottom() - 6.0 * s), Align::Right, "trying", ACCENT);
+        } else if row.counter.is_some() {
+            // What beats the planet ahead's slime (12-16): too small a tile
+            // for the words, so its amber edge alone.
+            c.outline(r, 6.0 * s, 1.5 * s, with_alpha(WARN, 0.7 * dim.max(0.6)));
         }
     }
 }

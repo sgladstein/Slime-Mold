@@ -38,6 +38,7 @@ use super::ui::{experiment_card, experiment_card_h, experiment_meter, ExpInfo, E
 
 mod shop;
 mod stars;
+pub use shop::COMPARE;
 pub use stars::{StarNode, StarView};
 
 /// One switch on the options page: its value is `choices[at]`.
@@ -319,12 +320,18 @@ pub struct ShopRow {
     /// A card on the shelf tried on (`Shop::was`): its copy in the gun or
     /// the bag, marked on its tile, which can be moved as if owned.
     pub trying: bool,
+    /// The mark an offer that beats the planet ahead's slime carries (the
+    /// planet's Beat it line, `menu::counters`): "vs the Sprawler", amber
+    /// on its tile (the store review, 12-16, mock-up 2). It
+    /// informs without ranking: it says what the offer is good against
+    /// here, not that it is better.
+    pub counter: Option<String>,
 }
 
 impl ShopRow {
     /// A row with the plain look; the game sets the rest.
     pub fn new(group: &str, area: ShopArea, icon: Icon, name: &str) -> Self {
-        ShopRow { group: group.into(), area, icon, tint: TEXT, name: name.into(), about: String::new(), price: String::new(), state: String::new(), ready: false, on: false, level: (0, 0), bars: Vec::new(), cost: 0, badge: None, cell: None, dps: None, no_room: false, stats: Vec::new(), trying: false }
+        ShopRow { group: group.into(), area, icon, tint: TEXT, name: name.into(), about: String::new(), price: String::new(), state: String::new(), ready: false, on: false, level: (0, 0), bars: Vec::new(), cost: 0, badge: None, cell: None, dps: None, no_room: false, stats: Vec::new(), trying: false, counter: None }
     }
 }
 
@@ -383,6 +390,12 @@ pub struct Shop {
     /// What beats that slime (`menu::beat_it`), a line at the foot of its
     /// block in the accent after "Beat it:".
     pub beat: Option<String>,
+    /// The planet ahead's slime and what beats it in one line, pinned at
+    /// the top of the pane while an offer is picked (the store review,
+    /// 12-16: the briefing went away once you picked a card, so the
+    /// advice was gone just when you weighed a buy). None: no counter
+    /// known (the Grudge), the range and the Endless store.
+    pub pin: Option<(String, String)>,
     /// The planet ahead's twist, if it rolled one (`run::PlanetTwist`):
     /// its name and line, a block under the slime's in ice blue.
     pub twist: Option<(String, String)>,
@@ -1181,6 +1194,9 @@ pub struct StartMenu {
     /// heading (`shelf_visit`) stays the same.
     shelves: Vec<(String, Vec<shop::Shelved>)>,
     shelf_visit: String,
+    /// The compare tab's offers (the store review's mock-up 3, 12-16), by
+    /// their shelf key, in the order put in; cleared with `shelves`.
+    compare: Vec<String>,
     /// "Give up the run" clicked once (the store review, 2026-12-16: one
     /// click beside Land ended the run): the next click on it gives up,
     /// any other click or page lets it go.
@@ -1245,7 +1261,7 @@ fn gap_x(s: f32) -> f32 {
 
 impl StartMenu {
     pub fn new(title: &str, missions: Vec<Entry>, options: Vec<Opt>, keys: Vec<(String, String)>) -> Self {
-        StartMenu { title: title.into(), missions, options, keys, page: Page::Main, edit_maps: false, planets: false, notice: None, shop: None, stars: None, star_pick: None, heat: false, landing: None, runs: Vec::new(), met: Vec::new(), notes: Vec::new(), hot_card: None, live_card: None, hot_shot: Vec::new(), live_shot: Vec::new(), hand_rows: Vec::new(), card_stills: Vec::new(), run_live: false, run_now: None, run_end: None, endless_saved: None, shop_tab: 0, picked: false, bag_sheet: 0, shelves: Vec::new(), shelf_visit: String::new(), give_up_armed: false, focus: 0, keys_from: Page::Main, hover: None, pressed: None, press_at: None, drag: None, slot_rects: Vec::new(), bag: None, hits: Vec::new(), scroll: 0.0, scroll_max: 0.0, body: None, drawn: Vec::new(), follow: false, opt_tab: 0, sheet: 0, sheets: 1, per: 1, build: None, most_off: 3, news_tab: 0, try_first: Vec::new(), binds: Vec::new(), binding: None, note: None, run_seed: String::new(), run_pick: 0 }
+        StartMenu { title: title.into(), missions, options, keys, page: Page::Main, edit_maps: false, planets: false, notice: None, shop: None, stars: None, star_pick: None, heat: false, landing: None, runs: Vec::new(), met: Vec::new(), notes: Vec::new(), hot_card: None, live_card: None, hot_shot: Vec::new(), live_shot: Vec::new(), hand_rows: Vec::new(), card_stills: Vec::new(), run_live: false, run_now: None, run_end: None, endless_saved: None, shop_tab: 0, picked: false, bag_sheet: 0, shelves: Vec::new(), shelf_visit: String::new(), compare: Vec::new(), give_up_armed: false, focus: 0, keys_from: Page::Main, hover: None, pressed: None, press_at: None, drag: None, slot_rects: Vec::new(), bag: None, hits: Vec::new(), scroll: 0.0, scroll_max: 0.0, body: None, drawn: Vec::new(), follow: false, opt_tab: 0, sheet: 0, sheets: 1, per: 1, build: None, most_off: 3, news_tab: 0, try_first: Vec::new(), binds: Vec::new(), binding: None, note: None, run_seed: String::new(), run_pick: 0 }
     }
 
     /// The option named `key`.
@@ -1674,6 +1690,17 @@ impl StartMenu {
     /// A mouse button: a click is a press and a release on the same thing.
     pub fn button(&mut self, b: Button, pressed: bool) -> Vec<StartEvent> {
         if b != Button::Left {
+            // A right click on a card, gun or turret of the shop puts it in
+            // the compare tab or takes it out (the store review, 12-16); on
+            // any other of its rows it does nothing (it went back, a step
+            // too far from a row aimed at); anywhere else it goes back, as
+            // before.
+            if b == Button::Right && pressed && self.page == Page::Shop {
+                if let Some(Hit::Buy(i)) = self.hover.and_then(|p| self.hit(p)) {
+                    self.toggle_compare(i);
+                    return Vec::new();
+                }
+            }
             if b == Button::Right && pressed && self.page != Page::Main {
                 if self.leaves_armory() {
                     return vec![StartEvent::NextLevel];
@@ -1802,6 +1829,13 @@ impl StartMenu {
             KeyCode::Tab if matches!(self.page, Page::Runs | Page::Met | Page::Notes) && self.next_record().is_some() => {
                 if let Some(p) = self.next_record() {
                     self.show(p);
+                }
+            }
+            // C on the shop's row the keyboard is on: into the compare tab
+            // or out of it (12-16).
+            KeyCode::KeyC if self.page == Page::Shop => {
+                if let Some(Hit::Buy(i)) = row {
+                    self.toggle_compare(i);
                 }
             }
             // The shop's tabs: Tab goes round, 1 to 9 pick one.
@@ -3761,7 +3795,7 @@ mod tests {
         for k in 0..n {
             add(if k < n / 2 { BAG } else { "Cards" }, ShopArea::Cards, k);
         }
-        Shop { heading: "Planet 2 next".into(), lines: vec!["1 planet freed".into()], purse: "200 points".into(), rows, slots: 4, budget: (6, 10), range: false, from_shop: false, to_range: false, turrets: false, bench: String::new(), field: false, glance: None, pane: None, dps: Some(Dps { stand: 14.0, close: Some(9.0) }), turret_base: None, stats: profile(0.5), run: None, slime: None, beat: None, twist: None, shots: Vec::new(), plain_shot: None, loadouts: Vec::new(), new_loadout: None, was: None, test: None, test_was: None, trial: None }
+        Shop { heading: "Planet 2 next".into(), lines: vec!["1 planet freed".into()], purse: "200 points".into(), rows, slots: 4, budget: (6, 10), range: false, from_shop: false, to_range: false, turrets: false, bench: String::new(), field: false, glance: None, pane: None, dps: Some(Dps { stand: 14.0, close: Some(9.0) }), turret_base: None, stats: profile(0.5), run: None, slime: None, beat: None, pin: None, twist: None, shots: Vec::new(), plain_shot: None, loadouts: Vec::new(), new_loadout: None, was: None, test: None, test_was: None, trial: None }
     }
 
     /// `shop` with `n` loadouts on its row of cards (2026-11-27), the
@@ -3853,7 +3887,7 @@ mod tests {
             rows.push(r);
         }
         let lines = vec!["Everything is free. Put cards in the gun: the squad fires them left to right, over and over.".into(), "Guns and bullets are rolled as on planet 3; the buttons along the bottom roll them again, deeper or shallower".into()];
-        Shop { heading: "The gun range".into(), lines, purse: "Free".into(), rows, slots: 6, budget: (4, 10), range: true, from_shop: false, to_range: false, turrets: false, bench: String::new(), field: false, glance: None, pane: None, dps: None, turret_base: None, stats: Vec::new(), run: None, slime: None, beat: None, twist: None, shots: Vec::new(), plain_shot: None, loadouts: Vec::new(), new_loadout: None, was: None, test: None, test_was: None, trial: None }
+        Shop { heading: "The gun range".into(), lines, purse: "Free".into(), rows, slots: 6, budget: (4, 10), range: true, from_shop: false, to_range: false, turrets: false, bench: String::new(), field: false, glance: None, pane: None, dps: None, turret_base: None, stats: Vec::new(), run: None, slime: None, beat: None, pin: None, twist: None, shots: Vec::new(), plain_shot: None, loadouts: Vec::new(), new_loadout: None, was: None, test: None, test_was: None, trial: None }
     }
 
     /// Shop B (owner's pick, 11-15 19:37Z): a click picks a row and the
@@ -3922,6 +3956,76 @@ mod tests {
     /// is no button; a reroll's fresh offers fill the places; a tab bought
     /// empty stays; the armory keeps none; the next planet's shop starts
     /// afresh.
+    /// The compare tab (the store review's mock-up 3, 12-16): a right
+    /// click on a card, gun or turret puts it in, three at most (a fourth
+    /// takes the first's place) and a second takes it out; C does the same
+    /// on the keyboard's row. The tab draws yours and each offer, each head
+    /// a button that picks it; when its last goes, the counter turns back
+    /// to the first tab; another shop starts with none.
+    #[test]
+    fn the_shop_compares_up_to_three_offers_beside_yours() {
+        let mut m = menu();
+        m.shop = Some(shop(8));
+        m.show(Page::Shop);
+        let mut c = Canvas::new((1920, 1080));
+        m.draw(&mut c);
+        let right = |m: &mut StartMenu, c: &mut Canvas, i: usize| {
+            let r = m.rect_of(Hit::Buy(i)).unwrap_or_else(|| panic!("row {i} not drawn on tab {}", m.shop_tab));
+            m.moved(Some((r.x + r.w / 2.0, r.y + r.h / 2.0)));
+            assert!(m.button(Button::Right, true).is_empty());
+            c.clear();
+            m.draw(c);
+        };
+        let compare_tab = |m: &StartMenu| m.shop_tabs().into_iter().find(|t| t.kind == shop::TabKind::Compare).map(|t| t.rows);
+        assert_eq!(compare_tab(&m), None, "no tab until something is in it");
+        // Two cards ("Cards 4", "Cards 5"), then a gun ("Guns 1").
+        right(&mut m, &mut c, 27);
+        right(&mut m, &mut c, 28);
+        assert_eq!(m.page, Page::Shop, "a right click on an offer doesn't go back");
+        assert_eq!(compare_tab(&m), Some(vec![27, 28]));
+        assert!(m.open_shop_tab_named("Guns"));
+        c.clear();
+        m.draw(&mut c);
+        right(&mut m, &mut c, 21);
+        assert_eq!(compare_tab(&m), Some(vec![27, 28, 21]));
+        // The gun in use is yours already: not put in.
+        m.moved(m.rect_of(Hit::Buy(20)).map(|r| (r.x + r.w / 2.0, r.y + r.h / 2.0)));
+        m.button(Button::Right, true);
+        assert_eq!(compare_tab(&m), Some(vec![27, 28, 21]));
+        // A fourth takes the first's place.
+        assert!(m.open_shop_tab_named("Cards"));
+        c.clear();
+        m.draw(&mut c);
+        right(&mut m, &mut c, 29);
+        assert_eq!(compare_tab(&m), Some(vec![28, 21, 29]));
+        // The tab: a head for each, which picks it.
+        assert!(m.open_shop_tab_named(COMPARE));
+        c.clear();
+        m.draw(&mut c);
+        for i in [28, 21, 29] {
+            assert!(m.rect_of(Hit::Buy(i)).is_some(), "head {i}");
+        }
+        // C on the keyboard's row takes it out; a right click on a head too.
+        m.pick_row(Hit::Buy(28));
+        m.key(KeyCode::KeyC, true);
+        assert_eq!(compare_tab(&m), Some(vec![21, 29]));
+        c.clear();
+        m.draw(&mut c);
+        right(&mut m, &mut c, 21);
+        right(&mut m, &mut c, 29);
+        assert_eq!(compare_tab(&m), None);
+        assert_eq!(m.shop_tab, 0, "the first tab, not past the end");
+        // Another shop (a new heading) starts with none.
+        right(&mut m, &mut c, 27);
+        assert_eq!(compare_tab(&m), Some(vec![27]));
+        let mut sh = shop(8);
+        sh.heading = "Planet 3 next".into();
+        m.shop = Some(sh);
+        c.clear();
+        m.draw(&mut c);
+        assert_eq!(compare_tab(&m), None);
+    }
+
     #[test]
     fn the_shops_offers_keep_their_places_when_bought() {
         let mut m = menu();
