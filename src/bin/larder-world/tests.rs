@@ -3122,8 +3122,8 @@ fn a_seed_gives_the_same_planets_and_first_shop() {
 /// you can add it to the gun as if you own it to see how it changes the
 /// DPS"): picking a card on the shelf shows it in the gun, the run itself
 /// unchanged; a move of it is made on the copy; buying it keeps it where
-/// it sits and pays; picking anything else takes it out again, and the
-/// player's own moves made meanwhile stay.
+/// it sits and pays; Put back takes it out again (another tab keeps it,
+/// 12-16), and the player's own moves made meanwhile stay.
 #[test]
 fn a_card_picked_on_the_shelf_is_tried_on_and_only_bought_kept() {
     use slime_mould::mould::run::{card_price, Pick};
@@ -3154,10 +3154,14 @@ fn a_card_picked_on_the_shelf_is_tried_on_and_only_bought_kept() {
     app.menu_event(StartEvent::Buy(wide)).unwrap();
     assert_eq!(app.run.as_ref(), Some(&before));
     assert!(!app.trial_run().unwrap().cards.iter().any(|o| o.0 == rounds::Card::Wide && o.1));
-    // Picking another tab ends it: the card goes, the move stays.
+    // Another tab keeps it (the store review, 12-16); Put back ends it:
+    // the card goes, the move stays.
     let m = app.menu.as_mut().unwrap();
     assert!(m.open_shop_tab_named("Guns"));
     app.sync_trial();
+    assert!(app.trial_run().is_some(), "a tab change keeps the trial");
+    let shelf = app.trial_run().unwrap().shop().iter().position(|r| r.pick == Pick::Offer(0)).unwrap();
+    app.menu_event(StartEvent::PutBack(shelf)).unwrap();
     assert!(app.trial_run().is_none());
     let r = app.run.as_ref().unwrap();
     assert_eq!((r.points, r.offers.len(), r.cards.len()), (before.points, before.offers.len(), 2));

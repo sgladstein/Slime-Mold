@@ -1033,6 +1033,8 @@ enum Hit {
     BuyAll,
     /// The pane's Put back for shop row `i`, a card on trial.
     PutBack(usize),
+    /// The tab row's "N on trial" (12-16): the cards on trial shown.
+    Trying,
     /// The shop's tab `k`.
     ShopTab(usize),
     /// The bag's cards a page back or on (a bag fuller than its row).
@@ -1545,6 +1547,7 @@ impl StartMenu {
             }
             Hit::BuyAll => return Some(StartEvent::BuyAll),
             Hit::PutBack(i) => return Some(StartEvent::PutBack(i)),
+            Hit::Trying => self.show_trying(),
             Hit::ShopTab(k) => self.open_shop_tab(k),
             Hit::BagFlip(by) => self.bag_sheet = (self.bag_sheet as isize + by).max(0) as usize,
             Hit::Slot(_) => {}
@@ -1750,6 +1753,10 @@ impl StartMenu {
                     // had often scrolled away).
                     Hit::Buy(_) if self.page == Page::Shop => {
                         self.pick_row(h);
+                        return Vec::new();
+                    }
+                    Hit::Trying => {
+                        self.show_trying();
                         return Vec::new();
                     }
                     h => h,
@@ -3956,6 +3963,36 @@ mod tests {
     /// is no button; a reroll's fresh offers fill the places; a tab bought
     /// empty stays; the armory keeps none; the next planet's shop starts
     /// afresh.
+    /// Cards on trial (the store review, 12-16): a pill after the tabs
+    /// says how many, whichever tab is open, and a click on it opens the
+    /// tab holding the last one and picks it, so Buy all and Put back are
+    /// up.
+    #[test]
+    fn the_shops_trial_pill_finds_the_cards_on_trial() {
+        let mut m = menu();
+        let mut sh = shop(8);
+        // "Cards 5" (row 28) on the shelf and its copy in the gun.
+        sh.rows[28].trying = true;
+        sh.rows[24].trying = true;
+        sh.trial = Some(TrialBuy { count: 1, price: "105".into(), ready: true });
+        m.shop = Some(sh);
+        m.show(Page::Shop);
+        assert!(m.open_shop_tab_named("Guns"));
+        let mut c = Canvas::new((1920, 1080));
+        m.draw(&mut c);
+        let pill = m.rect_of(Hit::Trying).expect("the pill on the Guns tab");
+        m.moved(Some((pill.x + pill.w / 2.0, pill.y + pill.h / 2.0)));
+        m.button(Button::Left, true);
+        m.button(Button::Left, false);
+        assert_eq!(m.shop_tabs()[m.shop_tab].name, "Cards");
+        assert_eq!(m.picked_row(), Some(28));
+        // None on trial: no pill.
+        m.shop.as_mut().unwrap().trial = None;
+        c.clear();
+        m.draw(&mut c);
+        assert!(m.rect_of(Hit::Trying).is_none());
+    }
+
     /// The compare tab (the store review's mock-up 3, 12-16): a right
     /// click on a card, gun or turret puts it in, three at most (a fourth
     /// takes the first's place) and a second takes it out; C does the same

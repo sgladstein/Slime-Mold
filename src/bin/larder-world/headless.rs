@@ -299,7 +299,7 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
             }
         }
         if let Some(name) = extra.next() {
-            if name.starts_with("buy:") || name.starts_with("cmp:") {
+            if name.starts_with("buy:") || name.starts_with("cmp:") || name.starts_with("tab:") {
                 more_picks.push(name.into());
             } else if !m.pick_named(name) {
                 return Err(format!("menu=...@{name}: no such row on the tab"));
@@ -322,6 +322,15 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
             // the film shows the place it leaves.
             // (Straight on the run, not through `menu_event`, whose shop
             // turns to the star map while the film's route still forks.)
+            // `@tab:NAME` (12-16): that tab opened after the picks before
+            // it (the cards on trial stay on).
+            if let Some(n) = name.strip_prefix("tab:") {
+                if !app.menu.as_mut().is_some_and(|m| m.open_shop_tab_named(n)) {
+                    return Err(format!("menu=...@tab:{n}: no such shop tab"));
+                }
+                app.sync_trial();
+                continue;
+            }
             // `@cmp:NAME` (12-16): that offer put in the compare tab, which
             // then shows.
             if let Some(n) = name.strip_prefix("cmp:") {

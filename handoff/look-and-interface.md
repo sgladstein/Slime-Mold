@@ -54,10 +54,15 @@ Item 2 built: the compare tab (`TabKind::Compare`, `COMPARE`,
 in use), three at most, cleared with a new heading; a right click on any
 shop row no longer goes back. A tab, not the mock-up's tray: the hand
 needs the counter's height at 1080. Film word `@cmp:NAME` (opens the tab).
-Next, in the order told to Scott: trials that survive a tab change
-(ghosts, test-fight bars), tabs by what you buy (Owned drawer, Upgrades
-grouped), bigger card art (frame cost on the 1070); then the armory and
-Endless store.
+Item 3 built: trials survive a tab change (`App::sync_trial` only adds;
+the trial ends at Buy, Put back or another buy or move, `trial_event`),
+the "N on trial" pill after the tabs (`Hit::Trying`, `show_trying`), a
+tried card's gun or bag copy drawn as a ghost (`card_tile`, `dashed`), and
+the pane's test fight as now / with-it bars scaled by `TestRow::rate`.
+Film word `@tab:NAME` opens a tab after the picks.
+Next, in the order told to Scott: tabs by what you buy (Owned drawer,
+Upgrades grouped), bigger card art (frame cost on the 1070); then the
+armory and Endless store.
 
 **One light, contact shadow, soft rock as rock (12-12, same thread, part
 two).** `terrain_top` takes the planet's grade (`TER_GRADE` 0.6), its slope

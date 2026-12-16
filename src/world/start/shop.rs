@@ -443,6 +443,26 @@ fn counter_pill(c: &mut Canvas, text: &str, x: f32, base: f32, px: f32, centre: 
     w
 }
 
+/// A dashed edge round `r` (a tried card's ghost, 12-16): dashes `dash`
+/// long, `gap` apart, `w` thick, along each side short of the corners.
+fn dashed(c: &mut Canvas, r: Rect, dash: f32, gap: f32, w: f32, colour: Rgba) {
+    let inset = 5.0 * w;
+    let mut x = r.x + inset;
+    while x < r.right() - inset {
+        let l = dash.min(r.right() - inset - x);
+        c.rrect(Rect::new(x, r.y, l, w), 0.0, colour);
+        c.rrect(Rect::new(x, r.bottom() - w, l, w), 0.0, colour);
+        x += dash + gap;
+    }
+    let mut y = r.y + inset;
+    while y < r.bottom() - inset {
+        let l = dash.min(r.bottom() - inset - y);
+        c.rrect(Rect::new(r.x, y, w, l), 0.0, colour);
+        c.rrect(Rect::new(r.right() - w, y, w, l), 0.0, colour);
+        y += dash + gap;
+    }
+}
+
 /// The room a hand card's counter mark takes under its name (`hand_card`,
 /// `hand_need`), at the plain size.
 const COUNTER_LINE: f32 = 22.0;
@@ -817,6 +837,21 @@ impl StartMenu {
             self.compare.push(key);
         }
         true
+    }
+
+    /// The cards on trial shown (the tab row's "N on trial", 12-16): the
+    /// tab that holds the shelf's copy of the last one, that one picked,
+    /// so its pane, with Buy all and Put back, is up.
+    pub(super) fn show_trying(&mut self) {
+        let Some(shop) = &self.shop else { return };
+        let Some(i) = shop.rows.iter().rposition(|r| r.trying && r.area == ShopArea::Cards && !r.on && r.group != BAG) else { return };
+        let tabs = self.shop_tabs();
+        if let Some(k) = tabs.iter().position(|t| t.kind != TabKind::Compare && t.rows.contains(&i)) {
+            if k != self.shop_tab {
+                self.open_shop_tab(k);
+            }
+            self.pick_row(Hit::Buy(i));
+        }
     }
 
     /// Puts the shop's offer named `name` in the compare tab, or takes it
@@ -1431,6 +1466,19 @@ impl StartMenu {
             }
             self.hits.push((r, Hit::ShopTab(k)));
             tx = r.right() + 6.0 * s;
+        }
+        // The cards on trial, whichever tab is open (12-16: a tab change
+        // keeps them now): a pill after the tabs that shows them.
+        if let Some(t) = shop.trial.as_ref().filter(|t| t.count > 0) {
+            let say = format!("{} on trial", t.count);
+            let pw = c.atlas.measure(Weight::SemiBold, 13.0 * s, &say) + 26.0 * s;
+            if tx + 6.0 * s + pw <= x + lw {
+                let r = Rect::new(tx + 6.0 * s, ty + 3.0 * s, pw, th - 6.0 * s);
+                c.rrect(r, r.h / 2.0, with_alpha(ACCENT, if hot(r) { 0.22 } else { 0.12 }));
+                c.outline(r, r.h / 2.0, 1.5 * s, with_alpha(ACCENT, 0.85));
+                c.text(Weight::SemiBold, 13.0 * s, (r.x + r.w / 2.0, r.y + r.h / 2.0 + 4.5 * s), Align::Centre, &say, ACCENT);
+                self.hits.push((r, Hit::Trying));
+            }
         }
 
         // The counter: the tab's things.
@@ -2474,15 +2522,32 @@ impl StartMenu {
         // a box, green where both ends of its kills a second are better.
         // (The fight is of the gun the slots show: with every card on
         // trial, so with two or more it says "with all".)
+        // As two bars a box (the store review, 12-16: it was a sentence),
+        // now in grey and with it in the test's colour, the longer the
+        // better: kills a second (`TestRow::rate`, a box cleared counting
+        // its time), what colours it. (Kills alone drew a box cleared in
+        // 7 s level with one not cleared at all.)
         if let (Some(then), Some(now), true) = (&shop.test, &shop.test_was, row.area == ShopArea::Cards) {
             let with = set.map_or("with it".to_string(), |n| format!("with all {n}"));
             for (a, b) in now.rows.iter().zip(&then.rows) {
-                if now.failed || then.failed || y + 20.0 * s > limit {
+                if now.failed || then.failed || y + 58.0 * s > limit {
                     break;
                 }
-                let t = format!("Test, {}  {} now  \u{b7}  {} {with}", b.name.to_lowercase(), result_text(a, true), result_text(b, true));
-                c.text_fit(Weight::Medium, 13.0 * s, (r.x + p, y + 12.0 * s), Align::Left, &t, iw, test_ink(a, b));
-                y += 19.0 * s;
+                c.text(Weight::SemiBold, 12.5 * s, (r.x + p, y + 12.0 * s), Align::Left, &format!("TEST, {}", b.name.to_uppercase()), MUTED);
+                y += 18.0 * s;
+                let score = |t: &TestRow| (t.rate.0 + t.rate.1) / 2.0;
+                let most = score(a).max(score(b)).max(1e-6);
+                let lw = c.atlas.measure(Weight::Medium, 12.5 * s, &with).max(c.atlas.measure(Weight::Medium, 12.5 * s, "now")) + 10.0 * s;
+                for (t, who, ink) in [(a, "now", [150, 162, 176, 255]), (b, with.as_str(), test_ink(a, b))] {
+                    let words = result_text(t, true);
+                    let ww = c.atlas.measure(Weight::Medium, 12.5 * s, &words) + 10.0 * s;
+                    c.text(Weight::Medium, 12.5 * s, (r.x + p, y + 11.0 * s), Align::Left, who, MUTED);
+                    let track = Rect::new(r.x + p + lw, y + 4.0 * s, (iw - lw - ww).max(20.0 * s), 7.0 * s);
+                    c.bar(track, if t.tries == 0 { 0.0 } else { score(t) / most }, ink, [255, 255, 255, 22]);
+                    c.text(Weight::Medium, 12.5 * s, (r.x + p + iw, y + 11.0 * s), Align::Right, &words, if t.tries == 0 { FAINT } else { TEXT });
+                    y += 17.0 * s;
+                }
+                y += 4.0 * s;
             }
         }
         // A look under the pointer: the button belongs to the picked
@@ -2897,7 +2962,18 @@ impl StartMenu {
     fn card_tile(&self, row: &ShopRow, r: Rect, hot: bool, focused: bool, slot: Option<usize>, named: bool, c: &mut Canvas, s: f32) {
         // (The gun's own row says which are in it: no edge of their own,
         // which read as all picked.)
-        self.face(r, row.ready || row.on, false, hot, focused, c, s);
+        // A tried card's copy in the gun or the bag is a ghost (12-16, the
+        // store review: it looked owned but for a small word): a dimmer
+        // face and a dashed edge, borrowed until bought.
+        let ghost = row.trying && named && (row.on || row.group == BAG);
+        if ghost {
+            c.panel(r, 8.0 * s, [24, 34, 46, 170], [18, 25, 34, 170], 0.0, [0, 0, 0, 0]);
+            if focused {
+                c.outline(r.inset(-2.0 * s), 10.0 * s, 1.5 * s, ACCENT);
+            }
+        } else {
+            self.face(r, row.ready || row.on, false, hot, focused, c, s);
+        }
         let dim = if row.ready || row.on { 1.0 } else { 0.45 };
         c.rrect(Rect::new(r.x + 5.0 * s, r.y + 3.0 * s, r.w - 10.0 * s, 3.0 * s), 1.5 * s, with_alpha(row.tint, 0.9 * dim));
         let d = 5.0 * s;
@@ -2955,7 +3031,10 @@ impl StartMenu {
         }
         // A card on the shelf tried on (`ShopRow::trying`): its copy here
         // edged and tagged, so it reads as not yet yours.
-        if row.trying {
+        if ghost {
+            dashed(c, r, 6.0 * s, 4.0 * s, 1.5 * s, with_alpha(ACCENT, 0.9));
+            c.text(Weight::SemiBold, 11.5 * s, (r.right() - 6.0 * s, r.bottom() - 6.0 * s), Align::Right, "on trial", ACCENT);
+        } else if row.trying {
             c.outline(r, 6.0 * s, 1.5 * s, with_alpha(ACCENT, 0.9));
             c.text(Weight::SemiBold, 11.5 * s, (r.right() - 6.0 * s, r.bottom() - 6.0 * s), Align::Right, "trying", ACCENT);
         } else if row.counter.is_some() {

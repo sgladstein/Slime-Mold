@@ -2039,22 +2039,22 @@ impl App {
     }
 
     /// The cards tried on follow the shop's pick (`Trial`): a card on the
-    /// shelf picked joins the trial, one of the gun's or the bag's keeps
-    /// it (it is being moved), anything else ends it. Called after every
-    /// input to the menu, and by the pictures after their pick.
+    /// shelf picked joins the trial; anything else picked, or nothing (an
+    /// other tab, Esc), keeps it (the store review, 12-16: a tab change
+    /// ended the trial, so a gun could not be looked at with the cards on
+    /// trial in it). It ends at Buy, Put back, or any other buy or move
+    /// (`trial_event`). Called after every input to the menu, and by the
+    /// pictures after their pick.
     pub(super) fn sync_trial(&mut self) {
         let i = self.menu.as_ref().and_then(|m| m.picked_row());
         let pick = i.and_then(|i| self.shown_run().and_then(|r| r.shop().get(i).map(|row| row.pick)));
         match pick {
-            Some(Pick::Card(_)) if self.trial.is_some() => return,
-            Some(Pick::Offer(k)) if self.trial.as_ref().is_some_and(|t| t.has(k)) => return,
-            Some(Pick::Offer(k)) => {
+            Some(Pick::Offer(k)) if !self.trial.as_ref().is_some_and(|t| t.has(k)) => {
                 if !self.add_trial(k, None) {
                     return;
                 }
             }
-            _ if self.trial.is_none() => return,
-            _ => self.end_trial(),
+            _ => return,
         }
         // The shop page drawn again as it stands (not `show_shop`, which
         // may turn to the star map), and the run saved: ending a trial
@@ -2287,8 +2287,7 @@ impl App {
     /// After a trial's event: its notice, the shop drawn again. After a
     /// buy or a Put back (`refocus`) the pick goes to the last card still
     /// on trial, or to nothing when none is: the shelf's numbers moved
-    /// under it, and left there it would try another card on, or, picking
-    /// nothing, end the trial of those left.
+    /// under it, and left there it would try another card on.
     fn trial_done(&mut self, note: Option<String>, refocus: bool) -> Option<StartEvent> {
         if let (Some(n), Some(m)) = (note, self.menu.as_mut()) {
             m.notice = Some(n);

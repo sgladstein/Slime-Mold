@@ -971,7 +971,11 @@ top of the pane while anything is picked (`Shop::pin`). The second: a
 Compare tab (right click or C on a card, gun or turret, three at most):
 your gun and each offer in columns, the estimate, the gun's numbers, the
 budget and the price in the same units, each gap to yours a plain grey
-number, not green or red, so it compares without choosing for you.
+number, not green or red, so it compares without choosing for you. The
+third: cards on trial stay on through a tab change (they end at Buy, Put
+back, or another buy or move), with an "N on trial" pill by the tabs that
+leads back to them, their gun copies drawn as dashed ghosts, and the test
+fight as bars of kills a second, now and with them.
 
 ## Fireproof
 
