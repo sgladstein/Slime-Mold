@@ -56,7 +56,11 @@ and never resolves itself. It pulls work from the top of this list:
    Its timed waves are off since 12-16 (`("wave", 0.0)` in `SWARMER_RULES`;
    lab #1387, steps 5-6 x 24 maps: 80 fell against 76, maps lost 2 against 1).
    Scripted attacks left: the Sporer's and the Dozer's raids, the timed
-   waves on steps 3-4 (Trunk) and 7-8, 10-12, and every slime's last stand. The tell is Look's front glow
+   waves on steps 3-4 (Trunk) and 7-8, 10-12, and every slime's last stand.
+   The Trunk keeps its timed waves (12-16, lab #1390, 300 s a map, today vs
+   `wave=0`): step 3 x 16 maps 70 against 63 fell (12 maps the same game:
+   they rarely fire there), step 4 x 8 maps 53 against 85 (seed 4: 0 against
+   19), maps lost 1 against 3 together. Out of the land band on step 4. The tell is Look's front glow
    (lunging walkers stream pink across the map); its counter is a kill
    zone (turrets, walls), today's buys. Arms on steps 5-6 strip the plan's
    opening look-ahead (#1316): it costs minutes a game second on runners.
