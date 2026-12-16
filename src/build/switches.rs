@@ -408,7 +408,7 @@ pub const SWITCHES: &[Switch] = &[
         default: "off",
         lane: Lane::Squad,
         since: "2026-12-15",
-        sees: "On: the fight before 12-15, shots pass through friends and a soldier's neighbours don't shield it, so a tight blob wins every fight. Off (the game): soldiers don't shoot through each other (they re-aim past or wait), and each neighbour close by cuts the slime's bite on a soldier by 10%",
+        sees: "On: the fight before 12-15, shots pass through friends and a soldier's neighbours don't shield it, so a tight blob wins every fight. Off (the game): soldiers don't shoot through each other (they re-aim past or wait), and the slime bites a soldier 10% less for each neighbour close by past four, 10% more for each short of four",
         why_off: "The owner's ask (12-10 21:57Z) to playtest the formation rules for fun; off is the rules, the old fight kept to compare in play",
     },
 ];

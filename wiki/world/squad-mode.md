@@ -239,8 +239,10 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   kneels); it re-aims at the nearest slime a squad mate sees that it can
   hit past every friend, no farther than the shot it gave up, or waits
   (`Game::line_of_fire`); a volley's member waits. *Shoulder to shoulder*:
-  each soldier within 3.5 cells cuts the slime's bite on a neighbour by
-  10%, to 40% at least (`Game::guard_share`). In the 12-03 gun range
+  each soldier within 3.5 cells past four cuts the slime's bite on a
+  neighbour by 10%, to 40% at least, and each short of four adds 10%, to
+  130% (`Game::guard_share`; the pivot is the bite retuned, after the
+  run bot won steps 1-3 9 of 9 to main's 6 with cuts only). In the 12-03 gun range
   prototype a tight line facing slime from one side kept 7.2 of 12 to the
   tight blob's 2.8, and a tight ring kept the most when surrounded
   ([report](../../Reports/formations-in-a-fight-2026-12-03/README.md)).

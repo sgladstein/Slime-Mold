@@ -14,9 +14,10 @@
 //!    no farther than the shot it gave up. A line fires with every gun; a
 //!    blob's inner rows wait for a gap or a flank.
 //! 2. **Shoulder to shoulder** (`guard`): each other soldier within
-//!    `guard_r` dish cells cuts the slime's bite on a soldier by `guard`,
-//!    multiplied, to no less than `guard_least` of it. Huddled soldiers
-//!    hold; a lone one is eaten.
+//!    `guard_r` dish cells past `guard_pivot` cuts the slime's bite on a
+//!    soldier by `guard`, multiplied, to no less than `guard_least` of it;
+//!    each one short of the pivot adds as much, to `guard_most`. Huddled
+//!    soldiers hold; a lone one is eaten.
 //!
 //! Prototyped in the gun range box (12-03, 6 paired seeds a cell): both
 //! together, a tight line kept 7.2 of 12 against slime from one side (the
@@ -51,6 +52,14 @@ pub struct FormRules {
     pub guard_r: f32,
     /// The least share of a bite left however many stand near.
     pub guard_least: f32,
+    /// The neighbours at which a soldier takes the whole bite: fewer and
+    /// it takes more, to `guard_most`, more and it takes less. The
+    /// slime's bite retuned to match (Scott's card): at 0, every
+    /// neighbour only cut the bite, and the run bot's blobs won 9 of 9
+    /// steps 1-3 to main's 6 (sweep 49670437386 against 49669719669).
+    pub guard_pivot: f32,
+    /// The most share of a bite a lone soldier takes.
+    pub guard_most: f32,
 }
 
 impl Default for FormRules {
@@ -58,7 +67,7 @@ impl Default for FormRules {
     /// to 40% at least; friends nearer than 3 cells never block, others
     /// within 0.7 of the line do.
     fn default() -> FormRules {
-        FormRules { block: 1.0, block_near: 3.0, block_w: 0.7, guard: 0.1, guard_r: 3.5, guard_least: 0.4 }
+        FormRules { block: 1.0, block_near: 3.0, block_w: 0.7, guard: 0.1, guard_r: 3.5, guard_least: 0.4, guard_pivot: 4.0, guard_most: 1.3 }
     }
 }
 
@@ -72,6 +81,8 @@ impl FormRules {
             "guard" => &mut self.guard,
             "guard_r" => &mut self.guard_r,
             "guard_least" => &mut self.guard_least,
+            "guard_pivot" => &mut self.guard_pivot,
+            "guard_most" => &mut self.guard_most,
             _ => return None,
         })
     }
@@ -154,7 +165,8 @@ impl<W: World> Game<W> {
         let r = f.guard_r * self.s();
         let s = &self.soldiers[k];
         let n = self.soldiers.iter().enumerate().filter(|&(j, o)| j != k && o.alive && (o.x - s.x).hypot(o.y - s.y) <= r).count();
-        (1.0 - f.guard).max(0.0).powi(n.min(64) as i32).max(f.guard_least)
+        let keep = (1.0 - f.guard).max(0.01);
+        (keep.powf(n.min(64) as f32 - f.guard_pivot)).clamp(f.guard_least, f.guard_most.max(f.guard_least))
     }
 }
 
@@ -230,11 +242,14 @@ mod tests {
     #[test]
     fn neighbours_cut_the_bite_to_a_floor() {
         let g = stand(1, &[]);
-        assert_eq!(g.guard_share(0), 1.0, "a lone soldier takes the whole bite");
-        let g = stand(4, &[(2.5, 0.0), (0.0, 2.5), (-2.5, 0.0)]);
-        assert!((g.guard_share(0) - 0.9f32.powi(3)).abs() < 1e-5, "three neighbours: {}", g.guard_share(0));
-        let g = stand(4, &[(2.5, 0.0), (0.0, 2.5), (-5.0, 0.0)]);
-        assert!((g.guard_share(0) - 0.81).abs() < 1e-5, "one past 3.5 cells does not count");
+        assert_eq!(g.guard_share(0), g.rules.form.guard_most, "a lone soldier takes the most");
+        let four = [(2.5, 0.0), (0.0, 2.5), (-2.5, 0.0), (0.0, -2.5)];
+        let g = stand(5, &four);
+        assert!((g.guard_share(0) - 1.0).abs() < 1e-5, "four neighbours, the whole bite: {}", g.guard_share(0));
+        let g = stand(6, &[four[0], four[1], four[2], four[3], (2.0, 2.0)]);
+        assert!((g.guard_share(0) - 0.9).abs() < 1e-5, "five: {}", g.guard_share(0));
+        let g = stand(5, &[four[0], four[1], four[2], (-5.0, 0.0)]);
+        assert!((g.guard_share(0) - 1.0 / 0.9).abs() < 1e-4, "one past 3.5 cells does not count: {}", g.guard_share(0));
         let ring: Vec<(f32, f32)> = (0..16).map(|i| (i as f32 * 0.4).sin_cos()).map(|(s, c)| (3.0 * c, 3.0 * s)).collect();
         let g = stand(17, &ring);
         assert_eq!(g.guard_share(0), g.rules.form.guard_least, "never under the floor");
