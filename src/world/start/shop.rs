@@ -849,9 +849,11 @@ impl StartMenu {
                 ShopArea::Cards if r.on || r.group == BAG => {}
                 ShopArea::Cards => put(&mut cards, TabKind::Cards, &r.group, i),
                 ShopArea::Guns => put(&mut guns, TabKind::Guns, "Guns", i),
-                // In a run under the guns (2026-11-28); the gun range's
-                // armory, with eight guns already, gives them a tab.
-                ShopArea::Turrets => put(&mut guns, TabKind::Guns, if shop.range { "Turrets" } else { "Guns" }, i),
+                // Under the guns (2026-11-28, the owner, 05:49Z: "it should
+                // be in the gun section"); the gun range's armory too since
+                // the store review (12-16: one layout on every page), where
+                // they had a tab of their own beside eight guns.
+                ShopArea::Turrets => put(&mut guns, TabKind::Guns, "Guns", i),
                 ShopArea::Upgrades if r.group.is_empty() => {}
                 ShopArea::Upgrades => put(&mut tiles, TabKind::Tiles, &r.group, i),
             }
@@ -2493,7 +2495,13 @@ impl StartMenu {
             // How to buy, whole: the map takes only the room left over it
             // (the store review, 12-16: the map left it two lines and a
             // half, cut at "...; drag").
-            let how = if shop.range { "Pick a gun, a bullet or a card to see it here. Drag a card onto a slot of the gun; the squad fires them left to right. Right-click any to compare it." } else { "Pick a card to try it in the gun, free, beside any others you try; drag it onto a slot to try it there. Then Buy it, or Buy all. Right-click a card, gun or turret to compare it." };
+            let how = if shop.range {
+                "Pick a gun, a bullet or a card to see it here. Drag a card onto a slot of the gun; the squad fires them left to right. Right-click any to compare it."
+            } else if shop.pick_one {
+                "Pick a card to try it in the gun; drag it onto a slot to try it there. Take one of the three, free: the other two go. Right-click a card to compare it."
+            } else {
+                "Pick a card to try it in the gun, free, beside any others you try; drag it onto a slot to try it there. Then Buy it, or Buy all. Right-click a card, gun or turret to compare it."
+            };
             let how_h = c.wrap(Weight::Medium, 13.5 * s, iw, how).len() as f32 * 19.0 * s + 8.0 * s;
             if let Some(gl) = shop.glance.as_ref().filter(|g| g.w > 0 && g.h > 0) {
                 // (Less the map's own gap, key line and gap under it,
@@ -2518,7 +2526,7 @@ impl StartMenu {
         let shelf_trial = row.trying && row.area == ShopArea::Cards && !row.on && row.group != BAG;
         let gun_trial = row.trying && row.area == ShopArea::Cards && row.on;
         let bag_trial = row.trying && row.area == ShopArea::Cards && !row.on && row.group == BAG;
-        let all = shop.trial.as_ref().filter(|t| t.count >= 2 && row.trying);
+        let all = shop.trial.as_ref().filter(|t| t.count >= 2 && row.trying && !shop.pick_one);
         let all_btn = all.map(|_| Rect::new(btn.x, btn.y - 52.0 * s, iw, 44.0 * s));
         let limit = all_btn.unwrap_or(btn).y - 12.0 * s;
         // The planet ahead's slime and what beats it, pinned over whatever

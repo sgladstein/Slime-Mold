@@ -404,8 +404,12 @@ pub struct Shop {
     /// the top of the pane while an offer is picked (the store review,
     /// 12-16: the briefing went away once you picked a card, so the
     /// advice was gone just when you weighed a buy). None: no counter
-    /// known (the Grudge), the range and the Endless store.
+    /// known (the Grudge), the range, and the loadout panel on a planet.
     pub pin: Option<(String, String)>,
+    /// The endless mode's pick of three between waves (`run::Sale::Pick`):
+    /// one card is taken, free, and the others go, so the pane offers no
+    /// "Take all" and its how-to says so (the store review, 12-16).
+    pub pick_one: bool,
     /// The planet ahead's twist, if it rolled one (`run::PlanetTwist`):
     /// its name and line, a block under the slime's in ice blue.
     pub twist: Option<(String, String)>,
@@ -3809,7 +3813,7 @@ mod tests {
         for k in 0..n {
             add(if k < n / 2 { BAG } else { "Cards" }, ShopArea::Cards, k);
         }
-        Shop { heading: "Planet 2 next".into(), lines: vec!["1 planet freed".into()], purse: "200 points".into(), rows, slots: 4, budget: (6, 10), range: false, from_shop: false, to_range: false, turrets: false, bench: String::new(), field: false, glance: None, pane: None, dps: Some(Dps { stand: 14.0, close: Some(9.0) }), turret_base: None, stats: profile(0.5), run: None, slime: None, beat: None, pin: None, twist: None, shots: Vec::new(), plain_shot: None, loadouts: Vec::new(), new_loadout: None, was: None, test: None, test_was: None, trial: None }
+        Shop { heading: "Planet 2 next".into(), lines: vec!["1 planet freed".into()], purse: "200 points".into(), rows, slots: 4, budget: (6, 10), range: false, from_shop: false, to_range: false, turrets: false, bench: String::new(), field: false, glance: None, pane: None, dps: Some(Dps { stand: 14.0, close: Some(9.0) }), turret_base: None, stats: profile(0.5), run: None, slime: None, beat: None, pin: None, pick_one: false, twist: None, shots: Vec::new(), plain_shot: None, loadouts: Vec::new(), new_loadout: None, was: None, test: None, test_was: None, trial: None }
     }
 
     /// `shop` with `n` loadouts on its row of cards (2026-11-27), the
@@ -3901,7 +3905,7 @@ mod tests {
             rows.push(r);
         }
         let lines = vec!["Everything is free. Put cards in the gun: the squad fires them left to right, over and over.".into(), "Guns and bullets are rolled as on planet 3; the buttons along the bottom roll them again, deeper or shallower".into()];
-        Shop { heading: "The gun range".into(), lines, purse: "Free".into(), rows, slots: 6, budget: (4, 10), range: true, from_shop: false, to_range: false, turrets: false, bench: String::new(), field: false, glance: None, pane: None, dps: None, turret_base: None, stats: Vec::new(), run: None, slime: None, beat: None, pin: None, twist: None, shots: Vec::new(), plain_shot: None, loadouts: Vec::new(), new_loadout: None, was: None, test: None, test_was: None, trial: None }
+        Shop { heading: "The gun range".into(), lines, purse: "Free".into(), rows, slots: 6, budget: (4, 10), range: true, from_shop: false, to_range: false, turrets: false, bench: String::new(), field: false, glance: None, pane: None, dps: None, turret_base: None, stats: Vec::new(), run: None, slime: None, beat: None, pin: None, pick_one: false, twist: None, shots: Vec::new(), plain_shot: None, loadouts: Vec::new(), new_loadout: None, was: None, test: None, test_was: None, trial: None }
     }
 
     /// Shop B (owner's pick, 11-15 19:37Z): a click picks a row and the

@@ -997,7 +997,15 @@ faces (he leaned to removing it, 22:19Z): a card always shows its icon,
 and the card picked plays its dish, the planet ahead's slime with a squad
 firing it, larger in the pane ("At work on the planet ahead"). On the
 card the dish took the icon's place under the cursor and a still of it
-after, so a hand mixed icons and pictures.
+after, so a hand mixed icons and pictures. Then the other two shops: the
+gun range's armory keeps its turrets under its guns, as the run's shop
+does (its own turret heads their table; it sat among the guns, read
+against the rifle), and its card tabs say the cards' own words, Next
+bullet and Always ("Cards for the next bullet", "Cards for every bullet"
+before). The Endless store marks what beats the next wave's slime and
+pins its line as the shop between planets does, and its pick of three
+says "take one of the three, free" with no "Take all" (one only can be
+taken).
 
 ## Fireproof
 

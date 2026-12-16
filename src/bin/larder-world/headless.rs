@@ -111,6 +111,9 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
             // mode's shop between waves on the loadout panel, the pick of
             // three and the whole store, 200 points in.
             if wave {
+                // As the endless mode's own run (`Run::endless`): its
+                // heading and the next wave's pane, not a planet's (12-16).
+                r.endless = true;
                 r.field = true;
                 r.field_squad = Some((0, 0));
                 r.endless_sale(flag == "shop-store", 200, if flag == "shop-store" { 5 } else { 3 });

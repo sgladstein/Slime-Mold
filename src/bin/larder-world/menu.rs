@@ -572,6 +572,9 @@ pub(super) fn shop_of(r: &Run) -> Shop {
                 // under the guns; owned ones on the Owned tab.
                 _ if !r.range && matches!(row.pick, Pick::CarryTurret(_)) => (OWNED.to_string(), ShopArea::Turrets),
                 _ if matches!(row.pick, Pick::Turret(_)) => ("Guns".to_string(), ShopArea::Turrets),
+                // The armory's own turret heads its turrets' table (12-16:
+                // it sat in the guns', its numbers against the rifle's).
+                _ if r.range && matches!(row.pick, Pick::CarryTurret(_)) => ("Guns".to_string(), ShopArea::Turrets),
                 _ if !r.range && matches!(row.pick, Pick::CarryBody(_)) => (OWNED.to_string(), ShopArea::Upgrades),
                 Group::Cards if r.range => (range_shelf(&row).to_string(), ShopArea::Cards),
                 // "Upgrades" (the store review, 12-16): "Squad" held the
@@ -598,7 +601,7 @@ pub(super) fn shop_of(r: &Run) -> Shop {
                 s.dps = Some(slime_mould::mould::dps::turret_pair(&t, &cards, &rules, &rr, r.depth));
             }
             s.stats = after.map_or(Vec::new(), |a| profile_bars(&a.0));
-            if !r.range && !r.endless && !r.field && counters(l.tier, row.face, row.pick) {
+            if !r.range && (r.endless || !r.field) && counters(l.tier, row.face, row.pick) {
                 s.counter = Some(format!("vs the {}", draw::capital(l.tier.name())));
             }
             match row.face {
@@ -740,7 +743,10 @@ pub(super) fn shop_of(r: &Run) -> Shop {
         run: (!r.range && !r.endless).then(|| run_view(r)),
         slime: (!r.range && !does.is_empty()).then(|| (title_case(l.tier.name()), does.to_string())),
         beat: beat_it(l.tier).filter(|_| !r.range).map(str::to_string),
-        pin: (!r.range && !r.endless && !r.field).then(|| pin_of(l.tier).map(|p| (title_case(l.tier.name()), p))).flatten(),
+        // The Endless store too (12-16: one shop on every page; its slime
+        // is the next wave's), not the loadout panel on a planet.
+        pin: (!r.range && (r.endless || !r.field)).then(|| pin_of(l.tier).map(|p| (title_case(l.tier.name()), p))).flatten(),
+        pick_one: r.sale == Some(run::Sale::Pick),
         twist: r.planet_line(),
         shots: shots
             .into_iter()
@@ -1284,10 +1290,13 @@ fn range_shelf(row: &run::Row) -> &'static str {
         // share the shove cards' tab (eight rows): a seventh tab ran the
         // tab row under the card's panel at 200% on 1920 x 1080.
         (Pick::Offer(_), Face::Card(c)) if rounds::trails(&[*c]) != [0; rounds::TRAILS] => "Trails and shoves",
+        // In the cards' own words (the store review, 12-16: each card
+        // opens "Always:" or "Next bullet:", the tabs said "Cards for every
+        // bullet" and "Cards for the next bullet").
         (Pick::Offer(_), Face::Card(c)) => match c.kind() {
             rounds::Kind::Payload => "Bullets",
-            rounds::Kind::Flight => "Cards for every bullet",
-            _ => "Cards for the next bullet",
+            rounds::Kind::Flight => "Always",
+            _ => "Next bullet",
         },
         _ => BAG,
     }

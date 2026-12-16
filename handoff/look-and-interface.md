@@ -78,8 +78,14 @@ mark took two lines at 1080 and cut the sentence), `role_pill` under a hand
 card's name beside the mark (`tag_lines`), after a shelf row's name.
 Built: icon always on card faces, the picked card's dish in the pane
 (Scott 22:19Z leaned to removing the small dish; my recommendation, his
-thumbs up; details in `handoff/field-notes.md`). Next: the armory and
-Endless store.
+thumbs up; details in `handoff/field-notes.md`). Batch 3 built: the
+armory's turrets on its Guns tab (`shop_tabs` puts `ShopArea::Turrets` in
+"Guns" everywhere; `menu::shop_with` gives the range's `CarryTurret` the
+turrets' area), `range_shelf` tabs "Next bullet" and "Always"; the fit test
+allows the armory's Guns tab three pages at 200% on 1080. Endless store:
+counter marks and `Shop::pin` when `r.endless` (not the planet's H panel),
+`Shop::pick_one` (`Sale::Pick`): no Take all, its own how-to. Film words
+`shop-wave`/`shop-store` set `r.endless` (headless.rs, Engine's, one line).
 
 **One light, contact shadow, soft rock as rock (12-12, same thread, part
 two).** `terrain_top` takes the planet's grade (`TER_GRADE` 0.6), its slope

@@ -2816,12 +2816,16 @@ fn the_menus_real_lists_fit_one_screen() {
                 m.show(Page::Shop);
                 let n = m.shop.as_ref().map_or(0, |s| s.rows.len());
                 // (Cards, Guns, Upgrades, Tools, then Owned, the drawer
-                // the loadouts' row opens (12-16); Guns, Bullets, the
-                // special bullets, the two shelves of modifiers, and the
-                // trails' and shove cards'.)
+                // the loadouts' row opens (12-16); Guns with the turrets,
+                // Bullets, the special bullets, the trails' and shove
+                // cards', Next bullet and Always.)
                 for tab in 0..if name == "armory" { 6 } else { 5 } {
                     draw(&mut m);
-                    let most = if name == "armory" && tab == 0 || name == "shop" && tab == 1 { 2 } else { 1 };
+                    // (The armory's Guns tab holds its turrets too since
+                    // the store review, 12-16, as the run's shop does:
+                    // eight guns and five turrets take three pages at 200%
+                    // on 1080 lines, one at Scott's 4K at 250%.)
+                    let most = if name == "armory" && tab == 0 { 3 } else if name == "shop" && tab == 1 { 2 } else { 1 };
                     assert!(m.sheets() <= most && !m.scrolls(), "{at}: the {name}'s tab {tab} takes {} pages ({n} rows)", m.sheets());
                     m.key(KeyCode::Tab, true);
                 }
@@ -3961,6 +3965,32 @@ fn the_upgrades_all_have_a_part() {
     for i in ITEMS.iter().filter(|i| matches!(i.group, Group::Squad | Group::Cards)) {
         assert!(!menu::item_part(i.key).is_empty(), "{} has no part", i.key);
     }
+}
+
+/// The Endless store is the run's shop (the store review, 12-16): its
+/// offers carry the counter marks and the pane pins the slime's line as
+/// between planets, and its pick of three offers no "Take all" (only one
+/// can be taken; `Run::keep_trials` refuses two).
+#[test]
+fn the_endless_store_pins_its_slime_and_takes_one() {
+    let mut r = Run::endless(1);
+    r.field = true;
+    r.endless_sale(false, 200, 3);
+    let shop = shop_of(&r);
+    assert!(shop.pick_one, "the pick of three");
+    assert_eq!(shop.pin.is_some(), menu::pin_of(r.level().tier).is_some(), "pinned as between planets");
+    r.endless_sale(true, 200, 5);
+    assert!(!shop_of(&r).pick_one, "the store every five waves sells as the shop does");
+    // The armory's own turret heads its turrets' table (it sat among the
+    // guns), and its card shelves say the cards' own words.
+    use slime_mould::world::start::ShopArea;
+    let arm = shop_of(&Run::range(4));
+    let sentry = arm.rows.iter().find(|x| x.name == "Sentry" && x.price.is_empty() && x.group == "Guns");
+    assert!(sentry.is_some_and(|x| x.area == ShopArea::Turrets), "{:?}", sentry.map(|x| (&x.group, x.area)));
+    for g in ["Always", "Next bullet"] {
+        assert!(arm.rows.iter().any(|x| x.group == g), "{g}");
+    }
+    assert!(!arm.rows.iter().any(|x| x.group.starts_with("Cards for")));
 }
 
 /// Every card on a run's shelf has its role tag (Scott's pick B, 12-16
