@@ -1331,7 +1331,15 @@ const SPORER_KEYS: &[(&str, &str)] = &[("spore_burst", "0.2"), ("spore_alarm", "
 // (`front_raids`, lab only) 10 fell against 18 on the first 8 maps.
 // Not the Sporer's (steps 7-8): the same front cost it 73-97 against
 // 41-45 (`Reports/dead-ends.md`).
-const SLEEPER_RULES: &[(&str, f32)] = &[("front", 60.0)];
+//
+// **No timed waves** (2026-12-16, the retire list): its front is its
+// attack, so the scripted waves (`WaveRules`, which gather on a loss rate
+// at points the game picks) are off here. Lab #1383 batch 2, step 9 x 8
+// seeds x 300 s: soldiers fell 33 against 39 (paired 1 more, 3 fewer, 4
+// ties), maps lost 2 against 2. Not on the Swarmer (steps 5-6: 64 against
+// 21 and 67 against 46; the waves spend its slime into the guns) nor yet
+// the Trunk (step 4 48 against 43, step 3 untried).
+const SLEEPER_RULES: &[(&str, f32)] = &[("front", 60.0), ("wave", 0.0)];
 const SLEEPER_KEYS: &[(&str, &str)] = &[
     ("wake_alarm", "0.3"),
     ("dream", "0.003"),
@@ -4657,7 +4665,9 @@ mod tests {
         assert!(p3.strikers.on && p3.wave.on && p3.late_at > 0.0 && !p3.stand.on);
         for d in 4..=8 {
             let r = rules(d);
-            assert!(r.strikers.on && r.wave.on && r.late_at > 0.0 && r.stand.on && r.fruit.on && r.heart.on, "planet {d}");
+            // The Sleeper's front replaced its timed waves (12-16).
+            let waves = r.wave.on || Run::tuned(1, d).level().tier == Tier::Sleeper;
+            assert!(r.strikers.on && waves && r.late_at > 0.0 && r.stand.on && r.fruit.on && r.heart.on, "planet {d}");
         }
     }
 
