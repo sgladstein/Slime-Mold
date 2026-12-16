@@ -1,0 +1,38 @@
+larder-world: NVIDIA GeForce GTX 1070 (Vulkan)
+larder-world: 32 frames a second, frame p50 15.88 ms p95 30.65 ms max 77.08 ms; 8.3 game steps a second
+larder-world: sound on: listener mean 30.1 us max 1795.3 us a frame
+larder-world: 60 frames a second, frame p50 15.88 ms p95 29.87 ms max 31.35 ms; 15.1 game steps a second
+larder-world: sound on: listener mean 28.8 us max 439.9 us a frame
+larder-world: 60 frames a second, frame p50 15.89 ms p95 16.15 ms max 31.77 ms; 5.8 game steps a second
+larder-world: sound on: listener mean 13.2 us max 339.1 us a frame
+larder-world: 60 frames a second, frame p50 15.89 ms p95 29.86 ms max 31.86 ms; 0.0 game steps a second
+larder-world: sound on: listener mean 4.0 us max 5.9 us a frame
+larder-world: 60 frames a second, frame p50 15.89 ms p95 29.84 ms max 31.38 ms; 0.0 game steps a second
+larder-world: sound on: listener mean 4.0 us max 9.0 us a frame
+larder-world: 60 frames a second, frame p50 15.89 ms p95 29.76 ms max 31.37 ms; 0.0 game steps a second
+larder-world: sound on: listener mean 4.0 us max 5.7 us a frame
+larder-world: 60 frames a second, frame p50 15.89 ms p95 16.27 ms max 31.36 ms; 0.0 game steps a second
+larder-world: sound on: listener mean 4.0 us max 5.5 us a frame
+larder-world: 60 frames a second, frame p50 15.89 ms p95 29.77 ms max 31.58 ms; 0.0 game steps a second
+larder-world: sound on: listener mean 4.1 us max 14.5 us a frame
+larder-world: 60 frames a second, frame p50 15.89 ms p95 29.85 ms max 31.45 ms; 0.0 game steps a second
+larder-world: sound on: listener mean 4.1 us max 11.9 us a frame
+larder-world: 60 frames a second, frame p50 15.89 ms p95 29.90 ms max 31.38 ms; 0.0 game steps a second
+larder-world: sound on: listener mean 4.1 us max 6.1 us a frame
+larder-world: 60 frames a second, frame p50 15.89 ms p95 16.14 ms max 31.44 ms; 0.0 game steps a second
+larder-world: sound on: listener mean 4.1 us max 22.9 us a frame
+larder-world: 60 frames a second, frame p50 15.89 ms p95 29.81 ms max 31.68 ms; 0.0 game steps a second
+larder-world: sound on: listener mean 4.0 us max 6.6 us a frame
+larder-world: 60 frames a second, frame p50 15.89 ms p95 16.16 ms max 31.09 ms; 0.0 game steps a second
+larder-world: sound on: listener mean 4.0 us max 19.2 us a frame
+larder-world: 60 frames a second, frame p50 15.89 ms p95 16.31 ms max 31.42 ms; 0.0 game steps a second
+larder-world: sound on: listener mean 4.0 us max 5.8 us a frame
+larder-world: 60 frames a second, frame p50 15.89 ms p95 29.85 ms max 31.37 ms; 0.0 game steps a second
+larder-world: sound on: listener mean 4.0 us max 31.5 us a frame
+larder-world: 60 frames a second, frame p50 15.89 ms p95 29.86 ms max 31.60 ms; 0.0 game steps a second
+larder-world: sound on: listener mean 4.0 us max 5.5 us a frame
+larder-world: 60 frames a second, frame p50 15.89 ms p95 30.83 ms max 31.94 ms; 0.0 game steps a second
+larder-world: sound on: listener mean 4.1 us max 10.4 us a frame
+larder-world: 60 frames a second, frame p50 15.89 ms p95 16.12 ms max 31.36 ms; 0.0 game steps a second
+larder-world: sound on: listener mean 4.0 us max 5.4 us a frame
+larder-world: saved larder-world-replay-planet-3-7161902629386034097-14949175111831089529.txt
