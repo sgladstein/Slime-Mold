@@ -1161,8 +1161,8 @@ const SPRAWLER_KEYS: &[(&str, &str)] = &[("wick", "0.1"), ("fire_alarm", "50"), 
 
 /// The Sprawler's thread keys, the GPU engine's alone (no CPU twin).
 pub const THREAD_KEYS: [&str; 4] = ["thread_lanes", "thread_trail", "thread_shuttle", "thread_fed"];
-/// The Sprawler's strike keys, the GPU engine's alone (no CPU twin).
-pub const FRONT_KEYS: [&str; 7] = ["muster_smell", "muster_smell_r", "muster_spread", "muster_fed", "mass_spread", "mass_go", "call_keep"];
+/// The front's strike keys (the Sprawler's muster, the Swarmer's far hold), the GPU engine's alone (no CPU twin).
+pub const FRONT_KEYS: [&str; 8] = ["muster_smell", "muster_smell_r", "muster_spread", "muster_fed", "mass_spread", "mass_go", "call_keep", "hold_margin"];
 /// The Grudge's scar tissue keys, the GPU engine's alone (no CPU twin).
 pub const TOUGH_KEYS: [&str; 3] = ["scar_tough", "scar_tough_full", "scar_burn"];
 /// The Sleeper's dreaming key, the GPU engine's alone (no CPU twin).
@@ -1296,8 +1296,19 @@ const TRUNK_KEYS: &[(&str, &str)] = &[
 // (`hold_margin`, `lunge_haste`), its card's "from far off" taken
 // literally: 61 and 70 fell, a map lost on each step, as the faster charge
 // lands whole where the x4 one is shot thin.
+//
+// **Its holders gather far off** (12-16, lab #1386): `hold_margin` 35
+// (today's 10 elsewhere) at the usual x4 charge, so its waves mass 35
+// cells past the guns' reach and run in from there, the Swarmer's own
+// "the call carries far". Step 5 x 16 seeds x 300 s: 87 soldiers fell
+// against 54 (1 map lost, none), then 33 against 34; step 6 x 8 seeds 42
+// against 40 (a map lost each). Three runs of today's own 16 maps on one
+// build fell 88, 54 and 34: a difference under about 1.5x there is chance.
+// Rejected: x6 from today's margin (`lunge_haste` 6) 183 against 54, 5
+// maps lost. Not this: the front's corner rule (#1329) fires on 1 map of
+// 16 in five minutes, the Swarmer's share left staying 0.8-0.9.
 const SWARMER_RULES: &[(&str, f32)] = &[("panic_margin", 25.0), ("last_stand", 1.0), ("front", 60.0)];
-const SWARMER_KEYS: &[(&str, &str)] = &[("surge_haste", "3")];
+const SWARMER_KEYS: &[(&str, &str)] = &[("surge_haste", "3"), ("hold_margin", "35")];
 /// The Dozer's charge and last stand, the Swarmer's before its front
 /// (12-11): its raids stay on the timer until its own front is built.
 const DOZER_RULES: &[(&str, f32)] = &[("panic_margin", 25.0), ("last_stand", 1.0)];

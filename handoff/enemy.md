@@ -47,9 +47,12 @@ and never resolves itself. It pulls work from the top of this list:
 3. **The Swarmer's front** (steps 5-6): on since 12-11 as the Drifter's
    muster (`Rules::front` 60 in `SWARMER_RULES`; the Dozer keeps the raids
    in `DOZER_RULES`). Lab #1321 (closed; `Reports/phase3-swarmer-2026-12-11/`):
-   in band on both steps. Open: its own character ("from far off"): the
-   hold 35 past sight with a x6 charge was 2.4-4.7x as deadly; next try x4
-   from far or x6 from near, one batch. The tell is Look's front glow
+   in band on both steps. Its own character ("from far off") landed 12-16:
+   `hold_margin` 35 at the usual x4 in `SWARMER_KEYS` (lab #1386 batches 2-3:
+   step 5 87 and 33 fell against 54 and 34, step 6 42 against 40, a map lost
+   on two runs of each; x6 from the margin 10, 183 and 5 maps lost, out).
+   The corner rule (item 4) fires on 1 Swarmer map of 16 inside 300 s
+   (its share left stays 0.8-0.9): not added; its last stand stays its end. The tell is Look's front glow
    (lunging walkers stream pink across the map); its counter is a kill
    zone (turrets, walls), today's buys. Arms on steps 5-6 strip the plan's
    opening look-ahead (#1316): it costs minutes a game second on runners.

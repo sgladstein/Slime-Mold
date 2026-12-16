@@ -57,3 +57,21 @@ from the far side) and `swarmer-front-near.mp4` (zoom 6, 2:36-3:02, the
 wave reaching the squad and shot down). The tell is the Look lane's front
 glow on lunging walkers; the counter is a kill zone (turrets and walls),
 today's buys.
+
+## The far hold (12-16, lab #1386)
+
+Since 12-16 the Swarmer's holders mass 35 dish cells past the guns' reach
+(`hold_margin` 35 in `SWARMER_KEYS`, 10 before) and run in at the usual x4.
+Lab #1386, the run bot without its opening look-ahead, 300 s a map: step 5
+x 16 maps fell 54 -> 87 (maps lost 0 -> 1), then 34 -> 33; step 6 x 8 maps
+40 -> 42 (1 lost each). Today's own 16 step-5 maps fell 88, 54 and 34 in
+three runs of one build, so the gap is inside the noise. A x6 charge from
+the old margin lost 183 soldiers and 5 maps against 54 and 0.
+
+Film, step 5 seed 12 (local, software GPU, 2:20-2:58, one frame a game
+second played at 4 a second): `swarmer-far-all.mp4` and
+`swarmer-far-near.mp4` (zoom 6 on the squad), today on the left and the
+far hold on the right; the big wave (about 8,800-9,800 walkers) goes at
+2:29 today and 2:39 with the far hold. `far-wave-155-160-164s.jpg`: the far
+hold's wave at 2:35, 2:40 and 2:44, pink streams leaving the bodies on the
+right for the squad off the left edge.
