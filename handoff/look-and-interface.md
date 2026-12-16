@@ -232,8 +232,10 @@ box 24 px, heron 18, ground bird 15; meadow shell 1.2), ground birds in
 bands (dark head, pale breast per planet `Plume::belly`, wing bar, squared
 tail), the meadow raptor a dark red-tailed hawk, every raptor's hand four
 wide-fanned fingers, strider shadows darker when small, newts an orange flank rim,
-the jungle veil half the canopy's cover (`CANOPY_OVER`'s). Open: a 1070
-timing (his PC is paused); rooters in dense jungle only glimpsed.
+the jungle veil half the canopy's cover (`CANOPY_OVER`'s). 1070 (12-16,
+Engine): round 1 (#1343) costs about 0.04 ms a frame at 4K (marks +0.02
+ms, compose +0.02 at zoom 6); rounds 3-6 and the turning not timed yet.
+Open: rooters in dense jungle only glimpsed.
 Turning (Scott 12-12 22:02Z, animals "rotating in place around an axis
 central to there body"): a grazer's push (`vx`, `vy`) is only where it
 would go; it moves along its heading (a little sideways slip, none
