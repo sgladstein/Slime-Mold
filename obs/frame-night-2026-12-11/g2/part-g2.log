@@ -1,0 +1,8 @@
+2026-12-16T13:37:24.2808810-06:00 holds set; cool-down 30 s
+2026-12-16T13:38:49.7351794-06:00 g2-6840-larder-r1 done: 900 frames, p50 13.52 p95 16.58; zoom 6 at 899,734; view 10.298 ms over 120 frames: base 6.547, marks 0.105, compose 0.672, specks 0.060, prep 2.914, drain 0.005
+2026-12-16T13:39:45.1573536-06:00 g2-d275-larder-r1 done: 900 frames, p50 23.37 p95 24.70; zoom 6 at 667,295; view 20.504 ms over 120 frames: base 12.565, marks 0.411, compose 0.861, specks 0.131, prep 4.744, drain 0.004, ripple 0.018, trees 1.787
+2026-12-16T13:40:26.8310148-06:00 g2-6840-larder-r2 done: 900 frames, p50 13.63 p95 16.56; zoom 6 at 899,734; view 10.353 ms over 120 frames: base 6.577, marks 0.106, compose 0.673, specks 0.060, prep 2.933, drain 0.005
+2026-12-16T13:41:12.5313463-06:00 g2-d275-larder-r2 done: 900 frames, p50 23.60 p95 24.93; zoom 6 at 667,295; view 20.769 ms over 120 frames: base 12.720, marks 0.418, compose 0.864, specks 0.132, prep 4.802, drain 0.004, ripple 0.019, trees 1.810
+2026-12-16T13:41:54.4764001-06:00 g2-6840-squad done: 900 frames, p50 13.63 p95 16.63; zoom 6 at inf,inf; view 10.370 ms over 120 frames: base 6.570, marks 0.106, compose 0.673, specks 0.059, prep 2.960, drain 0.005
+2026-12-16T13:42:39.0907555-06:00 g2-d275-squad done: 900 frames, p50 22.80 p95 24.05; zoom 6 at 667,295; view 19.935 ms over 120 frames: base 12.215, marks 0.407, compose 0.856, specks 0.123, prep 4.554, drain 0.004, ripple 0.018, trees 1.759
+2026-12-16T13:42:39.0907555-06:00 holds released
