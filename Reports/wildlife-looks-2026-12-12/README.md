@@ -63,7 +63,13 @@ cream.
   well as before.
 - Frame cost: drawn only where an animal is on screen; the shading is more
   per animal pixel (nine scute middles, twelve leg segments). Asked Engine and
-  measurement for a 1070 timing against main.
+  measurement for a 1070 timing against main. **Timed 12-16** (Engine, GTX
+  1070, 4K, detail 50, two runs each, 87cf0c4da before vs 587f19aa9 after):
+  step 4 zoom 6 marks 0.18 -> 0.20 ms, compose 0.747 -> 0.768 ms, frame p50
+  21.4 -> 21.6 ms; zoom 12 marks 0.362 -> 0.378 ms, compose the same, frame
+  p50 19.29 -> 19.34 ms; step 5 frame p50 +0.05-0.1 ms (the games ended
+  before the pass timing). About 0.04 ms a frame, within budget; animals in
+  view not counted. Rounds 3-6 and the turning (#1351-#1366) are not timed.
 
 ## New kinds (round 3, 12-12)
 
