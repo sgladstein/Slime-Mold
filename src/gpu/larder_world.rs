@@ -210,6 +210,9 @@ pub struct GpuWorld {
     pub e: Engine,
     pub shared: Shared,
     pub s: Settings,
+    /// The tier's own `mass_go`, kept the first time the cornered slime's
+    /// go line moves it (`set_front_mass`).
+    go_base: Option<f32>,
     /// Engine ticks a game tick (the scale).
     sub: u32,
     /// The crystals and the living walkers as of the last frame's readout.
@@ -569,7 +572,7 @@ impl GpuWorld {
         let buf = e.device.create_buffer(&wgpu::BufferDescriptor { label: Some("readout"), size, usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
         let ro = Readout { buf, ready: Arc::new(AtomicBool::new(false)), busy: false, sub: RefCell::new(None) };
         let sort = s.sort;
-        let mut g = GpuWorld { e, shared, s, sub: scale as u32, crystals: Vec::new(), living: 0, ate: 0.0, ate_mark: None, covered: Vec::new(), dread: Vec::new(), cells: Vec::new(), garden: None, sort, own: 0, asleep: 0, step_base: None, scarred: 0, shrug: Shrug::default(), lumps: [(0, 0, 0); crate::mould::big::LUMPS], broken: 0, bites_mark: 0, bites: 0, walls: None, walls_new: false, walls_owed: false, tree_read: None, tree_bare: Vec::new(), tree_got: None, tree_sec: 0, ro, setc: SetCells::default(), want: Cell::new(0), grid: None, grid_id: next_grid_id(), stamps: None, laps: None, profile: None, spread: 0, later: RefCell::new(VecDeque::new()), waits: 0, wait_ms: 0.0, struck: 0, fire_new: 0, life_mark: [0; 3], life: [0; 3], specks: 0, ready: 0, reached: Vec::new(), front: Default::default(), burn_dirty: false, snaps: None, shield_press: [0; crate::gpu::SHIELD_SLOTS] };
+        let mut g = GpuWorld { e, shared, s, go_base: None, sub: scale as u32, crystals: Vec::new(), living: 0, ate: 0.0, ate_mark: None, covered: Vec::new(), dread: Vec::new(), cells: Vec::new(), garden: None, sort, own: 0, asleep: 0, step_base: None, scarred: 0, shrug: Shrug::default(), lumps: [(0, 0, 0); crate::mould::big::LUMPS], broken: 0, bites_mark: 0, bites: 0, walls: None, walls_new: false, walls_owed: false, tree_read: None, tree_bare: Vec::new(), tree_got: None, tree_sec: 0, ro, setc: SetCells::default(), want: Cell::new(0), grid: None, grid_id: next_grid_id(), stamps: None, laps: None, profile: None, spread: 0, later: RefCell::new(VecDeque::new()), waits: 0, wait_ms: 0.0, struck: 0, fire_new: 0, life_mark: [0; 3], life: [0; 3], specks: 0, ready: 0, reached: Vec::new(), front: Default::default(), burn_dirty: false, snaps: None, shield_press: [0; crate::gpu::SHIELD_SLOTS] };
         g.read_now();
         g
     }
@@ -1721,6 +1724,11 @@ impl World for GpuWorld {
     /// params; its other dials stay the engine's keys.
     fn set_front(&mut self, tau: f32) {
         self.s.muster = tau.max(0.0);
+    }
+
+    fn set_front_mass(&mut self, share: f32) {
+        let base = *self.go_base.get_or_insert(self.s.mass_go);
+        self.s.mass_go = base * share;
     }
 
     /// Only under the birth ceiling, which the front's fed-but-unable-to-
@@ -7101,6 +7109,56 @@ mod tests {
         let (df, _, _) = play((true, true), (true, false));
         eprintln!("planted, the GPU ignores fire_fed: largest fire difference {df:.2e}");
         assert!(df > 0.2, "the twin catches a GPU that ignores fire_fed");
+    }
+
+    /// **Slime burns as a fuse** (`Settings::wick`, 2026-12-14, the
+    /// Sprawler's counter; GPU only): the slime grows 12 s on a planted
+    /// dish, then a disc of 8 cells round its home is lit. Thick slime is wet
+    /// against plant fire, so with the fuse off the light dies where it is;
+    /// with it on the flame runs through the slime and kills its walkers,
+    /// yet lights no grass (a fuse doesn't eat plants and its fire lights
+    /// none), so the plants stand where they were.
+    #[test]
+    fn slime_burns_as_a_fuse_and_lights_no_grass() {
+        use crate::mould::plants::pack;
+        use std::path::Path;
+        let Some((device, queue)) = test_gpu() else { return };
+        let (seed, scale, walkers) = (3, 1, 2_000);
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("Reports/larder-maps-2026-11-11/maps");
+        let mut m = Map::load(&dir, "flats").unwrap();
+        m.plants = (0..m.ground.len()).map(|i| pack([0, 1, 3, 0][(i / m.w / 160).min(3)], 1.0)).collect();
+        // (fire's kills, plants burnt, walkers living at the light)
+        let play = |wick: f32| -> (u32, f64, usize) {
+            let s = Settings { wick, ..twin_settings(seed, scale, walkers) };
+            let mut gpu = GpuWorld::with_map(&device, &queue, s, scale, &m);
+            assert!(gpu.e.plants);
+            let f = Frame::default();
+            gpu.frame(&f, 15 * 12);
+            let (pl0, _, _, _) = gpu.e.plants_of();
+            let slime = World::living(&gpu);
+            let home = gpu.e.dish.homes[0];
+            World::burned(&mut gpu);
+            // 8 cells: past the crystal (no plants on it), inside the slime.
+            gpu.e.ignite(&gpu.shared, &[(home.0, home.1, 8.0, 1.0)]);
+            let mut kills = 0;
+            for _ in 0..12 {
+                gpu.frame(&f, 15);
+                kills += World::burned(&mut gpu);
+            }
+            let (pl, _, _, _) = gpu.e.plants_of();
+            let burnt: f64 = pl0.iter().zip(&pl).map(|(a, b)| (a - b).max(0.0) as f64).sum();
+            (kills, burnt, slime)
+        };
+        let (off_kills, off_burnt, slime) = play(0.0);
+        let (on_kills, on_burnt, _) = play(0.5);
+        eprintln!("fuse off: fire killed {off_kills}, plants burnt {off_burnt:.1}; on: killed {on_kills}, burnt {on_burnt:.1}; {slime} walkers at the light");
+        assert!(slime > 500, "slime to burn: {slime} walkers");
+        // lavapipe, 12-14: off killed 3 and burnt 1.3 plants; on killed
+        // 1,127 of 2,019 and burnt 0.1. (A 14-cell light burns 24.5 against
+        // 12.2: grass lit in the disc spreads where the fuse has killed the
+        // slime that wetted it.)
+        assert!(on_kills > 4 * off_kills.max(25), "the fuse runs through the slime: {on_kills} killed against {off_kills}");
+        assert!(on_burnt <= off_burnt + 2.0, "a fuse lights no grass: plants burnt {on_burnt:.1} against {off_burnt:.1}");
     }
 
     /// **Fire scares it** (the simulation-use plan's C4, `fire_alarm`), on

@@ -2,7 +2,7 @@
 title: Squad mode
 kind: design
 status: open
-updated: 2026-12-12
+updated: 2026-12-15
 sources:
   - Reports/arc-formation-2026-12-12/README.md
   - Reports/auto-fire-2026-11-18/README.md
@@ -35,6 +35,7 @@ code:
   - Cmd::FormFace
   - Cmd::Spread
   - Engine::fling_slide
+  - FormRules
   - Formation::Arc
   - Formation::Column
   - Formation::Line
@@ -45,10 +46,12 @@ code:
   - Game::drawn_between
   - Game::fight_turn
   - Game::ghost_places
+  - Game::guard_share
   - Game::guard_zone
   - Game::heal
   - Game::huddle_crystal
   - Game::lay
+  - Game::line_of_fire
   - Game::mark_hot
   - Game::pinch_turn
   - Game::rank_squad
@@ -121,7 +124,11 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   `ShieldRules::battery`): Space turns it on and off; on, it drains a
   second a second (`cap` 8 s at level 1, +3 a level), off it refills from
   where it stopped (`refill` 30 s from empty, -4 a level); it needs `least`
-  10% to go on and drops by itself only when empty. Each squad has its own
+  10% to go on and drops by itself only when empty; run dry, it waits to
+  be full before it goes on again (`dry_lock`, the owner 2026-12-15:
+  "if you keep the shield on until it fully runs out then you need to wait
+  until it fully recharges"; a merge is locked when most of its soldiers
+  were). Each squad has its own
   (`Shield::charge`, a share of full): a split leaves both halves on with
   the same share, a merge or a soldier joining takes the mean weighted by
   soldiers (`shield_split`, `shield_merge`), so splitting and merging make
@@ -225,6 +232,21 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   as rate: x2.25 at full heat before, x1.69 now. Held fire is about 2.3
   times auto-fire over a 5 s climb (was 2.75), 2.9 at full (was 3.9);
   auto-fire, range, pierce and the jam are unchanged.
+- **Formations matter in a fight** (the owner's card, 2026-12-10 21:55Z,
+  "Yes, after the first two counters"; built 12-15, `FormRules`). *Line of
+  fire*: a soldier does not shoot through a friend standing within 0.7
+  cells of the shot's line, past 3 cells from it (the rank in front
+  kneels); it re-aims at the nearest slime a squad mate sees that it can
+  hit past every friend, no farther than the shot it gave up, or waits
+  (`Game::line_of_fire`); a volley's member waits. *Shoulder to shoulder*:
+  each soldier within 3.5 cells past four cuts the slime's bite on a
+  neighbour by 10%, to 40% at least, and each short of four adds 10%, to
+  130% (`Game::guard_share`; the pivot is the bite retuned, after the
+  run bot won steps 1-3 9 of 9 to main's 6 with cuts only). In the 12-03 gun range
+  prototype a tight line facing slime from one side kept 7.2 of 12 to the
+  tight blob's 2.8, and a tight ring kept the most when surrounded
+  ([report](../../Reports/formations-in-a-fight-2026-12-03/README.md)).
+  Squad mode only; the Experiments row Old formation fight turns both off.
 - **Shots spread in time** (2026-11-28, the owner: "All soldier in a squad
   shouldn't fire exactly in sync"). Each soldier fires on its own clock, a
   held volley too: every wait is the gun's gap give or take a quarter

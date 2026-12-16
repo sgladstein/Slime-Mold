@@ -109,3 +109,57 @@ rewords the landing card ("add a Torch to a gun that already hits hard").
 Next for this lane: Fireproof sold beside fire before planet 2, or a fire
 card that runs out along slime away from the squad (Slime fights would then
 port `fire_muster`).
+
+## The fuse (2026-12-14): fire that runs out along the slime
+
+The owner's card of 12-11 ("How should the Sprawler's fire counter work,
+now that fire costs more than it saves?") is unanswered; its recommended
+option A is built. **Slime burns as a fuse** (`wick`, engine.wgsl's
+`wicked`): a slime cell catches from a burning neighbour at `wick` each,
+flares at full heat (stored 1 + h) so its walkers die, dies down by 0.8 a
+fire step, eats no plants and lights none; it burns once until its char
+cools (about 20 s).
+
+GPU test (`slime_burns_as_a_fuse_and_lights_no_grass`, flats, 2,000
+walkers, a light of 8 cells at home after 12 s): fuse off killed 3 and
+burnt 1.3 plants; on (0.5) killed 1,127 of 2,019 and burnt 0.1.
+
+Arms 49366112330 (PR #1372), planet 2, seeds 1-8, 300 s, 700 points; plain
+buys Split and Rate, the rest add a Torch. Planet's time when won (o: open
+at 300 s):
+
+| Seed | plain | torch | fuse 0.05 | fuse 0.1 | fuse 0.5 |
+|---|---|---|---|---|---|
+| 1 | 120 | 156 | 96 | 107 | 61 |
+| 2 | 190 | 191 | 156 | 163 | 108 |
+| 3 | 112 | 108 | 83 | 99 | 72 |
+| 4 | 217 | 142 | 175 | 85 | 66 |
+| 5 | o | o | 238 | 118 | 57 |
+| 6 | 136 | 163 | 146 | 136 | 57 |
+| 7 | 122 | 172 | 171 | 147 | 120 |
+| 8 | 160 | 157 | 171 | 163 | 129 |
+| won / mean s | 7 / 151 | 7 / 156 | 8 / 154 | 8 / 127 | 8 / 84 |
+
+No arm lost a soldier on the planet (a 700-point squad already wins it),
+so the deciding measure fell to the planet's time. Fuse 0.1 against torch:
+faster on 7 of 8 maps (sign test p 0.07). 0.5 burns the whole slime in
+little over a minute, which makes a Torch alone a win; 0.1 is on for the
+Sprawler. A cheaper squad's losses are the next measure.
+
+## The Trunk's amber (2026-12-15)
+
+Its card says "Burn the amber first". `wicked()` now respects `fire_fed`:
+where fed slime is fireproof (the Trunk), a fuse runs only through cells
+`slime_fire` leaves dry, amber (set walkers) and cut-off slime. Arms
+49595321850 (PR #1378), planet 3, seeds 1-8, 420 s, 900 points:
+
+| Arm | Won (of 8) | Soldiers lost | Walkers killed | Kills over torch |
+|---|---|---|---|---|
+| plain (no Torch) | 3 | 4 | 319,783 | 5 of 8 |
+| torch (today) | 2 | 11 | 299,746 | |
+| amber 0.1 | 4 | 6 | 350,114 | 6 of 8 |
+| amber 0.5 | 3 | 1 | 348,621 | 7 of 8 |
+
+Most maps were still open at 420 s in every arm, so the signal is thin
+(7 of 8, sign test p 0.07). The fuse can't run past amber, so 0.5 is on
+for the Trunk.

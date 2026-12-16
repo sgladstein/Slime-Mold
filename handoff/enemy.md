@@ -47,36 +47,125 @@ and never resolves itself. It pulls work from the top of this list:
 3. **The Swarmer's front** (steps 5-6): on since 12-11 as the Drifter's
    muster (`Rules::front` 60 in `SWARMER_RULES`; the Dozer keeps the raids
    in `DOZER_RULES`). Lab #1321 (closed; `Reports/phase3-swarmer-2026-12-11/`):
-   in band on both steps. Open: its own character ("from far off"): the
-   hold 35 past sight with a x6 charge was 2.4-4.7x as deadly; next try x4
-   from far or x6 from near, one batch. The tell is Look's front glow
+   in band on both steps. Its own character ("from far off") landed 12-16:
+   `hold_margin` 35 at the usual x4 in `SWARMER_KEYS` (lab #1386 batches 2-3:
+   step 5 87 and 33 fell against 54 and 34, step 6 42 against 40, a map lost
+   on two runs of each; x6 from the margin 10, 183 and 5 maps lost, out).
+   The corner rule (item 4) fires on 1 Swarmer map of 16 inside 300 s
+   (its share left stays 0.8-0.9): not added; its last stand stays its end.
+   Its timed waves are off since 12-16 (`("wave", 0.0)` in `SWARMER_RULES`;
+   lab #1387, steps 5-6 x 24 maps: 80 fell against 76, maps lost 2 against 1).
+   Scripted attacks left: the Sporer's and the Dozer's raids, the timed
+   waves on steps 3-4 (Trunk) and 7-8, 10-12, and every slime's last stand.
+   The Trunk keeps its timed waves (12-16, lab #1390, 300 s a map, today vs
+   `wave=0`): step 3 x 16 maps 70 against 63 fell (12 maps the same game:
+   they rarely fire there), step 4 x 8 maps 53 against 85 (seed 4: 0 against
+   19), maps lost 1 against 3 together. Out of the land band on step 4. The tell is Look's front glow
    (lunging walkers stream pink across the map); its counter is a kill
    zone (turrets, walls), today's buys. Arms on steps 5-6 strip the plan's
    opening look-ahead (#1316): it costs minutes a game second on runners.
 4. **Planets end on a peak** (week 2): the cornered remnant fights back
    (his 12-06 note: "most of the game having the same feeling clearing out
-   area after area"). Lab #1324 (branch `claude/peak-lab-1797019560`): the
-   front gathers faster as the squad cuts the slime (`front_corner`); batch
-   1 moved the whole game (step 1 lost 3-4 maps of 8); batch 2 waits for an
-   onset under 0.4 or 0.25. Scott, 12-11 20:12Z: the slime must not kill
-   itself by starving, nor throw itself at a squad that is not attacking.
-   **The peak forgets starved walkers** (12-11, his Adis losses):
+   area after area"). Scott, 12-11 20:12Z: the slime must not kill itself
+   by starving, nor throw itself at a squad that is not attacking. Lab
+   #1324, two batches: `Rules::front_corner` (the front's muster and go
+   line quicken with the share the squad cut away). From the peak on it
+   moved the whole game (planet 1 lost 3-4 maps of 8); from a quarter
+   (`front_corner_onset` 0.25) planet 1's last stretch sends waves on 7
+   of 7 maps (1 today), 55 vs 49 soldiers fell over 8 maps, planets 2-3
+   as today. It missed the land line by one map (fell after the quarter
+   on 3 of 7, asked 4). On planets 1-4 (Drifter, Sprawler, Trunk) since
+   12-15 (#1329), landed on its card's recommended option after the card
+   sat unanswered from 12-11 22:20Z; not the Swarmer (its own last stand),
+   untried. If he picks "planet 1 only", take the three keys out of
+   `SPRAWLER_RULES` and `TRUNK_RULES`; if "drop", revert #1329 and add a
+   dead-ends line (from the peak on it moved the whole game).
+   **The peak forgets starved walkers** (#1327, 12-11, his Adis losses):
    `Game::peak` drops by the walkers the slime starves (`check_broken`),
    so the late threats (strikers 0.6, fruit, the late wave 0.4, the last
    stand 0.25, the stand) count only the squad's cut. Hunger counts in
    10 s blocks (`HungerBlock`), and only when it outnumbers the block's
    kills with no pump up and no germ loose (Engine's review: pumps,
-   drains and the germ starve slime too, and that is the squad's cut). His Adis (planet 5
-   of a 12-planet run, 856 x 536) landed 136,876 and starved to 64,000 by
-   1:30; league steps 5-6 land 42-68k on smaller maps, so bot batches
-   barely see it. The landing that starves itself is still open (slime
-   size: Direction's numbers).
-5. The Sporer's front (week 3); the Sleeper's front and the retire-list card
-   with each scripted attack's share of bites (week 4).
-6. The Grudge's and Dozer's fronts, mid-January, on his PC through Engine
-   (their maps are too big for GitHub's 60-minute lab job).
+   drains and the germ starve slime too, and that is the squad's cut).
+   The landing that starved itself (Hard picks, the Sporer, the Grudge)
+   is Direction's #1331 (pip_size, tier_size) from this lane's census.
+   The Swarmer's front on Hard (12-12, lab #1340): stays; Hard steps 5-6
+   games swing more between runs of one build than the front's whole toll.
+5. **The Sporer's front: a dead end for now (12-15)**, steps 7-8 keep
+   their raids. Lab #1376 (closed; six Arms batches, step 7 x 8 seeds x
+   300 s, 16 shards of about 1-2 games, 30-60 min a batch; reader
+   `research/slime-model/sporer_read.py` on its branch). Today: 41-45
+   soldiers fell over 8 maps, 1 lost, 12-15 pumps lost (step 8: 43, 2).
+   The Drifter's muster barely fires on the Sporer (waves on 1 map of 8);
+   the Sprawler's smell muster (`muster_smell` 10-20, `mass_go` 0.5-1)
+   waves on 7-8 maps from 0:30, pumps 15-22 by scent alone, but 73-97
+   fell (step 8 82-90). The cause is not the front: with the raids off
+   the strikers kill more (front, no waves: 66-68); with the strikers off
+   too, today 55 and that front 78. `front_no_cond` (the front's walkers
+   never condense) did not help (73), so it was not kept. Scott's card
+   (12-15 ~20:00Z) on landing it anyway is open; the recommended option
+   (keep raids, Sleeper next) is taken. "The raids keep the strikers
+   down" rests on 8-map batches whose control moved 41-55 between
+   batches (strikers off made today worse, 55): read it as noise until a
+   16-map paired batch shows it. A Sporer front retry needs that first.
+6. **The Sleeper's front: landed 12-15** (#1380): `SLEEPER_RULES` front
+   60 and the smell muster in `SLEEPER_KEYS` (`muster_smell` 10 over 150,
+   `mass_go` 1, the Sprawler's other front keys). Lab batches on #1380 (Arms 49650346614, 49661263335):
+   step 9 x 16 seeds, 56 fell against 51, 2 maps lost each, waves on all
+   16 maps. Its timed waves are off since 12-16 (`("wave", 0.0)` in
+   `SLEEPER_RULES`; lab #1383 batch 2: 33 fell against 39 on 8 maps).
+   The retire-list census (lab #1383 batch 1, Arms 49685677775, today's
+   game steps 1-6 and 10-12, falls credited to the nearest live attack):
+   timed waves 26%, strikers 20%, fronts 20%, surges 9%, raids 3%, none
+   19%. Waves off elsewhere (lab #1383 batch 2, 8 maps a step): step 4
+   48 against 43, step 5 64 against 21, step 6 67 against 46. That read as
+   "the scripted attacks hold the later strikers down"; **it did not hold
+   up (12-16, lab #1384, Arms 49717174501)**. On 8 fresh seeds a step
+   (7-14) no strikers were credited with a fall in either arm: step 5 10
+   against 21 (2 maps worse, 1 better), step 6 31 against 38 (1 worse, 2
+   better). Over all 16 seeds a step: step 5 6 worse, 2 better (sign test
+   p 0.29), step 6 5 worse, 4 better (p 1.0). Batch 2's two big step 5
+   maps replay locally (lavapipe, same build, both arms) as 0 against 0
+   (seed 5: no timed wave fired at all, so both arms played one game, and
+   GitHub's 26 striker deaths were run-to-run chance) and 9 against 8
+   (seed 2, GitHub 3 against 21). Timed waves fire rarely on steps 5-6
+   (on seed 2 the arms part only at 2:00), so turning them off moves
+   little; the totals swing on one or two maps. The Swarmer keeps them
+   for now (step 5 fresh seeds 10 against 21 is outside the land band's
+   "within 8"); retiring them is a small, undoable call for later, not a
+   finding about strikers. Scott's card (12-16 ~02:05Z) was closed on its
+   recommended option (Sleeper's waves off, #1383 merged 12-16).
+7. The Grudge's and Dozer's fronts. 300 s games on steps 10-12 take 10-20
+   min on GitHub (one game a runner, 16 runners), so these labs run on
+   GitHub after all; the PC is only for whole planets. **The Grudge
+   (steps 10-11) landed 12-16** (lab #1392, four batches): `front` 60 with
+   `lunge_haste` 2. At x4 every front was 1.8-2.5x as deadly (98-144 fell
+   against 53-68, 3-7 maps lost; smell muster, softer bites, later waves
+   all no better); at x2 52 against 73, then 195 against 174 on 16 fresh
+   maps (steps 10-11), waves on 20 of 24 maps. Its timed waves stay. NEXT:
+   the Dozer (step 12, 15-45 min a game: 8 seeds a batch, 2 arms), and the
+   same slow charge on the Sporer (steps 7-8), whose front failed at x4.
 
 Steps 7-12 get soft-lock and landing fixes only until their fronts land.
+
+Lessons from 12-11 to 12-15:
+- Don't wait on a card for a choice that can be undone: land the
+  recommended option, say so, and move to the next item (this lane sat
+  idle 12-12 to 12-15 on one).
+- GitHub games repeat exactly on Fair steps 1-2 only. The Trunk's differ
+  batch to batch, and Hard steps 5-6 swing more between two runs of one
+  build (93 and 146 soldiers over 8 maps) than a front's whole toll: use
+  16+ maps or repeat the control there.
+- Steps 5-6 too (12-16, #1384): one map can swing 0 to 26 fell between
+  two GitHub runs of one game. Read a difference as a finding only paired
+  by seed over 16 maps with a sign test, and replay the outlier maps
+  locally before building a story on them.
+- Arms takes a pip through the seconds field: `ARM DEPTH SEED 300:hard`
+  runs `league=DEPTH:SEED:300:hard`. Some seeds have no Hard planet at a
+  step (step 5: seeds 2 and 7; step 6: 1, 7 and 1796057728).
+- Landing census (lab #1328's reader `research/landing_census_read.py` on
+  its branch): `look` with `hand=idle`, `set=wipe_ends=0
+  set=soldier_cost=0` so a wiped squad doesn't end the game.
 
 Not the Sprawler's counter from the slime's side (12-10, two lab batches,
 `Reports/dead-ends.md`): fire spending its muster, or running along its

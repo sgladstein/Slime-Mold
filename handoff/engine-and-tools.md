@@ -22,6 +22,54 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
 
 ## State, 2026-11-28
 
+- **12-15, the bot thread hands its work to this lane** (CLAUDE.md: the
+  bots fold into Engine and measurement after Dec 16). Scott's aim, his
+  cards 12-04 and 12-10: the run bot wins steps 5-6, Hard included ("Keep
+  at Hard"); steps 7-8 keep their difficulty; he wants choices learned,
+  not hand rules (12-01), and a harder slime is fine: the bot must get
+  better (12-02). The rule: a bot piece goes on in the run plan only when
+  it wins paired whole games (`research/drills/arm_pairs.py ROWS`, sign
+  test; won sooner > open with more alive > lost later).
+  - **On in the plan**: the opening look-ahead on steps 5-6 only
+    (`ahead=30:30::600` in stages 5 and 6 of `scripts/run-bot-plan.txt`,
+    mirrored in `runbot.rs` PLAN; a test keeps them equal). ahead4: 18
+    better, 4 worse (p 0.004; Fair 12 of 12 won). Cost on the 1070: 1.4-2.7
+    wall s a game second for 600 s; run its curves at -Parallel 2.
+  - **Open: wave1** (`research/drills/wave1-arms.txt`, Hard steps 5-6,
+    seeds 1-6, 3600 s, LARDER_OBS, logs kept): main against `every15`
+    (`ahead=30:15::600`), `see60` (`ahead=60:30::600`) and `noahead`
+    (`ahead=0`). Why: on cd77a44d (storm5) the plan lost all 10 Hard
+    games, and in 5:3 one strike took 19 of 20 soldiers in 4 s at 131 s,
+    after the look-ahead chose at 100 s (seeing to 130) and at 130 s.
+    Read: if `every15` or `see60` beats main on Hard pairs, it replaces
+    the stage dial (plan file and PLAN), then a Fair check; if `noahead`
+    ties main, the look-ahead no longer pays on today's Hard (#1327,
+    #1331's half-size landing) and its cost should come out of the plan
+    after a Fair check. Main moved since storm5, so compare only within
+    wave1.
+  - **What kills Hard squads** (films and logs): the economy trap (bank
+    under 400 soldier price, no pump, at 2-6 min); hunters, surges and
+    plain bites (Slime fights' lab #1340: Hard 5-6 squads peak at 10-15
+    soldiers without the look-ahead, and the Swarmer's front takes 3-5 a
+    map); the Burrower has no counter. The league line's `waves=` counts
+    the hunt's waves (`waves.rs`), not the front's.
+  - **Dead ends, all off** (`Reports/dead-ends.md`): the learned mover
+    (12-02), storm-first, dodge, distil (a chooser fitted on the look-ahead's picks
+    loses to the plan: obs1, hard2 91:117), jobs=2, sidestep, stormlow,
+    stormbig, stormwalk, arc (Squad's cup dial). Off without a dead-ends
+    line: learned postures (`learn=0.05`, dropped 12-02 for attacking 71%
+    of the time on the food slime) and the micro dials press, kite,
+    spread and late (12-03 curves 52ebcf8a, 111bb421: whole-game neutral).
+  - **Next ideas, in order**: wave1's verdict; teach the plan the
+    look-ahead's Hard picks (`ahead_read.py GAMES_DIR` on wave1's obs:
+    its Hard gain was harvest over the plan's pick in 0-4 min, 45 of 57
+    choices in hard2); an exit from the economy trap; a Burrower counter.
+    Pairs on the 1070 carry noise while games part from themselves (the
+    drift above).
+  - Tools: `arm_pairs.py`, `ahead_read.py`, `ahead_fit.py`,
+    `tune_read.py`, `curve_tune.py`, `rewind.sh` (branch drills);
+    `pc-curve.ps1 -ArmFile` (dial arms per line). STRAT_DBG prints FIGHT,
+    THINK, JOBS, EDGE lines a second, the look-ahead's branches included.
 - **12-10, the soft-lock sweep** (`.github/workflows/softlock-sweep.yml`,
   `scripts/softlock_sweep.py`): every step on its own (`league=STEP:SEED:0:PIP`,
   the planet's clock and a minute), the run bot's plan, with STRAT_DBG; the
@@ -47,6 +95,33 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   line for difficulty (his card 3), a `NOW.md` scorecard check, a save test
   on generated planets, the scorecard measured by Jan 4. Only this lane
   queues PC jobs, by a calendar in `NOW.md`.
+- **12-14, save test on generated planets** (week 3, Milestone 2 test 4):
+  `a_generated_planet_saves_and_loads_as_it_was` (larder-world tests)
+  lands run 3's steps 2, 5 and 9 as the window does, saves at 5 s, reads
+  onto a fresh landing, saves the same bytes, and both play on 2 s to the
+  same bytes (12.4, 28.0, 65.0 MB at the test's 1,250 walkers; 128 s on
+  lavapipe). It holds within one build; test 4's across-build failure is
+  play.cmd's update (held while `planet.sav` exists, #1275), not the save.
+- **12-14, the PC is paused** (Scott 12-12 06:28Z: "pause any proccesing
+  or testing on my local PC"). Nothing of ours runs there; queue nothing
+  until he says resume. Waiting, in order: g (frame regression, 68402e8b6
+  vs main, planet 8, detail 40, idle then boom, plus spread=0), f2 (news
+  drift probe, `LARDER_HASH=1 LARDER_HASH_BUFS=news,walkers
+  LARDER_HASH_CHUNK=65536`, #1346), the bot thread's wave1, h (#1343
+  animal shading, steps 4-5, zoom 6/12), part b (#1279 Auto in real 4K
+  windows). Long runs go to GitHub meanwhile: the 12-step sweep on main
+  for Direction's holiday notes, run 49355282358 (12-14 18:02Z).
+- **12-14, drift on the 1070, unconfirmed**: main 5:3 Hard parts from
+  itself run alone; `news` parts first at a tick that moves (2228, 2406),
+  walkers a tick later; the pass probe over 2198-2229 matched. Suspects by
+  reading: `shield_press`'s capped `if ((w >> 24u) < 255u) atomicAdd(...,
+  1u << 24)` (racy cap, can wrap) and `spawn_one`'s `atomicAdd(&occ[j])`
+  crowd race. f2's chunked hashes name the cell block.
+- **12-14, scorecard check** (week 2): `wiki/lint.py` `scorecard_current`.
+  A `NOW.md` scorecard row with no date in Measured fails always; a row
+  over 7 days old without "stale" fails only a PR that changes `NOW.md`
+  (judged on its last commit's date), else warns, so nobody else's PR
+  turns red as days pass.
 - **12-11, save memory** (the look-ahead's OOM on the PC, ahead4): a
   step 5-6 planet save is ~170-250 MB (GPU buffers ~133 MB on 5:3 Hard,
   `news` 39 and `germ` 18 the largest; the dish 37 MB of values). `Later::bytes`

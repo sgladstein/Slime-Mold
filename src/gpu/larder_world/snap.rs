@@ -144,11 +144,12 @@ snap_fields!(Engine {
     // The far smell's sources are in `news` already; the game sets them
     // again within 2 s (`World::set_far_field`).
     // The flora's words are in `news`; the game sets them again each turn
-    // (`World::set_flora`), so the save's format is unchanged.
+    // (`World::set_flora`; the fuse's by `write_params`), so the save's format
+    // is unchanged.
     // Thrown slime's slide is the Larder world's (`GpuWorld::of` turns
     // it on), and a burst's sight lasts its own passes (12-12), so the
     // save's format is unchanged.
-    skip: [device, queue, groups, sorter, pile_levels, draws, food_src, flora, fling_slide, sight],
+    skip: [device, queue, groups, sorter, pile_levels, draws, food_src, flora, wick, fling_slide, sight],
     values: [
         grows, energy_flows, gas_at, gas_until, gas_immune, mind_rest, clouds, minds, mind_until, lured, hunted, waved, wave_w, heart, strikers, striker_held,
         forted, clouded, cloud_until, cloud_top, cloud_at, withers, reach, specks, lumps_on, lunge_bites, plant_no_clear, dense_at, plant_at, crust_at, shield_at, shield_live, plants,
@@ -171,7 +172,7 @@ snap_fields!(GpuWorld {
     // front's counts are the next frame's readout (`front`).
     skip: [e, shared, ro, setc, walls, walls_new, tree_read, stamps, laps, profile, later, snaps, waits, wait_ms, grid_id, shield_press, front],
     values: [
-        s, sub, crystals, living, ate, ate_mark, covered, dread, cells, garden, sort, own, asleep, step_base, scarred, shrug, lumps, broken, want, grid, spread, struck,
+        s, go_base, sub, crystals, living, ate, ate_mark, covered, dread, cells, garden, sort, own, asleep, step_base, scarred, shrug, lumps, broken, want, grid, spread, struck,
         fire_new, burn_dirty, bites_mark, bites, life_mark, life, specks, ready, reached, walls_owed, tree_bare, tree_got, tree_sec,
     ],
 });

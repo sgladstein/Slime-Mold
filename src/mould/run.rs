@@ -1040,7 +1040,11 @@ pub fn does_to_you(tier: Tier) -> DoesToYou {
         // Since 2026-12-12 it no longer smells pumps (`pump_hunt`): the
         // owner, 06:38Z, "planet 1 shouldn't hunt pumps at all that is the
         // starter planet".
-        Tier::Drifter => DoesToYou { says: "Well fed, it masses past your guns and lunges all at once, and the more of it you kill, the sooner it comes back.", rules: &[("front", 60.0)], keys: DRIFTER_KEYS },
+        // Since 2026-12-11 its last quarter gathers faster
+        // (`Rules::front_corner`, the Sprawler and the Trunk too): cut
+        // under a quarter of its peak, it musters sooner and goes with
+        // fewer holders. Not the Swarmer's (its last stand), untried there.
+        Tier::Drifter => DoesToYou { says: "Well fed, it masses past your guns and lunges all at once, and the more of it you kill, the sooner it comes back.", rules: &[("front", 60.0), ("front_corner", 2.0), ("front_corner_mass", 2.0), ("front_corner_onset", 0.25)], keys: DRIFTER_KEYS },
         Tier::Sprawler => DoesToYou { says: "It reaches out in threads that find your soldiers. It fears fire: add a Torch to a gun that already hits hard.", rules: SPRAWLER_RULES, keys: SPRAWLER_KEYS },
         // Until 2026-11-17 the Trunk had the Drifter's row (the same pump
         // smell: the first two pumps at 185 and 167 hp at 2:30 without it,
@@ -1052,8 +1056,10 @@ pub fn does_to_you(tier: Tier) -> DoesToYou {
         Tier::Trunk => DoesToYou { says: "Shot, it sets in amber, and the amber springs at you all at once. Its crystal walls charge when you come near. Burn the amber first.", rules: TRUNK_RULES, keys: TRUNK_KEYS },
         Tier::Swarmer => DoesToYou { says: "Its surges charge you from far off, and it smells your pumps. Cut it to a quarter and all of it comes.", rules: SWARMER_RULES, keys: SWARMER_KEYS },
         Tier::Sporer => DoesToYou { says: "Struck, it scatters spores that grow new slime, and it raids your pumps. Kill it fast, or fight its seedlings.", rules: &[], keys: SPORER_KEYS },
-        Tier::Sleeper => DoesToYou { says: "It grows while it sleeps. Every minute you farm, there is more to wake.", rules: &[], keys: SLEEPER_KEYS },
-        Tier::Grudge => DoesToYou { says: "Where you hurt it, it grows back tough. Don't fight on old ground.", rules: &[], keys: GRUDGE_KEYS },
+        // Since 2026-12-15 it attacks from its own body where it smells
+        // your soldiers (`SLEEPER_RULES`), in place of the raid timer.
+        Tier::Sleeper => DoesToYou { says: "It grows while it sleeps, and where it smells you it gathers and charges in waves. Every minute you farm, there is more to wake.", rules: SLEEPER_RULES, keys: SLEEPER_KEYS },
+        Tier::Grudge => DoesToYou { says: "Where you hurt it, it grows back tough. Don't fight on old ground. It gathers out past your guns and comes in slowly.", rules: GRUDGE_RULES, keys: GRUDGE_KEYS },
         Tier::Dozer => DoesToYou { says: "It sleeps off every charge. Each shot wakes it, and awake it charges.", rules: DOZER_RULES, keys: DOZER_KEYS },
     }
 }
@@ -1065,7 +1071,7 @@ pub fn does_to_you(tier: Tier) -> DoesToYou {
 // the squad gone by 1:30.
 // Since 2026-12-10 it strikes from its threads (`Rules::front`, a 100 s
 // muster, in place of the raid timer; `FRONT_KEYS` below).
-const SPRAWLER_RULES: &[(&str, f32)] = &[("smell", 4.0), ("smell_r", 4.0), ("front", 100.0)];
+const SPRAWLER_RULES: &[(&str, f32)] = &[("smell", 4.0), ("smell_r", 4.0), ("front", 100.0), ("front_corner", 2.0), ("front_corner_mass", 2.0), ("front_corner_onset", 0.25)];
 
 /// **The slow front** (2026-12-11, the Slime fights lane; the owner,
 /// 07:28Z: "The slime still seems to get to every crystal on the map almost
@@ -1143,12 +1149,20 @@ pub const SPREAD_KEYS: [&str; 5] = ["step_by", "trail_scale", "fresh_near", "spr
 // against 48). Lab #1313 batch 6 (Arms 48799533222), planet 2 x 8 seeds x
 // 300 s: crystals with slime at 0:10 12 of 92 against 29; soldiers lost 54
 // against 48, maps lost 2 against 1; the slime at 2:00 1.32x.
-const SPRAWLER_KEYS: &[(&str, &str)] = &[("fire_alarm", "50"), ("keep", "0.92"), ("sensor_offset", "6"), ("thread_lanes", "3"), ("thread_trail", "1.0"), ("thread_shuttle", "3"), ("thread_fed", "0.9"), ("barren_upkeep", "1"), ("muster_smell", "20"), ("muster_smell_r", "150"), ("muster_spread", "0"), ("muster_fed", "0.1"), ("mass_spread", "0.1"), ("mass_go", "0.5"), ("call_keep", "0.8"), ("step", "0.05"), ("step_by", "0.95:1"), ("trail_scale", "0.02"), ("fresh_near", "100"), ("spring_auto", "2.5")];
+// Its slime burns as a fuse (`wick` 0.1, Squad and arsenal 12-14, the
+// owner's card of 12-11 on its fire counter, option A): a Torch on a
+// thread runs along the slime and lights no grass, so "it fears fire" is
+// true without burning the squad. Arms 49366112330 (planet 2 x 8 seeds,
+// 300 s, 700 points, Torch): planet won at 127 s on average against 156
+// with today's fire, faster on 7 of 8 maps, 8 won against 7; no soldier
+// lost in any arm. 0.5 burned the whole slime in 84 s (too strong); 0.05
+// 154 s.
+const SPRAWLER_KEYS: &[(&str, &str)] = &[("wick", "0.1"), ("fire_alarm", "50"), ("keep", "0.92"), ("sensor_offset", "6"), ("thread_lanes", "3"), ("thread_trail", "1.0"), ("thread_shuttle", "3"), ("thread_fed", "0.9"), ("barren_upkeep", "1"), ("muster_smell", "20"), ("muster_smell_r", "150"), ("muster_spread", "0"), ("muster_fed", "0.1"), ("mass_spread", "0.1"), ("mass_go", "0.5"), ("call_keep", "0.8"), ("step", "0.05"), ("step_by", "0.95:1"), ("trail_scale", "0.02"), ("fresh_near", "100"), ("spring_auto", "2.5")];
 
 /// The Sprawler's thread keys, the GPU engine's alone (no CPU twin).
 pub const THREAD_KEYS: [&str; 4] = ["thread_lanes", "thread_trail", "thread_shuttle", "thread_fed"];
-/// The Sprawler's strike keys, the GPU engine's alone (no CPU twin).
-pub const FRONT_KEYS: [&str; 7] = ["muster_smell", "muster_smell_r", "muster_spread", "muster_fed", "mass_spread", "mass_go", "call_keep"];
+/// The front's strike keys (the Sprawler's muster, the Swarmer's far hold), the GPU engine's alone (no CPU twin).
+pub const FRONT_KEYS: [&str; 9] = ["muster_smell", "muster_smell_r", "muster_spread", "muster_fed", "mass_spread", "mass_go", "call_keep", "hold_margin", "lunge_haste"];
 /// The Grudge's scar tissue keys, the GPU engine's alone (no CPU twin).
 pub const TOUGH_KEYS: [&str; 3] = ["scar_tough", "scar_tough_full", "scar_burn"];
 /// The Sleeper's dreaming key, the GPU engine's alone (no CPU twin).
@@ -1231,8 +1245,15 @@ pub const DREAM_KEYS: [&str; 1] = ["dream"];
 //   1.30x; the slower charge alone (no spread) kept the difficulty but
 //   showed only a thin haze on a few edge cells (#1303, closed). Lab #1300,
 //   #1305; `research/slime-model/predictions.md` (12-11).
-const TRUNK_RULES: &[(&str, f32)] = &[("set_block", 5.0), ("fort", 3.0), ("front", 15.0)];
+const TRUNK_RULES: &[(&str, f32)] = &[("set_block", 5.0), ("fort", 3.0), ("front", 15.0), ("front_corner", 2.0), ("front_corner_mass", 2.0), ("front_corner_onset", 0.25)];
+// Its amber burns as a fuse ("Burn the amber first", its card; `wick` 0.5,
+// Squad and arsenal 12-15): fed Trunk slime stays fireproof (`fire_fed`),
+// so the fuse runs only through amber and cut-off slime (engine.wgsl's
+// `wicked`). Arms 49595321850, planet 3 x 8 seeds, 420 s, 900 points, a
+// Torch: walkers killed over today's fire on 7 of 8 maps, soldiers lost
+// 1 against 11, won 3 against 2; 0.1 killed more on 6 of 8, lost 6.
 const TRUNK_KEYS: &[(&str, &str)] = &[
+    ("wick", "0.5"),
     ("crust", "1"),
     ("crust_weight", "8"),
     ("crust_fast", "1"),
@@ -1275,8 +1296,25 @@ const TRUNK_KEYS: &[(&str, &str)] = &[
 // (`hold_margin`, `lunge_haste`), its card's "from far off" taken
 // literally: 61 and 70 fell, a map lost on each step, as the faster charge
 // lands whole where the x4 one is shot thin.
-const SWARMER_RULES: &[(&str, f32)] = &[("panic_margin", 25.0), ("last_stand", 1.0), ("front", 60.0)];
-const SWARMER_KEYS: &[(&str, &str)] = &[("surge_haste", "3")];
+//
+// **Its holders gather far off** (12-16, lab #1386): `hold_margin` 35
+// (today's 10 elsewhere) at the usual x4 charge, so its waves mass 35
+// cells past the guns' reach and run in from there, the Swarmer's own
+// "the call carries far". Step 5 x 16 seeds x 300 s: 87 soldiers fell
+// against 54 (1 map lost, none), then 33 against 34; step 6 x 8 seeds 42
+// against 40 (a map lost each). Three runs of today's own 16 maps on one
+// build fell 88, 54 and 34: a difference under about 1.5x there is chance.
+// Rejected: x6 from today's margin (`lunge_haste` 6) 183 against 54, 5
+// maps lost. Not this: the front's corner rule (#1329) fires on 1 map of
+// 16 in five minutes, the Swarmer's share left staying 0.8-0.9.
+//
+// **No timed waves** (12-16, lab #1387): with the far front on, the
+// waves on a loss rate (`wave`) add nothing the bot can tell. Step 5 x 16
+// seeds and step 6 x 8, 300 s: 76 soldiers fell with them, 80 without
+// (paired 7 more, 6 fewer), maps lost 1 and 2. Its front is its attack;
+// the hunted waves and the last stand stay.
+const SWARMER_RULES: &[(&str, f32)] = &[("panic_margin", 25.0), ("last_stand", 1.0), ("front", 60.0), ("wave", 0.0)];
+const SWARMER_KEYS: &[(&str, &str)] = &[("surge_haste", "3"), ("hold_margin", "35")];
 /// The Dozer's charge and last stand, the Swarmer's before its front
 /// (12-11): its raids stay on the timer until its own front is built.
 const DOZER_RULES: &[(&str, f32)] = &[("panic_margin", 25.0), ("last_stand", 1.0)];
@@ -1295,7 +1333,41 @@ const SPORER_KEYS: &[(&str, &str)] = &[("spore_burst", "0.2"), ("spore_alarm", "
 // ceiling and off the crystals' scent (`gpu::Settings::dream`), so the time
 // you farm before it wakes is time it grows. 0.003 is the Lab's pick (one
 // seed); its growth is bounded by the ceiling and its free edge.
-const SLEEPER_KEYS: &[(&str, &str)] = &[("wake_alarm", "0.3"), ("dream", "0.003")];
+//
+// **Its front** (2026-12-15, the Slime fights lane, backlog item 6): it
+// attacks from its own body in place of the raid timer, mustering where
+// it smells your soldiers as the Sprawler does, but gentler (`muster_smell`
+// 10 against 20, local groups going at a mass of 1 against 0.5); the
+// Drifter's muster alone, from fed walkers that cannot bud, barely fired
+// on the Sporer next to it (lab #1376). Lab #1380, step 9 x 16 seeds x
+// 300 s, the run bot without its opening look-ahead: waves on all 16 maps
+// (about five a map of a median 1,200 walkers, the first at 0:47-2:21),
+// soldiers fell 56 against the raids' 51 (paired 4 more, 3 fewer, 9
+// ties), maps lost 2 against 2, pumps lost 25 against 8 (its pump scent,
+// `pump_hunt` 25), the slime at 2:00 0.97x. With the raids kept too
+// (`front_raids`, lab only) 10 fell against 18 on the first 8 maps.
+// Not the Sporer's (steps 7-8): the same front cost it 73-97 against
+// 41-45 (`Reports/dead-ends.md`).
+//
+// **No timed waves** (2026-12-16, the retire list): its front is its
+// attack, so the scripted waves (`WaveRules`, which gather on a loss rate
+// at points the game picks) are off here. Lab #1383 batch 2, step 9 x 8
+// seeds x 300 s: soldiers fell 33 against 39 (paired 1 more, 3 fewer, 4
+// ties), maps lost 2 against 2. Not on the Swarmer (steps 5-6: 64 against
+// 21 and 67 against 46; the waves spend its slime into the guns) nor yet
+// the Trunk (step 4 48 against 43, step 3 untried).
+const SLEEPER_RULES: &[(&str, f32)] = &[("front", 60.0), ("wave", 0.0)];
+const SLEEPER_KEYS: &[(&str, &str)] = &[
+    ("wake_alarm", "0.3"),
+    ("dream", "0.003"),
+    ("muster_smell", "10"),
+    ("muster_smell_r", "150"),
+    ("muster_spread", "0"),
+    ("muster_fed", "0.1"),
+    ("mass_spread", "0.1"),
+    ("mass_go", "1"),
+    ("call_keep", "0.8"),
+];
 // The Dozer, planet 8 (2026-11-24, Direction's card: "It sleeps off every
 // charge. Each shot wakes it, and awake it charges"): the Swarmer's lunge
 // and last stand (`DOZER_RULES`, the Swarmer's before its front) on a body that sleeps away from its
@@ -1333,7 +1405,20 @@ const DOZER_KEYS: &[(&str, &str)] = &[("surge_haste", "3"), ("wake_alarm", "0.3"
 // about a minute of fire on one place (the Lab's median scar near a holding
 // squad: 513 at 1:00, 3,500 at 1:30); P 0.75 took the run bot from 30
 // soldiers to 4 by 2:00 against 21 at 0.5 and 30 off (one seed), so 0.5.
-const GRUDGE_KEYS: &[(&str, &str)] = &[("scar_weight", "1"), ("scar_tough", "0.5"), ("scar_tough_full", "2000"), ("scar_burn", "1")];
+//
+// **Its front comes in slowly** (12-16, lab #1392): the Drifter's
+// muster (`Rules::front` 60) in place of the raid timer, its holders
+// lunging at x2 (`lunge_haste`, x4 elsewhere), so a wave walks in under the
+// guns for twice as long. Steps 10-11, the run bot without its opening
+// look-ahead, 300 s a map: step 10 x 8 seeds 52 soldiers fell against 73
+// (maps lost 1 against 2), then steps 10-11 x 16 fresh seeds 195 against
+// 174 (3 against 4), waves on 20 of 24 maps. Rejected: at x4 98-144 fell
+// against 53-68 and 3-7 maps lost; x3 112; the Sleeper's smell muster
+// 120-144, with softer bites (`lunge_bite` 2) 132, with later, bigger
+// waves (smell 5, `mass_go` 2) 129. Scar-tough walkers survive the guns,
+// so only a slower charge lets them be thinned.
+const GRUDGE_RULES: &[(&str, f32)] = &[("front", 60.0)];
+const GRUDGE_KEYS: &[(&str, &str)] = &[("scar_weight", "1"), ("scar_tough", "0.5"), ("scar_tough_full", "2000"), ("scar_burn", "1"), ("lunge_haste", "2")];
 
 /// The card a tier's planet asks you to bring, if any: the card that
 /// answers its trait (the game designer, 2026-11-17 15:26Z, with the guns
@@ -1526,7 +1611,7 @@ pub const ITEMS: [Item; 24] = [
     // upgraded to become more and more useful"): Space raises a bubble
     // round the squad the slime can't cross (`larder_world::shields`);
     // each level holds it longer, takes more and cools faster.
-    Item { key: "shield", name: "Energy shield", group: Group::Squad, about: "Space turns a bubble round your squad on and off that the slime can't cross. It runs on a battery: on, it drains; off, it refills from where it stopped. Each level holds longer and refills faster", max: 4, cost: 150, needs: None },
+    Item { key: "shield", name: "Energy shield", group: Group::Squad, about: "Space turns a bubble round your squad on and off that the slime can't cross. It runs on a battery: on, it drains; off, it refills from where it stopped; run it dry and it must refill all the way. Each level holds longer and refills faster", max: 4, cost: 150, needs: None },
     // The shield's own cards (the owner, 12-03 22:35Z: "pulse on break,
     // push on raise"; built 12-04): each needs the shield, and each
     // throws the slime as the mortars and burrowers do (`Burst::fling`).
@@ -4610,7 +4695,10 @@ mod tests {
         assert!(p3.strikers.on && p3.wave.on && p3.late_at > 0.0 && !p3.stand.on);
         for d in 4..=8 {
             let r = rules(d);
-            assert!(r.strikers.on && r.wave.on && r.late_at > 0.0 && r.stand.on && r.fruit.on && r.heart.on, "planet {d}");
+            // The Sleeper's front replaced its timed waves (12-16), and the
+            // Swarmer's far front its own (12-16).
+            let waves = r.wave.on || matches!(Run::tuned(1, d).level().tier, Tier::Sleeper | Tier::Swarmer);
+            assert!(r.strikers.on && waves && r.late_at > 0.0 && r.stand.on && r.fruit.on && r.heart.on, "planet {d}");
         }
     }
 
@@ -5231,18 +5319,21 @@ mod tests {
                 assert!(pump_hunt(*t) >= pump_hunt(LADDER[d - 1]), "{}", t.name());
             }
             // The biting front is the Drifter's (12-09), the Sprawler's and
-            // the Trunk's (12-10) and the Swarmer's (12-11).
-            assert_eq!(r.front > 0.0, matches!(*t, Tier::Drifter | Tier::Sprawler | Tier::Trunk | Tier::Swarmer), "{}", t.name());
+            // the Trunk's (12-10), the Swarmer's (12-11) and the Sleeper's
+            // (12-15), and the Grudge's (12-16).
+            assert_eq!(r.front > 0.0, matches!(*t, Tier::Drifter | Tier::Sprawler | Tier::Trunk | Tier::Swarmer | Tier::Sleeper | Tier::Grudge), "{}", t.name());
             // The fire-shy Sprawler, on both engines; no other rung is.
             // The CPU setter takes the keys it has: the Trunk's are the GPU
             // engine's alone (`TRUNK_KEYS`).
             let mut p = crate::mould::larder_world::race_params(1, 2, 5000);
             for &(k, v) in does.keys {
                 let set = crate::mould::tiers::set_key(&mut p, k, v);
-                assert!(set.is_ok() || *t == Tier::Trunk || THREAD_KEYS.contains(&k) || FRONT_KEYS.contains(&k) || TOUGH_KEYS.contains(&k) || DREAM_KEYS.contains(&k) || SPREAD_KEYS.contains(&k), "{} key {k}: {set:?}", t.name());
+                assert!(set.is_ok() || *t == Tier::Trunk || THREAD_KEYS.contains(&k) || FRONT_KEYS.contains(&k) || TOUGH_KEYS.contains(&k) || DREAM_KEYS.contains(&k) || SPREAD_KEYS.contains(&k) || k == "wick", "{} key {k}: {set:?}", t.name());
             }
             let shy = if *t == Tier::Sprawler { 50.0 } else { 0.0 };
             assert_eq!((s.fire_alarm, p.fire_alarm), (shy, shy), "{}", t.name());
+            // Its slime burns as a fuse (12-14), the Trunk's amber (12-15); GPU only.
+            assert_eq!(s.wick > 0.0, matches!(*t, Tier::Sprawler | Tier::Trunk), "{}", t.name());
             // The Trunk sets, walls soldiers out, walls the crystals it
             // holds and is fireproof while fed; the Swarmer makes a last
             // stand; no other rung does either.

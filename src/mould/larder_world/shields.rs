@@ -39,6 +39,15 @@
 //! It takes `least` of full to raise; Repulse and Pulse each pay seconds
 //! of charge, so tapping Space cannot throw slime for nothing.
 //!
+//! **Run dry, wait for full** (the owner, 2026-12-15 14:40Z: "if you keep
+//! the shield on until it fully runs out then you need to wait until it
+//! fully recharges to use again"; `ShieldRules::dry_lock`): a battery that
+//! ran empty (`Shield::broke`) cannot go on again until it is full; one
+//! turned off by hand goes on again from `least`. So holding it to the end
+//! costs its whole refill, and turning it off in time is the skill. A
+//! split leaves both halves locked; a merge is locked when most of its
+//! soldiers come from a locked squad.
+//!
 //! What the CPU writes a cell (`engine.wgsl`'s note on `SH_HEAD`): the slot
 //! (squad + 1) in bits 0-3, bit 4 inside, bit 5 a dying bubble's inside
 //! (drawn, not held), bits 8-15 the distance to the edge in quarter cells
@@ -130,6 +139,9 @@ pub struct ShieldRules {
     /// 2: the bot ran it dry, then flicked it on for 0.8 s every 4 s).
     pub calm: f32,
     pub auto_least: f32,
+    /// A battery run dry waits to be full before it goes on again
+    /// (12-15, the module's note); 0 lets it go on from `least`, as 12-11.
+    pub dry_lock: u8,
 }
 
 impl Default for ShieldRules {
@@ -172,6 +184,7 @@ impl Default for ShieldRules {
             pulse_cost: 1.5,
             calm: 2.0,
             auto_least: 0.3,
+            dry_lock: 1,
         }
     }
 }
@@ -202,6 +215,11 @@ impl ShieldRules {
     /// The battery shield (the default, 12-11), not the old one.
     pub fn battery(&self) -> bool {
         self.battery > 0
+    }
+    /// The share of full battery `sh` needs before it can go on: `least`,
+    /// or all of it once it ran dry (`dry_lock`).
+    pub fn need(&self, sh: &Shield) -> f32 {
+        if self.dry_lock > 0 && sh.locked() { 1.0 } else { self.least }
     }
     /// A full battery's seconds.
     pub fn cap_secs(&self) -> f32 {
@@ -250,6 +268,11 @@ impl Shield {
     pub fn is_up(&self) -> bool {
         self.up > 0.0
     }
+    /// The battery ran dry and is not full again yet (`ShieldRules::
+    /// dry_lock`).
+    pub fn locked(&self) -> bool {
+        !self.is_up() && self.broke && self.charge < 1.0
+    }
 }
 
 /// A box of cells: x0, y0, x1, y1 (the ends past it).
@@ -284,7 +307,7 @@ impl<W: World> Game<W> {
         if r.battery() {
             let cap = r.cap_secs();
             let sh = &mut self.squads[q].shield;
-            if sh.is_up() || sh.charge < r.least {
+            if sh.is_up() || sh.charge < r.need(sh) {
                 return false;
             }
             let pay = r.push > 0 && sh.charge * cap > r.push_cost;
@@ -376,11 +399,18 @@ impl<W: World> Game<W> {
         }
         let (sa, sb) = (self.squads[a].shield, self.squads[b].shield);
         let charge = (sa.charge * na as f32 + sb.charge * nb as f32) / (na + nb) as f32;
+        // Locked (run dry, 12-15) when most soldiers come from a locked
+        // squad: a few fresh soldiers cannot unlock a dry squad, nor a few
+        // dry ones lock a ready one.
+        let dry = usize::from(sa.locked()) * na + usize::from(sb.locked()) * nb;
         let sh = &mut self.squads[a].shield;
         if !sa.is_up() && sb.is_up() {
             *sh = Shield { charge, ..sb };
         } else {
             sh.charge = charge;
+        }
+        if !sh.is_up() {
+            sh.broke = 2 * dry > na + nb;
         }
         if sh.is_up() {
             if charge > 0.0 {
@@ -465,7 +495,7 @@ impl<W: World> Game<W> {
         (r.level > 0).then(|| {
             self.squads.get(q).map_or(0.0, |s| match (s.shield.is_up(), r.battery()) {
                 (true, _) => s.shield.up,
-                (false, true) => (r.least - s.shield.charge).max(0.0) * r.refill_secs(),
+                (false, true) => (r.need(&s.shield) - s.shield.charge).max(0.0) * r.refill_secs(),
                 (false, false) => s.shield.cool.max(0.0),
             })
         })

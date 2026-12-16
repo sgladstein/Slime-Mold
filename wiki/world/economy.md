@@ -2,7 +2,7 @@
 title: The squad economy
 kind: design
 status: open
-updated: 2026-12-11
+updated: 2026-12-15
 sources:
   - Reports/economy-tab-2026-11-30/README.md
   - Reports/pump-economy-2026-11-15/README.md

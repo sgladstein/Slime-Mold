@@ -53,6 +53,14 @@ slime pools.
 
 **Backlog (top first):**
 
+0. Done 12-14: films of every slime, one fight each, zoom 6 and 12
+   (page https://claude.ai/artifact/2Ao6HzYMCeux1ZWBJnPRuz,
+   `Reports/slime-films-2026-12-14/`). Tool: `LARDER_CLIP=DIR` on branch
+   `claude/look-slime-films` (league.rs streams the near view into ffmpeg
+   each step) with `slime-films.yml` (16 GitHub jobs, about 25-120 min
+   each) and `slime-cuts.yml` (cuts windows, pushes to `look-films-out`;
+   artifacts can't be fetched from the cloud). Land the tool with Engine
+   if a second filming round is wanted.
 1. Check the 1070 night's Auto numbers (Engine): seconds at detail=40 in
    a 4K window, before and after #1279.
 2. A minute-long murmur as the muster builds (optional): needs a muster
