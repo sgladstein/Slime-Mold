@@ -1307,7 +1307,13 @@ const TRUNK_KEYS: &[(&str, &str)] = &[
 // Rejected: x6 from today's margin (`lunge_haste` 6) 183 against 54, 5
 // maps lost. Not this: the front's corner rule (#1329) fires on 1 map of
 // 16 in five minutes, the Swarmer's share left staying 0.8-0.9.
-const SWARMER_RULES: &[(&str, f32)] = &[("panic_margin", 25.0), ("last_stand", 1.0), ("front", 60.0)];
+//
+// **No timed waves** (12-16, lab #1387): with the far front on, the
+// waves on a loss rate (`wave`) add nothing the bot can tell. Step 5 x 16
+// seeds and step 6 x 8, 300 s: 76 soldiers fell with them, 80 without
+// (paired 7 more, 6 fewer), maps lost 1 and 2. Its front is its attack;
+// the hunted waves and the last stand stay.
+const SWARMER_RULES: &[(&str, f32)] = &[("panic_margin", 25.0), ("last_stand", 1.0), ("front", 60.0), ("wave", 0.0)];
 const SWARMER_KEYS: &[(&str, &str)] = &[("surge_haste", "3"), ("hold_margin", "35")];
 /// The Dozer's charge and last stand, the Swarmer's before its front
 /// (12-11): its raids stay on the timer until its own front is built.
@@ -4676,8 +4682,9 @@ mod tests {
         assert!(p3.strikers.on && p3.wave.on && p3.late_at > 0.0 && !p3.stand.on);
         for d in 4..=8 {
             let r = rules(d);
-            // The Sleeper's front replaced its timed waves (12-16).
-            let waves = r.wave.on || Run::tuned(1, d).level().tier == Tier::Sleeper;
+            // The Sleeper's front replaced its timed waves (12-16), and the
+            // Swarmer's far front its own (12-16).
+            let waves = r.wave.on || matches!(Run::tuned(1, d).level().tier, Tier::Sleeper | Tier::Swarmer);
             assert!(r.strikers.on && waves && r.late_at > 0.0 && r.stand.on && r.fruit.on && r.heart.on, "planet {d}");
         }
     }
