@@ -5,42 +5,47 @@
 # or a whole run from planet 1 to N when DEPTH is `runN`. Line i goes to
 # shard i mod 8.
 #
-# 2026-12-15, Squad and arsenal, the Trunk's counter ("Burn the amber
-# first"): planet 3, seeds 1-8, 420 s, 900 points. plain buys no Torch;
-# torch buys one with today's fire (the amber, set slime, already burns as
-# dry slime, fed slime is fireproof); amberN the same with the fuse on
-# (`wick=N`), which on the Trunk runs only through amber and cut-off slime.
-# Deciding measure: soldiers lost (peak_alive - alive), won, the planet's
-# time, paired by seed against torch.
-plain 3 1 420 dials=points=900,want=split/rate,shop=hp wick=0
-torch 3 1 420 dials=points=900,want=split/rate/torch,shop=hp wick=0
-amber10 3 1 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.1
-amber50 3 1 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.5
-plain 3 2 420 dials=points=900,want=split/rate,shop=hp wick=0
-torch 3 2 420 dials=points=900,want=split/rate/torch,shop=hp wick=0
-amber10 3 2 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.1
-amber50 3 2 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.5
-plain 3 3 420 dials=points=900,want=split/rate,shop=hp wick=0
-torch 3 3 420 dials=points=900,want=split/rate/torch,shop=hp wick=0
-amber10 3 3 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.1
-amber50 3 3 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.5
-plain 3 4 420 dials=points=900,want=split/rate,shop=hp wick=0
-torch 3 4 420 dials=points=900,want=split/rate/torch,shop=hp wick=0
-amber10 3 4 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.1
-amber50 3 4 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.5
-plain 3 5 420 dials=points=900,want=split/rate,shop=hp wick=0
-torch 3 5 420 dials=points=900,want=split/rate/torch,shop=hp wick=0
-amber10 3 5 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.1
-amber50 3 5 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.5
-plain 3 6 420 dials=points=900,want=split/rate,shop=hp wick=0
-torch 3 6 420 dials=points=900,want=split/rate/torch,shop=hp wick=0
-amber10 3 6 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.1
-amber50 3 6 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.5
-plain 3 7 420 dials=points=900,want=split/rate,shop=hp wick=0
-torch 3 7 420 dials=points=900,want=split/rate/torch,shop=hp wick=0
-amber10 3 7 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.1
-amber50 3 7 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.5
-plain 3 8 420 dials=points=900,want=split/rate,shop=hp wick=0
-torch 3 8 420 dials=points=900,want=split/rate/torch,shop=hp wick=0
-amber10 3 8 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.1
-amber50 3 8 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.5
+# 2026-12-16, Squad and arsenal, the old counters (Direction 11-24) against
+# the new fronts: planet 4 the Swarmer (a Bomb), 5 the Sporer (a Germ), 6
+# the Sleeper (a Flare), seeds 1-6, 360 s, 1000 points. `none` plays
+# the bot's plan without the shell (counter=0), the shell's arm with it
+# in the gun's first slot (counter=2). Curve 47821972 (11-29) had the
+# Bomb losing the Swarmer 3 to 11 and the Flare the Sleeper 1 to 4,
+# before their fronts. Deciding measure: soldiers lost (peak_alive -
+# alive), won, the planet's time, paired by seed against none.
+none4 4 1 360 dials=points=1000,counter=0
+bomb 4 1 360 dials=points=1000,counter=2
+none4 4 2 360 dials=points=1000,counter=0
+bomb 4 2 360 dials=points=1000,counter=2
+none4 4 3 360 dials=points=1000,counter=0
+bomb 4 3 360 dials=points=1000,counter=2
+none4 4 4 360 dials=points=1000,counter=0
+bomb 4 4 360 dials=points=1000,counter=2
+none4 4 5 360 dials=points=1000,counter=0
+bomb 4 5 360 dials=points=1000,counter=2
+none4 4 6 360 dials=points=1000,counter=0
+bomb 4 6 360 dials=points=1000,counter=2
+none5 5 1 360 dials=points=1000,counter=0
+germ 5 1 360 dials=points=1000,counter=2
+none5 5 2 360 dials=points=1000,counter=0
+germ 5 2 360 dials=points=1000,counter=2
+none5 5 3 360 dials=points=1000,counter=0
+germ 5 3 360 dials=points=1000,counter=2
+none5 5 4 360 dials=points=1000,counter=0
+germ 5 4 360 dials=points=1000,counter=2
+none5 5 5 360 dials=points=1000,counter=0
+germ 5 5 360 dials=points=1000,counter=2
+none5 5 6 360 dials=points=1000,counter=0
+germ 5 6 360 dials=points=1000,counter=2
+none6 6 1 360 dials=points=1000,counter=0
+flare 6 1 360 dials=points=1000,counter=2
+none6 6 2 360 dials=points=1000,counter=0
+flare 6 2 360 dials=points=1000,counter=2
+none6 6 3 360 dials=points=1000,counter=0
+flare 6 3 360 dials=points=1000,counter=2
+none6 6 4 360 dials=points=1000,counter=0
+flare 6 4 360 dials=points=1000,counter=2
+none6 6 5 360 dials=points=1000,counter=0
+flare 6 5 360 dials=points=1000,counter=2
+none6 6 6 360 dials=points=1000,counter=0
+flare 6 6 360 dials=points=1000,counter=2
