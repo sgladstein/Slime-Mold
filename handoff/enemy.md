@@ -135,8 +135,16 @@ and never resolves itself. It pulls work from the top of this list:
    "within 8"); retiring them is a small, undoable call for later, not a
    finding about strikers. Scott's card (12-16 ~02:05Z) was closed on its
    recommended option (Sleeper's waves off, #1383 merged 12-16).
-7. The Grudge's and Dozer's fronts, mid-January, on his PC through Engine
-   (their maps are too big for GitHub's 60-minute lab job).
+7. The Grudge's and Dozer's fronts. 300 s games on steps 10-12 take 10-20
+   min on GitHub (one game a runner, 16 runners), so these labs run on
+   GitHub after all; the PC is only for whole planets. **The Grudge
+   (steps 10-11) landed 12-16** (lab #1392, four batches): `front` 60 with
+   `lunge_haste` 2. At x4 every front was 1.8-2.5x as deadly (98-144 fell
+   against 53-68, 3-7 maps lost; smell muster, softer bites, later waves
+   all no better); at x2 52 against 73, then 195 against 174 on 16 fresh
+   maps (steps 10-11), waves on 20 of 24 maps. Its timed waves stay. NEXT:
+   the Dozer (step 12, 15-45 min a game: 8 seeds a batch, 2 arms), and the
+   same slow charge on the Sporer (steps 7-8), whose front failed at x4.
 
 Steps 7-12 get soft-lock and landing fixes only until their fronts land.
 

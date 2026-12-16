@@ -1059,7 +1059,7 @@ pub fn does_to_you(tier: Tier) -> DoesToYou {
         // Since 2026-12-15 it attacks from its own body where it smells
         // your soldiers (`SLEEPER_RULES`), in place of the raid timer.
         Tier::Sleeper => DoesToYou { says: "It grows while it sleeps, and where it smells you it gathers and charges in waves. Every minute you farm, there is more to wake.", rules: SLEEPER_RULES, keys: SLEEPER_KEYS },
-        Tier::Grudge => DoesToYou { says: "Where you hurt it, it grows back tough. Don't fight on old ground.", rules: &[], keys: GRUDGE_KEYS },
+        Tier::Grudge => DoesToYou { says: "Where you hurt it, it grows back tough. Don't fight on old ground. It gathers out past your guns and comes in slowly.", rules: GRUDGE_RULES, keys: GRUDGE_KEYS },
         Tier::Dozer => DoesToYou { says: "It sleeps off every charge. Each shot wakes it, and awake it charges.", rules: DOZER_RULES, keys: DOZER_KEYS },
     }
 }
@@ -1162,7 +1162,7 @@ const SPRAWLER_KEYS: &[(&str, &str)] = &[("wick", "0.1"), ("fire_alarm", "50"), 
 /// The Sprawler's thread keys, the GPU engine's alone (no CPU twin).
 pub const THREAD_KEYS: [&str; 4] = ["thread_lanes", "thread_trail", "thread_shuttle", "thread_fed"];
 /// The front's strike keys (the Sprawler's muster, the Swarmer's far hold), the GPU engine's alone (no CPU twin).
-pub const FRONT_KEYS: [&str; 8] = ["muster_smell", "muster_smell_r", "muster_spread", "muster_fed", "mass_spread", "mass_go", "call_keep", "hold_margin"];
+pub const FRONT_KEYS: [&str; 9] = ["muster_smell", "muster_smell_r", "muster_spread", "muster_fed", "mass_spread", "mass_go", "call_keep", "hold_margin", "lunge_haste"];
 /// The Grudge's scar tissue keys, the GPU engine's alone (no CPU twin).
 pub const TOUGH_KEYS: [&str; 3] = ["scar_tough", "scar_tough_full", "scar_burn"];
 /// The Sleeper's dreaming key, the GPU engine's alone (no CPU twin).
@@ -1405,7 +1405,20 @@ const DOZER_KEYS: &[(&str, &str)] = &[("surge_haste", "3"), ("wake_alarm", "0.3"
 // about a minute of fire on one place (the Lab's median scar near a holding
 // squad: 513 at 1:00, 3,500 at 1:30); P 0.75 took the run bot from 30
 // soldiers to 4 by 2:00 against 21 at 0.5 and 30 off (one seed), so 0.5.
-const GRUDGE_KEYS: &[(&str, &str)] = &[("scar_weight", "1"), ("scar_tough", "0.5"), ("scar_tough_full", "2000"), ("scar_burn", "1")];
+//
+// **Its front comes in slowly** (12-16, lab #1392): the Drifter's
+// muster (`Rules::front` 60) in place of the raid timer, its holders
+// lunging at x2 (`lunge_haste`, x4 elsewhere), so a wave walks in under the
+// guns for twice as long. Steps 10-11, the run bot without its opening
+// look-ahead, 300 s a map: step 10 x 8 seeds 52 soldiers fell against 73
+// (maps lost 1 against 2), then steps 10-11 x 16 fresh seeds 195 against
+// 174 (3 against 4), waves on 20 of 24 maps. Rejected: at x4 98-144 fell
+// against 53-68 and 3-7 maps lost; x3 112; the Sleeper's smell muster
+// 120-144, with softer bites (`lunge_bite` 2) 132, with later, bigger
+// waves (smell 5, `mass_go` 2) 129. Scar-tough walkers survive the guns,
+// so only a slower charge lets them be thinned.
+const GRUDGE_RULES: &[(&str, f32)] = &[("front", 60.0)];
+const GRUDGE_KEYS: &[(&str, &str)] = &[("scar_weight", "1"), ("scar_tough", "0.5"), ("scar_tough_full", "2000"), ("scar_burn", "1"), ("lunge_haste", "2")];
 
 /// The card a tier's planet asks you to bring, if any: the card that
 /// answers its trait (the game designer, 2026-11-17 15:26Z, with the guns
@@ -5307,8 +5320,8 @@ mod tests {
             }
             // The biting front is the Drifter's (12-09), the Sprawler's and
             // the Trunk's (12-10), the Swarmer's (12-11) and the Sleeper's
-            // (12-15).
-            assert_eq!(r.front > 0.0, matches!(*t, Tier::Drifter | Tier::Sprawler | Tier::Trunk | Tier::Swarmer | Tier::Sleeper), "{}", t.name());
+            // (12-15), and the Grudge's (12-16).
+            assert_eq!(r.front > 0.0, matches!(*t, Tier::Drifter | Tier::Sprawler | Tier::Trunk | Tier::Swarmer | Tier::Sleeper | Tier::Grudge), "{}", t.name());
             // The fire-shy Sprawler, on both engines; no other rung is.
             // The CPU setter takes the keys it has: the Trunk's are the GPU
             // engine's alone (`TRUNK_KEYS`).
