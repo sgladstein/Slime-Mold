@@ -6,46 +6,33 @@
 # shard i mod 8.
 #
 # 2026-12-16, Squad and arsenal, the old counters (Direction 11-24) against
-# the new fronts: planet 4 the Swarmer (a Bomb), 5 the Sporer (a Germ), 6
-# the Sleeper (a Flare), seeds 1-6, 360 s, 1000 points. `none` plays
-# the bot's plan without the shell (counter=0), the shell's arm with it
-# in the gun's first slot (counter=2). Curve 47821972 (11-29) had the
-# Bomb losing the Swarmer 3 to 11 and the Flare the Sleeper 1 to 4,
-# before their fronts. Deciding measure: soldiers lost (peak_alive -
-# alive), won, the planet's time, paired by seed against none.
-none4 4 1 360 dials=points=1000,counter=0
-bomb 4 1 360 dials=points=1000,counter=2
-none4 4 2 360 dials=points=1000,counter=0
-bomb 4 2 360 dials=points=1000,counter=2
-none4 4 3 360 dials=points=1000,counter=0
-bomb 4 3 360 dials=points=1000,counter=2
-none4 4 4 360 dials=points=1000,counter=0
-bomb 4 4 360 dials=points=1000,counter=2
-none4 4 5 360 dials=points=1000,counter=0
-bomb 4 5 360 dials=points=1000,counter=2
-none4 4 6 360 dials=points=1000,counter=0
-bomb 4 6 360 dials=points=1000,counter=2
-none5 5 1 360 dials=points=1000,counter=0
-germ 5 1 360 dials=points=1000,counter=2
-none5 5 2 360 dials=points=1000,counter=0
-germ 5 2 360 dials=points=1000,counter=2
-none5 5 3 360 dials=points=1000,counter=0
-germ 5 3 360 dials=points=1000,counter=2
-none5 5 4 360 dials=points=1000,counter=0
-germ 5 4 360 dials=points=1000,counter=2
-none5 5 5 360 dials=points=1000,counter=0
-germ 5 5 360 dials=points=1000,counter=2
-none5 5 6 360 dials=points=1000,counter=0
-germ 5 6 360 dials=points=1000,counter=2
-none6 6 1 360 dials=points=1000,counter=0
-flare 6 1 360 dials=points=1000,counter=2
-none6 6 2 360 dials=points=1000,counter=0
-flare 6 2 360 dials=points=1000,counter=2
-none6 6 3 360 dials=points=1000,counter=0
-flare 6 3 360 dials=points=1000,counter=2
-none6 6 4 360 dials=points=1000,counter=0
-flare 6 4 360 dials=points=1000,counter=2
-none6 6 5 360 dials=points=1000,counter=0
-flare 6 5 360 dials=points=1000,counter=2
-none6 6 6 360 dials=points=1000,counter=0
-flare 6 6 360 dials=points=1000,counter=2
+# the new fronts. Round 2: round 1 (run 49865573818) found league depth 4
+# is the Trunk on these seeds and ran out of shard time; the tier is in
+# each row. Depths 5-7, seeds 1-4, 300 s, 1000 points; `none` plays the
+# bot's plan without the coming slime's shell (counter=0), `counter` with
+# it in the gun's first slot (counter=2). Deciding measure: soldiers
+# lost (peak_alive - alive), won, the planet's time, paired by seed.
+none5 5 1 300 dials=points=1000,counter=0
+counter5 5 1 300 dials=points=1000,counter=2
+none5 5 2 300 dials=points=1000,counter=0
+counter5 5 2 300 dials=points=1000,counter=2
+none5 5 3 300 dials=points=1000,counter=0
+counter5 5 3 300 dials=points=1000,counter=2
+none5 5 4 300 dials=points=1000,counter=0
+counter5 5 4 300 dials=points=1000,counter=2
+none6 6 1 300 dials=points=1000,counter=0
+counter6 6 1 300 dials=points=1000,counter=2
+none6 6 2 300 dials=points=1000,counter=0
+counter6 6 2 300 dials=points=1000,counter=2
+none6 6 3 300 dials=points=1000,counter=0
+counter6 6 3 300 dials=points=1000,counter=2
+none6 6 4 300 dials=points=1000,counter=0
+counter6 6 4 300 dials=points=1000,counter=2
+none7 7 1 300 dials=points=1000,counter=0
+counter7 7 1 300 dials=points=1000,counter=2
+none7 7 2 300 dials=points=1000,counter=0
+counter7 7 2 300 dials=points=1000,counter=2
+none7 7 3 300 dials=points=1000,counter=0
+counter7 7 3 300 dials=points=1000,counter=2
+none7 7 4 300 dials=points=1000,counter=0
+counter7 7 4 300 dials=points=1000,counter=2
