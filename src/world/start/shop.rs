@@ -256,6 +256,39 @@ fn para(c: &mut Canvas, weight: Weight, px: f32, at: (f32, f32), max: f32, lead:
 /// Worse than yours, in the gun table's and the pane's red.
 const WORSE: Rgba = [240, 128, 112, 255];
 
+/// The grey of a shelf row's sentence, and of its DPS change (pick B).
+const SOFT: Rgba = [196, 205, 214, 255];
+
+/// A card role's ink (`ShopRow::role`, pick B, the mock-up's): Fire
+/// orange, Control pink, Combo violet, Damage blue.
+fn role_ink(role: &str) -> Rgba {
+    match role {
+        "Fire" => [255, 179, 92, 255],
+        "Control" => [255, 143, 196, 255],
+        "Combo" => [196, 168, 255, 255],
+        _ => [159, 214, 255, 255],
+    }
+}
+
+/// The width `role_pill` takes.
+fn role_w(c: &Canvas, role: &str, px: f32, s: f32) -> f32 {
+    c.atlas.measure(Weight::SemiBold, px, role) + 12.0 * s
+}
+
+/// A card's role as a small tag (`ShopRow::role`): its ink on a tint of
+/// it, at `x` (its centre with `centre`), text on `base`. Returns its
+/// width.
+#[allow(clippy::too_many_arguments)]
+fn role_pill(c: &mut Canvas, role: &str, x: f32, base: f32, px: f32, centre: bool, s: f32, dim: f32) -> f32 {
+    let w = role_w(c, role, px, s);
+    let h = px + 7.0 * s;
+    let x0 = if centre { x - w / 2.0 } else { x };
+    let ink = role_ink(role);
+    c.rrect(Rect::new(x0, base - px * 0.78 - 3.5 * s, w, h), 5.0 * s, with_alpha(ink, 0.14 * dim));
+    c.text(Weight::SemiBold, px, (x0 + 6.0 * s, base), Align::Left, role, with_alpha(ink, dim));
+    w
+}
+
 /// An estimated damage a second as the shop writes it: whole numbers, one
 /// decimal under 10 so the rifle's 10 and a 9.6 read apart.
 fn dps_text(v: f32) -> String {
@@ -278,10 +311,13 @@ type Parts = Vec<(String, Rgba)>;
 /// The change a pick makes to the gun's estimate, as the shop words it:
 /// "+4 / -2 DPS" (standing, walking in; 12-01), each change in its own
 /// ink, green up and red down, "0" for a half that does not move; "+4
-/// DPS" for a turret; "DPS same" faint when nothing moves. Returns the
-/// parts, the pill's ink (green both up, red both down, faint mixed) and
-/// whether nothing changes; None with nothing to say.
-fn dps_parts(now: Option<Dps>, after: Option<Dps>, no_room: bool) -> Option<(Parts, Rgba, bool)> {
+/// DPS" for a turret; "no DPS change" faint when nothing moves. Returns
+/// the parts, the pill's ink (green both up, red both down, faint mixed)
+/// and whether nothing changes; None with nothing to say.
+/// `plain`: the shelf's words, every part grey (Scott's pick B on the
+/// store review's card, 12-16 21:42Z: green and red told players what to
+/// grab; they show in the pane, and on the gun once a card is tried).
+fn dps_parts(now: Option<Dps>, after: Option<Dps>, no_room: bool, plain: bool) -> Option<(Parts, Rgba, bool)> {
     let (a, b) = (now?, after?);
     // Under a twentieth of a point, or a twentieth of a percent: the same.
     let one = |x: f32, y: f32| -> (String, Rgba, i8) {
@@ -297,7 +333,7 @@ fn dps_parts(now: Option<Dps>, after: Option<Dps>, no_room: bool) -> Option<(Par
     let st = one(a.stand, b.stand);
     let cl = a.close.zip(b.close).map(|(x, y)| one(x, y));
     if st.2 == 0 && cl.as_ref().is_none_or(|c| c.2 == 0) {
-        return Some((vec![("DPS same".to_string(), FAINT)], FAINT, true));
+        return Some((vec![("no DPS change".to_string(), FAINT)], FAINT, true));
     }
     // With no room in the gun it would go to the bag: what it would do
     // in the gun, in a quieter ink. (It said "no room" too until the
@@ -310,13 +346,16 @@ fn dps_parts(now: Option<Dps>, after: Option<Dps>, no_room: bool) -> Option<(Par
         Some(_) => FAINT,
         None => st.1,
     };
-    let mut parts = vec![(st.0, q(st.1))];
+    // Plain: the numbers in the shelf's sentence grey, the rest muted.
+    let num = |ink: Rgba| if plain { SOFT } else { ink };
+    let pill = if plain { FAINT } else { pill };
+    let mut parts = vec![(st.0, q(num(st.1)))];
     if let Some(c) = cl {
         parts.push((" / ".to_string(), FAINT));
-        parts.push((c.0, q(c.1)));
+        parts.push((c.0, q(num(c.1))));
         parts.push((" DPS".to_string(), q(if pill == FAINT { MUTED } else { pill })));
     } else {
-        parts.push((" DPS".to_string(), q(st.1)));
+        parts.push((" DPS".to_string(), q(if plain { MUTED } else { st.1 })));
     }
     Some((parts, pill, false))
 }
@@ -446,7 +485,7 @@ fn test_block(c: &mut Canvas, t: &TestFight, x: f32, y: f32, iw: f32, limit: f32
 /// Returns its width.
 #[allow(clippy::too_many_arguments)]
 fn counter_pill(c: &mut Canvas, text: &str, x: f32, base: f32, px: f32, centre: bool, s: f32, dim: f32) -> f32 {
-    let w = c.atlas.measure(Weight::SemiBold, px, text) + 14.0 * s;
+    let w = counter_w(c, text, px, s);
     let h = px + 8.0 * s;
     let x0 = if centre { x - w / 2.0 } else { x };
     c.rrect(Rect::new(x0, base - px * 0.78 - 4.0 * s, w, h), h / 2.0, with_alpha(WARN, 0.92 * dim));
@@ -475,19 +514,41 @@ fn dashed(c: &mut Canvas, r: Rect, dash: f32, gap: f32, w: f32, colour: Rgba) {
 }
 
 /// The room a hand card's counter mark takes under its name (`hand_card`,
-/// `hand_need`), at the plain size.
+/// `hand_need`), at the plain size; its role's too.
 const COUNTER_LINE: f32 = 22.0;
+/// A hand card's tags' sizes: the role's text, the counter mark's, the
+/// gap between them on one line.
+const ROLE_PX: f32 = 11.5;
+const COUNTER_PX: f32 = 12.0;
+const TAG_GAP: f32 = 6.0;
+
+/// The width `counter_pill` takes.
+fn counter_w(c: &Canvas, text: &str, px: f32, s: f32) -> f32 {
+    c.atlas.measure(Weight::SemiBold, px, text) + 14.0 * s
+}
+
+/// The lines a hand card's tags take under its name in `room`: none, one
+/// (a role, a mark, or both side by side), or two (both, a line each).
+fn tag_lines(c: &Canvas, row: &ShopRow, room: f32, s: f32) -> usize {
+    let rw = if row.role.is_empty() { None } else { Some(role_w(c, &row.role, ROLE_PX * s, s)) };
+    let cw = row.counter.as_ref().map(|m| counter_w(c, m, COUNTER_PX * s, s));
+    match (rw, cw) {
+        (Some(a), Some(b)) if a + TAG_GAP * s + b > room => 2,
+        (None, None) => 0,
+        _ => 1,
+    }
+}
 
 /// The width `dps_chip` takes (0: nothing to say).
 fn dps_chip_w(c: &Canvas, now: Option<Dps>, after: Option<Dps>, no_room: bool, px: f32, s: f32) -> f32 {
-    dps_parts(now, after, no_room).map_or(0.0, |(parts, _, _)| parts.iter().map(|p| c.atlas.measure(Weight::SemiBold, px, &p.0)).sum::<f32>() + 12.0 * s)
+    dps_parts(now, after, no_room, true).map_or(0.0, |(parts, _, _)| parts.iter().map(|p| c.atlas.measure(Weight::SemiBold, px, &p.0)).sum::<f32>() + 12.0 * s)
 }
 
 /// `dps_parts` as a pill whose right edge is at `right` and whose text
 /// sits on `base`. Returns its width (0: nothing to say).
 #[allow(clippy::too_many_arguments)]
-fn dps_chip(c: &mut Canvas, now: Option<Dps>, after: Option<Dps>, no_room: bool, right: f32, base: f32, px: f32, s: f32, dim: f32) -> f32 {
-    let Some((parts, ink, same)) = dps_parts(now, after, no_room) else { return 0.0 };
+fn dps_chip(c: &mut Canvas, now: Option<Dps>, after: Option<Dps>, no_room: bool, plain: bool, right: f32, base: f32, px: f32, s: f32, dim: f32) -> f32 {
+    let Some((parts, ink, same)) = dps_parts(now, after, no_room, plain) else { return 0.0 };
     let w = parts.iter().map(|p| c.atlas.measure(Weight::SemiBold, px, &p.0)).sum::<f32>() + 12.0 * s;
     let h = px + 8.0 * s;
     let r = Rect::new(right - w, base - px * 0.78 - 4.0 * s, w, h);
@@ -2314,22 +2375,14 @@ impl StartMenu {
             }
             for (k, l) in labels.iter().enumerate() {
                 if dps && k == 0 {
-                    // A gun against the gun you carry; a turret against
-                    // the design in the loadout shown, if it has one.
-                    let (mine, this) = if which == ShopArea::Guns { (shop.base().0, if row.on { shop.base().0 } else { row.dps }) } else { (yours.and_then(|y| y.dps).or(shop.turret_base.as_ref().map(|t| t.1)), row.dps) };
+                    // A gun's estimate with your cards; a turret's of one
+                    // turret. One ink (Scott's pick B, 12-16 21:42Z: it was
+                    // green where it beat yours both ways, red where it
+                    // lost both, which told players what to grab; the
+                    // pane still says it in green and red).
+                    let this = if which == ShopArea::Guns && row.on { shop.base().0 } else { row.dps };
                     let Some(v) = this else { continue };
-                    // Green better both ways, red worse both ways (12-01:
-                    // standing / walking in).
-                    let cmp = |a: f32, b: f32| if a > b + 0.05 { 1 } else if a < b - 0.05 { -1 } else { 0 };
-                    let ink = match mine {
-                        Some(m) if !row.on => match (cmp(v.stand, m.stand), v.close.zip(m.close).map_or(0, |(a, b)| cmp(a, b))) {
-                            (x, y) if x >= 0 && y >= 0 && x + y > 0 => GOOD,
-                            (x, y) if x <= 0 && y <= 0 && x + y < 0 => WORSE,
-                            _ => ENERGY,
-                        },
-                        _ => ENERGY,
-                    };
-                    c.text_fit(Weight::SemiBold, 14.0 * s, (area.x + name_w + col_w - 8.0 * s, mid), Align::Right, &dps_pair(v), col_w - 8.0 * s, ink);
+                    c.text_fit(Weight::SemiBold, 14.0 * s, (area.x + name_w + col_w - 8.0 * s, mid), Align::Right, &dps_pair(v), col_w - 8.0 * s, ENERGY);
                     continue;
                 }
                 let Some((_, f, v)) = row.bars.iter().find(|b| b.0 == *l) else { continue };
@@ -2594,7 +2647,7 @@ impl StartMenu {
         // it, and the change.
         if let (Some(now), Some(then)) = (now_dps, row.dps) {
             if y + 22.0 * s <= limit {
-                let cw = dps_chip(c, Some(now), Some(then), row.no_room, r.x + p + iw, y + 12.0 * s, 12.5 * s, s, 1.0);
+                let cw = dps_chip(c, Some(now), Some(then), row.no_room, false, r.x + p + iw, y + 12.0 * s, 12.5 * s, s, 1.0);
                 let with = match row.area {
                     ShopArea::Cards if row.on => "without it",
                     ShopArea::Guns if !row.on => "this gun",
@@ -2614,7 +2667,7 @@ impl StartMenu {
         let set = shop.trial.as_ref().filter(|t| t.count >= 2 && row.trying && row.area == ShopArea::Cards).map(|t| t.count);
         if let (Some(n), Some(now), Some(all)) = (set, shop.base().0, shop.dps) {
             if y + 22.0 * s <= limit {
-                let cw = dps_chip(c, Some(now), Some(all), false, r.x + p + iw, y + 12.0 * s, 12.5 * s, s, 1.0);
+                let cw = dps_chip(c, Some(now), Some(all), false, false, r.x + p + iw, y + 12.0 * s, 12.5 * s, s, 1.0);
                 let t = format!("All {n} on trial  {} now  \u{b7}  {} with all", dps_pair(now), dps_pair(all));
                 c.text_fit(Weight::Medium, 13.0 * s, (r.x + p, y + 12.0 * s), Align::Left, &t, iw - cw - 10.0 * s, MUTED);
                 y += 22.0 * s;
@@ -2807,7 +2860,7 @@ impl StartMenu {
                 let pips = row.area == ShopArea::Cards && row.cost > 0 || row.level.1 > 1;
                 // Icon box and name (38 + 56 + 30), the gap to the bars
                 // (26), the lines, the foot.
-                let mark = if row.counter.is_some() { COUNTER_LINE * s } else { 0.0 };
+                let mark = tag_lines(c, row, room, s) as f32 * COUNTER_LINE * s;
                 (38.0 + 56.0 + 30.0 + 26.0) * s + mark + bars + lines as f32 * 18.0 * s + if pips { 26.0 * s } else { 10.0 * s } + 4.0 * s
             })
             .fold(0.0, f32::max)
@@ -2873,7 +2926,7 @@ impl StartMenu {
             c.icon(b, (bx, r.y + 16.0 * s), 15.0 * s, with_alpha(TEXT, 0.8 * dim.max(0.6)));
             bx += 21.0 * s;
         }
-        if let Some((parts, _, _)) = dps_parts(now, row.dps, row.no_room) {
+        if let Some((parts, _, _)) = dps_parts(now, row.dps, row.no_room, true) {
             let room = r.right() - pad - c.atlas.measure(Weight::SemiBold, 17.0 * s, &row.price) - 8.0 * s - bx;
             draw_parts(c, 12.5 * s, (bx, r.y + 28.0 * s), &parts, room, dim.max(0.6));
         }
@@ -2924,12 +2977,28 @@ impl StartMenu {
         let name_y = top + name_dy;
         c.text_fit(Weight::SemiBold, px, (r.x + r.w / 2.0, name_y), Align::Centre, &row.name, room, ink);
         let mut ty = name_y + 26.0 * s;
-        // Its mark against the planet ahead's slime, under the name, where
-        // the face moves down for it (`hand_need` counts it).
-        if let Some(m) = &row.counter {
-            counter_pill(c, m, r.x + r.w / 2.0, name_y + 23.0 * s, 12.0 * s, true, s, dim.max(0.6));
-            ty += COUNTER_LINE * s;
+        // Its role (pick B, 12-16) and its mark against the planet ahead's
+        // slime, under the name, side by side where they fit, else a line
+        // each; the face moves down for them (`tag_lines`).
+        let (mid, base, dim6) = (r.x + r.w / 2.0, name_y + 23.0 * s, dim.max(0.6));
+        let n = tag_lines(c, row, room, s);
+        let rw = if row.role.is_empty() { 0.0 } else { role_w(c, &row.role, ROLE_PX * s, s) };
+        match (&row.counter, rw > 0.0) {
+            (Some(m), true) if n == 1 => {
+                let x0 = mid - (rw + TAG_GAP * s + counter_w(c, m, COUNTER_PX * s, s)) / 2.0;
+                role_pill(c, &row.role, x0, base, ROLE_PX * s, false, s, dim6);
+                counter_pill(c, m, x0 + rw + TAG_GAP * s, base, COUNTER_PX * s, false, s, dim6);
+            }
+            (m, role) => {
+                if role {
+                    role_pill(c, &row.role, mid, base, ROLE_PX * s, true, s, dim6);
+                }
+                if let Some(m) = m {
+                    counter_pill(c, m, mid, base + if role { COUNTER_LINE * s } else { 0.0 }, COUNTER_PX * s, true, s, dim6);
+                }
+            }
         }
+        ty += n as f32 * COUNTER_LINE * s;
         let floor = r.bottom() - foot - 4.0 * s;
         if own {
             ty += stat_bars(c, bars, None, r.x + pad, ty - 12.0 * s, room, lead_b, 12.5 * s, row.tint, dim.max(0.6), floor, s) + 4.0 * s;
@@ -2999,9 +3068,9 @@ impl StartMenu {
         let right = if chip_w > 0.0 && !foot { rx - chip + chip_w } else { right };
         if foot {
             let at = rx - pips_w - if pips_w > 0.0 { 10.0 * s } else { 0.0 };
-            dps_chip(c, now, row.dps, row.no_room, at, r.bottom() - 11.0 * s, 12.5 * s0, s0, dim.max(0.6));
+            dps_chip(c, now, row.dps, row.no_room, true, at, r.bottom() - 11.0 * s, 12.5 * s0, s0, dim.max(0.6));
         } else {
-            dps_chip(c, now, row.dps, row.no_room, chip, r.y + 26.0 * s, 12.5 * s0, s0, dim.max(0.6));
+            dps_chip(c, now, row.dps, row.no_room, true, chip, r.y + 26.0 * s, 12.5 * s0, s0, dim.max(0.6));
         }
         // The name, a badge after it, and the sentence.
         let room = (rx - right - 14.0 * s - tx).max(40.0 * s);
@@ -3017,6 +3086,10 @@ impl StartMenu {
                 c.icon(b, (tx + nw + 8.0 * s, r.y + 12.0 * s), bs, with_alpha(TEXT, 0.8 * dim.max(0.6)));
                 nw += 8.0 * s + bs;
             }
+        }
+        // Its role after the name (pick B, 12-16), where it fits.
+        if !row.role.is_empty() && nw + 10.0 * s + role_w(c, &row.role, ROLE_PX * s, s) <= room {
+            nw += 10.0 * s + role_pill(c, &row.role, tx + nw + 10.0 * s, r.y + 23.0 * s, ROLE_PX * s, false, s, dim.max(0.6));
         }
         // Its mark against the planet ahead's slime after the name, where
         // it fits (12-16); its amber edge in any case.
@@ -3182,5 +3255,22 @@ mod tests {
         // A tried-on card's line holds two, so it is shorter.
         assert_eq!(result_text(&r(2, 2, (1200, 1200), (10.1, 10.3)), true), "all in 10 s");
         assert_eq!(result_text(&r(2, 1, (1100, 1200), (18.0, 18.0)), true), "1,100 to all in 18 s");
+    }
+
+    /// Scott's pick B (12-16 21:42Z): the shelf says a card's change to
+    /// the gun's estimate in grey, never green or red, which the pane
+    /// still uses; nothing moving reads "no DPS change".
+    #[test]
+    fn the_shelf_says_the_dps_change_in_grey() {
+        let d = |stand: f32, close: f32| Some(Dps { stand, close: Some(close) });
+        for (now, then) in [(d(10.0, 12.0), d(14.0, 15.0)), (d(10.0, 12.0), d(7.0, 9.0)), (d(10.0, 12.0), d(14.0, 9.0))] {
+            let (parts, pill, same) = dps_parts(now, then, false, true).unwrap();
+            assert!(!same && pill == FAINT);
+            assert!(parts.iter().all(|p| p.1 != GOOD && p.1 != WORSE), "{parts:?}");
+        }
+        let (parts, _, _) = dps_parts(d(10.0, 12.0), d(14.0, 15.0), false, false).unwrap();
+        assert!(parts.iter().any(|p| p.1 == GOOD), "the pane's words keep their green");
+        let (parts, _, same) = dps_parts(d(10.0, 12.0), d(10.0, 12.0), false, true).unwrap();
+        assert!(same && parts[0].0 == "no DPS change");
     }
 }

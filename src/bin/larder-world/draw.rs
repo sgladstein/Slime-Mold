@@ -3955,6 +3955,29 @@ pub(super) fn card_face(c: rounds::Card, r: &RoundRules, w: &Rules) -> (Icon, Ca
     }
 }
 
+/// What a card is for, as the shop's tag says it (Scott's pick B, 12-16
+/// 21:42Z): Damage (it kills, or makes the gun kill more), Fire (it
+/// starts or feeds a fire), Control (it moves, calms or blinds the slime
+/// and kills little), Combo (it works through another card: a carrier, a
+/// timer, Thrift, or a reader of a state another card sets). A rolled
+/// bullet with a payload says its payload's role alone: its Hit damage
+/// bar already says it hits, and "Fire · Damage" beside "vs the
+/// Sprawler" took a second line on a 1080 screen and cut its sentence.
+/// A tag, not a ranking: it says what to build round a card.
+pub(super) fn card_role(c: rounds::Card) -> String {
+    use rounds::Card as C;
+    let role = |c: C| match c {
+        C::Plain | C::Ammo(_) | C::Blast | C::Germ | C::Wide | C::Scatter | C::Pierce | C::Split | C::Range | C::Rate | C::Seek => "Damage",
+        C::Torch | C::Tinder => "Fire",
+        C::Gas | C::Mist | C::Bomb | C::Blind | C::Sour | C::Spin | C::Still | C::Provoke | C::Bait | C::Dart | C::Smother | C::Flare | C::Heave | C::Pull | C::Scorch | C::Quiet => "Control",
+        C::Trigger | C::Expire | C::Multicast | C::Delay | C::Thick | C::Thrift | C::Shatter | C::Detonate => "Combo",
+    };
+    match c {
+        C::Ammo(a) => role(a.shell.card()).to_string(),
+        _ => role(c).to_string(),
+    }
+}
+
 /// A rolled bullet's numbers in a line: "Damage 6.3, speed 1.9x, range
 /// 1.7x, spread 0.6x".
 pub(super) fn ammo_numbers(a: &rounds::Ammo) -> String {

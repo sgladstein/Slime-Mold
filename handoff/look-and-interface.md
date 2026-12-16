@@ -69,8 +69,16 @@ in a column a part (`PART_W`). A shelf row's DPS chip goes to the foot,
 left of the pips, when the name would not fit beside it. Turrets stay on
 Guns (Scott 11-28 05:49Z); no "new" mark (everything rerolls each shop).
 Scott 12-16 21:43Z dropped item 6 (bigger card art): the small dish stays.
-Scott picked B on the DPS card (21:42Z): next, the shelf's DPS as a plain
-grey number with a role tag; then the armory and Endless store.
+Scott picked B on the DPS card (21:42Z), built: `dps_parts(.., plain)`
+grey on shelf rows and hand cards ("no DPS change" for none), the gun
+table's DPS column one ink (`ENERGY`); the pane keeps green and red.
+`ShopRow::role` from `draw::card_role` (Damage, Fire, Control, Combo; a
+rolled bullet its payload's alone, as "Fire · Damage" beside the counter
+mark took two lines at 1080 and cut the sentence), `role_pill` under a hand
+card's name beside the mark (`tag_lines`), after a shelf row's name.
+Next: icon always on card faces, the picked card's dish in the pane
+(Scott 22:19Z leaned to removing the small dish; my recommendation, his
+thumbs up); then the armory and Endless store.
 
 **One light, contact shadow, soft rock as rock (12-12, same thread, part
 two).** `terrain_top` takes the planet's grade (`TER_GRADE` 0.6), its slope

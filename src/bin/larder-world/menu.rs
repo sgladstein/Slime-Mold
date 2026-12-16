@@ -660,6 +660,7 @@ pub(super) fn shop_of(r: &Run) -> Shop {
                     s.icon = icon;
                     s.tint = kind.colour(draw::payload_colour(c));
                     s.cost = c.cost();
+                    s.role = draw::card_role(c);
                     // Its kind and words, the run's note after them (too
                     // big for the gun), its budget last (owner 11-15
                     // 02:57Z: the cards' text "should be simplified").

@@ -3962,3 +3962,24 @@ fn the_upgrades_all_have_a_part() {
         assert!(!menu::item_part(i.key).is_empty(), "{} has no part", i.key);
     }
 }
+
+/// Every card on a run's shelf has its role tag (Scott's pick B, 12-16
+/// 21:42Z), one of four; a rolled bullet says its payload's.
+#[test]
+fn the_shops_cards_each_say_their_role() {
+    use slime_mould::mould::rounds::{Ammo, Card, Set, Shell};
+    for c in Card::ALL {
+        let r = draw::card_role(c);
+        assert!(["Damage", "Fire", "Control", "Combo"].contains(&r.as_str()), "{c:?}: {r}");
+    }
+    let torch = Card::Ammo(Ammo { set: Set::Needle, shell: Shell::Torch, ..Ammo::default() });
+    assert_eq!(draw::card_role(torch), "Fire");
+    let plain = Card::Ammo(Ammo { set: Set::Slug, shell: Shell::Plain, ..Ammo::default() });
+    assert_eq!(draw::card_role(plain), "Damage");
+    let mut r = Run::new(4);
+    r.won(3);
+    let shop = shop_of(&r);
+    let cards: Vec<_> = shop.rows.iter().filter(|x| x.group == "Cards").collect();
+    assert!(!cards.is_empty());
+    assert!(cards.iter().all(|x| !x.role.is_empty()), "{:?}", cards.iter().map(|x| (&x.name, &x.role)).collect::<Vec<_>>());
+}
