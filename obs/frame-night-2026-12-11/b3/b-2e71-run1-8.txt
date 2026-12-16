@@ -1,0 +1,6 @@
+== b-2e71-run1-8 (lw-fn-2e71.exe = 2e7106971): window run=1:8, LARDER_SETTINGS detail=Auto; card before: 1974 MHz, 4006 MHz, 39, 42.53 W, 0 %
+== maximised: handle 1249482, True
+== killed after close was ignored
+== card after: 1746 MHz, 4006 MHz, 50, 37.51 W, 36 %
+== px of all lines: 1600x1000 x21
+== play logs: D:\slime-t-trees\play-logs\2026-12-16T23-27-56Z-planet-5-1460561711384496013-5525260916452582203.txt; 21 frames lines

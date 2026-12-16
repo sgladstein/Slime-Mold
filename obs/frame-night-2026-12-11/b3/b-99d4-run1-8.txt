@@ -1,0 +1,5 @@
+== b-99d4-run1-8 (lw-fn-99d4.exe = 99d4bde7c): window run=1:8, LARDER_SETTINGS detail=Auto; card before: 177 MHz, 405 MHz, 60, 8.16 W, 0 %
+== maximised: handle 1380270, True
+== card after: 1936 MHz, 4006 MHz, 64, 47.30 W, 0 %
+== px of all lines: 2560x1490 x21
+== play logs: D:\slime-t-trees\play-logs\2026-12-16T23-34-48Z-planet-5-1460561711384496013-5525260916452582203.txt; 21 frames lines

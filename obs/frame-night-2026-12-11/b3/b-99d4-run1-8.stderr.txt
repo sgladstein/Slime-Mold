@@ -1,0 +1,2 @@
+music: any: 4 layer(s), 60 s, 60 s, 60 s, 60 s, 3 take(s), a lead
+head start: the slime grew 25 s alone in 1.0 s
