@@ -967,7 +967,11 @@ them: the offers that beat the planet ahead's slime carry an amber "vs the
 Sprawler" mark (`menu::counters`: the bullet its Beat it line names, the
 Sleeper's Germ too, a turret before the Drifter; not Tinder alone, which
 kills nothing without a fire), and the slime's one line stays pinned at the
-top of the pane while anything is picked (`Shop::pin`).
+top of the pane while anything is picked (`Shop::pin`). The second: a
+Compare tab (right click or C on a card, gun or turret, three at most):
+your gun and each offer in columns, the estimate, the gun's numbers, the
+budget and the price in the same units, each gap to yours a plain grey
+number, not green or red, so it compares without choosing for you.
 
 ## Fireproof
 

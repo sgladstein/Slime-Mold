@@ -299,7 +299,7 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
             }
         }
         if let Some(name) = extra.next() {
-            if name.starts_with("buy:") {
+            if name.starts_with("buy:") || name.starts_with("cmp:") {
                 more_picks.push(name.into());
             } else if !m.pick_named(name) {
                 return Err(format!("menu=...@{name}: no such row on the tab"));
@@ -322,6 +322,16 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
             // the film shows the place it leaves.
             // (Straight on the run, not through `menu_event`, whose shop
             // turns to the star map while the film's route still forks.)
+            // `@cmp:NAME` (12-16): that offer put in the compare tab, which
+            // then shows.
+            if let Some(n) = name.strip_prefix("cmp:") {
+                let Some(m) = app.menu.as_mut() else { return Err("menu=...@cmp: no menu".into()) };
+                if !m.compare_named(n) {
+                    return Err(format!("menu=...@cmp:{n}: no such card, gun or turret"));
+                }
+                m.open_shop_tab_named(slime_mould::world::start::COMPARE);
+                continue;
+            }
             if let Some(n) = name.strip_prefix("buy:") {
                 let (Some(m), Some(r), None) = (app.menu.as_mut(), app.run.as_mut(), app.trial.as_ref()) else {
                     return Err(format!("menu=...@buy:{n}: a run's shop, nothing on trial"));
