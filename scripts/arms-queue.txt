@@ -5,42 +5,41 @@
 # or a whole run from planet 1 to N when DEPTH is `runN`. Line i goes to
 # shard i mod 8.
 #
-# 2026-12-15, Squad and arsenal, the Trunk's counter ("Burn the amber
-# first"): planet 3, seeds 1-8, 420 s, 900 points. plain buys no Torch;
-# torch buys one with today's fire (the amber, set slime, already burns as
-# dry slime, fed slime is fireproof); amberN the same with the fuse on
-# (`wick=N`), which on the Trunk runs only through amber and cut-off slime.
-# Deciding measure: soldiers lost (peak_alive - alive), won, the planet's
-# time, paired by seed against torch.
-plain 3 1 420 dials=points=900,want=split/rate,shop=hp wick=0
-torch 3 1 420 dials=points=900,want=split/rate/torch,shop=hp wick=0
-amber10 3 1 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.1
-amber50 3 1 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.5
-plain 3 2 420 dials=points=900,want=split/rate,shop=hp wick=0
-torch 3 2 420 dials=points=900,want=split/rate/torch,shop=hp wick=0
-amber10 3 2 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.1
-amber50 3 2 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.5
-plain 3 3 420 dials=points=900,want=split/rate,shop=hp wick=0
-torch 3 3 420 dials=points=900,want=split/rate/torch,shop=hp wick=0
-amber10 3 3 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.1
-amber50 3 3 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.5
-plain 3 4 420 dials=points=900,want=split/rate,shop=hp wick=0
-torch 3 4 420 dials=points=900,want=split/rate/torch,shop=hp wick=0
-amber10 3 4 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.1
-amber50 3 4 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.5
-plain 3 5 420 dials=points=900,want=split/rate,shop=hp wick=0
-torch 3 5 420 dials=points=900,want=split/rate/torch,shop=hp wick=0
-amber10 3 5 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.1
-amber50 3 5 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.5
-plain 3 6 420 dials=points=900,want=split/rate,shop=hp wick=0
-torch 3 6 420 dials=points=900,want=split/rate/torch,shop=hp wick=0
-amber10 3 6 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.1
-amber50 3 6 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.5
-plain 3 7 420 dials=points=900,want=split/rate,shop=hp wick=0
-torch 3 7 420 dials=points=900,want=split/rate/torch,shop=hp wick=0
-amber10 3 7 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.1
-amber50 3 7 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.5
-plain 3 8 420 dials=points=900,want=split/rate,shop=hp wick=0
-torch 3 8 420 dials=points=900,want=split/rate/torch,shop=hp wick=0
-amber10 3 8 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.1
-amber50 3 8 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.5
+# LAB (12-16, the Slime fights lane): the Sporer's front again, with the
+# Grudge's slow charge (#1393: lunge_haste 2 made its front in band where
+# x4 was 2x as deadly). The Sporer's front at x4 cost 73-97 against 41-45
+# (lab #1376). f60h2: front 60, lunge_haste 2; step 7 x 16 seeds, 300 s.
+# Land line: waves on >= 12 of 16 maps, fell 0.75-1.5x now (or within 8),
+# maps lost within 1.
+now 7 1 300
+f60h2 7 1 300 set=front=60 lunge_haste=2
+now 7 2 300
+f60h2 7 2 300 set=front=60 lunge_haste=2
+now 7 3 300
+f60h2 7 3 300 set=front=60 lunge_haste=2
+now 7 4 300
+f60h2 7 4 300 set=front=60 lunge_haste=2
+now 7 5 300
+f60h2 7 5 300 set=front=60 lunge_haste=2
+now 7 6 300
+f60h2 7 6 300 set=front=60 lunge_haste=2
+now 7 7 300
+f60h2 7 7 300 set=front=60 lunge_haste=2
+now 7 8 300
+f60h2 7 8 300 set=front=60 lunge_haste=2
+now 7 9 300
+f60h2 7 9 300 set=front=60 lunge_haste=2
+now 7 10 300
+f60h2 7 10 300 set=front=60 lunge_haste=2
+now 7 11 300
+f60h2 7 11 300 set=front=60 lunge_haste=2
+now 7 12 300
+f60h2 7 12 300 set=front=60 lunge_haste=2
+now 7 13 300
+f60h2 7 13 300 set=front=60 lunge_haste=2
+now 7 14 300
+f60h2 7 14 300 set=front=60 lunge_haste=2
+now 7 15 300
+f60h2 7 15 300 set=front=60 lunge_haste=2
+now 7 16 300
+f60h2 7 16 300 set=front=60 lunge_haste=2
