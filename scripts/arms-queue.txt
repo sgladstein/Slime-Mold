@@ -5,42 +5,35 @@
 # or a whole run from planet 1 to N when DEPTH is `runN`. Line i goes to
 # shard i mod 8.
 #
-# 2026-12-15, Squad and arsenal, the Trunk's counter ("Burn the amber
-# first"): planet 3, seeds 1-8, 420 s, 900 points. plain buys no Torch;
-# torch buys one with today's fire (the amber, set slime, already burns as
-# dry slime, fed slime is fireproof); amberN the same with the fuse on
-# (`wick=N`), which on the Trunk runs only through amber and cut-off slime.
-# Deciding measure: soldiers lost (peak_alive - alive), won, the planet's
-# time, paired by seed against torch.
-plain 3 1 420 dials=points=900,want=split/rate,shop=hp wick=0
-torch 3 1 420 dials=points=900,want=split/rate/torch,shop=hp wick=0
-amber10 3 1 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.1
-amber50 3 1 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.5
-plain 3 2 420 dials=points=900,want=split/rate,shop=hp wick=0
-torch 3 2 420 dials=points=900,want=split/rate/torch,shop=hp wick=0
-amber10 3 2 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.1
-amber50 3 2 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.5
-plain 3 3 420 dials=points=900,want=split/rate,shop=hp wick=0
-torch 3 3 420 dials=points=900,want=split/rate/torch,shop=hp wick=0
-amber10 3 3 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.1
-amber50 3 3 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.5
-plain 3 4 420 dials=points=900,want=split/rate,shop=hp wick=0
-torch 3 4 420 dials=points=900,want=split/rate/torch,shop=hp wick=0
-amber10 3 4 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.1
-amber50 3 4 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.5
-plain 3 5 420 dials=points=900,want=split/rate,shop=hp wick=0
-torch 3 5 420 dials=points=900,want=split/rate/torch,shop=hp wick=0
-amber10 3 5 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.1
-amber50 3 5 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.5
-plain 3 6 420 dials=points=900,want=split/rate,shop=hp wick=0
-torch 3 6 420 dials=points=900,want=split/rate/torch,shop=hp wick=0
-amber10 3 6 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.1
-amber50 3 6 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.5
-plain 3 7 420 dials=points=900,want=split/rate,shop=hp wick=0
-torch 3 7 420 dials=points=900,want=split/rate/torch,shop=hp wick=0
-amber10 3 7 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.1
-amber50 3 7 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.5
-plain 3 8 420 dials=points=900,want=split/rate,shop=hp wick=0
-torch 3 8 420 dials=points=900,want=split/rate/torch,shop=hp wick=0
-amber10 3 8 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.1
-amber50 3 8 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.5
+# 2026-12-16, Squad and arsenal, a counter for the Swarmer's front (its
+# holders mass 35 cells past the guns and charge in; the Bomb, its old
+# counter, cost the bot 8 of 8 pairs, #1408). Steps 5-6 (league depths
+# 5 and 6 are the Swarmer on seeds 1-4), 300 s, 1000 points. `none` the
+# plan as it is; `mortar2`/`mortar4` the plan with that many mortars (a
+# shell lobbed over walls, the game's longest reach, onto the muster).
+# Deciding measure: soldiers fell (bought - alive), won, slime at the
+# end, paired by seed against none. 24 lines: for the PC (Engine).
+none 5 1 300 dials=points=1000
+mortar2 5 1 300 dials=points=1000,mortars=2
+mortar4 5 1 300 dials=points=1000,mortars=4
+none 5 2 300 dials=points=1000
+mortar2 5 2 300 dials=points=1000,mortars=2
+mortar4 5 2 300 dials=points=1000,mortars=4
+none 5 3 300 dials=points=1000
+mortar2 5 3 300 dials=points=1000,mortars=2
+mortar4 5 3 300 dials=points=1000,mortars=4
+none 5 4 300 dials=points=1000
+mortar2 5 4 300 dials=points=1000,mortars=2
+mortar4 5 4 300 dials=points=1000,mortars=4
+none 6 1 300 dials=points=1000
+mortar2 6 1 300 dials=points=1000,mortars=2
+mortar4 6 1 300 dials=points=1000,mortars=4
+none 6 2 300 dials=points=1000
+mortar2 6 2 300 dials=points=1000,mortars=2
+mortar4 6 2 300 dials=points=1000,mortars=4
+none 6 3 300 dials=points=1000
+mortar2 6 3 300 dials=points=1000,mortars=2
+mortar4 6 3 300 dials=points=1000,mortars=4
+none 6 4 300 dials=points=1000
+mortar2 6 4 300 dials=points=1000,mortars=2
+mortar4 6 4 300 dials=points=1000,mortars=4
