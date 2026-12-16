@@ -3931,7 +3931,7 @@ fn the_shops_offers_that_beat_the_planet_are_marked() {
     let marks = |t: Tier, (f, p): (Face, Pick)| menu::counters(t, f, p);
     assert!(marks(Tier::Sprawler, offer(torch)) && marks(Tier::Trunk, offer(torch)));
     assert!(!marks(Tier::Sprawler, offer(bomb)) && !marks(Tier::Sprawler, offer(rounds::Card::Tinder)), "only what the line names");
-    assert!(marks(Tier::Swarmer, offer(bomb)) && marks(Tier::Dozer, offer(bomb)));
+    assert!(!marks(Tier::Swarmer, offer(bomb)) && marks(Tier::Dozer, offer(bomb)), "the Swarmer's Bomb dropped 12-16");
     assert!(marks(Tier::Sporer, offer(germ)) && marks(Tier::Sleeper, offer(germ)));
     assert!(marks(Tier::Drifter, (Face::Card(torch), Pick::Turret(0))) && !marks(Tier::Sprawler, (Face::Card(torch), Pick::Turret(0))));
     assert!(!marks(Tier::Sprawler, (Face::Card(torch), Pick::Card(0))), "an owned card is not an offer");

@@ -48,7 +48,7 @@ Direction's difficulty ledger (his card 3, 12-10).
    found traps on 1 Fair and 8 Fair/Hard; re-run on main with
    scavenging: softlock-sweep run 48702518297.
 3. ~~The Trunk's counter~~ (done 12-15, #1378).
-4. Swarmer, Sporer, Sleeper counters as each front lands.
+4. Swarmer, Sporer, Sleeper counters as each front lands. 12-16 arms on the 1070 (Engine; obs/arms-swarmer-2026-12-16/ on curve-out): the Bomb hurt against the Swarmer (8/8 pairs worse), so `bring_shell` and `beat_it` drop it there; the Germ helps the Sporer (4/4). Open: a real Swarmer counter; the Sleeper's Flare is untested against its front.
 5. Walls and turrets get their job on Hold planets (built in January).
 6. **Formation rules** (Scott's card 12-10 21:55Z, "Yes, after the
    first two counters"): line of fire (with re-aim) and shoulder to
