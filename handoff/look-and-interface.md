@@ -83,6 +83,9 @@ slime pools.
    each) and `slime-cuts.yml` (cuts windows, pushes to `look-films-out`;
    artifacts can't be fetched from the cloud). Land the tool with Engine
    if a second filming round is wanted.
+   Dec 16: refilmed the Swarmer (#1386), Sporer (#1395) and Grudge
+   (#1393) fronts on the same page; each one's glow reads at zoom 6 before
+   it reaches the squad, so they need no new tell (`README.md` there).
 1. Check the 1070 night's Auto numbers (Engine): seconds at detail=40 in
    a 4K window, before and after #1279.
 2. A minute-long murmur as the muster builds (optional): needs a muster

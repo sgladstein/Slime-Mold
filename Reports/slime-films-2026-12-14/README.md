@@ -34,3 +34,13 @@ squad, so a fight whose slime stands back (the Swarmer's) shows mostly
 gunfire. Mini-bosses (Sapper, Hunter, wanderer) make most of the later
 slimes' fights in the first four minutes; the slimes' own fronts show on
 the Drifter, Sprawler and Trunk.
+
+**Refilmed Dec 16** (main at d275fa9, run 49862787519 and 49865434906): the
+three fronts that changed after Dec 14, first on the page. The Swarmer's far
+front (#1386, step 5 seed 1, 2:30-3:20), the Sporer's new front (#1395,
+step 7 seed 1, 1:32-2:02) and the Grudge's slow pink stream (#1393, step 10
+seed 2, 2:40-3:10). Each front's glow is visible at zoom 6 before it
+reaches the squad: the Swarmer's and the Grudge's pale pink, the Sporer's a
+pale beaded edge on its coral body. At zoom 12 the near view, which follows
+the squad, holds the front only in its last seconds. Judged: no new tell
+needed for these three.
