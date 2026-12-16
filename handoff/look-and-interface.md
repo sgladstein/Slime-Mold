@@ -21,6 +21,28 @@ late: planet 2, 0 at 2:56, 3,418 at 2:57, lunge 2:58).
 Level seams: Slime fights lands `level_mix` 0.01 (a vote of each walker
 with a neighbour's level; both lanes agreed).
 
+**The store review, batch 1 (12-16, thread "Review the store in depth";
+doc https://claude.ai/artifact/HntrPZUTiSMWTuh4QB6S6E).** Scott's goals for
+the shop: clear ways to compare cards and guns without the store telling
+players what to grab, a friendly try-on, one look across pages, and tiles
+that don't move after a buy. Built: `start/shop.rs` `Shelved`/`Spot`/
+`settle` + `StartMenu::settle_shelves` (each tab's places this visit,
+noted every draw while `Shop::heading` stays the same; a bought offer
+draws as a faded "Bought" place, `sold_place`; a reroll's offers fill the
+places; not the armory or the Owned tab; the endless pick drops a tab
+bought empty); `ShopTab::places` is what the counters lay out, `rows` the
+keyboard's. `menu::shop_with`: a card on trial shows its own share (it
+showed the whole set's); the pane adds "All N on trial". Give up the run
+arms on the first click (`give_up_armed`, `give_up_button`, shop and star
+map). `menu::aim_text`: a gun's Aim is the rifle's spread over its own
+("x1.7"), Damage reads "Shot damage" (gun) or "Hit damage" (bullet).
+Whole sentences on shelf rows, whole parts on Owned and the loadout rail,
+the idle pane's how-to before the map. `Icon::Fireproof`. Headless
+`menu=shop-mid@Cards@buy:NAME` buys an offer after noting the shelf.
+Next: mock-ups (facts not chips on the shelf, counter marks, one compare
+view, trials that survive a tab change), then the armory and Endless
+store.
+
 **One light, contact shadow, soft rock as rock (12-12, same thread, part
 two).** `terrain_top` takes the planet's grade (`TER_GRADE` 0.6), its slope
 lift and value ease in over 4 cells from the edge; `sky_ray`'s penumbra

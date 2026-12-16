@@ -948,6 +948,18 @@ to the shelf, an owned one to the bag). Before, taking a tried card out
 of the gun only moved it to the bag, still on trial, and Put back was on
 the shelf's copy alone. Stills: [report](../../Reports/shop-take-out-2026-12-11/README.md).
 
+**The store review** (2026-12-16, [doc](https://claude.ai/artifact/HntrPZUTiSMWTuh4QB6S6E);
+the owner's goals below): an offer bought keeps its place for the rest
+of the visit, faded and marked Bought, so the shelf neither shrinks nor
+slides (`ShopTab::places` and `settle` in `start/shop.rs`; a reroll's
+fresh offers fill the places, the next planet's shop starts afresh, the
+armory keeps none). With several cards on trial each tile shows its own
+change to the gun (it showed the whole set's) and the pane adds a line for
+all of them. Give up the run takes a second click, in the shop and on the
+star map. One stat language: a gun's Aim reads as the rifle's spread over
+its own (x1.7, higher better), as a card's Aim multiplier does, and Damage
+says Shot damage (a gun's, each shot) or Hit damage (a bullet card's).
+
 ## Fireproof
 
 Since 2026-11-22 (the owner, 07:40Z: "you should be able to upgrade fire
@@ -969,6 +981,7 @@ alone: the other half of a fire deck (the owner's Noita rule, 11-18).
 - 2026-11-14 16:55Z: "Guns and bullets should have icons. This whole menu should not just be uniform buttons. There should be one area for unlocking/upgrading that should match the player menu from the screen (buildings and tools should be separate menus that you open up). The second area of the screen is for Guns/bullet cards."
 - 2026-11-14 20:32Z: "How do I actually build and adjust my guns. When I buy a card it goes into the gun but I don't see how to move cards around".
 - 2026-11-15 02:58Z: "everything shifts in the shop. Once you add a bag that shouldn't happen" (fixed: the page reserves two card groups; in shop B the gun and bag are pinned and hold still, a test checks it).
+- 2026-12-16 18:07Z (the store review's questions): "partly 'is this better than what I have' but we need a balance between informative, lower learning curve, and players just automatically grabbing what the store says is better instead of more complex strategic choices and experimenting. We want clear ways to compare across cards and guns. We want the testing gun cards function to be user friendly and functional. consistency across pages. I don't like when the tiles change after you buy and the number of tiles decreases" (run shop first, then the armory and the Endless store; review, then mock-ups, then fixes).
 - 2026-11-15 17:31Z: "Having to scroll is horrible. That's not professional." 17:41Z: "The bullet tiles could easily be half the size without even losing any info." 19:37Z: "Shop B, menu A," (the tabbed counter with a pane).
 - 2026-11-15 08:34Z (to the slime thread, on a planet's slime size): "It should vary and be more later on."
 - 2026-11-15 21:41Z (the review's decisions): "1. Agreed. We can test it out. 2. No. 3. Let me see the video. 4. Play first. No changes yet. 5-7) agreed" (D3 does-to-you as a test, D5 no payload card, D7 no rush brake yet, D10 no outpost, lure or siren in the run shop).

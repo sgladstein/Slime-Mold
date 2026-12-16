@@ -3217,6 +3217,16 @@ fn several_cards_ride_on_trial_and_only_buy_spends() {
     let sum: u32 = before.offers.iter().map(|&c| card_price(c)).sum();
     assert_eq!((t.count, t.price.clone(), t.ready), (3, sum.to_string(), true));
     assert_eq!(shop.rows.iter().filter(|r| r.trying).count(), 6, "three on the shelf, three copies");
+    // Each tried card's tile tells its own change to the real gun, as an
+    // untried card's does, not the set's (the store review, 12-16: with
+    // two on trial both tiles claimed the pair's DPS and stats).
+    let real = shop_of(app.run.as_ref().unwrap());
+    for k in 0..3 {
+        let i = row(&app, k);
+        assert!(shop.rows[i].trying, "offer {k} on trial");
+        assert_eq!((&shop.rows[i].dps, &shop.rows[i].stats), (&real.rows[i].dps, &real.rows[i].stats), "offer {k}: its own share");
+    }
+    assert_ne!(shop.dps, real.rows[row(&app, 0)].dps, "the bench shows the gun with all three");
     // Wide put back: off the trial, still on the shelf, nothing paid.
     let at = row(&app, 1);
     app.menu_event(StartEvent::PutBack(at)).unwrap();
