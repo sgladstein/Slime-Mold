@@ -1,0 +1,2 @@
+﻿lw-g-6840.exe = 68402e8b6 2026-11-24 Merge pull request #800 from claude/project-thread-5ho8zd; build rc 0
+lw-g-d275.exe = d275fa9ed 2026-12-16 Merge pull request #1395 from claude/project-thread-lse484; build rc 0

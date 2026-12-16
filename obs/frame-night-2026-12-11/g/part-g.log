@@ -1,0 +1,19 @@
+2026-12-11T19:53:55.3848230-06:00 waiting for the drift hunt (runner PID 15500) to end
+2026-12-11T19:54:58.2289093-06:00 waiting for the drift hunt (runner PID 15500) to end
+2026-12-12T00:27:23.3213538-06:00 old = 68402e8b6 (main on 11-24); today's main = ebaf296d8
+2026-12-16T12:01:57.1019481-06:00 old = 68402e8b6 (main on 11-24); today's main = d275fa9ed
+2026-12-16T12:05:34.4154132-06:00 SHA=68402e8b6 (Merge pull request #800 from claude/project-thread-5ho8zd); build rc 0;     Finished `release` profile [optimized] target(s) in 3m 29s
+2026-12-16T12:10:45.5896436-06:00 SHA=d275fa9ed (Merge pull request #1395 from claude/project-thread-lse484); build rc 0;     Finished `release` profile [optimized] target(s) in 4m 51s
+2026-12-16T12:10:45.6052673-06:00 holds set; cool-down 60 s; 2 runs each of 68402e8b6 and d275fa9ed (hand=idle; hand=boom on both if either idle game ends before 120 game s), then one spread=0 run each
+2026-12-16T12:14:20.0879907-06:00 g-6840-idle-r1 done: 9000 frames; frame p50 13.31 p95 14.06; base 6.516; prepare 0.25 / 0.32; step 0.86 / 1.11; GPU: no step timestamps, as each step ran in shares (spread=0 for them)
+2026-12-16T12:15:36.3860952-06:00 g-d275-idle-r1 done: 1338 frames; frame p50 23.32 p95 24.59; base ; prepare 1.36 / 2.13; step 0.51 / 0.76; GPU: no step timestamps, as each step ran in shares (spread=0 for them)
+2026-12-16T12:18:02.1629983-06:00 g-6840-idle-r2 done: 9000 frames; frame p50 13.58 p95 14.25; base 6.595; prepare 0.25 / 0.32; step 0.86 / 1.11; GPU: no step timestamps, as each step ran in shares (spread=0 for them)
+2026-12-16T12:18:55.0686217-06:00 g-d275-idle-r2 done: 1342 frames; frame p50 23.58 p95 24.77; base ; prepare 1.37 / 2.14; step 0.51 / 0.75; GPU: no step timestamps, as each step ran in shares (spread=0 for them)
+2026-12-16T12:18:55.0686217-06:00 idle game ended before 120 game s (d275fa9ed run 1 ended at 22.3 game s; d275fa9ed run 2 ended at 22.4 game s): hand=boom on both builds
+2026-12-16T12:21:24.6151609-06:00 g-6840-boom-r1 done: 9000 frames; frame p50 13.68 p95 16.83; base 6.602; prepare 0.27 / 0.33; step 1.62 / 4.22; GPU: no step timestamps, as each step ran in shares (spread=0 for them)
+2026-12-16T12:22:25.8486703-06:00 g-d275-boom-r1 done: 1674 frames; frame p50 23.59 p95 24.89; base ; prepare 1.40 / 2.15; step 0.53 / 0.79; GPU: no step timestamps, as each step ran in shares (spread=0 for them)
+2026-12-16T12:24:54.9893682-06:00 g-6840-boom-r2 done: 9000 frames; frame p50 13.68 p95 16.80; base 6.604; prepare 0.27 / 0.33; step 1.61 / 4.19; GPU: no step timestamps, as each step ran in shares (spread=0 for them)
+2026-12-16T12:25:56.4521654-06:00 g-d275-boom-r2 done: 1674 frames; frame p50 23.58 p95 24.90; base ; prepare 1.40 / 2.14; step 0.53 / 0.80; GPU: no step timestamps, as each step ran in shares (spread=0 for them)
+2026-12-16T12:28:26.8540083-06:00 g-6840-boom-spread0 done: 9000 frames; frame p50 11.65 p95 19.03; base 6.638; prepare 0.27 / 0.33; step 1.64 / 4.24; GPU (timestamps, median of 2250 steps): the step's ticks 4.50 ms, its drawing 0.38 ms
+2026-12-16T12:29:29.2564094-06:00 g-d275-boom-spread0 done: 1673 frames; frame p50 23.64 p95 26.15; base ; prepare 1.38 / 2.00; step 0.93 / 1.22; GPU (timestamps, median of 418 steps): the step's ticks 2.64 ms, its drawing 0.16 ms
+2026-12-16T12:29:29.2564094-06:00 holds released
