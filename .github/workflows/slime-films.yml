@@ -42,7 +42,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        step: [5, 10]
+        step: [7]
         seed: [1, 2]
     steps:
       - uses: actions/checkout@v4
