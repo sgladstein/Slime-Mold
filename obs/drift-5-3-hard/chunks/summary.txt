@@ -1,0 +1,3 @@
+﻿pair a/b: HASHMAP: HASHMAP n 348435 cells 458816 news_bytes 36785360 crust_at 0 shield_at 34949776
+pair a/b: first differing HASH line #816: tick 817, line 1 of the tick's 7; [HASH tick 817 done 1634] (b: [HASH tick 817 done 1634]); differs in: news@10158080 news@15597568
+pair a/b: the next two ticks' lines: tick 818 line 1 of the tick: news@10158080 news@15597568 ;; tick 819 line 1 of the tick: news@10158080 news@15597568
