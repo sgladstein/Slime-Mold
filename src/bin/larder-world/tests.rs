@@ -2815,12 +2815,13 @@ fn the_menus_real_lists_fit_one_screen() {
                 m.shop = Some(shop);
                 m.show(Page::Shop);
                 let n = m.shop.as_ref().map_or(0, |s| s.rows.len());
-                // (Cards, Owned, Guns, Squad, Tools; Guns, Bullets,
-                // the special bullets, the two shelves of modifiers, and
-                // the trails' and shove cards'.)
+                // (Cards, Guns, Upgrades, Tools, then Owned, the drawer
+                // the loadouts' row opens (12-16); Guns, Bullets, the
+                // special bullets, the two shelves of modifiers, and the
+                // trails' and shove cards'.)
                 for tab in 0..if name == "armory" { 6 } else { 5 } {
                     draw(&mut m);
-                    let most = if name == "armory" && tab == 0 || name == "shop" && tab == 2 { 2 } else { 1 };
+                    let most = if name == "armory" && tab == 0 || name == "shop" && tab == 1 { 2 } else { 1 };
                     assert!(m.sheets() <= most && !m.scrolls(), "{at}: the {name}'s tab {tab} takes {} pages ({n} rows)", m.sheets());
                     m.key(KeyCode::Tab, true);
                 }
@@ -3344,7 +3345,7 @@ fn a_card_tried_on_a_full_gun_swaps_and_the_gun_comes_back() {
     assert_eq!(app.trial_run().unwrap().gun(), [rounds::Card::Pierce, rounds::Card::Rate], "Pierce over Wide");
     assert_eq!(app.run.as_ref(), Some(&before));
     let m = app.menu.as_mut().unwrap();
-    assert!(m.open_shop_tab_named("Squad"));
+    assert!(m.open_shop_tab_named("Upgrades"));
     app.sync_trial();
     assert_eq!(app.run.as_ref().unwrap().gun(), before.gun(), "Wide back in slot 1");
     assert_eq!(app.run.as_ref().unwrap().cards.len(), 2);
@@ -3949,4 +3950,15 @@ fn the_shops_offers_that_beat_the_planet_are_marked() {
     assert!(line.contains("Torch"), "{line}");
     let armory = menu::shop_of(&Run::range(9));
     assert!(armory.pin.is_none() && armory.rows.iter().all(|x| x.counter.is_none()));
+}
+
+/// Every upgrade on the Upgrades tab has its part (Fight, Survive, Earn;
+/// the store review, 12-16), so the tab keeps its three columns when an
+/// upgrade is added.
+#[test]
+fn the_upgrades_all_have_a_part() {
+    use slime_mould::mould::run::{Group, ITEMS};
+    for i in ITEMS.iter().filter(|i| matches!(i.group, Group::Squad | Group::Cards)) {
+        assert!(!menu::item_part(i.key).is_empty(), "{} has no part", i.key);
+    }
 }

@@ -326,12 +326,16 @@ pub struct ShopRow {
     /// informs without ranking: it says what the offer is good against
     /// here, not that it is better.
     pub counter: Option<String>,
+    /// An upgrade's part of its tab (the store review's mock-up 5, 12-16):
+    /// "Fight", "Survive" or "Earn"; the tab lays them out in a column
+    /// each, headed, where they fit (`menu::item_part`). Empty: none.
+    pub part: String,
 }
 
 impl ShopRow {
     /// A row with the plain look; the game sets the rest.
     pub fn new(group: &str, area: ShopArea, icon: Icon, name: &str) -> Self {
-        ShopRow { group: group.into(), area, icon, tint: TEXT, name: name.into(), about: String::new(), price: String::new(), state: String::new(), ready: false, on: false, level: (0, 0), bars: Vec::new(), cost: 0, badge: None, cell: None, dps: None, no_room: false, stats: Vec::new(), trying: false, counter: None }
+        ShopRow { group: group.into(), area, icon, tint: TEXT, name: name.into(), about: String::new(), price: String::new(), state: String::new(), ready: false, on: false, level: (0, 0), bars: Vec::new(), cost: 0, badge: None, cell: None, dps: None, no_room: false, stats: Vec::new(), trying: false, counter: None, part: String::new() }
     }
 }
 
@@ -1548,6 +1552,8 @@ impl StartMenu {
             Hit::BuyAll => return Some(StartEvent::BuyAll),
             Hit::PutBack(i) => return Some(StartEvent::PutBack(i)),
             Hit::Trying => self.show_trying(),
+            // The Owned drawer's button again shuts it (12-16).
+            Hit::ShopTab(k) if k == self.shop_tab && self.shop_tabs().get(k).is_some_and(|t| t.kind == shop::TabKind::Owned) => self.open_shop_tab(0),
             Hit::ShopTab(k) => self.open_shop_tab(k),
             Hit::BagFlip(by) => self.bag_sheet = (self.bag_sheet as isize + by).max(0) as usize,
             Hit::Slot(_) => {}
@@ -3963,6 +3969,51 @@ mod tests {
     /// is no button; a reroll's fresh offers fill the places; a tab bought
     /// empty stays; the armory keeps none; the next planet's shop starts
     /// afresh.
+    /// Tabs by what you buy (the store review's mock-up 5, 12-16): the
+    /// Owned tab is last and off the tab row, opened from a button at the
+    /// loadouts' row's end, which shuts it again; an upgrade tab whose
+    /// rows have parts lays out a column a part, in Fight, Survive, Earn
+    /// order, where the columns fit.
+    #[test]
+    fn the_shop_keeps_owned_in_a_drawer_and_upgrades_in_parts() {
+        let mut m = menu();
+        let mut sh = with_loadouts(shop(8), 2);
+        for (k, part) in ["Earn", "Fight", "Survive", "Fight", "Earn", "Survive", "Survive", "Fight"].into_iter().enumerate() {
+            sh.rows[k].part = part.into();
+        }
+        let mut gun = ShopRow::new(OWNED, ShopArea::Guns, Icon::Scattergun, "Scattergun");
+        gun.on = true;
+        sh.rows.push(gun);
+        m.shop = Some(sh);
+        m.show(Page::Shop);
+        let tabs = m.shop_tabs();
+        let names: Vec<&str> = tabs.iter().map(|t| t.name.as_str()).collect();
+        assert_eq!(names.last(), Some(&OWNED), "{names:?}");
+        let up = tabs.iter().find(|t| t.name == "Squad").unwrap();
+        assert_eq!(up.rows, [1, 3, 7, 2, 5, 6, 0, 4], "Fight, Survive, Earn, each in order");
+        let mut c = Canvas::new((1920, 1080));
+        m.draw(&mut c);
+        let owned_k = tabs.len() - 1;
+        let button = m.rect_of(Hit::ShopTab(owned_k)).expect("the drawer's button");
+        let tab_row = m.rect_of(Hit::ShopTab(0)).unwrap();
+        assert!(button.bottom() < tab_row.y, "on the loadouts' row, over the tabs");
+        assert!(m.hits.iter().filter(|(_, h)| *h == Hit::ShopTab(owned_k)).count() == 1, "not on the tab row too");
+        click(&mut m, &mut c, Hit::ShopTab(owned_k));
+        assert_eq!(m.shop_tab, owned_k);
+        click(&mut m, &mut c, Hit::ShopTab(owned_k));
+        assert_eq!(m.shop_tab, 0, "again shuts it");
+        // The upgrades in three columns at 1920 x 1080: Fight's rows over
+        // each other at the left, Survive's beside them.
+        assert!(m.open_shop_tab_named("Squad"));
+        c.clear();
+        m.draw(&mut c);
+        let at = |i: usize| m.rect_of(Hit::Buy(i)).unwrap();
+        assert_eq!(at(1).x, at(3).x);
+        assert!(at(3).y > at(1).y && at(7).y > at(3).y);
+        assert!(at(2).x > at(1).x && at(0).x > at(2).x);
+        assert_eq!(at(1).y, at(2).y);
+    }
+
     /// Cards on trial (the store review, 12-16): a pill after the tabs
     /// says how many, whichever tab is open, and a click on it opens the
     /// tab holding the last one and picks it, so Buy all and Put back are

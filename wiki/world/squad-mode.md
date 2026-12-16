@@ -103,7 +103,7 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
 ## How it plays
 
 - **The energy shield** (2026-12-03, `larder_world/shields.rs`; the
-  owner's rulings that evening). Bought in the shop's Squad tab
+  owner's rulings that evening). Bought in the shop's Squad tab (Upgrades since 2026-12-16)
   (Energy shield, 150 a level, four levels), Space raises a bubble round
   the commanded squad (and its link); Shift+Space tries its four looks
   (Film the default, his pick 12-04; Lattice, Arc fence, Motes: [page](https://claude.ai/artifact/LPrxx3FgrJXHTxnoXvZqxd),

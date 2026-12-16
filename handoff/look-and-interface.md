@@ -41,7 +41,7 @@ the idle pane's how-to before the map. `Icon::Fireproof`. Headless
 `menu=shop-mid@Cards@buy:NAME` buys an offer after noting the shelf.
 Mock-ups: page https://claude.ai/artifact/EnJnCnJ5gVPNeov5Shi7bb
 (`Reports/store-mockups-2026-12-16/`); Scott's card on shelf DPS chips
-(A green/red, B grey number + role tag recommended, C facts only) open.
+(A green/red, B grey number + role tag recommended, C facts only): B.
 Batch 2, item 1 built: counter marks. `menu::counters` (the bullet
 `run::bring_shell` names, the Sleeper's Germ, a turret before the
 Drifter; offers only, not Tinder alone) sets `ShopRow::counter` ("vs the
@@ -60,9 +60,17 @@ the "N on trial" pill after the tabs (`Hit::Trying`, `show_trying`), a
 tried card's gun or bag copy drawn as a ghost (`card_tile`, `dashed`), and
 the pane's test fight as now / with-it bars scaled by `TestRow::rate`.
 Film word `@tab:NAME` opens a tab after the picks.
-Next, in the order told to Scott: tabs by what you buy (Owned drawer,
-Upgrades grouped), bigger card art (frame cost on the 1070); then the
-armory and Endless store.
+Item 5 built: tabs by what you buy. Owned is last in `shop_tabs` and left
+out of the tab row while loadouts show (`row_tabs`); `loadout_rail` draws
+an "Owned N" button at its right end that opens it (a second click goes
+back to tab 0). "Squad" is `menu::UPGRADES`; `ShopRow::part` from
+`menu::item_part` (Fight, Survive, Earn), `parted()` lays an upgrade tab
+in a column a part (`PART_W`). A shelf row's DPS chip goes to the foot,
+left of the pips, when the name would not fit beside it. Turrets stay on
+Guns (Scott 11-28 05:49Z); no "new" mark (everything rerolls each shop).
+Scott 12-16 21:43Z dropped item 6 (bigger card art): the small dish stays.
+Scott picked B on the DPS card (21:42Z): next, the shelf's DPS as a plain
+grey number with a role tag; then the armory and Endless store.
 
 **One light, contact shadow, soft rock as rock (12-12, same thread, part
 two).** `terrain_top` takes the planet's grade (`TER_GRADE` 0.6), its slope

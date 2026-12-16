@@ -137,6 +137,9 @@ pub(super) struct Shelved {
     pub area: ShopArea,
     pub icon: Icon,
     pub tint: Rgba,
+    /// Its part of the Upgrades tab (`ShopRow::part`), so a bought one
+    /// keeps its column.
+    pub part: String,
 }
 
 /// A place on a tab's counter.
@@ -146,6 +149,14 @@ pub(super) enum Spot {
     Row(usize),
     /// An offer bought this visit, drawn faded where it stood.
     Sold(Shelved),
+}
+
+/// The Upgrades tab's parts in their order (`ShopRow::part`, 12-16).
+const PARTS: [&str; 3] = ["Fight", "Survive", "Earn"];
+
+/// Where `part` comes among `PARTS` (none last).
+fn part_order(part: &str) -> usize {
+    PARTS.iter().position(|p| *p == part).unwrap_or(PARTS.len())
 }
 
 /// A row's name on its shelf, and with it its price where two offers can
@@ -161,7 +172,7 @@ fn shelf_key(r: &ShopRow) -> String {
 
 impl Shelved {
     fn of(r: &ShopRow) -> Self {
-        Shelved { key: shelf_key(r), name: r.name.clone(), area: r.area, icon: r.icon, tint: r.tint }
+        Shelved { key: shelf_key(r), name: r.name.clone(), area: r.area, icon: r.icon, tint: r.tint, part: r.part.clone() }
     }
 }
 
@@ -467,6 +478,11 @@ fn dashed(c: &mut Canvas, r: Rect, dash: f32, gap: f32, w: f32, colour: Rgba) {
 /// `hand_need`), at the plain size.
 const COUNTER_LINE: f32 = 22.0;
 
+/// The width `dps_chip` takes (0: nothing to say).
+fn dps_chip_w(c: &Canvas, now: Option<Dps>, after: Option<Dps>, no_room: bool, px: f32, s: f32) -> f32 {
+    dps_parts(now, after, no_room).map_or(0.0, |(parts, _, _)| parts.iter().map(|p| c.atlas.measure(Weight::SemiBold, px, &p.0)).sum::<f32>() + 12.0 * s)
+}
+
 /// `dps_parts` as a pill whose right edge is at `right` and whose text
 /// sits on `base`. Returns its width (0: nothing to say).
 #[allow(clippy::too_many_arguments)]
@@ -572,6 +588,36 @@ fn shelf(n: usize, area: Rect, g: f32, s: f32) -> Option<(usize, f32, f32)> {
     let used = n.div_ceil(cols) as f32;
     let h = ((area.h - (used - 1.0) * g) / used).clamp(SHELF_H * s, SHELF_TALL * s);
     Some((cols, w, h))
+}
+
+/// The narrowest a column of the Upgrades tab's parts gets (`parted`).
+const PART_W: f32 = 300.0;
+
+/// **The Upgrades tab by parts** (the store review's mock-up 5, 12-16: ten
+/// rows read as three short lists): a column a part (Fight, Survive,
+/// Earn), its name over it, its rows down it. Each column's part and
+/// places, a column's width, a row's height and the names' room; None
+/// when a place has no part, there is one part only, or the columns don't
+/// fit (narrower than `PART_W`, or rows under `SHELF_H`), which leaves
+/// the shelf or the tiles, in the parts' order.
+#[allow(clippy::type_complexity)]
+fn parted(places: &[Spot], rows: &[ShopRow], area: Rect, g: f32, s: f32) -> Option<(Vec<(&'static str, Vec<Spot>)>, f32, f32, f32)> {
+    let part = |p: &Spot| match p {
+        Spot::Row(i) => rows[*i].part.clone(),
+        Spot::Sold(m) => m.part.clone(),
+    };
+    if places.is_empty() || places.iter().any(|p| part_order(&part(p)) >= PARTS.len()) {
+        return None;
+    }
+    let cols: Vec<(&'static str, Vec<Spot>)> = PARTS.iter().map(|&n| (n, places.iter().filter(|p| part(p) == n).cloned().collect::<Vec<_>>())).filter(|c| !c.1.is_empty()).collect();
+    if cols.len() < 2 {
+        return None;
+    }
+    let w = (area.w - (cols.len() - 1) as f32 * g) / cols.len() as f32;
+    let head = 28.0 * s;
+    let most = cols.iter().map(|c| c.1.len()).max().unwrap_or(1) as f32;
+    let h = ((area.h - head - (most - 1.0) * g) / most).min(SHELF_TALL * s);
+    (w >= PART_W * s && h >= SHELF_H * s).then_some((cols, w, h, head))
 }
 
 /// A short counter laid out as a hand of cards (Look D, 11-21): up to six
@@ -760,7 +806,14 @@ impl StartMenu {
             t.rows.extend(mounted);
             t.rows.sort_by_key(|&i| (shop.rows[i].area == ShopArea::Turrets, !shop.rows[i].on));
         }
-        let mut v = if shop.range { [guns, cards].concat() } else { [cards, owned, guns].concat() };
+        // An upgrade tab's rows by their parts (Fight, Survive, Earn;
+        // 12-16), each part in the run's order.
+        for t in &mut tiles {
+            t.rows.sort_by_key(|&i| part_order(&shop.rows[i].part));
+        }
+        // The Owned tab last (12-16): it opens from the loadouts' row as a
+        // drawer, so the tab row holds what you buy, numbered 1 on.
+        let mut v = if shop.range { [guns, cards].concat() } else { [cards, guns].concat() };
         v.extend(tiles);
         // Each offer keeps its place this visit, bought or not (the store
         // review, 12-16): a tab's places as they were, the rows matched
@@ -794,6 +847,10 @@ impl StartMenu {
             let mut t = ShopTab::new(COMPARE, TabKind::Compare);
             t.places = cmp.iter().map(|&i| Spot::Row(i)).collect();
             t.rows = cmp;
+            v.push(t);
+        }
+        for mut t in owned {
+            t.places = t.rows.iter().map(|&i| Spot::Row(i)).collect();
             v.push(t);
         }
         v
@@ -1430,6 +1487,8 @@ impl StartMenu {
         let bag_rect = Rect::new(x, bag_y, lw, ch);
         self.bag = Some(bag_rect);
 
+        // (Not the Owned tab, which opens from the loadouts' row, 12-16.)
+        let row_tabs: Vec<(usize, &ShopTab)> = tabs.iter().enumerate().filter(|(_, t)| t.kind != TabKind::Owned || shop.loadouts.is_empty()).collect();
         // The tabs: the name and how many are on offer there, a dot where
         // something can be bought now; as big as fits, down to 12.5 units.
         let ty = bag_y + ch + 12.0 * s;
@@ -1441,12 +1500,12 @@ impl StartMenu {
             // buy that changes them moves no tab: the owner, 11-15 02:58Z,
             // "everything shifts in the shop".)
             let digits = |t: &ShopTab| c.atlas.measure(Weight::Medium, px, &count(t).to_string()).max(c.atlas.measure(Weight::Medium, px, "88"));
-            tabs.iter().map(|t| c.atlas.measure(Weight::SemiBold, px, &t.name) + if counts { 8.0 * s + digits(t) } else { 0.0 } + if shop.range { 0.0 } else { 12.0 * s } + 24.0 * s).collect()
+            row_tabs.iter().map(|(_, t)| c.atlas.measure(Weight::SemiBold, px, &t.name) + if counts { 8.0 * s + digits(t) } else { 0.0 } + if shop.range { 0.0 } else { 12.0 * s } + 24.0 * s).collect()
         };
         let fits = |w: &[f32]| w.iter().sum::<f32>() + w.len().saturating_sub(1) as f32 * 6.0 * s <= lw;
         let (px, counts) = [(15.0, true), (14.0, true), (13.0, true), (12.5, true), (12.5, false)].into_iter().map(|(p, k)| (p * s, k)).find(|&(p, k)| fits(&size(c, p, k))).unwrap_or((12.5 * s, false));
         let mut tx = x;
-        for (k, (t, w)) in tabs.iter().zip(size(c, px, counts)).enumerate() {
+        for (&(k, t), w) in row_tabs.iter().zip(size(c, px, counts)) {
             let r = Rect::new(tx, ty, w, th);
             let lit = k == self.shop_tab;
             let (t0, t1) = match (lit, hot(r)) {
@@ -1561,6 +1620,23 @@ impl StartMenu {
                         let r = Rect::new(area.x + (j % per_row) as f32 * (w + g), area.y + (j / per_row) as f32 * (OWNED_H * s + g), w, OWNED_H * s);
                         self.owned_card(&shop, &shop.rows[i], r, hot(r), ring(Hit::Buy(i)), c, s);
                         self.hits.push((r, Hit::Buy(i)));
+                    }
+                }
+                TabKind::Tiles if parted(&tab.places, &shop.rows, area, g, s).is_some() => {
+                    let (cols, w, h, head) = parted(&tab.places, &shop.rows, area, g, s).unwrap_or_default();
+                    page(n, 1, self);
+                    for (k, (name, spots)) in cols.iter().enumerate() {
+                        let x0 = area.x + k as f32 * (w + g);
+                        c.text(Weight::SemiBold, 13.5 * s, (x0 + 4.0 * s, area.y + 17.0 * s), Align::Left, name, MUTED);
+                        for (j, p) in spots.iter().enumerate() {
+                            let r = Rect::new(x0, area.y + head + j as f32 * (h + g), w, h);
+                            let Some(i) = row_of(p) else {
+                                self.sold_place(p, r, c, s);
+                                continue;
+                            };
+                            self.shelf_row(&shop.rows[i], shop.base().0, r, hot(r), ring(Hit::Buy(i)), c, s);
+                            self.hits.push((r, Hit::Buy(i)));
+                        }
                     }
                 }
                 TabKind::Tiles if hand(n, area, g, s, |w| self.hand_need(&shop, &tab.rows, w, c, s)).is_some() => {
@@ -1720,6 +1796,32 @@ impl StartMenu {
         let hover = self.hover;
         let hot = |r: Rect| hover.is_some_and(|p| r.contains(p));
         let g = GAP * s;
+        // The Owned tab as a drawer at the row's end (the store review,
+        // 12-16: the tab row mixed what you buy with what you have; your
+        // gear sits by your loadouts): "Owned" and how many, lit while
+        // open; a click on it open shuts it.
+        let tabs = self.shop_tabs();
+        let area = match tabs.iter().position(|t| t.kind == TabKind::Owned) {
+            Some(k) => {
+                let n = tabs[k].rows.len().to_string();
+                let px = 13.5 * s;
+                let gw = (c.atlas.measure(Weight::SemiBold, px, OWNED) + c.atlas.measure(Weight::Medium, px, &n) + 38.0 * s).min(area.w * 0.3);
+                let r = Rect::new(area.right() - gw, area.y, gw, area.h);
+                let open = self.shop_tab == k;
+                let (t0, t1, edge) = match (open, hot(r)) {
+                    (true, _) => ([40, 70, 98, 255], [30, 54, 78, 255], ACCENT),
+                    (false, true) => (BUTTON_HOVER_TOP, BUTTON_HOVER_BOTTOM, [255, 255, 255, 40]),
+                    (false, false) => (BUTTON_TOP, BUTTON_BOTTOM, [255, 255, 255, 26]),
+                };
+                c.panel(r, 8.0 * s, t0, t1, if open { 1.5 } else { 1.0 }, edge);
+                let base = r.y + r.h / 2.0 + px * 0.36;
+                let w = c.text(Weight::SemiBold, px, (r.x + 14.0 * s, base), Align::Left, OWNED, if open { TEXT } else { MUTED });
+                c.text(Weight::Medium, px, (r.x + 14.0 * s + w + 8.0 * s, base), Align::Left, &n, if open { ACCENT } else { FAINT });
+                self.hits.push((r, Hit::ShopTab(k)));
+                Rect::new(area.x, area.y, (area.w - gw - g).max(0.0), area.h)
+            }
+            None => area,
+        };
         let nl = shop.loadouts.len();
         let new = shop.new_loadout;
         let n = nl + usize::from(new.is_some());
@@ -2886,12 +2988,27 @@ impl StartMenu {
             let at = Rect::new(rx - pips_w + k as f32 * (d + 3.0 * s), r.bottom() - 17.0 * s, d, d);
             c.rrect(at, d / 2.0, if lit { with_alpha(if row.area == ShopArea::Cards { ENERGY } else { ACCENT }, 0.85 * dim.max(0.6)) } else { [255, 255, 255, 40] });
         }
-        // What it does to the gun's damage a second, left of the price.
+        // What it does to the gun's damage a second, left of the price;
+        // at the foot, left of the pips, where the name would not fit
+        // beside it (12-16: the Upgrades tab's columns showed "Heavier
+        // s..." and "Faster tri...").
         let chip = if price.is_empty() && !done { rx } else { rx - right - 10.0 * s };
-        let cw = dps_chip(c, now, row.dps, row.no_room, chip, r.y + 26.0 * s, 12.5 * s0, s0, dim.max(0.6));
-        let right = if cw > 0.0 { rx - chip + cw } else { right };
+        let chip_w = dps_chip_w(c, now, row.dps, row.no_room, 12.5 * s0, s0);
+        let name_w = c.atlas.measure(Weight::SemiBold, 15.5 * s, &row.name);
+        let foot = chip_w > 0.0 && name_w > chip - chip_w - 14.0 * s - tx && tall;
+        let right = if chip_w > 0.0 && !foot { rx - chip + chip_w } else { right };
+        if foot {
+            let at = rx - pips_w - if pips_w > 0.0 { 10.0 * s } else { 0.0 };
+            dps_chip(c, now, row.dps, row.no_room, at, r.bottom() - 11.0 * s, 12.5 * s0, s0, dim.max(0.6));
+        } else {
+            dps_chip(c, now, row.dps, row.no_room, chip, r.y + 26.0 * s, 12.5 * s0, s0, dim.max(0.6));
+        }
         // The name, a badge after it, and the sentence.
         let room = (rx - right - 14.0 * s - tx).max(40.0 * s);
+        // The lines under the name run past the price column, short of the
+        // pips at the foot (12-16: in the Upgrades tab's narrower columns
+        // a priced row with a DPS chip left its sentence 107 units).
+        let wide = (rx - pips_w - 14.0 * s - tx).max(room);
         let ink = with_alpha(TEXT, dim.max(0.6));
         let mut nw = c.text_fit(Weight::SemiBold, 15.5 * s, (tx, r.y + 24.0 * s), Align::Left, &row.name, room, ink);
         if let Some(b) = row.badge {
@@ -2924,12 +3041,14 @@ impl StartMenu {
             _ => format!("{} {v}", l.to_lowercase()),
         }).collect::<Vec<_>>().join(" \u{b7} "));
         let top = if let Some(st) = &stats {
-            c.text_fit(Weight::Medium, 13.0 * s, (tx, r.y + 44.0 * s), Align::Left, st, room, with_alpha(ACCENT, dim.max(0.6)));
+            c.text_fit(Weight::Medium, 13.0 * s, (tx, r.y + 44.0 * s), Align::Left, st, wide, with_alpha(ACCENT, dim.max(0.6)));
             17.0 * s
         } else {
             0.0
         };
-        let fit = if tall { (((r.h - 44.0 * s - top - 10.0 * s0) / (17.0 * s)).floor() as usize + 1).max(2) } else { 2 };
+        // (Over the chip when it went to the foot.)
+        let low = if foot { 26.0 * s } else { 10.0 * s0 };
+        let fit = if tall { (((r.h - 44.0 * s - top - low) / (17.0 * s)).floor() as usize + 1).max(2) } else { 2 };
         let fit = if stats.is_some() && !tall { 1 } else { fit };
         // Whole sentences, as many as fit (the store review, 12-16: the
         // Energy shield's row stopped at "on, it drains;…" mid-sentence).
@@ -2937,18 +3056,18 @@ impl StartMenu {
         let mut about = String::new();
         for (k, st) in words(row).split_inclusive(". ").enumerate() {
             let more = format!("{about}{st}");
-            if k > 0 && (!tall || c.wrap(Weight::Medium, 13.0 * s, room, more.trim()).len() > fit) {
+            if k > 0 && (!tall || c.wrap(Weight::Medium, 13.0 * s, wide, more.trim()).len() > fit) {
                 break;
             }
             about = more;
         }
         let about = about.trim();
         if !about.is_empty() {
-            let lines = c.wrap(Weight::Medium, 13.0 * s, room, about);
+            let lines = c.wrap(Weight::Medium, 13.0 * s, wide, about);
             for (k, l) in lines.iter().take(fit).enumerate() {
                 let cut = k + 1 == fit && lines.len() > fit;
                 let text = if cut { format!("{}…", l.trim_end_matches(['.', ',', ' '])) } else { l.clone() };
-                c.text_fit(Weight::Medium, 13.0 * s, (tx, r.y + 44.0 * s + top + k as f32 * 17.0 * s), Align::Left, &text, room, with_alpha([196, 205, 214, 255], dim.max(0.6)));
+                c.text_fit(Weight::Medium, 13.0 * s, (tx, r.y + 44.0 * s + top + k as f32 * 17.0 * s), Align::Left, &text, wide, with_alpha([196, 205, 214, 255], dim.max(0.6)));
             }
         }
     }

@@ -975,12 +975,19 @@ number, not green or red, so it compares without choosing for you. The
 third: cards on trial stay on through a tab change (they end at Buy, Put
 back, or another buy or move), with an "N on trial" pill by the tabs that
 leads back to them, their gun copies drawn as dashed ghosts, and the test
-fight as bars of kills a second, now and with them.
+fight as bars of kills a second, now and with them. The fourth: the tabs
+hold what you buy (Cards, Guns with the turrets under them, Upgrades,
+Tools); what you own opens from an "Owned" button at the end of the
+loadouts' row, and the old Squad tab, renamed Upgrades, stands in three
+columns, Fight, Survive and Earn (`menu::item_part`). Turrets stay on the
+Guns tab, as the owner ruled 11-28 ("it should be in the gun section"),
+not the mock-up's tab of their own; the mock-up's "new" mark was left out,
+since cards, guns and tool bodies are all new each shop.
 
 ## Fireproof
 
 Since 2026-11-22 (the owner, 07:40Z: "you should be able to upgrade fire
-resistance", "or even immunity"): the Squad tab sells Fireproof
+resistance", "or even immunity"): the Squad tab (Upgrades since 2026-12-16) sells Fireproof
 (`fireproof`, 100, 200 and 300 points). Each level halves
 `Rules::fire_hurt` (10 health a second at full heat) and the third makes
 soldiers immune, when a squad's move also stops planning round fire and

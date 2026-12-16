@@ -439,6 +439,23 @@ pub(super) fn counters(tier: Tier, face: Face, pick: Pick) -> bool {
     }
 }
 
+/// The Upgrades tab's name (12-16; "Squad" until then).
+pub(super) const UPGRADES: &str = "Upgrades";
+
+/// An upgrade's part of the Upgrades tab (the store review's mock-up 5,
+/// 12-16: ten tiles read as three short lists): what the squad hits with,
+/// what keeps it alive, and what it earns or lands with. Empty for any
+/// other key, which lays the tab out ungrouped
+/// (`the_upgrades_all_have_a_part` keeps every key in one).
+pub(super) fn item_part(key: &str) -> &'static str {
+    match key {
+        "strike" | "rate" | "range" => "Fight",
+        "hp" | "fireproof" | "shield" | "shield_pulse" | "shield_push" => "Survive",
+        "squad" | "bank" | "harvest" | "draw" => "Earn",
+        _ => "",
+    }
+}
+
 /// The planet ahead's slime and what beats it, pinned in the shop's pane
 /// while an offer is picked (`Shop::pin`, 12-16). The Sprawler's and the
 /// Trunk's own lines name their counter (`beat_it` leaves them out for
@@ -557,7 +574,9 @@ pub(super) fn shop_of(r: &Run) -> Shop {
                 _ if matches!(row.pick, Pick::Turret(_)) => ("Guns".to_string(), ShopArea::Turrets),
                 _ if !r.range && matches!(row.pick, Pick::CarryBody(_)) => (OWNED.to_string(), ShopArea::Upgrades),
                 Group::Cards if r.range => (range_shelf(&row).to_string(), ShopArea::Cards),
-                Group::Squad | Group::Cards if matches!(row.face, Face::Item(_)) => ("Squad".to_string(), ShopArea::Upgrades),
+                // "Upgrades" (the store review, 12-16): "Squad" held the
+                // bank's supply drop and more cards on offer too.
+                Group::Squad | Group::Cards if matches!(row.face, Face::Item(_)) => (UPGRADES.to_string(), ShopArea::Upgrades),
                 // Each a tab of the shop's counter (Shop B, 11-15).
                 Group::Build | Group::Tools | Group::Relics | Group::Dev => (row.group.name().to_string(), ShopArea::Upgrades),
                 Group::Guns => ("Guns".to_string(), ShopArea::Guns),
@@ -585,6 +604,9 @@ pub(super) fn shop_of(r: &Run) -> Shop {
             match row.face {
                 Face::Item(key) => {
                     s.icon = item_icon(key);
+                    if group == UPGRADES {
+                        s.part = item_part(key).to_string();
+                    }
                     let max = run::ITEMS.iter().find(|i| i.key == key).map_or(1, |i| i.max);
                     s.level = (r.level_of(key), max);
                     s.bars = item_bars(key, s.level.0);
