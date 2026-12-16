@@ -404,8 +404,12 @@ pub struct Shop {
     /// the top of the pane while an offer is picked (the store review,
     /// 12-16: the briefing went away once you picked a card, so the
     /// advice was gone just when you weighed a buy). None: no counter
-    /// known (the Grudge), the range and the Endless store.
+    /// known (the Grudge), the range, and the loadout panel on a planet.
     pub pin: Option<(String, String)>,
+    /// The endless mode's pick of three between waves (`run::Sale::Pick`):
+    /// one card is taken, free, and the others go, so the pane offers no
+    /// "Take all" and its how-to says so (the store review, 12-16).
+    pub pick_one: bool,
     /// The planet ahead's twist, if it rolled one (`run::PlanetTwist`):
     /// its name and line, a block under the slime's in ice blue.
     pub twist: Option<(String, String)>,
@@ -1149,11 +1153,11 @@ pub struct StartMenu {
     pub met: Vec<Met>,
     /// The Field notes page's combos (`Page::Notes`), filled as `met` is.
     pub notes: Vec<Met>,
-    /// **Living card art** (2026-12-01): the shop row under the cursor
-    /// on the cards' hand (`hot_card`, set as the shop draws), and the row
-    /// whose live dish the window has drawn into the canvas's live rows
-    /// (`live_card`, set by the window), which that card shows in place
-    /// of its icon (`Canvas::live`).
+    /// **Living card art** (2026-12-01): the card picked whose pane has
+    /// room for its dish (`hot_card`, set as the shop draws; the hovered
+    /// card until the store review, 12-16), and the row whose live dish the
+    /// window has drawn into the canvas's live rows (`live_card`, set by
+    /// the window), which the pane shows (`Canvas::live`).
     pub hot_card: Option<usize>,
     pub live_card: Option<usize>,
     /// The gun row's fused shot under the cursor (its rows, in slot
@@ -1161,11 +1165,6 @@ pub struct StartMenu {
     /// 2026-12-02): a strip under that shot's frame plays it.
     pub hot_shot: Vec<usize>,
     pub live_shot: Vec<usize>,
-    /// The hand's rows as drawn this frame, and the dish place holding a
-    /// still of each card made so far (`Canvas::live`), drawn for its
-    /// icon when the card is not under the cursor.
-    pub hand_rows: Vec<usize>,
-    pub card_stills: Vec<(usize, u32)>,
     /// The keys that can be moved, as the game reads them, and what each
     /// does (the Change keys page; empty hides its button).
     pub binds: Vec<(KeyCode, String)>,
@@ -1273,7 +1272,7 @@ fn gap_x(s: f32) -> f32 {
 
 impl StartMenu {
     pub fn new(title: &str, missions: Vec<Entry>, options: Vec<Opt>, keys: Vec<(String, String)>) -> Self {
-        StartMenu { title: title.into(), missions, options, keys, page: Page::Main, edit_maps: false, planets: false, notice: None, shop: None, stars: None, star_pick: None, heat: false, landing: None, runs: Vec::new(), met: Vec::new(), notes: Vec::new(), hot_card: None, live_card: None, hot_shot: Vec::new(), live_shot: Vec::new(), hand_rows: Vec::new(), card_stills: Vec::new(), run_live: false, run_now: None, run_end: None, endless_saved: None, shop_tab: 0, picked: false, bag_sheet: 0, shelves: Vec::new(), shelf_visit: String::new(), compare: Vec::new(), give_up_armed: false, focus: 0, keys_from: Page::Main, hover: None, pressed: None, press_at: None, drag: None, slot_rects: Vec::new(), bag: None, hits: Vec::new(), scroll: 0.0, scroll_max: 0.0, body: None, drawn: Vec::new(), follow: false, opt_tab: 0, sheet: 0, sheets: 1, per: 1, build: None, most_off: 3, news_tab: 0, try_first: Vec::new(), binds: Vec::new(), binding: None, note: None, run_seed: String::new(), run_pick: 0 }
+        StartMenu { title: title.into(), missions, options, keys, page: Page::Main, edit_maps: false, planets: false, notice: None, shop: None, stars: None, star_pick: None, heat: false, landing: None, runs: Vec::new(), met: Vec::new(), notes: Vec::new(), hot_card: None, live_card: None, hot_shot: Vec::new(), live_shot: Vec::new(), run_live: false, run_now: None, run_end: None, endless_saved: None, shop_tab: 0, picked: false, bag_sheet: 0, shelves: Vec::new(), shelf_visit: String::new(), compare: Vec::new(), give_up_armed: false, focus: 0, keys_from: Page::Main, hover: None, pressed: None, press_at: None, drag: None, slot_rects: Vec::new(), bag: None, hits: Vec::new(), scroll: 0.0, scroll_max: 0.0, body: None, drawn: Vec::new(), follow: false, opt_tab: 0, sheet: 0, sheets: 1, per: 1, build: None, most_off: 3, news_tab: 0, try_first: Vec::new(), binds: Vec::new(), binding: None, note: None, run_seed: String::new(), run_pick: 0 }
     }
 
     /// The option named `key`.
@@ -3814,7 +3813,7 @@ mod tests {
         for k in 0..n {
             add(if k < n / 2 { BAG } else { "Cards" }, ShopArea::Cards, k);
         }
-        Shop { heading: "Planet 2 next".into(), lines: vec!["1 planet freed".into()], purse: "200 points".into(), rows, slots: 4, budget: (6, 10), range: false, from_shop: false, to_range: false, turrets: false, bench: String::new(), field: false, glance: None, pane: None, dps: Some(Dps { stand: 14.0, close: Some(9.0) }), turret_base: None, stats: profile(0.5), run: None, slime: None, beat: None, pin: None, twist: None, shots: Vec::new(), plain_shot: None, loadouts: Vec::new(), new_loadout: None, was: None, test: None, test_was: None, trial: None }
+        Shop { heading: "Planet 2 next".into(), lines: vec!["1 planet freed".into()], purse: "200 points".into(), rows, slots: 4, budget: (6, 10), range: false, from_shop: false, to_range: false, turrets: false, bench: String::new(), field: false, glance: None, pane: None, dps: Some(Dps { stand: 14.0, close: Some(9.0) }), turret_base: None, stats: profile(0.5), run: None, slime: None, beat: None, pin: None, pick_one: false, twist: None, shots: Vec::new(), plain_shot: None, loadouts: Vec::new(), new_loadout: None, was: None, test: None, test_was: None, trial: None }
     }
 
     /// `shop` with `n` loadouts on its row of cards (2026-11-27), the
@@ -3906,7 +3905,7 @@ mod tests {
             rows.push(r);
         }
         let lines = vec!["Everything is free. Put cards in the gun: the squad fires them left to right, over and over.".into(), "Guns and bullets are rolled as on planet 3; the buttons along the bottom roll them again, deeper or shallower".into()];
-        Shop { heading: "The gun range".into(), lines, purse: "Free".into(), rows, slots: 6, budget: (4, 10), range: true, from_shop: false, to_range: false, turrets: false, bench: String::new(), field: false, glance: None, pane: None, dps: None, turret_base: None, stats: Vec::new(), run: None, slime: None, beat: None, pin: None, twist: None, shots: Vec::new(), plain_shot: None, loadouts: Vec::new(), new_loadout: None, was: None, test: None, test_was: None, trial: None }
+        Shop { heading: "The gun range".into(), lines, purse: "Free".into(), rows, slots: 6, budget: (4, 10), range: true, from_shop: false, to_range: false, turrets: false, bench: String::new(), field: false, glance: None, pane: None, dps: None, turret_base: None, stats: Vec::new(), run: None, slime: None, beat: None, pin: None, pick_one: false, twist: None, shots: Vec::new(), plain_shot: None, loadouts: Vec::new(), new_loadout: None, was: None, test: None, test_was: None, trial: None }
     }
 
     /// Shop B (owner's pick, 11-15 19:37Z): a click picks a row and the

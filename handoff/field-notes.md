@@ -73,3 +73,13 @@ Record tile over the film still (`Met::live`). The cut is sent in its
 own submit: the view's camera is one uniform buffer, so two draws in one
 encoder both took the frame's camera. Film: `run=1:1 hand=greedy
 load=0,pull at=...,29,30` finds Crossfire at about 29 s.
+
+**12-16 (store review thread): the dish moved to the pane.** The hand's
+cards always show their icons; the stills are gone (`capture`, `TELL`,
+`FAST`, `App::dish_stills`, `StartMenu::hand_rows`/`card_stills`). The
+card picked plays its dish in the shop's pane under "At work on the planet
+ahead", in the room left over the buttons, 2:1 (`pane`, `hot_card` set
+there; until its first picture the frame holds the card's faded icon). Why:
+a card changed look under the cursor, a hand mixed icons and stills, the
+dish was icon-sized; Scott leaned to removing it (22:19Z) and thumbed up
+the pane version. The gun row's fused-shot strip (take D) is unchanged.
