@@ -128,6 +128,12 @@ pub const ARC_REACH: f32 = 0.8;
 /// A cup's bend at `ARC_REACH` of the rifle's 24 cells at the tightest
 /// gap (2.52 cells), in gaps: the bend of a shape with no squad to ask.
 pub const ARC_BEND: f32 = 7.6;
+/// How far past a straight front rank's dragged end, in gaps, rock or a
+/// wall snaps the end to it (`Game::snap_front`): one and a half, so a
+/// drag that ends a soldier or so short of the rock reaches it, and one
+/// that ends in the open stays put.
+pub const FRONT_SNAP: f32 = 1.5;
+
 /// The furthest an arc's front rank wraps round its focus, radians (three
 /// quarters of a circle); a picked arc with more stands in ranks.
 pub const ARC_WRAP: f32 = 0.75 * std::f32::consts::TAU;
@@ -1361,6 +1367,65 @@ impl<W: World> Game<W> {
         let n = self.members(q).len().max(1);
         let back = f.front_ahead(n, lay) * self.gap() * x.clamp(SPREADS[0], SPREAD_MOST) * self.s();
         (front.0 - face.0 * back, front.1 - face.1 * back)
+    }
+
+    /// A straight front rank dragged from `a` to `b` (fine cells), its
+    /// ends snapped to rock (or a wall) near them, so a line set across a
+    /// gap closes it wall to wall and the slime can't wrap its ends. The
+    /// 12-03 formation review (`Reports/formations-in-a-fight-2026-12-03/`,
+    /// *A line across a gap*): with rock at its ends a tight line kept 5.8
+    /// of 12 against a charge, in the open 3.0; its recommendation 4, "a
+    /// hint and front-rank snap, no rule". Each end looks out along the
+    /// drag up to `FRONT_SNAP` gaps for ground no soldier can stand on and,
+    /// finding it, moves to half a `gap` short of it; an end dropped on
+    /// rock comes back in the same way. An end with open ground round it
+    /// stays where it was dropped.
+    pub fn snap_front(&self, a: (f32, f32), b: (f32, f32), gap: f32) -> ((f32, f32), (f32, f32)) {
+        let (dx, dy) = (b.0 - a.0, b.1 - a.1);
+        let len = dx.hypot(dy);
+        if len < gap || gap <= 0.0 {
+            return (a, b);
+        }
+        let u = (dx / len, dy / len);
+        let step = 0.5 * self.s();
+        // How far out from `p`, along `v`, the first ground no soldier can
+        // stand on lies, within `most`; or how far in the first ground one
+        // can, negative, when `p` itself is blocked (at most half the rank).
+        let edge = |p: (f32, f32), v: (f32, f32)| -> Option<f32> {
+            let at = |t: f32| (p.0 + v.0 * t, p.1 + v.1 * t);
+            if self.standable(p.0, p.1) {
+                let most = FRONT_SNAP * gap;
+                let mut t = step;
+                while t <= most {
+                    let q = at(t);
+                    if !self.standable(q.0, q.1) {
+                        return Some(t);
+                    }
+                    t += step;
+                }
+                None
+            } else {
+                let mut t = step;
+                while t < len / 2.0 {
+                    let q = at(-t);
+                    if self.standable(q.0, q.1) {
+                        return Some(-t + step);
+                    }
+                    t += step;
+                }
+                None
+            }
+        };
+        let snap = |p: (f32, f32), v: (f32, f32)| match edge(p, v) {
+            Some(t) => (p.0 + v.0 * (t - gap / 2.0), p.1 + v.1 * (t - gap / 2.0)),
+            None => p,
+        };
+        let (a2, b2) = (snap(a, (-u.0, -u.1)), snap(b, u));
+        // Never folded past each other.
+        if ((b2.0 - a2.0) * u.0 + (b2.1 - a2.1) * u.1) < gap {
+            return (a, b);
+        }
+        (a2, b2)
     }
 
     /// The room between neighbours at exact spread `x`, fine cells: a
