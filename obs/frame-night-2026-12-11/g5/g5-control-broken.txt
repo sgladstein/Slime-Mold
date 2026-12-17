@@ -1,0 +1,23 @@
+== g5-control-broken (lw-g5-f46c.exe = f46cac9d4): bench=15 run=1:8 hand=boom screen=3840x2004 centre=larder,6 detail=40 viewpasses=120
+== LARDER_VIEW_WGSL=D:\slime-perf-out\frame-night\g5\shaders\control-broken.wgsl MD5 51ea7abdc81a71d2c452e9c54951adba 673110 bytes
+== card before: 139 MHz, 405 MHz, 30, 6.12 W, 0 %
+larder-world machine at the start: RAM 3.1 GB free of 8.0; GPU memory 1720 MB in use of 8192, 0% busy; on the GPU too: explorer.exe, TextInputHost.exe, steamwebhelper.exe, Video.UI.exe, msedgewebview2.exe, SystemSettings.exe, Malwarebytes.exe, SearchApp.exe, ShellExperienceHost.exe, claude.exe, LockApp.exe, CalculatorApp.exe, Microsoft.Msn.Weather.exe
+larder-world: NVIDIA GeForce GTX 1070 (Vulkan)
+
+thread 'main' (22796) panicked at C:\Users\Scott\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\wgpu-29.0.4\src\backend\wgpu_core.rs:1081:30:
+wgpu error: Validation Error
+
+Caused by:
+  In Device::create_shader_module, label = 'view'
+    
+Shader 'view' parsing error: expected global item (`struct`, `const`, `var`, `alias`, `fn`, `diagnostic`, `enable`, `requires`, `;`) or the end of the file, found "this"
+      ┌─ wgsl:12116:1
+      │
+12116 │ this line is not wgsl: the g5 control
+      │ ^^^^ expected global item (`struct`, `const`, `var`, `alias`, `fn`, `diagnostic`, `enable`, `requires`, `;`) or the end of the file
+
+
+
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+== card after: 1594 MHz, 4006 MHz, 31, 33.23 W, 10 %

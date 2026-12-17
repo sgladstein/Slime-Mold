@@ -1,0 +1,17 @@
+2026-12-17T00:02:12.4413548-06:00 SHA=f46cac9d4 (Merge pull request #1397 from claude/line-snap-1797442999): build rc 0
+2026-12-17T00:02:12.4569767-06:00 holds set; cool-down 30 s
+2026-12-17T00:02:53.5680753-06:00 g5-control-broken done: p50  p95 ;  cells, ; view  ms over 0 frames: base , prep , trees , compose ; last line: note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+2026-12-17T00:02:53.5836966-06:00 control: rc 101, 0 view frames: the broken shader was read and refused, so LARDER_VIEW_WGSL works
+2026-12-17T00:03:50.4376692-06:00 g5-v-today-r1-1 done: p50 23.14 p95 24.45; 728 x 456 cells, zoom 6 at 667,295; view 20.290 ms over 120 frames: base 12.407, prep 4.687, trees 1.765, compose 0.880
+2026-12-17T00:04:35.0634360-06:00 g5-v-base-notrees-r1 done: p50 22.45 p95 23.75; 728 x 456 cells, zoom 6 at 667,295; view 19.622 ms over 120 frames: base 11.705, prep 4.709, trees 1.772, compose 0.880
+2026-12-17T00:05:15.4280137-06:00 g5-v-today-r1-2 done: p50 23.42 p95 24.73; 728 x 456 cells, zoom 6 at 667,295; view 20.577 ms over 120 frames: base 12.587, prep 4.752, trees 1.791, compose 0.882
+2026-12-17T00:06:00.6877965-06:00 g5-v-base-nofloor-r1 done: p50 22.77 p95 24.05; 728 x 456 cells, zoom 6 at 667,295; view 19.903 ms over 120 frames: base 11.936, prep 4.739, trees 1.785, compose 0.882
+2026-12-17T00:06:41.0673183-06:00 g5-v-today-r1-3 done: p50 23.37 p95 24.66; 728 x 456 cells, zoom 6 at 667,295; view 20.701 ms over 120 frames: base 12.667, prep 4.783, trees 1.803, compose 0.884
+2026-12-17T00:07:21.3688269-06:00 g5-v-nosites-r1 done: p50 21.51 p95 22.79; 728 x 456 cells, zoom 6 at 667,295; view 18.709 ms over 120 frames: base 12.318, prep 4.784, trees 0.126, compose 0.919
+2026-12-17T00:08:01.9785762-06:00 g5-v-today-r2-1 done: p50 23.53 p95 24.84; 728 x 456 cells, zoom 6 at 667,295; view 20.705 ms over 120 frames: base 12.670, prep 4.784, trees 1.803, compose 0.884
+2026-12-17T00:08:41.9413498-06:00 g5-v-base-notrees-r2 done: p50 22.86 p95 24.17; 728 x 456 cells, zoom 6 at 667,295; view 20.014 ms over 120 frames: base 11.947, prep 4.803, trees 1.811, compose 0.885
+2026-12-17T00:09:22.6350035-06:00 g5-v-today-r2-2 done: p50 23.65 p95 24.92; 728 x 456 cells, zoom 6 at 667,295; view 20.787 ms over 120 frames: base 12.730, prep 4.803, trees 1.811, compose 0.885
+2026-12-17T00:10:02.7701080-06:00 g5-v-base-nofloor-r2 done: p50 23.01 p95 24.33; 728 x 456 cells, zoom 6 at 667,295; view 20.155 ms over 120 frames: base 12.087, prep 4.802, trees 1.810, compose 0.884
+2026-12-17T00:10:43.4403846-06:00 g5-v-today-r2-3 done: p50 23.65 p95 25.04; 728 x 456 cells, zoom 6 at 667,295; view 20.794 ms over 120 frames: base 12.729, prep 4.802, trees 1.810, compose 0.885
+2026-12-17T00:11:22.1553437-06:00 g5-v-nosites-r2 done: p50 21.61 p95 22.91; 728 x 456 cells, zoom 6 at 667,295; view 18.790 ms over 120 frames: base 12.385, prep 4.802, trees 0.126, compose 0.919
+2026-12-17T00:11:22.1553437-06:00 holds released
