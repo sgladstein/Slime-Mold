@@ -1,0 +1,2 @@
+﻿lw-h-587f.exe = 587f19aa9, built for h
+lw-h2-e8f2.exe = e8f27bf59 Merge pull request #1408 from claude/swarmer-no-bomb-1797459960; build rc 0
