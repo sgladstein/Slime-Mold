@@ -10939,7 +10939,10 @@ fn an_rooter(q0: vec2<f32>, qs: vec2<f32>, hd: vec2<f32>, L: f32, g: Gz) -> Beas
     let br = vec2<f32>(0.38 * L, 0.2 * L);
     let bc = vec2<f32>(-0.06 * L, 0.0);
     o.shade = 0.42 * an_soft(an_ell(qs - bc, br + vec2<f32>(0.06 * L, 0.02 * L))) * (1.0 - 0.85 * g.wet);
-    let dark = select(vec3<f32>(48.0, 42.0, 40.0), vec3<f32>(92.0, 70.0, 50.0), g.young > 0.5);
+    // (12-17: the coat lifted from 48,42,40 and given a sheen and a pale
+    // rim; as near black as it was, under the jungle's leaves only the
+    // saddle showed, a pale pill with no animal round it)
+    let dark = select(vec3<f32>(66.0, 58.0, 56.0), vec3<f32>(92.0, 70.0, 50.0), g.young > 0.5);
     let saddle = select(vec3<f32>(150.0, 144.0, 132.0), vec3<f32>(176.0, 160.0, 120.0), g.young > 0.5);
     // short legs: the feet peep out at the sides in a trot
     for (var i = 0u; i < 4u; i++) {
@@ -10981,7 +10984,11 @@ fn an_rooter(q0: vec2<f32>, qs: vec2<f32>, hd: vec2<f32>, L: f32, g: Gz) -> Beas
         } else {
             c = mix(c, saddle, smoothstep(0.12, -0.02, uv.x) * smoothstep(-0.88, -0.7, uv.x) * smoothstep(1.0, 0.85, abs(uv.y)));
         }
-        o = an_over(o, c * (0.5 + 0.65 * max(dot(n, ll), 0.0)), an_cov(e));
+        // a sleek coat: a sheen along the lit side of the back
+        let sheen = pow(max(dot(reflect(-ll, n), vec3<f32>(0.0, 0.0, 1.0)), 0.0), 6.0);
+        // and a pale rim of hair at its edge, so the dark body has an outline
+        let rim = smoothstep(0.72, 1.0, length(uv)) * (0.5 + 0.5 * max(dot(n.xy, ll.xy), 0.0));
+        o = an_over(o, mix(c * (0.5 + 0.65 * max(dot(n, ll), 0.0)) + vec3<f32>(70.0, 72.0, 78.0) * sheen, vec3<f32>(128.0, 118.0, 104.0), 0.55 * rim), an_cov(e));
     }
     return o;
 }
@@ -11908,7 +11915,11 @@ fn an_fish_wave(q: vec2<f32>, len: f32, amp: f32, ph: f32) -> vec2<f32> {
 // The leaves over an animal on the ground or in the water: the world's
 // pixel laid back over it by the crowns' cover (the mock-up laid the
 // frame's own leaves over it; a grazer walking into a grove goes under
-// the crown's edge).
+// the crown's edge). Since 12-17 (rooters in thick jungle, the last
+// open item of the wildlife looks) a tree's crown is laid back at half
+// its cover, as over a soldier (`canopy_on`, `CANOPY_OVER`): at the full
+// cover a herd under the jungle's trees was never seen, and deep in a
+// crown it was not even drawn (`fauna.rs`).
 // The jungle's canopy (the plant layer's tall kind, not the trees) over
 // an animal on the ground under it: until the 12-12 review the jungle's
 // rooters and ground birds walked on top of the crowns, pale saddles on
@@ -11918,17 +11929,19 @@ fn an_fish_wave(q: vec2<f32>, len: f32, amp: f32, ph: f32) -> vec2<f32> {
 // little more at zoom 6). Only for the jungle's animals (their kind byte
 // 4), so no other planet pays the read.
 const AN_CANOPY: f32 = 0.5;
+// A grazer pushing through the leaves parts them: the veil over it thins
+// by up to half as it walks (its moving share), so a herd on the move
+// shows under the canopy and a still one hides, as an animal in cover is
+// seen by its moving.
+fn an_parts(b: u32) -> f32 {
+    if ((marks[b + 11u] & 15u) != AN_GRAZER) { return 1.0; }
+    let moving = f32(marks[b + 7u] & 255u) / 255.0;
+    return 1.0 - 0.5 * smoothstep(0.1, 0.8, moving);
+}
 fn an_canopy(b: u32, x: u32, y: u32) -> f32 {
     if (P.plant_at == 0u || (marks[b + 8u] & 255u) != 4u) { return 0.0; }
     let pp = plant_px(P.cx + (f32(x) + 0.5) / P.zoom, P.cy + (f32(y) + 0.5) / P.zoom);
     return AN_CANOPY * plant_cover(pp.d.y);
-}
-fn leaves_on(x: u32, y: u32) -> f32 {
-    if (P.plant_at == 0u) { return 0.0; }
-    tree_ground = false;
-    let tp = tree_px(P.cx + (f32(x) + 0.5) / P.zoom, P.cy + (f32(y) + 0.5) / P.zoom);
-    tree_ground = true;
-    return tp.cover;
 }
 
 // Marks, then the overlay (premultiplied RGBA, screen-sized), over the
@@ -11978,7 +11991,7 @@ fn compose(@builtin(global_invocation_id) gid: vec3<u32>) {
             let ak = marks[b + 11u] & 15u;
             // (a wader in the air is drawn as two marks, as a bird)
             let up = ak == AN_BIRD || ak == AN_RAPTOR || (ak == AN_WADER && (marks[b + 11u] & (AN_SHADOW_ONLY | AN_BODY_ONLY)) != 0u);
-            if (!up) { c = mix(c, world, max(max(leaves_on(x, y), an_slime(x, y)), an_canopy(b, x, y))); }
+            if (!up) { c = mix(c, world, max(max(canopy_on(x, y), an_slime(x, y)), an_canopy(b, x, y)) * an_parts(b)); }
         } else if (marks[b + 6u] == BUILDING && !in_minimap(x, y)) {
             let d = vec2<f32>(f32(x) + 0.5, f32(y) + 0.5) - anchor(b);
             let f = building_at(b, d, half(b).x);
