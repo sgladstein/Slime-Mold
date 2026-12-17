@@ -130,8 +130,17 @@ slime pools.
    Dec 16: refilmed the Swarmer (#1386), Sporer (#1395) and Grudge
    (#1393) fronts on the same page; each one's glow reads at zoom 6 before
    it reaches the squad, so they need no new tell (`README.md` there).
-1. Check the 1070 night's Auto numbers (Engine): seconds at detail=40 in
-   a 4K window, before and after #1279.
+1. Auto in a real window (Engine's b3, 12-16, 2560x1490 virtual display):
+   still 12 of 19 samples at 40% after #1279, with 12.4 ms of GPU at 60%;
+   the display waited two vsyncs in almost every sample. Fixed 12-16:
+   a second whose work p95 is under `WORK_SLOW_MS` (14) is judged by its
+   work, not its late intervals. A real 4K window check needs Scott's 4K
+   monitor as the PC's desktop.
+1b. Base pass on the 1070 (P8, 4K, detail 40): 7.5 ms (12-01) -> 12.7 ms
+   (12-16). Bisect: the trees (#1170, 12-04) +3.8 ms; moved to their own
+   pass 12-05, base still ~2.4 ms over; +2.3 ms more since 12-11 (Engine's
+   g4 bisects it). Shader variants splitting base's tree reads (g5):
+   `/mnt/project-files/look-lane/base-cost-2026-12-16/`.
 2. A minute-long murmur as the muster builds (optional): needs a muster
    readout from `engine.wgsl` (Slime fights; wstat's 24 words are full),
    e.g. fed walkers on cells over 0.8, then a level-following texture.
