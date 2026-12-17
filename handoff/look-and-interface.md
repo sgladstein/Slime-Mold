@@ -271,7 +271,8 @@ tail), the meadow raptor a dark red-tailed hawk, every raptor's hand four
 wide-fanned fingers, strider shadows darker when small, newts an orange flank rim,
 the jungle veil half the canopy's cover (`CANOPY_OVER`'s). 1070 (12-16,
 Engine): round 1 (#1343) costs about 0.04 ms a frame at 4K (marks +0.02
-ms, compose +0.02 at zoom 6); rounds 3-6 and the turning not timed yet.
+ms, compose +0.02 at zoom 6); rounds 3-6 and the turning (12-17, h2) add
+marks +0.07 ms at zoom 6 and +0.05 at zoom 12, compose flat.
 Open: rooters in dense jungle only glimpsed.
 Turning (Scott 12-12 22:02Z, animals "rotating in place around an axis
 central to there body"): a grazer's push (`vx`, `vy`) is only where it
