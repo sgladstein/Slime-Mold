@@ -273,7 +273,14 @@ the jungle veil half the canopy's cover (`CANOPY_OVER`'s). 1070 (12-16,
 Engine): round 1 (#1343) costs about 0.04 ms a frame at 4K (marks +0.02
 ms, compose +0.02 at zoom 6); rounds 3-6 and the turning (12-17, h2) add
 marks +0.07 ms at zoom 6 and +0.05 at zoom 12, compose flat.
-Open: rooters in dense jungle only glimpsed.
+Under trees (12-17, the last open item, "rooters in dense jungle only
+glimpsed"): a tree's crown veils a ground animal at `CANOPY_OVER` (half)
+as it does a soldier (`canopy_on`; `leaves_on`, the full cover, is gone),
+`fauna.rs` no longer skips a grazer deep in a crown (`Crowns::depth` gone
+with it), a grazer's own moving share thins its veil by up to half
+(`an_parts`), and the rooter's coat is 66,58,56 with a sheen and a pale rim (48,42,40
+read as nothing round a pale pill). Report section "Under the jungle's
+trees (round 7)". Nothing open in the wildlife looks.
 Turning (Scott 12-12 22:02Z, animals "rotating in place around an axis
 central to there body"): a grazer's push (`vx`, `vy`) is only where it
 would go; it moves along its heading (a little sideways slip, none

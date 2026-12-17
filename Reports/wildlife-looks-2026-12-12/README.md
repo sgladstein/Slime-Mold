@@ -291,3 +291,46 @@ glimpsed (by design, as the squad is); a 1070 timing (his PC is paused).
 The size floor adds one word read to `half` for animal marks and about
 1.3-2 times the pixels each animal fills at zoom 6.
 
+
+## Under the jungle's trees (round 7, 12-17)
+
+The last open item, "rooters in dense jungle only glimpsed". Films of main
+(1b110d1df), planet 5 seed 1, idle hand, 960x600, herds at 118,239,
+341,105, 630,208 and 164,124 at zoom 6 and 12, one binary with the shader
+swapped (`LARDER_VIEW_WGSL`) and then the new build: the herds stand in
+the same places in every film (the same sentinels in the log), so each
+pair differs only where an animal is.
+
+What the films showed on main:
+
+- **Under a tree's crown an animal was hidden outright.** `compose` laid
+  the world pixel back over ground animals at the crown's full cover
+  (`leaves_on`), while a soldier there shows at half (`canopy_on`,
+  `CANOPY_OVER`). Deep in a crown (`fauna.rs`, 3.5 sizes in) a grazer was
+  not even drawn. The jungle is mostly crowns, so most of its herds were
+  never seen.
+- **Under the plant canopy (round 5's veil, half the cover) only the
+  rooter's pale saddle showed**: its coat, 48,42,40, is the jungle floor's
+  own value, so the animal read as a pale grey pill.
+
+Changes:
+
+- A tree's crown veils a ground animal at half its cover, as a soldier
+  (`canopy_on`); `leaves_on` and `Crowns::depth` are gone, and grazers deep
+  in a crown are drawn.
+- A grazer on the move parts the leaves: its veil (crown, plant canopy,
+  slime) thins by up to half with its moving share (`an_parts`), so a
+  herd on the move shows and a still one hides, as an animal in cover is
+  seen by its moving.
+- The rooter's coat is lifted to 66,58,56 with a sheen along its lit side
+  and a pale rim of hair round the barrel, so its dark fore half and legs
+  show round the saddle (the sheen alone still left a pale pill with a
+  smudge at zoom 6).
+
+Stills in `jungle/` (main left, new right): `p5-zoom12-under-trees.png`
+(118,239, zoom 12: the herd under the crowns reads as tapirs, not pills),
+`p5-zoom6-deep-crown.png` (630,208, zoom 6: a rooter deep in a crown that
+main did not draw), and `p5-zoom12-clip.mp4` (4 s, main above, new below).
+Cost: `compose` reads `canopy_on` where it read `leaves_on` (the same tree
+lookup) and two more mark words for ground animals; grazers deep in crowns
+are now drawn (a few marks on a jungle planet). Not timed on the 1070.
