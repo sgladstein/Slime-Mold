@@ -1,0 +1,14 @@
+# wave2 (Engine, 12-16, after the bot thread folded in): is see60 real?
+# wave1 on 53726462 (Hard steps 5-6, seeds 1-6, 10 cells, 3600 s, the 1070):
+# no arm won a game. Pairs against main (ahead=30:30::600): see60 7 better
+# 3 worse (p 0.34), 3 open (5:4, 6:3, 6:4 at 200 alive) to main's 2, mean
+# alive 28 to 4; every15 4:6; noahead 4:6 and lost far sooner (mean 592 s
+# to main's 1051, five losses under 3 min), so the look-ahead stays. This
+# reruns see60 against main on fresh seeds 7-18 (about 20 cells) so the
+# pairs can reach p < 0.05; if it holds, swap the stage dial in
+# run-bot-plan.txt and runbot.rs PLAN (a test keeps them equal), then a
+# Fair check on steps 1-3. Read with research/drills/arm_pairs.py.
+#   pc-curve.ps1 -ArmFile research/drills/wave2-arms.txt -Steps 5,6
+#     -Seeds 7,8,9,10,11,12,13,14,15,16,17,18 -Pips hard -Secs 3600
+#     -Decided 0.01:30 -Parallel 2 -Name wave2
+see60 ahead=60:30::600
