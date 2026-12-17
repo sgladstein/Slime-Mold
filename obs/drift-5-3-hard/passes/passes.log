@@ -1,0 +1,3 @@
+2026-12-17T01:54:29.3329353-06:00 p1-a (passes 780:900): exit 0, wall 6184 s, stdout 902 MB; how=lost won=0 secs=338.9 alive=0 killed=37009 mould=112364
+2026-12-17T03:41:10.2075528-06:00 p1-b (passes 780:900): exit 0, wall 6401 s, stdout 929 MB; how=lost won=0 secs=374.4 alive=0 killed=46864 mould=115978
+2026-12-17T03:41:19.9821229-06:00 holds released
