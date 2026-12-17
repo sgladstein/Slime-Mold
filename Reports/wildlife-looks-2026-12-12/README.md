@@ -69,7 +69,13 @@ cream.
   21.4 -> 21.6 ms; zoom 12 marks 0.362 -> 0.378 ms, compose the same, frame
   p50 19.29 -> 19.34 ms; step 5 frame p50 +0.05-0.1 ms (the games ended
   before the pass timing). About 0.04 ms a frame, within budget; animals in
-  view not counted. Rounds 3-6 and the turning (#1351-#1366) are not timed.
+  view not counted. **Rounds 3-6 and the turning timed 12-17** (Engine's h2:
+  587f19aa9, #1343's merge, against main e8f27bf59, step 4, detail 50, two
+  runs a zoom): marks 0.21 -> 0.28 ms at zoom 6, 0.36 -> 0.42 ms at zoom 12;
+  compose 0.77 ms both at zoom 6. Wildlife on the 512x320 map 66 grazers,
+  215 birds, 60 fish before and 53, 222, 68 after. About 0.07 ms at zoom 6
+  and 0.05 at zoom 12; main's frames were ~2.7 ms slower at zoom 6, in the
+  base pass (#1362's mountains), not the animals.
 
 ## New kinds (round 3, 12-12)
 

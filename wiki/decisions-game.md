@@ -2,7 +2,7 @@
 title: The owner's decided choices about the games
 kind: method
 status: current
-updated: 2026-12-16
+updated: 2026-12-17
 sources:
   - CLAUDE.md
   - Reports/attacks-waves-2026-12-09/README.md
