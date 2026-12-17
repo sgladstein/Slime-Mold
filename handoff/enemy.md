@@ -156,6 +156,13 @@ and never resolves itself. It pulls work from the top of this list:
    Look's tells and Squad's counters for the fronts, and the 1070 drift
    lead (Engine's pass probe).
 
+**The 1070 repeat drift in `born`** (12-17, Engine's pass probe f3: 5:3
+Hard, tick 816, only walker slots' dense words differing): a newborn's own
+thread read `lives(b)` while its parent's thread was writing its `spec`, so
+whether it ran `level_vote` (and rewrote its grade) followed thread order.
+Newborns now skip the vote in their birth step (`icell[child_of(k)]`).
+Engine re-runs the 1070 repeat pair after it merges.
+
 Steps 7-12 get soft-lock and landing fixes only until their fronts land.
 
 Lessons from 12-11 to 12-15:
