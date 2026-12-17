@@ -3419,7 +3419,18 @@ fn born(@builtin(global_invocation_id) gid: vec3<u32>) {
     if (k >= P.n) { return; }
     let j = icell[k];
     let t = S.t;
-    if (P.level_mix > 0.0 && lives(k) && unit(keyed(P.s_birth, t, k ^ 0x4C455645u)) < P.level_mix) { level_vote(k, t); }
+    // Only a walker that lived as `breed` ran votes. A slot whose parent
+    // (`child_of` is its own inverse) aimed into it this step is a child
+    // being born in this very pass: its parent's thread writes its `spec`
+    // and its word below, so `lives(k)` here read it dead or alive by the
+    // order the threads ran, and the GTX 1070's repeat games parted on
+    // its word (Engine's probe f3, 12-17: 5:3 Hard, tick 816, pass `born`,
+    // only the dense words of slots 115k-131k differing, every input the
+    // same). `breed` aims a parent only at a dead slot, so a slot alive
+    // then never has a parent aiming at it.
+    let pa = child_of(k, t);
+    let newborn = pa < P.n && icell[pa] != NONE;
+    if (P.level_mix > 0.0 && !newborn && lives(k) && unit(keyed(P.s_birth, t, k ^ 0x4C455645u)) < P.level_mix) { level_vote(k, t); }
     if (j == NONE || (crowd_of(species_of(k)) > 0u && atomicLoad(&claim[j]) != keyed(P.s_bclaim, t, k))) { return; }
     let b = child_of(k, t);
     // A dreamt child (`dream`) costs its sleeping parent nothing: it takes
