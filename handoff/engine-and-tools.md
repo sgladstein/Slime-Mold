@@ -95,6 +95,12 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   line for difficulty (his card 3), a `NOW.md` scorecard check, a save test
   on generated planets, the scorecard measured by Jan 4. Only this lane
   queues PC jobs, by a calendar in `NOW.md`.
+- **12-22, look-ahead 60 s** (wave2, de935f7c, Hard 5-6, seeds 7-18, the
+  1070, `curve-de935f7c-wave2.txt` on curve-out): see60 17:4 against main
+  (p 0.007), so the steps 5-6 stages now carry ahead=60:30::600 (plan file
+  and `runbot.rs` PLAN). Also 12-22: the 12-20 sweep's drop is #1382 (the
+  formation fight), found with the sweep's new `commit` input (#1417);
+  the born race fix #1412 repeats on the 1070 (f4: two pairs equal).
 - **12-16, wave1 read** (bot thread's Hard 5-6 test, run on the 1070 on
   53726462, `curve-53726462-wave1.txt` on curve-out, UTF-16): no arm won.
   see60 (ahead=60:30::600) 7:3 against main, p 0.34, 3 open to main's 2;
