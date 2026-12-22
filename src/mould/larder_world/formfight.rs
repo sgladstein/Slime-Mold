@@ -64,10 +64,15 @@ pub struct FormRules {
 
 impl Default for FormRules {
     /// The prototype's numbers (12-03): 10% a neighbour within 3.5 cells,
-    /// to 40% at least; friends nearer than 3 cells never block, others
-    /// within 0.7 of the line do.
+    /// to 40% at least; friends within 0.7 of the line block. Friends
+    /// nearer than `block_near` 6 cells never block (12-22; 3 until then):
+    /// the two ranks in front kneel, so a tight blob of a dozen fires
+    /// whole and only a deep crowd waits. At 3 the run bot's tight 9-blob
+    /// on 12 Fair seed 1 was wiped at 80 s, with shots beside the mark
+    /// and shoulder to shoulder off alike (81 s), against 176 s with both
+    /// rules off (arms on #1419).
     fn default() -> FormRules {
-        FormRules { block: 1.0, block_near: 3.0, block_w: 0.7, guard: 0.1, guard_r: 3.5, guard_least: 0.4, guard_pivot: 4.0, guard_most: 1.3 }
+        FormRules { block: 1.0, block_near: 6.0, block_w: 0.7, guard: 0.1, guard_r: 3.5, guard_least: 0.4, guard_pivot: 4.0, guard_most: 1.3 }
     }
 }
 
@@ -224,6 +229,8 @@ mod tests {
                 (s.x, s.y) = (o.0 + at[k - 1].0 * sc, o.1 + at[k - 1].1 * sc);
             }
         }
+        // The tests' geometry is the prototype's 3 cells (one rank kneels).
+        g.rules.form.block_near = 3.0;
         g
     }
 
@@ -238,6 +245,9 @@ mod tests {
         assert!(!g.shot_blocked(0, (o.0 + 5.0 * sc, o.1)), "nor one past the aim");
         let g = stand(2, &[(2.0, 0.0)]);
         assert!(!g.shot_blocked(0, east), "the rank in front kneels: a friend within 3 cells never blocks");
+        let mut g = stand(2, &[(5.0, 0.0)]);
+        g.rules.form.block_near = FormRules::default().block_near;
+        assert!(!g.shot_blocked(0, east), "at the game's 6 cells two ranks kneel (12-22)");
         let mut g = stand(2, &[(6.0, 0.0)]);
         g.rules.squads = false;
         assert!(!g.shot_blocked(0, east), "the campaign keeps its fight");

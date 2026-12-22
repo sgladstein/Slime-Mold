@@ -5,17 +5,21 @@
 # or a whole run from planet 1 to N when DEPTH is `runN`. Line i goes to
 # shard i mod 8.
 #
-# 2026-12-22, Squad and arsenal: the bot's drop after the formation fight
-# (#1382; Engine's replays: 12 Fair seeds 1-2 wiped at 88 s and 65 s, 2 Safe
-# seed 2 lost, all won or lasting before it). This branch lets a blocked
-# soldier, a volley's too, shoot just beside its mark past friends. `fix`
-# is the branch; `old` the fight before #1382 (both rules off); `noguard`
-# shoulder to shoulder off. Deciding measure: won, seconds lasted, alive.
+# 2026-12-22, Squad and arsenal, round 2 of the bot's #1382 drop. Round 1
+# (shots beside the mark): 12 Fair seed 1 fix lost 80 s, noguard 81 s, old
+# 176 s; seed 2 open, alive fix 20 / noguard 24 / old 30; 2 Safe seed 2 fix
+# won 311 s, old 347 s. So line of fire, not shoulder to shoulder. This
+# round: friends within 6 cells (was 3) never block. `fix` this branch,
+# `old` both rules off. Deciding measure: won, seconds lasted, alive.
 fix 12 1 360:fair
 fix 12 2 360:fair
+fix 12 3 360:fair
 fix 2 2 360:safe
+fix 2 1 360:fair
+fix 3 1 360:fair
 old 12 1 360:fair set=form_block=0 set=form_guard=0
 old 12 2 360:fair set=form_block=0 set=form_guard=0
+old 12 3 360:fair set=form_block=0 set=form_guard=0
 old 2 2 360:safe set=form_block=0 set=form_guard=0
-noguard 12 1 360:fair set=form_guard=0
-noguard 12 2 360:fair set=form_guard=0
+old 2 1 360:fair set=form_block=0 set=form_guard=0
+old 3 1 360:fair set=form_block=0 set=form_guard=0
