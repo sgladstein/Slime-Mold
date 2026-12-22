@@ -141,6 +141,14 @@ slime pools.
    pass 12-05, base still ~2.4 ms over; +2.3 ms more since 12-11 (Engine's
    g4 bisects it). Shader variants splitting base's tree reads (g5):
    `/mnt/project-files/look-lane/base-cost-2026-12-16/`.
+   g4/g5/g6 (1070, P8 4K detail 40 zoom 6; curve-out obs/frame-night-2026-12-11/g4-g6):
+   #1362 mountains +1.6 ms (chutes 0.78, of which fine half 0.38; crest
+   light 0.49; scree 0.31; ragged edge 0.09); wood floor + flowers 0.64;
+   base's tree cache read 0.15 more; #1365 +0.67. 12-22: fine chutes from
+   zoom 6.5 (`fz`), -0.38 ms at zoom 6. Next: crest light (10 rock_rise +
+   land_at a rock pixel) and the floor's ferns (`crowns` in `wood_floor`).
+   Scratch branches claude/base-cost-shaders-1216/1217 need deleting by
+   hand (the proxy refuses ref deletes).
 2. A minute-long murmur as the muster builds (optional): needs a muster
    readout from `engine.wgsl` (Slime fights; wstat's 24 words are full),
    e.g. fed walkers on cells over 0.8, then a level-following texture.

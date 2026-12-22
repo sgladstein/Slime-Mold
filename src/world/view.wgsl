@@ -7366,17 +7366,26 @@ fn terrain_top(ta: TerAt) -> vec3<f32> {
         var c1 = 0.0;
         var f0 = 0.0;
         var f1 = 0.0;
+        // The fine chutes only from zoom 6.5 (12-22, the 1070 at 4K, planet
+        // 8, zoom 6, detail 40: their 8 ridged noises a pixel cost base
+        // 0.38 ms, Engine's g6, while at zoom 6 they were weighted 0.1;
+        // `P.zoom`-uniform, so the branch is free below it). Was
+        // smoothstep(5, 10).
+        let fz = smoothstep(6.5, 10.0, P.look_zoom);
         for (var j = 0; j < 4; j++) {
             let o = (p + dn * (0.7 * f32(j) - 1.05)) * 0.8;
             c0 += ridged(o);
             c1 += ridged(o + tg * 0.2);
-            let o2 = (p + dn * (0.35 * f32(j) - 0.5)) * 2.1 + 40.0;
-            f0 += ridged(o2);
-            f1 += ridged(o2 + tg * 0.12);
+        }
+        if (fz > 0.0) {
+            for (var j = 0; j < 4; j++) {
+                let o2 = (p + dn * (0.35 * f32(j) - 0.5)) * 2.1 + 40.0;
+                f0 += ridged(o2);
+                f1 += ridged(o2 + tg * 0.12);
+            }
         }
         c0 = clamp(0.5 + 1.8 * (c0 / 4.0 - 0.5), 0.0, 1.0);
         c1 = clamp(0.5 + 1.8 * (c1 / 4.0 - 0.5), 0.0, 1.0);
-        let fz = smoothstep(5.0, 10.0, P.look_zoom);
         rch = mix(0.5, c0, st);
         lg += tg * ((c1 - c0) / 0.2 * 0.62 + fz * (f1 - f0) / 0.12 * 0.3 / 4.0) * st;
     }
