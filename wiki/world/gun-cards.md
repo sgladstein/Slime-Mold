@@ -51,7 +51,7 @@ Trunk; Pull and Thrift answer no planet.
 a deck, and the owner's logs): on auto-fire Gas goes off only with the slime
 20 dish cells from every soldier (`RoundRules::gas_margin`), so a carbine
 (reach 15) never lets it out and the shop does not say so; Heave with no
-turret near cut kills to a tenth or less on planets 2, 5 and 7, and Bomb did
+turret near cut kills by 85% or more on planets 2, 5 and 7, and Bomb did
 on planet 5; Still changed nothing; a Trigger deck only tied Rate with a
 Needle Blast. His guns from planet 4 on carried a trigger, trail or control
 card in 3 of 30 landings. Small revisions first or a rebuild is on a card
