@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Plasmodia visual review</title>
+<meta name="claude:search" content="An adversarial visual review of the game Plasmodia, filmed at the player's real 4K settings. Eight ranked findings with before and after pictures, the measurements behind them, what already looks good, and which complaints did not hold up. Also known as an art review, graphics audit or look critique.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0d1813;--deep:#08100c;--field:#15291f;--ink:#eaf0e3;--soft:#a9baac;--hot:#ff6f59;--line:#2a4033}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.58 Archivo,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4.5vw,68px) max(5vw,16px)}
+.in{max-width:1240px;margin:auto}
+h1{font-size:clamp(34px,5vw,56px);line-height:1.04;font-weight:750;font-stretch:88%;margin:0 0 16px;max-width:17ch;text-wrap:balance}
+h2{font-size:clamp(25px,3vw,36px);line-height:1.1;font-weight:700;font-stretch:90%;margin:0 0 14px;text-wrap:balance}
+h3{font-size:17px;margin:0 0 4px}
+p{margin:0 0 14px;max-width:68ch}
+a{color:var(--hot)}
+img{display:block;width:100%;height:auto;background:#000}
+figure{margin:0}
+figcaption{font-size:14px;line-height:1.45;color:var(--soft);padding-top:8px}
+figcaption b{color:var(--ink)}
+.hero{background:var(--deep)}
+.shot{position:relative}
+.ring{position:absolute;left:95.15%;top:30%;width:7.6%;aspect-ratio:1;transform:translate(-50%,-50%);border:3px solid var(--hot);border-radius:50%}
+.lead{font-size:clamp(17px,1.6vw,20px);max-width:62ch}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px 56px;margin-top:34px}
+.top ol{margin:0;padding:0 0 0 1.3em}.top li{padding:4px 0}.top a{color:var(--ink);text-decoration-color:var(--hot);text-underline-offset:3px}
+.f{border-top:1px solid var(--line)}
+.f:nth-of-type(even){background:var(--field)}
+.txt{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:10px 56px;margin-bottom:26px}
+.txt h2{grid-column:1/-1;max-width:26ch;margin-bottom:4px}
+.pair,.three{display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.fix{color:var(--ink)}
+.fix b{color:var(--hot)}
+.meta{font-size:14.5px;color:var(--soft)}
+.bars{display:grid;gap:8px;margin:22px 0 0;max-width:760px}
+.bars div{display:grid;grid-template-columns:128px minmax(0,1fr);gap:12px;align-items:center;font-size:15px}
+.bars i{display:block;height:26px;font-style:normal;padding:0 9px;line-height:26px;font-size:14px;color:#0b120e;font-weight:650;text-align:right}
+.sw{display:flex;gap:14px;flex-wrap:wrap;margin-top:14px}
+.sw span{display:block;flex:1 1 220px;padding:26px 16px 12px;color:#1c0d02;font-weight:650;font-size:15px}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 56px}
+.cols p{margin:0}
+.uses{display:grid;gap:14px;grid-template-columns:1.5fr .8fr .52fr;align-items:end}
+@media(max-width:760px){.top,.txt,.cols{grid-template-columns:minmax(0,1fr)}.pair{grid-template-columns:minmax(0,1fr)}.three{grid-template-columns:minmax(0,1fr)}.uses{grid-template-columns:minmax(0,1fr)}.ring{border-width:2px;width:11%}}
+</style>
+</head>
+<body>
+
+<header class="band hero"><div class="in">
+<h1>The world looks great. Your squad gets lost in it.</h1>
+<p class="lead">I filmed today’s build at your own settings (4K, half detail, zoom 8 and 12), wrote down what was wrong before reading any earlier review, then tried to knock each complaint down. Eight held up. Most of them are small shader fixes, and I tested five on real frames. Nothing has been changed in the game.</p>
+<figure>
+<div class="shot"><img src="img/fight.jpg" alt="A full game screen on planet 5: a sheet of yellow slime, burning grass, cyan crystals and the panels. Eleven soldiers stand round a crystal at the far right." width="1920" height="872"><span class="ring" aria-hidden="true"></span></div>
+<figcaption>Planet 5, 1:40, zoom 8, as it draws on your screen. <b>All eleven of your soldiers are inside the ring.</b> At a glance they read as a bead necklace on a crystal.</figcaption>
+</figure>
+<div class="top">
+<div><h3>Is the art direction right?</h3><p>Yes: “living light on dark ground” works, and planets 7 and 10 prove it. The trouble is that the game breaks its own guide. The guide says your units must be brighter than the slime and the crystals. They are the darkest thing on screen after the ground.</p></div>
+<ol>
+<li><a href="#squad">The squad is the hardest thing to see</a></li>
+<li><a href="#static">Fine ground turns to static on your screen</a></li>
+<li><a href="#sick">Slime your Germ gun is killing turns flat red</a></li>
+<li><a href="#fire">Fire and slime are the same orange</a></li>
+<li><a href="#floors">One line of code flattens every crystal</a></li>
+<li><a href="#colours">One slime, three different colours</a></li>
+<li><a href="#blocks">Blocky blotches on water and fen</a></li>
+<li><a href="#hud">The panels take a fifth of the screen</a></li>
+</ol>
+</div>
+</div></header>
+
+<main>
+<section class="band f" id="squad"><div class="in">
+<div class="txt"><h2>The squad is the hardest thing to see</h2>
+<div><p>Olive soldiers stand on olive and brown ground. At zoom 8, where you spend the most time, one is about 45 pixels wide on a 3,840-pixel screen. The outline is fixed at 1.5 pixels, which looks right in our small test pictures and is a hairline on your 4K screen. Animals are already drawn up to 1.4 times bigger when you zoom out. Soldiers are not.</p></div>
+<div><p class="fix"><b>Fix:</b> draw soldiers 1.3 times bigger at zoom 8 and below, double the outline, widen the lit rim and lift the uniform. In the mock-up the squad stands out from the ground 2.6 times as much. They still wear olive, slate and camo.</p>
+<p class="meta">Small change. Look lane. The guide’s own rule, never measured before.</p></div></div>
+<div class="pair">
+<figure><img src="img/squad-a.jpg" alt="Four dark olive soldiers in a selection ring on brown soil in a wheat field" loading="lazy" width="1240" height="1040"><figcaption><b>Today</b>, planet 5 landing, zoom 8</figcaption></figure>
+<figure><img src="img/squad-b.jpg" alt="The same four soldiers, brighter and larger with a heavy dark outline" loading="lazy" width="1240" height="1040"><figcaption><b>Mock-up</b>, same second (the wheat fix below is on too)</figcaption></figure>
+<figure><img src="img/squad-c.jpg" alt="Dark slate soldiers firing round a crystal pump beside burning grass" loading="lazy" width="1200" height="920"><figcaption><b>Today</b>, the same planet at 1:20 in slate armour</figcaption></figure>
+<figure><img src="img/squad-d.jpg" alt="The same soldiers, larger and lighter with a clear outline" loading="lazy" width="1200" height="920"><figcaption><b>Mock-up</b>, same second (its crystals are an earlier trial, not the fix I recommend)</figcaption></figure>
+</div>
+<div class="bars" role="img" aria-label="Average lightness from 0 to 100: ground 20, soldiers 33, slime 56, crystals 64, soldiers in the mock-up 44">
+<div>Ground<i style="width:20%;background:#6f8172">20</i></div>
+<div>Soldiers<i style="width:33%;background:#ff6f59">33</i></div>
+<div>Soldiers, mock-up<i style="width:44%;background:#ffb1a3">44</i></div>
+<div>Slime<i style="width:56%;background:#e0a63c">56</i></div>
+<div>Crystals<i style="width:64%;background:#45c4d8">64</i></div>
+</div>
+<figcaption>Average lightness, 0 black to 100 white, measured on planets 1 to 5.</figcaption>
+</div></section>
+
+<section class="band f" id="static"><div class="in">
+<div class="txt"><h2>Fine ground turns to static on your screen</h2>
+<div><p>To hold the frame rate at 4K, the world is drawn at half size and doubled up. Blades of grass end up one pixel wide, so wheat fields and meadows break into dots and dashes. Twenty-four of the shader’s detail fades look at your screen’s zoom, not at the smaller picture, so nothing tells them to back off.</p>
+<p>We kept missing this because we judge looks on the wrong picture. Of the film settings recorded in the repo, 293 are small screens at 1280 × 800 or 960 × 600, and only 5 are your 3840 × 2004. Our rule asks for zoom 6 and 12. Your logs from early December show zoom 8 for 42% of the time and zoom 6 for 6%.</p></div>
+<div><p class="fix"><b>Fix:</b> never let a blade get thinner than about two drawn pixels, then check the other fades the same way. Two lines bring the wheat back.</p>
+<p class="fix"><b>And change the rule:</b> every look is approved at 4K, 50% detail, zoom 8 and 12.</p>
+<p class="meta">Small change plus a new review rule. Look lane. New.</p></div></div>
+<div class="three">
+<figure><img src="img/wheat-a.jpg" alt="A wheat field with fine readable blades" loading="lazy" width="780" height="750"><figcaption><b>100% detail</b>, what we approve</figcaption></figure>
+<figure><img src="img/wheat-b.jpg" alt="The same field as noisy vertical dashes" loading="lazy" width="780" height="750"><figcaption><b>50% detail</b>, what you see</figcaption></figure>
+<figure><img src="img/wheat-c.jpg" alt="The same field with slightly larger blades that read as wheat again" loading="lazy" width="780" height="750"><figcaption><b>50% with the fix</b></figcaption></figure>
+</div>
+</div></section>
+
+<section class="band f" id="sick"><div class="in">
+<div class="txt"><h2>Slime your Germ gun is killing turns flat, pure red</h2>
+<div><p>Germ is the card the game recommends against the Sporer. The slime it infects is painted full red with nothing left for light or depth, so on planet 7, at 0:20, about 8% of the slime on screen is one flat colour. It looks like a broken effect.</p>
+<p>It also says the wrong thing. On this game’s scale red means tougher, so slime that is dying looks like slime that has levelled up.</p></div>
+<div><p class="fix"><b>Fix:</b> let sick slime go pale and dull, so it looks ill and its shape comes back.</p>
+<p class="meta">Small change. The red comes from the Slime fights lane’s shader and the Look lane’s shader pushes it to the limit, so they share it. New.</p></div></div>
+<div class="pair">
+<figure><img src="img/red-a.jpg" alt="A pack of slime in flat pure red against jungle" loading="lazy" width="960" height="541"><figcaption><b>Today</b>, planet 7 at 0:20, a pack infected by Germ</figcaption></figure>
+<figure><img src="img/red-b.jpg" alt="The same pack in a pale, dull tan with its folds and highlights visible" loading="lazy" width="960" height="541"><figcaption><b>Mock-up</b>, same second</figcaption></figure>
+</div>
+</div></section>
+
+<section class="band f" id="fire"><div class="in">
+<div class="txt"><h2>Fire and slime are the same orange</h2>
+<div><p>Grass set alight by your Torch and slime coming to kill you are, as measured, almost the same colour: a difference of 4 on a scale where 2 is barely visible. Your soldiers differ from the ground by about 12. On planet 3 I mistook burning ground for a new slime front more than once.</p>
+<p>You kept the slime’s orange-to-indigo colours on 28 November, and I agree with that after seeing the late planets, so the fire has to be what moves.</p></div>
+<div><p class="fix"><b>Fix:</b> burn paler and yellower with dark smoke and black char behind it, so fire reads by its smoke and its edge, not by orange alone.</p>
+<p class="meta">Medium change, needs a look test. Look lane. New. Not mocked up.</p></div></div>
+<figure><img src="img/fire.jpg" alt="Planet 3: burning ground on the left and orange slime on the right, in the same orange" loading="lazy" width="1700" height="595"><figcaption>Planet 3 at 0:50. Burning ground on the left, slime on the right.</figcaption></figure>
+<div class="sw"><span style="background:rgb(213,117,43)">Burning grass, planet 5</span><span style="background:rgb(222,112,34)">Slime, planet 3</span></div>
+</div></section>
+
+<section class="band f" id="floors"><div class="in">
+<div class="txt"><h2>One line of code flattens every crystal</h2>
+<div><p>In mid-November we added a rule that no charged crystal face may drop below a set brightness, so crystals would never get lost. It pushes every face on the shaded side up to the same value. Half the stone becomes one flat shape, and it reads as an icon stuck on the ground.</p></div>
+<div><p class="fix"><b>Fix:</b> remove or lower that floor. The picture on the right is today’s crystal with that one line switched off and nothing else changed.</p>
+<p class="meta">One line, then a check that crystals still read under slime. Look lane. “Crystals look flat” was raised on 24 November; the cause is new.</p></div></div>
+<div class="pair">
+<figure><img src="img/gem-a.jpg" alt="A bright cyan hexagon whose lower right half is one flat colour" loading="lazy" width="900" height="810"><figcaption><b>Today</b>, planet 1, zoom 8</figcaption></figure>
+<figure><img src="img/gem-b.jpg" alt="The same hexagon with every facet visible and a dark lower edge" loading="lazy" width="900" height="810"><figcaption><b>Floor switched off</b>, same second</figcaption></figure>
+</div>
+</div></section>
+
+<section class="band f" id="colours"><div class="in">
+<div class="txt"><h2>One slime, three different colours</h2>
+<div><p>On planet 10 the Grudge is purple on the ground, rust on the minimap and amber in the bar at the top. The bar uses one fixed amber for all eight slimes, so it stops meaning “this slime” once you leave the early planets.</p></div>
+<div><p class="fix"><b>Fix:</b> fill the bar with the colours the slime has on the ground right now, in proportion. It then also shows how tough the slime has become. Use the same colours on the minimap.</p>
+<p class="meta">Small change. Look lane. New.</p></div></div>
+<div class="uses">
+<figure><img src="img/one-gauge.jpg" alt="The Grudge's bar, amber" loading="lazy" width="1460" height="130"><figcaption><b>Top bar</b></figcaption></figure>
+<figure><img src="img/one-map.jpg" alt="The minimap, rust orange slime" loading="lazy" width="483" height="314"><figcaption><b>Minimap</b></figcaption></figure>
+<figure><img src="img/one-world.jpg" alt="The slime on the ground, purple" loading="lazy" width="768" height="733"><figcaption><b>On the ground</b></figcaption></figure>
+</div>
+</div></section>
+
+<section class="band f" id="blocks"><div class="in">
+<div class="txt"><h2>Blocky blotches on water and fen</h2>
+<div><p>The scum that slime leaves on the river on planets 5 and 6 comes out as brown squares and looks like a rendering bug. The fen floor on planets 3 and 4 has the same fault and looks like camouflage cloth. Both cut a hard edge through a very coarse noise pattern, so you see the grid underneath.</p></div>
+<div><p class="fix"><b>Fix:</b> bend the pattern, mix two or three sizes and soften the edge. A few lines for each.</p>
+<p class="meta">Small change. Look lane. New.</p></div></div>
+<div class="pair">
+<figure><img src="img/scum-a.jpg" alt="Brown square flecks on dark water" loading="lazy" width="1120" height="1000"><figcaption><b>Today</b>, planet 5 river, zoom 12</figcaption></figure>
+<figure><img src="img/scum-b.jpg" alt="The same water with drifting brown scum" loading="lazy" width="1120" height="1000"><figcaption><b>Mock-up</b>, same second</figcaption></figure>
+<figure><img src="img/fen-a.jpg" alt="Green fen floor with camouflage-like blotches" loading="lazy" width="1120" height="1000"><figcaption><b>Today</b>, planet 3 floor</figcaption></figure>
+<figure><img src="img/fen-b.jpg" alt="The same floor with soft tonal variation" loading="lazy" width="1120" height="1000"><figcaption><b>Mock-up</b>, same second</figcaption></figure>
+</div>
+</div></section>
+
+<section class="band f" id="hud"><div class="in">
+<div class="txt"><h2>The panels take a fifth of the screen</h2>
+<div><p>Our guide allows about 15%. At your screen size they take 20.7%, and the bottom row alone is 18.3% of the height. Much of that row is empty (see the top picture): blank gun slots, an idle heat bar, and a squad panel holding one tile.</p></div>
+<div><p class="fix"><b>Fix:</b> fold away empty gun slots, let the squad panel shrink to its tiles, and give the space back to the world. That should bring it close to 15% without making any button smaller.</p>
+<p class="meta">Medium change. Look lane. Partly raised on 30 November (the empty gun panel).</p></div></div>
+</div></section>
+
+
+</main>
+
+<section class="band hero"><div class="in">
+<h2>What to keep</h2>
+<p>These already look like a finished game, and I would not touch them: the slime’s wet relief and highlights, tree lighting, jungle floor, dunes, cave light, impact splashes and the star map. The late planets are the best-looking part of the game.</p>
+<div class="pair">
+<figure><img src="img/good-7.jpg" alt="Planet 7: crimson slime against deep green jungle with green shots" loading="lazy" width="1600" height="509"><figcaption>Planet 7, the Sporer. One strong slime colour on one calm ground colour</figcaption></figure>
+<figure><img src="img/good-10.jpg" alt="Planet 10: orange and purple slime in blue caves" loading="lazy" width="1600" height="509"><figcaption>Planet 10, the Grudge. The guide’s idea at its best</figcaption></figure>
+</div>
+</div></section>
+
+<section class="band f"><div class="in">
+<h2>Complaints that didn’t hold up</h2>
+<div class="cols">
+<p><b>“The slime looks like mustard and ketchup.”</b> True on planets 3 to 5, but you chose these colours, and they make the late planets. Keep them.</p>
+<p><b>“Use a smarter upscaler for 4K.”</b> I tested the usual one (FSR 1) on your frames. It was no closer to full detail than today’s method.</p>
+<p><b>“White blasts drown the fight.”</b> The biggest flat white patch I found is about one and a half soldiers. Leave it.</p>
+<p><b>“The landing card hides the squad.”</b> It goes at your first key press, as you asked on 26 November.</p>
+<p><b>“The shop cuts off its text.”</b> That was my film size. At your real layout it fits.</p>
+<p><b>“Colour-blind players can’t read how tough the slime is.”</b> I expected this one to hold. Simulated for red-green colour blindness, each toughness colour still stands clearly apart from the next.</p>
+<p><b>“The first planets are too busy.”</b> They look muddier to me, but they measure no busier than planet 7. That is taste, so it isn’t ranked.</p>
+</div>
+</div></section>
+
+<section class="band f"><div class="in">
+<h2>How far to trust this</h2>
+<p>I filmed landings on planets 1 to 8, plus bot fights on planets 3 and 5 (two minutes), 7 (50 seconds) and 10 (35 seconds), at 3840 × 1744 and 50% detail. Some close-ups come from a smaller window at the same pixel scale. My films are 13% shorter than your window because the software graphics card runs out of room at full height. The panel figures are worked out for your full height.</p>
+<p>I did not check planets 9, 11 and 12 at your settings, flicker while the camera moves, Endless mode, or what the fixes cost on your graphics card. Each fix needs that timing before it lands. The ranking is my judgement: how often you see it, how much it hurts, and how sure I am.</p>
+</div></section>
+</body>
+</html>

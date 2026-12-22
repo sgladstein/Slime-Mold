@@ -1,0 +1,12 @@
+--- a/src/world/view.wgsl
++++ b/src/world/view.wgsl
+@@ -5209,7 +5209,8 @@
+     if (fl == 2u) {
+         // Fen: mud, darker wet blotches a couple of cells across, with a
+         // few wet glints in them.
+-        let b = smoothstep(0.42, 0.72, vnoise(q1 / 1.5 + 3.0));
++        let wf = vec2<f32>(vnoise(q2 / 3.1 + 5.0), vnoise(q1 / 2.7 + 8.0)) - 0.5;
++        let b = smoothstep(0.35, 0.85, 0.5 * vnoise(q1 / 5.5 + 1.6 * wf + 3.0) + 0.3 * vnoise(q2 / 2.1 + 1.2 * wf + 9.0) + 0.2 * vnoise(q1 * 1.3 + 31.0));
+         let glint = smoothstep(0.86, 0.96, vnoise(q2 * 3.4 + 15.0));
+         return -0.14 * b + 0.16 * glint * b;
+     }

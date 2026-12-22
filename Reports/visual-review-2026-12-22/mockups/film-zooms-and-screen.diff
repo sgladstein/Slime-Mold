@@ -1,0 +1,35 @@
+diff --git a/src/bin/larder-world/league.rs b/src/bin/larder-world/league.rs
+index 2604290..6c7f0eb 100644
+--- a/src/bin/larder-world/league.rs
++++ b/src/bin/larder-world/league.rs
+@@ -450,8 +450,10 @@ fn film_frame(app: &mut App, device: &wgpu::Device, queue: &wgpu::Queue, dir: &s
+     let g = app.game.as_ref().unwrap();
+     let centre = g.active.and_then(|q| g.middle(q)).or_else(|| g.live_squads().first().and_then(|&q| g.middle(q))).unwrap_or(g.larder);
+     app.prepare();
+-    for tag in ["all", "near"] {
+-        let z = if tag == "all" { app.camera.fit() } else { zoom };
++    let zs: Vec<f32> = std::env::var("LARDER_FILM_ZOOMS").ok().map(|v| v.split(',').filter_map(|x| x.parse().ok()).collect()).unwrap_or(vec![zoom]);
++    let tags: Vec<(String, f32)> = std::iter::once(("all".to_string(), 0.0)).chain(zs.iter().map(|z| (format!("z{z}"), *z))).collect();
++    for (tag, z) in tags.iter().map(|(t, z)| (t.as_str(), *z)) {
++        let z = if tag == "all" { app.camera.fit() } else { z };
+         app.camera.zoom_to(z, app.camera.to_screen(app.camera.centre()));
+         app.camera.centre_on(if tag == "all" { (app.camera.world.0 / 2.0, app.camera.world.1 / 2.0) } else { centre });
+         app.prepare();
+@@ -579,7 +581,7 @@ pub(super) fn play(base: &Args, r: &Run, spec: &str, secs: f32, device: &wgpu::D
+     let mut film_at: Vec<f32> = std::env::var("LARDER_FILM_AT").ok().map(|v| v.split(',').filter_map(|x| x.trim().parse().ok()).collect()).unwrap_or_default();
+     film_at.sort_by(|a, b| b.total_cmp(a));
+     let film_zoom: f32 = std::env::var("LARDER_FILM_ZOOM").ok().and_then(|v| v.parse().ok()).unwrap_or(6.0);
+-    let screen = if film.is_some() { (1280, 800) } else { (320, 200) };
++    let screen = if film.is_some() { std::env::var("LARDER_FILM_SCREEN").ok().and_then(|v| v.split_once('x').map(|(a, b)| (a.parse().unwrap(), b.parse().unwrap()))).unwrap_or((1280, 800)) } else { (320, 200) };
+     if let Some(dir) = &film {
+         std::fs::create_dir_all(dir).map_err(|e| format!("{dir}: {e}"))?;
+     }
+@@ -764,7 +766,7 @@ pub(super) fn play(base: &Args, r: &Run, spec: &str, secs: f32, device: &wgpu::D
+             let t = app.game.as_ref().unwrap().time();
+             while film_at.last().is_some_and(|&a| t >= a) {
+                 let a = film_at.pop().unwrap();
+-                film_frame(&mut app, device, queue, dir, &format!("league-{}-{}-{:03}s", r.depth, l.seed, a.round() as u32), film_zoom)?;
++                film_frame(&mut app, device, queue, dir, &format!("league-{}-{}-{:07.2}s", r.depth, l.seed, a), film_zoom)?;
+             }
+         }
+     }
