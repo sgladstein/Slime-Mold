@@ -1,0 +1,19 @@
+--- a/src/world/view.wgsl
++++ b/src/world/view.wgsl
+@@ -530,7 +530,7 @@
+     let q = vec2<f32>(x, y / fm.stretch) / s;
+     let qi = floor(q);
+     let rr = fm.r0 * sqrt(min(dk, 1.0));
+-    let aa = 1.2 / (P.zoom * s);
++    let aa = 1.2 * select(1.0, 2.2, fm.shape == 1u) / (P.zoom * s);
+     let l = normalize(LIGHT);
+     // Toward the light in the grid's own units (y squashed by `stretch`).
+     let toward = normalize(vec2<f32>(l.x, l.y / fm.stretch));
+@@ -1954,6 +1954,7 @@
+     }
+     if (dk <= 0.003) { return; }
+     var fm = flora_form(P.flora, k);
++    if (fm.shape == 1u) { fm.s = max(fm.s, 3.6 / P.zoom); }
+     // Grass by the land (team A, 12-05; the owner 01:52Z on the contest:
+     // "I asked to build a whole ecosystem and all I can really tell is a
+     // slight change in lighting"): the meadow is lush deep green where the

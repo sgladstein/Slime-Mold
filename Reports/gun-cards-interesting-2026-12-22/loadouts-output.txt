@@ -1,0 +1,90 @@
+26 runs, 69 landings; bullet cards a gun: {0: 12, 1: 55, 2: 2}
+  torch bullet: 12 runs
+  range: 11 runs
+  split: 7 runs
+  rate: 5 runs
+  seek: 4 runs
+  pierce: 4 runs
+  provoke bullet: 3 runs
+  blind bullet: 2 runs
+  sour bullet: 2 runs
+  blast bullet: 2 runs
+  plain bullet: 2 runs
+  scatter: 2 runs
+  dart bullet: 2 runs
+  mist: 1 runs
+  trigger: 1 runs
+  multicast: 1 runs
+  wide: 1 runs
+  still bullet: 1 runs
+  expire: 1 runs
+seconds with an aim on run planets: {'none': 7206, 'auto': 9200, 'manual': 2999}
+1795106014 2 2026-11-19 seek+ammo/torch/slug
+1795106014 3 2026-11-19 seek
+1795106014 4 2026-11-19 seek+mist+range
+1795106014 5 2026-11-19 seek+mist+range+ammo/provoke/buckshot
+1795119328 2 2026-11-19 trigger+ammo/torch/standard
+1795119328 3 2026-11-19 ammo/blind/standard
+1795119328 4 2026-11-19 ammo/blind/standard
+1795200353 2 2026-11-20 pierce
+1795238628 2 2026-11-21 ammo/torch/slug
+1795319574 2 2026-11-22 pierce+split
+1795319574 3 2026-11-22 ammo/torch/buckshot+pierce+split+seek
+1795319574 4 2026-11-22 pierce+split+seek+ammo/sour/needle
+1795331782 2 2026-11-22 split+ammo/torch/needle
+1795331782 3 2026-11-22 split+rate+ammo/torch/needle
+1795331782 4 2026-11-22 split+rate+ammo/torch/needle
+1795331782 5 2026-11-22 split+rate+ammo/torch/needle
+1795331782 6 2026-11-22 split+rate+range+ammo/torch/needle
+1795331782 7 2026-11-22 split+rate+range+ammo/torch/needle
+1795331782 8 2026-11-22 split+rate+range+ammo/torch/needle
+1795380658 2 2026-11-22 rate+pierce+ammo/blind/needle
+1795380658 3 2026-11-22 rate+pierce+ammo/blind/needle
+1795380658 4 2026-11-22 rate+pierce+ammo/provoke/needle
+1795380658 5 2026-11-23 rate+pierce+pierce+ammo/provoke/needle
+1795380658 6 2026-11-25 rate+pierce+pierce+range+ammo/provoke/needle
+1795380658 7 2026-11-25 rate+pierce+pierce+range+ammo/provoke/needle
+1795380658 8 2026-11-25 rate+pierce+pierce+range+ammo/provoke/needle
+1795651376 2 2026-11-26 pierce+seek+ammo/torch/needle
+1795651376 3 2026-11-26 pierce+seek+split+ammo/torch/needle
+1795651376 4 2026-11-26 pierce+seek+split+ammo/torch/needle
+1795651376 5 2026-11-26 pierce+range+rate+split+ammo/torch/needle
+1795651376 6 2026-11-26 pierce+range+rate+split+ammo/torch/needle
+1795753581 2 2026-11-27 ammo/torch/needle
+1795753581 3 2026-11-27 ammo/torch/needle
+1795753581 4 2026-11-27 ammo/torch/needle
+1795753581 5 2026-11-27 range+ammo/torch/needle
+1795753581 6 2026-11-27 range+multicast+ammo/torch/needle+ammo/torch/needle
+1795837220 2 2026-11-28 split
+1795837220 3 2026-11-28 split+rate+range+ammo/torch/needle
+1795837220 4 2026-11-28 split+rate+range+ammo/torch/needle
+1795837220 5 2026-11-28 split+rate+range+ammo/torch/needle
+1795927292 2 2026-11-29 range
+1795931455 2 2026-11-29 ammo/blast/buckshot
+1796057728 2 2026-11-30 ammo/torch/needle
+1796067685 2 2026-11-30 range+ammo/plain/needle
+1796068578 2 2026-11-30 ammo/torch/needle
+1796077810 2 2026-11-30 scatter
+1796077810 3 2026-12-01 scatter+wide
+1796077810 4 2026-12-01 scatter+wide
+1796077810 5 2026-12-01 scatter+wide+ammo/blast/buckshot
+1796270867 2 2026-12-04 split+ammo/dart/needle
+1796361769 2 2026-12-04 seek+ammo/still/needle
+1796361769 3 2026-12-04 seek+ammo/still/needle
+1796400273 2 2026-12-04 none
+1796416614 2 2026-12-05 split+ammo/sour/standard
+1796416614 3 2026-12-05 split+expire+ammo/torch/needle+ammo/sour/standard
+1796452038 2 2026-12-05 range
+1796973009 2 2026-12-11 ammo/plain/needle
+1797022279 2 2026-12-11 scatter
+1797023289 2 2026-12-11 ammo/provoke/needle
+1797023289 3 2026-12-11 ammo/provoke/needle
+1797023289 4 2026-12-11 ammo/provoke/needle
+1797023289 5 2026-12-11 range+rate+ammo/provoke/needle
+1797050681 2 2026-12-12 range+split+ammo/dart/needle
+1797050681 3 2026-12-12 range+split+ammo/dart/needle
+1797050681 4 2026-12-12 range+split+ammo/dart/needle
+1797050681 5 2026-12-12 range+split+ammo/dart/needle
+1797050681 6 2026-12-12 range+split+ammo/dart/needle
+1797050681 7 2026-12-12 range+split+ammo/dart/needle
+1797150173 2 2026-12-13 ammo/torch/needle

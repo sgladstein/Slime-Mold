@@ -1,0 +1,11 @@
+--- a/src/world/view.wgsl
++++ b/src/world/view.wgsl
+@@ -6838,7 +6838,7 @@
+             // caves at 105-109, shaded faces and part-charged cells). The
+             // floor fades in with the charge, so the spent husk stays under it.
+             let rl = dot(rock + glow, vec3<f32>(0.299, 0.587, 0.114));
+-            let want = 112.0 * smoothstep(0.15, 0.45, v);
++            let want = 0.0;
+             rock *= max(1.0, (want - (rl - dot(rock, vec3<f32>(0.299, 0.587, 0.114)))) / max(dot(rock, vec3<f32>(0.299, 0.587, 0.114)), 1.0));
+             // The film is the slime as shaded off the crystal (its own
+             // bumps, gloss and glint), tilted by the face it lies on.
