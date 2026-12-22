@@ -30,8 +30,9 @@
 //! (`Reports/dead-ends.md`).
 //!
 //! On in squad mode (`Rules::squads`) only: the frozen campaign keeps its
-//! fights. The Experiments row `old_formations` turns both off
-//! (`form_block=0`, `form_guard=0`).
+//! fights. Line of fire is off by default since 12-22 (it cost the run
+//! bot; `FormRules::default`); the Experiments row `formation_fight`
+//! turns it on, or both off.
 
 use super::{Game, World};
 
@@ -64,10 +65,17 @@ pub struct FormRules {
 
 impl Default for FormRules {
     /// The prototype's numbers (12-03): 10% a neighbour within 3.5 cells,
-    /// to 40% at least; friends nearer than 3 cells never block, others
-    /// within 0.7 of the line do.
+    /// to 40% at least; friends within 0.7 of the line block. Friends
+    /// nearer than `block_near` 3 cells never block. **Line of fire is
+    /// off by default** (12-22): the run bot's drop after #1382 (Engine's
+    /// sweep) traced to it; in 64 paired games (steps 2, 6, 9, 12 Fair,
+    /// seeds 1-4, 360 s; arms run 51097254583) against the fight before
+    /// it, line of fire with shots beside the mark did worse 12 of 16 at
+    /// 3 cells (p 0.08) and at 6 (p 0.013), shoulder to shoulder alone
+    /// even (4 better, 5 worse, 7 tied). It stays the Experiments choice
+    /// "line of fire too" (`formation_fight`).
     fn default() -> FormRules {
-        FormRules { block: 1.0, block_near: 3.0, block_w: 0.7, guard: 0.1, guard_r: 3.5, guard_least: 0.4, guard_pivot: 4.0, guard_most: 1.3 }
+        FormRules { block: 0.0, block_near: 3.0, block_w: 0.7, guard: 0.1, guard_r: 3.5, guard_least: 0.4, guard_pivot: 4.0, guard_most: 1.3 }
     }
 }
 
@@ -92,6 +100,11 @@ impl FormRules {
 /// (`Game::line_of_fire`), nearest first: each try walks every soldier,
 /// so a 400-soldier squad's held shot costs at most this many walks.
 const REAIM_TRIES: usize = 6;
+
+/// How many steps either side of a blocked aim (each twice `block_w`) a
+/// soldier tries before it looks elsewhere (`Game::line_of_fire`): out
+/// to about 4 cells, an engine block, the clump the aim stands for.
+const REAIM_SIDE: usize = 3;
 
 /// How much farther than the shot it gave up a re-aim may reach (dish
 /// cells): about one engine block, the grain of the aims it picks from.
@@ -136,10 +149,31 @@ impl<W: World> Game<W> {
         if !self.shot_blocked(k, at) {
             return Some(at);
         }
+        let s = &self.soldiers[k];
+        // First a point beside the aim, across the shot, that it can hit
+        // past every friend: the same clump, a mini-boss's body or a
+        // volley's mark, a little to one side. Until 12-22 a volley's
+        // blocked member only held, and a held soldier took only its squad
+        // mates' aims: the run bot's tight blobs, volleying at a Sapper on
+        // step 12, fired with their front rank alone and were wiped (12
+        // Fair seeds 1-2 at 65-88 s, 232-329 s before #1382; Engine's
+        // replay).
+        let sc = self.s();
+        let (dx, dy) = (at.0 - s.x, at.1 - s.y);
+        let d = dx.hypot(dy).max(0.1);
+        let side = (-dy / d, dx / d);
+        for i in 1..=REAIM_SIDE {
+            let off = i as f32 * self.rules.form.block_w.max(0.25) * 2.0 * sc;
+            for sg in [1.0, -1.0] {
+                let p = (at.0 + side.0 * off * sg, at.1 + side.1 * off * sg);
+                if !self.shot_blocked(k, p) && self.clear_line((s.x, s.y), p) {
+                    return Some(p);
+                }
+            }
+        }
         if volley {
             return None;
         }
-        let s = &self.soldiers[k];
         let far = (at.0 - s.x).hypot(at.1 - s.y) + REAIM_SLACK * self.s();
         let mut aims: Vec<(f32, (f32, f32))> = self
             .soldiers
@@ -198,11 +232,14 @@ mod tests {
                 (s.x, s.y) = (o.0 + at[k - 1].0 * sc, o.1 + at[k - 1].1 * sc);
             }
         }
+        // Line of fire is the Experiments choice (12-22): on for its tests.
+        g.rules.form.block = 1.0;
         g
     }
 
     #[test]
     fn a_friend_on_the_line_holds_the_shot_and_one_at_the_elbow_does_not() {
+        assert_eq!(FormRules::default().block, 0.0, "line of fire is the Experiments choice, off in the game (12-22)");
         let g = stand(2, &[(6.0, 0.0)]);
         let (sc, o) = (g.s(), (g.soldiers[0].x, g.soldiers[0].y));
         let east = (o.0 + 12.0 * sc, o.1);
@@ -217,25 +254,33 @@ mod tests {
         assert!(!g.shot_blocked(0, east), "the campaign keeps its fight");
         let mut g = stand(2, &[(6.0, 0.0)]);
         assert!(g.rules.set("form_block", 0.0));
-        assert!(!g.shot_blocked(0, east), "form_block=0 (Old formation fight) turns it off");
+        assert!(!g.shot_blocked(0, east), "form_block=0, the game since 12-22, turns it off");
     }
 
     #[test]
     fn a_held_soldier_re_aims_past_its_friends_or_waits() {
-        let mut g = stand(3, &[(6.0, 0.0), (-3.0, 4.0)]);
+        // One friend on the line: it shoots past it, beside the aim, a
+        // volley's member too (12-22).
+        let g = stand(2, &[(6.0, 0.0)]);
         let (sc, o) = (g.s(), (g.soldiers[0].x, g.soldiers[0].y));
         let east = (o.0 + 12.0 * sc, o.1);
-        // Soldier 2 sees slime to the north, off soldier 1's line.
+        for volley in [false, true] {
+            let p = g.line_of_fire(0, east, volley).expect("a point beside the aim");
+            assert!(p != east && (p.0 - east.0).hypot(p.1 - east.1) <= 4.5 * sc && !g.shot_blocked(0, p), "volley {volley}: {p:?}");
+        }
+        // A whole rank in the way: a squad mate's slime off it, or nothing.
+        let rank: Vec<(f32, f32)> = (-4..=4).map(|y| (6.0, y as f32)).chain([(-3.0, 4.0)]).collect();
+        let mut g = stand(rank.len() + 1, &rank);
+        let mate = rank.len();
         let north = (o.0 + 1.0 * sc, o.1 + 10.0 * sc);
-        g.soldiers[2].aim = Some(north);
-        g.soldiers[2].dense = g.rules.aim_min.max(1) * 4;
+        g.soldiers[mate].aim = Some(north);
+        g.soldiers[mate].dense = g.rules.aim_min.max(1) * 4;
         assert!(g.clear_line(o, north) && g.clear_line(o, east), "open ground round the landing");
         assert_eq!(g.line_of_fire(0, east, false), Some(north), "re-aims at a squad mate's slime it can hit");
-        assert_eq!(g.line_of_fire(0, east, true), None, "a volley's member holds instead");
+        assert_eq!(g.line_of_fire(0, east, true), None, "a volley's member holds when the whole mark is behind the rank");
         assert_eq!(g.line_of_fire(0, north, false), Some(north), "a clear shot is its own");
         // Slime farther than the shot it gave up is not taken.
-        let far = (o.0, o.1 + 30.0 * sc);
-        g.soldiers[2].aim = Some(far);
+        g.soldiers[mate].aim = Some((o.0, o.1 + 30.0 * sc));
         assert_eq!(g.line_of_fire(0, east, false), None, "nothing near enough: it waits");
     }
 

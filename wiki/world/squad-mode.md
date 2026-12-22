@@ -247,7 +247,10 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   prototype a tight line facing slime from one side kept 7.2 of 12 to the
   tight blob's 2.8, and a tight ring kept the most when surrounded
   ([report](../../Reports/formations-in-a-fight-2026-12-03/README.md)).
-  Squad mode only; the Experiments row Old formation fight turns both off.
+  Squad mode only. **Line of fire is off by default since 12-22**: in 64
+  paired run-bot games it did worse than the fight before it (12 of 16
+  pairs), shoulder to shoulder alone even; the Experiments row Formation
+  fight (`formation_fight`) turns it on, or both off.
   A straight front rank dragged to within 1.5 gaps of rock or a wall
   snaps its end to it (`Game::snap_front`, 12-16), so a line closes a gap
   wall to wall (the review's recommendation 4).

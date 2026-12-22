@@ -73,6 +73,10 @@ cost), not built.
 
 ## State (kept current; newest first)
 
+- 2026-12-22 (later): Engine's 64-game paired batch (run 51097254583, steps 2/6/9/12 Fair, seeds 1-4) vs the pre-#1382 fight: near6 worse 12-2 (p 0.013), near3 worse 12-4, noblock (shoulder only) 4-5-7. So line of fire is OFF by default (`FormRules::block` 0), shoulder to shoulder stays; Experiments row `formation_fight` (shoulder / line of fire too / neither) replaces `old_formations`. Shots beside the mark kept for when it's on.
+
+- 2026-12-22: Engine traced the 12-20 sweep drop (12 Fair seeds 1-2 wiped at 88/65 s, 2 Safe seed 2 lost) to #1382. Cause in code: a volley's blocked member only held, so the bot's volleying blobs (stance=1, the Sapper on step 12) fired with the front rank alone. Fix: `line_of_fire` first tries points beside the mark (`REAIM_SIDE` 3 steps of 2x`block_w`) for every shot, volley too. Arms on GitHub: fix / old / noguard on 12F s1-2, 2S s2.
+
 - 2026-12-15 (lane thread 2, "Grow the squad and arsenal (2)"): formation rules built as the 12-03 prototype's numbers (block_near 3, block_w 0.7, guard 0.1 within 3.5, least 0.4; pivot 4, most 1.3 after sweep 1 went 6/9 a180 -> 9/9 a301 with cuts only), facing arc and splash left out. Re-aim: a held soldier takes the nearest of its squad mates' aims it can hit past friends, at most 6 tries, no farther than its own aim + 4 cells; a volley's member waits. Squad mode only (`Rules::squads`).
 
 - 2026-12-15 (lane thread): the Trunk's counter, "Burn the amber first": fuse (`wick` 0.5 in TRUNK_KEYS) runs only through amber/cut-off slime where fire_fed (wicked() checks slime_fire). Arms 49595321850: kills > torch 7/8, soldiers lost 1 vs 11, won 3 vs 2 (most maps open at 420 s). Stacked on #1372. Sweep step 3 (Trunk) isn't repeatable on main: quote steps 1-2.
