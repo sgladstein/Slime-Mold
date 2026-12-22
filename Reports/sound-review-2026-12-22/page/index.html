@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sound review clips</title>
+<meta name="claude:search" content="Listening page for a review of a slime-mould strategy game's sound. Four short recordings from the game, each with its loudness numbers and a spectrogram, to hear the problems the review describes: a mix that runs into its limiter, crowded low-mid sound, and the slime voice against the rest.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#d5dbe0,#16191c);--panel:light-dark(#eef1f3,#1f2327);--ink:light-dark(#111,#eef1f3);--mute:light-dark(#4a5258,#a9b2b9);--acc:#e8251a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1100px;margin:0 auto;padding:28px 16px 48px}
+h1{font:600 clamp(30px,5vw,46px)/1.05 "Inter Tight",Inter,sans-serif;margin:0 0 10px}
+p.lead{max-width:68ch;color:var(--mute);margin:0 0 24px}
+section{background:var(--panel);padding:18px;margin:0 0 16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:18px;align-items:start}
+@media(max-width:760px){section{grid-template-columns:minmax(0,1fr)}}
+h2{font:600 20px/1.2 "Inter Tight",Inter,sans-serif;margin:0 0 6px}
+audio{width:100%;margin:8px 0}
+.n{font-variant-numeric:tabular-nums}
+.bad{color:var(--acc);font-weight:600}
+img{width:100%;height:auto;display:block}
+small{color:var(--mute)}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Inter+Tight:wght@600&display=swap">
+</head><body><main>
+<h1>The game's sound as it plays today</h1>
+<p class="lead">Recorded headless on today's main (build 87f2b54) at the default volume, which is where your own play logs show you play. Listen on what you normally play on. Numbers are measured, not heard: nobody listened to these in the cloud.</p>
+
+<section><div><h2>Planet 1, a minute in</h2>
+<p>Greedy bot, 60 to 90 s. Typical planet 1: the squad shooting, the slime pushing back, the music in its building layer.</p>
+<audio controls preload="none" src="p1-60-90.mp3"></audio>
+<p class="n">Loudness −16.8 LUFS. 10-second peaks −0 to −3 dBFS: <span class="bad">in the limiter most of the time</span>. Slime voice the loudest single sound (about a third of the energy), music second, gun crack about 0.5%.</p></div>
+<div><img src="p1-60-90.png" alt="Spectrogram of the planet 1 clip"><small>Spectrogram, 20 Hz to 16 kHz, log scale.</small></div></section>
+
+<section><div><h2>The same 30 s with the slime's voice off</h2>
+<p>Same seed and bot, K pressed (voice off). Compare with the clip above.</p>
+<audio controls preload="none" src="p1-novoice-60-90.mp3"></audio>
+<p class="n">1.5 LU quieter, low end barely changes: the constant low bed is mostly the music, not the slime.</p></div>
+<div></div></section>
+
+<section><div><h2>Planet 2, a fight to the end</h2>
+<p>Greedy bot dropped on planet 2 with a starting squad, 8 to 42 s, ending in a wipe.</p>
+<audio controls preload="none" src="p2-fight.mp3"></audio>
+<p class="n">−15.1 LUFS. 74% of the energy between 60 Hz and 1 kHz, 3% above 4 kHz. Slime voice, music and fallen-soldier tones lead; the guns about 4% all together.</p></div>
+<div><img src="p2-fight.png" alt="Spectrogram of the planet 2 fight"><small>Spectrogram, 20 Hz to 16 kHz, log scale.</small></div></section>
+
+<section><div><h2>Planet 7, a late fight</h2>
+<p>Greedy bot dropped on planet 7 with a starting squad, 26 s to a wipe.</p>
+<audio controls preload="none" src="p7-fight.mp3"></audio>
+<p class="n">−13.4 LUFS. <span class="bad">Limiter down to 0.45 gain (7 dB squashed)</span>, 37% of 100 ms moments inside its knee.</p></div>
+<div><img src="p7-fight.png" alt="Spectrogram of the planet 7 fight"><small>Spectrogram, 20 Hz to 16 kHz, log scale.</small></div></section>
+</main></body></html>
