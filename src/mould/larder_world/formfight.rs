@@ -30,8 +30,9 @@
 //! (`Reports/dead-ends.md`).
 //!
 //! On in squad mode (`Rules::squads`) only: the frozen campaign keeps its
-//! fights. The Experiments row `old_formations` turns both off
-//! (`form_block=0`, `form_guard=0`).
+//! fights. Line of fire is off by default since 12-22 (it cost the run
+//! bot; `FormRules::default`); the Experiments row `formation_fight`
+//! turns it on, or both off.
 
 use super::{Game, World};
 
@@ -65,14 +66,16 @@ pub struct FormRules {
 impl Default for FormRules {
     /// The prototype's numbers (12-03): 10% a neighbour within 3.5 cells,
     /// to 40% at least; friends within 0.7 of the line block. Friends
-    /// nearer than `block_near` 6 cells never block (12-22; 3 until then):
-    /// the two ranks in front kneel, so a tight blob of a dozen fires
-    /// whole and only a deep crowd waits. At 3 the run bot's tight 9-blob
-    /// on 12 Fair seed 1 was wiped at 80 s, with shots beside the mark
-    /// and shoulder to shoulder off alike (81 s), against 176 s with both
-    /// rules off (arms on #1419).
+    /// nearer than `block_near` 3 cells never block. **Line of fire is
+    /// off by default** (12-22): the run bot's drop after #1382 (Engine's
+    /// sweep) traced to it; in 64 paired games (steps 2, 6, 9, 12 Fair,
+    /// seeds 1-4, 360 s; arms run 51097254583) against the fight before
+    /// it, line of fire with shots beside the mark did worse 12 of 16 at
+    /// 3 cells (p 0.08) and at 6 (p 0.013), shoulder to shoulder alone
+    /// even (4 better, 5 worse, 7 tied). It stays the Experiments choice
+    /// "line of fire too" (`formation_fight`).
     fn default() -> FormRules {
-        FormRules { block: 1.0, block_near: 6.0, block_w: 0.7, guard: 0.1, guard_r: 3.5, guard_least: 0.4, guard_pivot: 4.0, guard_most: 1.3 }
+        FormRules { block: 0.0, block_near: 3.0, block_w: 0.7, guard: 0.1, guard_r: 3.5, guard_least: 0.4, guard_pivot: 4.0, guard_most: 1.3 }
     }
 }
 
@@ -229,13 +232,14 @@ mod tests {
                 (s.x, s.y) = (o.0 + at[k - 1].0 * sc, o.1 + at[k - 1].1 * sc);
             }
         }
-        // The tests' geometry is the prototype's 3 cells (one rank kneels).
-        g.rules.form.block_near = 3.0;
+        // Line of fire is the Experiments choice (12-22): on for its tests.
+        g.rules.form.block = 1.0;
         g
     }
 
     #[test]
     fn a_friend_on_the_line_holds_the_shot_and_one_at_the_elbow_does_not() {
+        assert_eq!(FormRules::default().block, 0.0, "line of fire is the Experiments choice, off in the game (12-22)");
         let g = stand(2, &[(6.0, 0.0)]);
         let (sc, o) = (g.s(), (g.soldiers[0].x, g.soldiers[0].y));
         let east = (o.0 + 12.0 * sc, o.1);
@@ -245,15 +249,12 @@ mod tests {
         assert!(!g.shot_blocked(0, (o.0 + 5.0 * sc, o.1)), "nor one past the aim");
         let g = stand(2, &[(2.0, 0.0)]);
         assert!(!g.shot_blocked(0, east), "the rank in front kneels: a friend within 3 cells never blocks");
-        let mut g = stand(2, &[(5.0, 0.0)]);
-        g.rules.form.block_near = FormRules::default().block_near;
-        assert!(!g.shot_blocked(0, east), "at the game's 6 cells two ranks kneel (12-22)");
         let mut g = stand(2, &[(6.0, 0.0)]);
         g.rules.squads = false;
         assert!(!g.shot_blocked(0, east), "the campaign keeps its fight");
         let mut g = stand(2, &[(6.0, 0.0)]);
         assert!(g.rules.set("form_block", 0.0));
-        assert!(!g.shot_blocked(0, east), "form_block=0 (Old formation fight) turns it off");
+        assert!(!g.shot_blocked(0, east), "form_block=0, the game since 12-22, turns it off");
     }
 
     #[test]
