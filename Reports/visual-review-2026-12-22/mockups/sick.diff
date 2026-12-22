@@ -1,0 +1,12 @@
+--- a/src/world/view.wgsl
++++ b/src/world/view.wgsl
+@@ -2829,6 +2829,9 @@
+     let thick = smoothstep(0.6, 1.0, th);
+     var vivid = lum + (hue - vec3<f32>(lum)) * (1.0 + 0.45 * (1.0 - cut)) * (1.0 - 0.3 * thick);
+     if (lvl > 0.0) { vivid = mix(vivid, mix(level_rgb(lvl), ASH_RGB, 0.75 * cut), smoothstep(0.0, 1.0, lvl) * smoothstep(0.0, 0.12, mk_near)); }
++    // MOCK: sick slime goes pale, green-grey and dull instead of pure red.
++    let sick = (1.0 - smoothstep(0.12, 0.6, tint.y / max(tint.x, 1.0))) * smoothstep(20.0, 80.0, tint.x);
++    vivid = mix(vivid, vec3<f32>(158.0, 172.0, 96.0), 0.9 * sick);
+     // Condensed mould (11-14, the condense thread): where its walkers have
+     // condensed (`dense`, the share of the mass round the cell) the body
+     // turns deep bronze and holds near-full gloss, a harder, denser body,
