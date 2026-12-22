@@ -1,0 +1,207 @@
+testfight depth=2 seed=1 gun=rifle deck=rate+plain.needle box=lump,sprawler,meadow,20,squad3,stand,planet1.959347,seed1 kills=1192 rate=70.1 peak=278.0 fired=127 held=0 hurt=0.24 secs=17.0 cleared=1
+testfight depth=2 seed=1 gun=rifle deck=rate+plain.needle box=lump,sprawler,meadow,20,squad3,stand,planet1.959347,seed2 kills=1189 rate=62.6 peak=255.0 fired=128 held=0 hurt=0.26 secs=19.0 cleared=1
+testfight depth=2 seed=1 gun=rifle deck=rate+plain.needle box=charge,sprawler,meadow,20,squad3,stand,planet1.959347,seed1 kills=1600 rate=228.6 peak=353.0 fired=113 held=0 hurt=0.06 secs=7.0 cleared=1
+testfight depth=2 seed=1 gun=rifle deck=rate+plain.needle box=charge,sprawler,meadow,20,squad3,stand,planet1.959347,seed2 kills=1600 rate=228.6 peak=411.3 fired=114 held=0 hurt=0.08 secs=7.0 cleared=1
+testfight-gun depth=2 seed=1 gun=rifle deck=rate+plain.needle standing=62.6-70.1/s kills=1189-1192 cleared=2 held=0/255 hurt=0.25 charged=228.6-228.6/s kills=1600-1600 cleared=2 held=0/227 hurt=0.07 est=50.9/124.9 wall=50.7
+testfight depth=2 seed=1 gun=rifle deck=range box=lump,sprawler,meadow,20,squad3,stand,planet1.959347,seed1 kills=1200 rate=92.3 peak=158.7 fired=109 held=0 hurt=1.11 secs=13.0 cleared=1
+testfight depth=2 seed=1 gun=rifle deck=range box=lump,sprawler,meadow,20,squad3,stand,planet1.959347,seed2 kills=1210 rate=100.8 peak=204.7 fired=105 held=0 hurt=0.99 secs=12.0 cleared=1
+testfight depth=2 seed=1 gun=rifle deck=range box=charge,sprawler,meadow,20,squad3,stand,planet1.959347,seed1 kills=1598 rate=106.5 peak=161.7 fired=132 held=0 hurt=0.25 secs=15.0 cleared=1
+testfight depth=2 seed=1 gun=rifle deck=range box=charge,sprawler,meadow,20,squad3,stand,planet1.959347,seed2 kills=1597 rate=114.1 peak=200.0 fired=122 held=0 hurt=0.23 secs=14.0 cleared=1
+testfight-gun depth=2 seed=1 gun=rifle deck=range standing=92.3-100.8/s kills=1200-1210 cleared=2 held=0/214 hurt=1.05 charged=106.5-114.1/s kills=1597-1598 cleared=2 held=0/254 hurt=0.24 est=16.8/18.3 wall=60.9
+testfight depth=2 seed=1 gun=rifle deck=none box=lump,sprawler,meadow,20,squad3,stand,planet1.959347,seed1 kills=1194 rate=70.2 peak=206.0 fired=97 held=0 hurt=0.97 secs=17.0 cleared=1
+testfight depth=2 seed=1 gun=rifle deck=none box=lump,sprawler,meadow,20,squad3,stand,planet1.959347,seed2 kills=1202 rate=60.1 peak=217.0 fired=97 held=0 hurt=0.81 secs=20.0 cleared=1
+testfight depth=2 seed=1 gun=rifle deck=none box=charge,sprawler,meadow,20,squad3,stand,planet1.959347,seed1 kills=1599 rate=106.6 peak=171.7 fired=123 held=0 hurt=0.16 secs=15.0 cleared=1
+testfight depth=2 seed=1 gun=rifle deck=none box=charge,sprawler,meadow,20,squad3,stand,planet1.959347,seed2 kills=1596 rate=99.8 peak=188.0 fired=141 held=0 hurt=0.10 secs=16.0 cleared=1
+testfight-gun depth=2 seed=1 gun=rifle deck=none standing=60.1-70.2/s kills=1194-1202 cleared=2 held=0/194 hurt=0.89 charged=99.8-106.6/s kills=1596-1599 cleared=2 held=0/264 hurt=0.13 est=16.8/18.3 wall=62.0
+testfight depth=2 seed=1 gun=rifle deck=rate box=lump,sprawler,meadow,20,squad3,stand,planet1.959347,seed1 kills=1193 rate=70.2 peak=180.0 fired=185 held=0 hurt=0.45 secs=17.0 cleared=1
+testfight depth=2 seed=1 gun=rifle deck=rate box=lump,sprawler,meadow,20,squad3,stand,planet1.959347,seed2 kills=1224 rate=61.2 peak=159.0 fired=189 held=0 hurt=0.39 secs=20.0 cleared=1
+testfight depth=2 seed=1 gun=rifle deck=rate box=charge,sprawler,meadow,20,squad3,stand,planet1.959347,seed1 kills=1600 rate=160.0 peak=317.3 fired=169 held=0 hurt=0.05 secs=10.0 cleared=1
+testfight depth=2 seed=1 gun=rifle deck=rate box=charge,sprawler,meadow,20,squad3,stand,planet1.959347,seed2 kills=1600 rate=106.7 peak=259.7 fired=246 held=0 hurt=0.08 secs=15.0 cleared=1
+testfight-gun depth=2 seed=1 gun=rifle deck=rate standing=61.2-70.2/s kills=1193-1224 cleared=2 held=0/374 hurt=0.42 charged=106.7-160.0/s kills=1600-1600 cleared=2 held=0/415 hurt=0.06 est=28.5/41.7 wall=62.5
+testfight depth=2 seed=1 gun=rifle deck=range+rate+plain.needle box=lump,sprawler,meadow,20,squad3,stand,planet1.959347,seed1 kills=1200 rate=150.0 peak=257.7 fired=132 held=0 hurt=0.24 secs=8.0 cleared=1
+testfight depth=2 seed=1 gun=rifle deck=range+rate+plain.needle box=lump,sprawler,meadow,20,squad3,stand,planet1.959347,seed2 kills=1200 rate=150.0 peak=255.0 fired=128 held=0 hurt=0.31 secs=8.0 cleared=1
+testfight depth=2 seed=1 gun=rifle deck=range+rate+plain.needle box=charge,sprawler,meadow,20,squad3,stand,planet1.959347,seed1 kills=1600 rate=228.6 peak=352.3 fired=109 held=0 hurt=0.01 secs=7.0 cleared=1
+testfight depth=2 seed=1 gun=rifle deck=range+rate+plain.needle box=charge,sprawler,meadow,20,squad3,stand,planet1.959347,seed2 kills=1600 rate=200.0 peak=356.7 fired=133 held=0 hurt=0.02 secs=8.0 cleared=1
+testfight-gun depth=2 seed=1 gun=rifle deck=range+rate+plain.needle standing=150.0-150.0/s kills=1200-1200 cleared=2 held=0/260 hurt=0.28 charged=200.0-228.6/s kills=1600-1600 cleared=2 held=0/242 hurt=0.01 est=50.9/124.9 wall=60.5
+testfight depth=2 seed=1 gun=rifle deck=still box=lump,sprawler,meadow,20,squad3,stand,planet1.959347,seed1 kills=1194 rate=70.2 peak=137.7 fired=101 held=0 hurt=1.19 secs=17.0 cleared=1
+testfight depth=2 seed=1 gun=rifle deck=still box=lump,sprawler,meadow,20,squad3,stand,planet1.959347,seed2 kills=1197 rate=59.8 peak=174.3 fired=103 held=0 hurt=1.12 secs=20.0 cleared=1
+testfight depth=2 seed=1 gun=rifle deck=still box=charge,sprawler,meadow,20,squad3,stand,planet1.959347,seed1 kills=1600 rate=100.0 peak=164.7 fired=138 held=0 hurt=1.17 secs=16.0 cleared=1
+testfight depth=2 seed=1 gun=rifle deck=still box=charge,sprawler,meadow,20,squad3,stand,planet1.959347,seed2 kills=1600 rate=88.9 peak=170.3 fired=144 held=0 hurt=1.28 secs=18.0 cleared=1
+testfight-gun depth=2 seed=1 gun=rifle deck=still standing=59.8-70.2/s kills=1194-1197 cleared=2 held=0/204 hurt=1.15 charged=88.9-100.0/s kills=1600-1600 cleared=2 held=0/282 hurt=1.23 est=16.8/18.3 wall=58.1
+testfight depth=2 seed=1 gun=rifle deck=gas box=lump,sprawler,meadow,20,squad3,stand,planet1.959347,seed1 kills=1194 rate=70.2 peak=206.0 fired=97 held=96 hurt=0.97 secs=17.0 cleared=1
+testfight depth=2 seed=1 gun=rifle deck=gas box=lump,sprawler,meadow,20,squad3,stand,planet1.959347,seed2 kills=1202 rate=60.1 peak=217.0 fired=97 held=96 hurt=0.81 secs=20.0 cleared=1
+testfight depth=2 seed=1 gun=rifle deck=gas box=charge,sprawler,meadow,20,squad3,stand,planet1.959347,seed1 kills=1599 rate=106.6 peak=171.7 fired=123 held=122 hurt=0.16 secs=15.0 cleared=1
+testfight depth=2 seed=1 gun=rifle deck=gas box=charge,sprawler,meadow,20,squad3,stand,planet1.959347,seed2 kills=1596 rate=99.8 peak=188.0 fired=141 held=128 hurt=0.10 secs=16.0 cleared=1
+testfight-gun depth=2 seed=1 gun=rifle deck=gas standing=60.1-70.2/s kills=1194-1202 cleared=2 held=192/194 hurt=0.89 charged=99.8-106.6/s kills=1596-1599 cleared=2 held=250/264 hurt=0.13 est=16.8/18.3 wall=63.5
+testfight depth=2 seed=1 gun=rifle deck=heave box=lump,sprawler,meadow,20,squad3,stand,planet1.959347,seed1 kills=111 rate=5.6 peak=9.3 fired=177 held=0 hurt=0.12 secs=20.0 cleared=0
+testfight depth=2 seed=1 gun=rifle deck=heave box=lump,sprawler,meadow,20,squad3,stand,planet1.959347,seed2 kills=170 rate=8.5 peak=19.7 fired=166 held=0 hurt=0.05 secs=20.0 cleared=0
+testfight depth=2 seed=1 gun=rifle deck=heave box=charge,sprawler,meadow,20,squad3,stand,planet1.959347,seed1 kills=189 rate=9.4 peak=16.3 fired=165 held=0 hurt=0.00 secs=20.0 cleared=0
+testfight depth=2 seed=1 gun=rifle deck=heave box=charge,sprawler,meadow,20,squad3,stand,planet1.959347,seed2 kills=294 rate=14.7 peak=39.7 fired=166 held=0 hurt=0.00 secs=20.0 cleared=0
+testfight-gun depth=2 seed=1 gun=rifle deck=heave standing=5.6-8.5/s kills=111-170 cleared=0 held=0/343 hurt=0.09 charged=9.4-14.7/s kills=189-294 cleared=0 held=0/331 hurt=0.00 est=16.8/18.3 wall=72.4
+testfight depth=2 seed=1 gun=rifle deck=gas+shatter box=lump,sprawler,meadow,20,squad3,stand,planet1.959347,seed1 kills=1194 rate=70.2 peak=206.0 fired=97 held=48 hurt=0.97 secs=17.0 cleared=1
+testfight depth=2 seed=1 gun=rifle deck=gas+shatter box=lump,sprawler,meadow,20,squad3,stand,planet1.959347,seed2 kills=1202 rate=60.1 peak=217.0 fired=97 held=50 hurt=0.81 secs=20.0 cleared=1
+testfight depth=2 seed=1 gun=rifle deck=gas+shatter box=charge,sprawler,meadow,20,squad3,stand,planet1.959347,seed1 kills=1599 rate=106.6 peak=171.7 fired=123 held=62 hurt=0.16 secs=15.0 cleared=1
+testfight depth=2 seed=1 gun=rifle deck=gas+shatter box=charge,sprawler,meadow,20,squad3,stand,planet1.959347,seed2 kills=1596 rate=99.8 peak=188.0 fired=141 held=65 hurt=0.10 secs=16.0 cleared=1
+testfight-gun depth=2 seed=1 gun=rifle deck=gas+shatter standing=60.1-70.2/s kills=1194-1202 cleared=2 held=98/194 hurt=0.89 charged=99.8-106.6/s kills=1596-1599 cleared=2 held=127/264 hurt=0.13 est=16.8/18.3 wall=65.9
+testfight depth=2 seed=1 gun=rifle deck=trigger+gas+shatter box=lump,sprawler,meadow,20,squad3,stand,planet1.959347,seed1 kills=1193 rate=70.2 peak=229.3 fired=80 held=79 hurt=0.64 secs=17.0 cleared=1
+testfight depth=2 seed=1 gun=rifle deck=trigger+gas+shatter box=lump,sprawler,meadow,20,squad3,stand,planet1.959347,seed2 kills=1219 rate=64.2 peak=153.7 fired=93 held=90 hurt=0.63 secs=19.0 cleared=1
+testfight depth=2 seed=1 gun=rifle deck=trigger+gas+shatter box=charge,sprawler,meadow,20,squad3,stand,planet1.959347,seed1 kills=1600 rate=84.2 peak=277.3 fired=118 held=85 hurt=0.09 secs=19.0 cleared=1
+testfight depth=2 seed=1 gun=rifle deck=trigger+gas+shatter box=charge,sprawler,meadow,20,squad3,stand,planet1.959347,seed2 kills=1600 rate=145.5 peak=276.3 fired=96 held=81 hurt=0.10 secs=11.0 cleared=1
+testfight-gun depth=2 seed=1 gun=rifle deck=trigger+gas+shatter standing=64.2-70.2/s kills=1193-1219 cleared=2 held=169/173 hurt=0.63 charged=84.2-145.5/s kills=1600-1600 cleared=2 held=166/214 hurt=0.09 est=33.6/36.6 wall=66.7
+testfight depth=2 seed=1 gun=rifle deck=blast box=lump,sprawler,meadow,20,squad3,stand,planet1.959347,seed1 kills=1191 rate=70.1 peak=304.3 fired=66 held=56 hurt=0.64 secs=17.0 cleared=1
+testfight depth=2 seed=1 gun=rifle deck=blast box=lump,sprawler,meadow,20,squad3,stand,planet1.959347,seed2 kills=1199 rate=63.1 peak=322.0 fired=65 held=56 hurt=0.73 secs=19.0 cleared=1
+testfight depth=2 seed=1 gun=rifle deck=blast box=charge,sprawler,meadow,20,squad3,stand,planet1.959347,seed1 kills=1600 rate=228.6 peak=410.3 fired=49 held=6 hurt=0.02 secs=7.0 cleared=1
+testfight depth=2 seed=1 gun=rifle deck=blast box=charge,sprawler,meadow,20,squad3,stand,planet1.959347,seed2 kills=1600 rate=266.7 peak=457.7 fired=45 held=2 hurt=0.01 secs=6.0 cleared=1
+testfight-gun depth=2 seed=1 gun=rifle deck=blast standing=63.1-70.1/s kills=1191-1199 cleared=2 held=112/131 hurt=0.69 charged=228.6-266.7/s kills=1600-1600 cleared=2 held=8/94 hurt=0.02 est=47.0/23.8 wall=75.2
+testfight depth=2 seed=1 gun=rifle deck=plain.needle+blast box=lump,sprawler,meadow,20,squad3,stand,planet1.959347,seed1 kills=1198 rate=70.5 peak=246.0 fired=63 held=25 hurt=0.57 secs=17.0 cleared=1
+testfight depth=2 seed=1 gun=rifle deck=plain.needle+blast box=lump,sprawler,meadow,20,squad3,stand,planet1.959347,seed2 kills=1194 rate=62.8 peak=257.3 fired=68 held=30 hurt=0.49 secs=19.0 cleared=1
+testfight depth=2 seed=1 gun=rifle deck=plain.needle+blast box=charge,sprawler,meadow,20,squad3,stand,planet1.959347,seed1 kills=1600 rate=228.6 peak=423.7 fired=55 held=4 hurt=0.02 secs=7.0 cleared=1
+testfight depth=2 seed=1 gun=rifle deck=plain.needle+blast box=charge,sprawler,meadow,20,squad3,stand,planet1.959347,seed2 kills=1600 rate=200.0 peak=433.3 fired=62 held=6 hurt=0.04 secs=8.0 cleared=1
+testfight-gun depth=2 seed=1 gun=rifle deck=plain.needle+blast standing=62.8-70.5/s kills=1194-1198 cleared=2 held=55/131 hurt=0.53 charged=200.0-228.6/s kills=1600-1600 cleared=2 held=10/117 hurt=0.03 est=38.5/39.3 wall=70.2
+testfight depth=2 seed=1 gun=rifle deck=trigger+plain.needle+blast box=lump,sprawler,meadow,20,squad3,stand,planet1.959347,seed1 kills=1191 rate=70.1 peak=292.3 fired=63 held=14 hurt=0.34 secs=17.0 cleared=1
+testfight depth=2 seed=1 gun=rifle deck=trigger+plain.needle+blast box=lump,sprawler,meadow,20,squad3,stand,planet1.959347,seed2 kills=1190 rate=62.6 peak=286.0 fired=64 held=18 hurt=0.57 secs=19.0 cleared=1
+testfight depth=2 seed=1 gun=rifle deck=trigger+plain.needle+blast box=charge,sprawler,meadow,20,squad3,stand,planet1.959347,seed1 kills=1600 rate=320.0 peak=450.3 fired=38 held=1 hurt=0.00 secs=5.0 cleared=1
+testfight depth=2 seed=1 gun=rifle deck=trigger+plain.needle+blast box=charge,sprawler,meadow,20,squad3,stand,planet1.959347,seed2 kills=1600 rate=266.7 peak=466.7 fired=45 held=0 hurt=0.00 secs=6.0 cleared=1
+testfight-gun depth=2 seed=1 gun=rifle deck=trigger+plain.needle+blast standing=62.6-70.1/s kills=1190-1191 cleared=2 held=32/127 hurt=0.46 charged=266.7-320.0/s kills=1600-1600 cleared=2 held=1/83 hurt=0.00 est=77.0/78.5 wall=67.5
+testfight depth=2 seed=1 gun=rifle deck=multicast+plain.needle+blast box=lump,sprawler,meadow,20,squad3,stand,planet1.959347,seed1 kills=1196 rate=70.4 peak=273.0 fired=130 held=38 hurt=0.45 secs=17.0 cleared=1
+testfight depth=2 seed=1 gun=rifle deck=multicast+plain.needle+blast box=lump,sprawler,meadow,20,squad3,stand,planet1.959347,seed2 kills=1196 rate=62.9 peak=304.0 fired=120 held=30 hurt=0.43 secs=19.0 cleared=1
+testfight depth=2 seed=1 gun=rifle deck=multicast+plain.needle+blast box=charge,sprawler,meadow,20,squad3,stand,planet1.959347,seed1 kills=1600 rate=228.6 peak=429.3 fired=104 held=2 hurt=0.00 secs=7.0 cleared=1
+testfight depth=2 seed=1 gun=rifle deck=multicast+plain.needle+blast box=charge,sprawler,meadow,20,squad3,stand,planet1.959347,seed2 kills=1600 rate=228.6 peak=476.0 fired=116 held=3 hurt=0.01 secs=7.0 cleared=1
+testfight-gun depth=2 seed=1 gun=rifle deck=multicast+plain.needle+blast standing=62.9-70.4/s kills=1196-1196 cleared=2 held=68/250 hurt=0.44 charged=228.6-228.6/s kills=1600-1600 cleared=2 held=5/220 hurt=0.00 est=77.0/78.5 wall=58.3
+testfight depth=2 seed=1 gun=rifle deck=rate+gas box=lump,sprawler,meadow,20,squad3,stand,planet1.959347,seed1 kills=1193 rate=70.2 peak=180.0 fired=185 held=173 hurt=0.45 secs=17.0 cleared=1
+testfight depth=2 seed=1 gun=rifle deck=rate+gas box=lump,sprawler,meadow,20,squad3,stand,planet1.959347,seed2 kills=1224 rate=61.2 peak=159.0 fired=189 held=176 hurt=0.39 secs=20.0 cleared=1
+testfight depth=2 seed=1 gun=rifle deck=rate+gas box=charge,sprawler,meadow,20,squad3,stand,planet1.959347,seed1 kills=1563 rate=78.2 peak=315.3 fired=180 held=142 hurt=0.17 secs=20.0 cleared=0
+testfight depth=2 seed=1 gun=rifle deck=rate+gas box=charge,sprawler,meadow,20,squad3,stand,planet1.959347,seed2 kills=1600 rate=106.7 peak=259.7 fired=246 held=191 hurt=0.08 secs=15.0 cleared=1
+testfight-gun depth=2 seed=1 gun=rifle deck=rate+gas standing=61.2-70.2/s kills=1193-1224 cleared=2 held=349/374 hurt=0.42 charged=78.2-106.7/s kills=1563-1600 cleared=1 held=333/426 hurt=0.12 est=28.5/41.7 wall=70.5
+testfight depth=2 seed=1 gun=rifle deck=bomb box=lump,sprawler,meadow,20,squad3,stand,planet1.959347,seed1 kills=1193 rate=70.2 peak=226.3 fired=94 held=0 hurt=0.11 secs=17.0 cleared=1
+testfight depth=2 seed=1 gun=rifle deck=bomb box=lump,sprawler,meadow,20,squad3,stand,planet1.959347,seed2 kills=1199 rate=60.0 peak=235.0 fired=96 held=0 hurt=0.10 secs=20.0 cleared=1
+testfight depth=2 seed=1 gun=rifle deck=bomb box=charge,sprawler,meadow,20,squad3,stand,planet1.959347,seed1 kills=1600 rate=114.3 peak=299.0 fired=118 held=0 hurt=0.00 secs=14.0 cleared=1
+testfight depth=2 seed=1 gun=rifle deck=bomb box=charge,sprawler,meadow,20,squad3,stand,planet1.959347,seed2 kills=1600 rate=114.3 peak=231.7 fired=108 held=0 hurt=0.02 secs=14.0 cleared=1
+testfight-gun depth=2 seed=1 gun=rifle deck=bomb standing=60.0-70.2/s kills=1193-1199 cleared=2 held=0/190 hurt=0.11 charged=114.3-114.3/s kills=1600-1600 cleared=2 held=0/226 hurt=0.01 est=5.5/4.6 wall=77.0
+testfight depth=2 seed=1 gun=rifle deck=rate+blast.needle box=lump,sprawler,meadow,20,squad3,stand,planet1.959347,seed1 kills=1195 rate=70.3 peak=312.0 fired=124 held=53 hurt=0.30 secs=17.0 cleared=1
+testfight depth=2 seed=1 gun=rifle deck=rate+blast.needle box=lump,sprawler,meadow,20,squad3,stand,planet1.959347,seed2 kills=1194 rate=62.8 peak=326.0 fired=115 held=38 hurt=0.28 secs=19.0 cleared=1
+testfight depth=2 seed=1 gun=rifle deck=rate+blast.needle box=charge,sprawler,meadow,20,squad3,stand,planet1.959347,seed1 kills=1600 rate=266.7 peak=496.7 fired=71 held=0 hurt=0.00 secs=6.0 cleared=1
+testfight depth=2 seed=1 gun=rifle deck=rate+blast.needle box=charge,sprawler,meadow,20,squad3,stand,planet1.959347,seed2 kills=1600 rate=320.0 peak=477.3 fired=80 held=1 hurt=0.01 secs=5.0 cleared=1
+testfight-gun depth=2 seed=1 gun=rifle deck=rate+blast.needle standing=62.8-70.3/s kills=1194-1195 cleared=2 held=91/239 hurt=0.29 charged=266.7-320.0/s kills=1600-1600 cleared=2 held=1/151 hurt=0.00 est=82.6/132.6 wall=56.9
+testfight depth=2 seed=1 gun=rifle deck=torch box=lump,sprawler,meadow,20,squad3,stand,planet1.959347,seed1 kills=1193 rate=70.2 peak=284.3 fired=62 held=0 hurt=0.53 secs=17.0 cleared=1
+testfight depth=2 seed=1 gun=rifle deck=torch box=lump,sprawler,meadow,20,squad3,stand,planet1.959347,seed2 kills=1202 rate=63.3 peak=347.7 fired=62 held=0 hurt=0.58 secs=19.0 cleared=1
+testfight depth=2 seed=1 gun=rifle deck=torch box=charge,sprawler,meadow,20,squad3,stand,planet1.959347,seed1 kills=1600 rate=266.7 peak=449.7 fired=45 held=0 hurt=0.00 secs=6.0 cleared=1
+testfight depth=2 seed=1 gun=rifle deck=torch box=charge,sprawler,meadow,20,squad3,stand,planet1.959347,seed2 kills=1600 rate=320.0 peak=447.7 fired=42 held=0 hurt=0.01 secs=5.0 cleared=1
+testfight-gun depth=2 seed=1 gun=rifle deck=torch standing=63.3-70.2/s kills=1193-1202 cleared=2 held=0/124 hurt=0.56 charged=266.7-320.0/s kills=1600-1600 cleared=2 held=0/87 hurt=0.00 est=16.8/18.3 wall=65.9
+testfight depth=2 seed=1 gun=rifle deck=range+split+torch.needle box=lump,sprawler,meadow,20,squad3,stand,planet1.959347,seed1 kills=1200 rate=150.0 peak=252.0 fired=65 held=0 hurt=0.42 secs=8.0 cleared=1
+testfight depth=2 seed=1 gun=rifle deck=range+split+torch.needle box=lump,sprawler,meadow,20,squad3,stand,planet1.959347,seed2 kills=1199 rate=149.9 peak=281.7 fired=64 held=0 hurt=0.37 secs=8.0 cleared=1
+testfight depth=2 seed=1 gun=rifle deck=range+split+torch.needle box=charge,sprawler,meadow,20,squad3,stand,planet1.959347,seed1 kills=1599 rate=266.5 peak=480.7 fired=51 held=0 hurt=0.04 secs=6.0 cleared=1
+testfight depth=2 seed=1 gun=rifle deck=range+split+torch.needle box=charge,sprawler,meadow,20,squad3,stand,planet1.959347,seed2 kills=1599 rate=266.5 peak=500.3 fired=49 held=0 hurt=0.01 secs=6.0 cleared=1
+testfight-gun depth=2 seed=1 gun=rifle deck=range+split+torch.needle standing=149.9-150.0/s kills=1199-1200 cleared=2 held=0/129 hurt=0.39 charged=266.5-266.5/s kills=1599-1599 cleared=2 held=0/100 hurt=0.02 est=40.4/75.7 wall=103.1
+testfight depth=2 seed=1 gun=rifle deck=tinder+torch box=lump,sprawler,meadow,20,squad3,stand,planet1.959347,seed1 kills=1193 rate=70.2 peak=278.7 fired=56 held=0 hurt=0.54 secs=17.0 cleared=1
+testfight depth=2 seed=1 gun=rifle deck=tinder+torch box=lump,sprawler,meadow,20,squad3,stand,planet1.959347,seed2 kills=1202 rate=63.3 peak=346.7 fired=63 held=0 hurt=0.63 secs=19.0 cleared=1
+testfight depth=2 seed=1 gun=rifle deck=tinder+torch box=charge,sprawler,meadow,20,squad3,stand,planet1.959347,seed1 kills=1600 rate=266.7 peak=437.7 fired=35 held=0 hurt=0.00 secs=6.0 cleared=1
+testfight depth=2 seed=1 gun=rifle deck=tinder+torch box=charge,sprawler,meadow,20,squad3,stand,planet1.959347,seed2 kills=1600 rate=320.0 peak=441.3 fired=37 held=0 hurt=0.01 secs=5.0 cleared=1
+testfight-gun depth=2 seed=1 gun=rifle deck=tinder+torch standing=63.3-70.2/s kills=1193-1202 cleared=2 held=0/119 hurt=0.58 charged=266.7-320.0/s kills=1600-1600 cleared=2 held=0/72 hurt=0.00 est=16.8/18.3 wall=113.7
+testfight depth=5 seed=1 gun=rifle deck=none box=lump,swarmer,meadow,20,squad3,stand,planet3.5454545,seed1 kills=1247 rate=77.9 peak=108.3 fired=236 held=0 hurt=0.04 secs=16.0 cleared=1
+testfight depth=5 seed=1 gun=rifle deck=none box=lump,swarmer,meadow,20,squad3,stand,planet3.5454545,seed2 kills=1277 rate=79.8 peak=97.3 fired=248 held=0 hurt=0.41 secs=16.0 cleared=1
+testfight depth=5 seed=1 gun=rifle deck=none box=charge,swarmer,meadow,20,squad3,stand,planet3.5454545,seed1 kills=1599 rate=79.9 peak=236.3 fired=314 held=0 hurt=0.19 secs=20.0 cleared=0
+testfight depth=5 seed=1 gun=rifle deck=none box=charge,swarmer,meadow,20,squad3,stand,planet3.5454545,seed2 kills=1599 rate=88.8 peak=298.0 fired=280 held=0 hurt=0.14 secs=18.0 cleared=1
+testfight-gun depth=5 seed=1 gun=rifle deck=none standing=77.9-79.8/s kills=1247-1277 cleared=2 held=0/484 hurt=0.22 charged=79.9-88.8/s kills=1599-1599 cleared=1 held=0/594 hurt=0.16 est=29.5/34.0 wall=114.1
+testfight depth=5 seed=1 gun=rifle deck=rate box=lump,swarmer,meadow,20,squad3,stand,planet3.5454545,seed1 kills=1203 rate=150.4 peak=249.3 fired=228 held=0 hurt=0.00 secs=8.0 cleared=1
+testfight depth=5 seed=1 gun=rifle deck=rate box=lump,swarmer,meadow,20,squad3,stand,planet3.5454545,seed2 kills=1209 rate=120.9 peak=170.0 fired=273 held=0 hurt=0.14 secs=10.0 cleared=1
+testfight depth=5 seed=1 gun=rifle deck=rate box=charge,swarmer,meadow,20,squad3,stand,planet3.5454545,seed1 kills=1600 rate=228.6 peak=476.7 fired=206 held=0 hurt=0.02 secs=7.0 cleared=1
+testfight depth=5 seed=1 gun=rifle deck=rate box=charge,swarmer,meadow,20,squad3,stand,planet3.5454545,seed2 kills=1600 rate=200.0 peak=438.0 fired=234 held=0 hurt=0.02 secs=8.0 cleared=1
+testfight-gun depth=5 seed=1 gun=rifle deck=rate standing=120.9-150.4/s kills=1203-1209 cleared=2 held=0/501 hurt=0.07 charged=200.0-228.6/s kills=1600-1600 cleared=2 held=0/440 hurt=0.02 est=53.8/76.2 wall=111.9
+testfight depth=5 seed=1 gun=rifle deck=rate+plain.needle box=lump,swarmer,meadow,20,squad3,stand,planet3.5454545,seed1 kills=1201 rate=171.6 peak=383.7 fired=134 held=0 hurt=0.00 secs=7.0 cleared=1
+testfight depth=5 seed=1 gun=rifle deck=rate+plain.needle box=lump,swarmer,meadow,20,squad3,stand,planet3.5454545,seed2 kills=1201 rate=240.2 peak=390.7 fired=131 held=0 hurt=0.12 secs=5.0 cleared=1
+testfight depth=5 seed=1 gun=rifle deck=rate+plain.needle box=charge,swarmer,meadow,20,squad3,stand,planet3.5454545,seed1 kills=1600 rate=228.6 peak=515.7 fired=158 held=0 hurt=0.01 secs=7.0 cleared=1
+testfight depth=5 seed=1 gun=rifle deck=rate+plain.needle box=charge,swarmer,meadow,20,squad3,stand,planet3.5454545,seed2 kills=1596 rate=228.0 peak=516.0 fired=124 held=0 hurt=0.02 secs=7.0 cleared=1
+testfight-gun depth=5 seed=1 gun=rifle deck=rate+plain.needle standing=171.6-240.2/s kills=1201-1201 cleared=2 held=0/265 hurt=0.06 charged=228.0-228.6/s kills=1596-1600 cleared=2 held=0/282 hurt=0.01 est=127.3/120.2 wall=69.6
+testfight depth=5 seed=1 gun=rifle deck=range box=lump,swarmer,meadow,20,squad3,stand,planet3.5454545,seed1 kills=1265 rate=70.3 peak=102.0 fired=267 held=0 hurt=0.19 secs=18.0 cleared=1
+testfight depth=5 seed=1 gun=rifle deck=range box=lump,swarmer,meadow,20,squad3,stand,planet3.5454545,seed2 kills=1277 rate=79.8 peak=97.3 fired=248 held=0 hurt=0.41 secs=16.0 cleared=1
+testfight depth=5 seed=1 gun=rifle deck=range box=charge,swarmer,meadow,20,squad3,stand,planet3.5454545,seed1 kills=1599 rate=79.9 peak=236.3 fired=314 held=0 hurt=0.19 secs=20.0 cleared=0
+testfight depth=5 seed=1 gun=rifle deck=range box=charge,swarmer,meadow,20,squad3,stand,planet3.5454545,seed2 kills=1599 rate=88.8 peak=298.0 fired=280 held=0 hurt=0.14 secs=18.0 cleared=1
+testfight-gun depth=5 seed=1 gun=rifle deck=range standing=70.3-79.8/s kills=1265-1277 cleared=2 held=0/515 hurt=0.30 charged=79.9-88.8/s kills=1599-1599 cleared=1 held=0/594 hurt=0.16 est=29.5/34.0 wall=84.4
+testfight depth=5 seed=1 gun=rifle deck=range+rate+plain.needle box=lump,swarmer,meadow,20,squad3,stand,planet3.5454545,seed1 kills=1202 rate=240.4 peak=394.0 fired=141 held=0 hurt=0.00 secs=5.0 cleared=1
+testfight depth=5 seed=1 gun=rifle deck=range+rate+plain.needle box=lump,swarmer,meadow,20,squad3,stand,planet3.5454545,seed2 kills=1201 rate=240.2 peak=389.7 fired=135 held=0 hurt=0.12 secs=5.0 cleared=1
+testfight depth=5 seed=1 gun=rifle deck=range+rate+plain.needle box=charge,swarmer,meadow,20,squad3,stand,planet3.5454545,seed1 kills=1600 rate=228.6 peak=517.0 fired=180 held=0 hurt=0.01 secs=7.0 cleared=1
+testfight depth=5 seed=1 gun=rifle deck=range+rate+plain.needle box=charge,swarmer,meadow,20,squad3,stand,planet3.5454545,seed2 kills=1599 rate=228.4 peak=507.7 fired=174 held=0 hurt=0.02 secs=7.0 cleared=1
+testfight-gun depth=5 seed=1 gun=rifle deck=range+rate+plain.needle standing=240.2-240.4/s kills=1201-1202 cleared=2 held=0/276 hurt=0.06 charged=228.4-228.6/s kills=1599-1600 cleared=2 held=0/354 hurt=0.02 est=127.3/120.2 wall=71.7
+testfight depth=5 seed=1 gun=rifle deck=gas box=lump,swarmer,meadow,20,squad3,stand,planet3.5454545,seed1 kills=1247 rate=77.9 peak=108.3 fired=236 held=229 hurt=0.04 secs=16.0 cleared=1
+testfight depth=5 seed=1 gun=rifle deck=gas box=lump,swarmer,meadow,20,squad3,stand,planet3.5454545,seed2 kills=1277 rate=79.8 peak=97.3 fired=248 held=238 hurt=0.41 secs=16.0 cleared=1
+testfight depth=5 seed=1 gun=rifle deck=gas box=charge,swarmer,meadow,20,squad3,stand,planet3.5454545,seed1 kills=1599 rate=79.9 peak=236.3 fired=314 held=228 hurt=0.19 secs=20.0 cleared=0
+testfight depth=5 seed=1 gun=rifle deck=gas box=charge,swarmer,meadow,20,squad3,stand,planet3.5454545,seed2 kills=1599 rate=88.8 peak=298.0 fired=280 held=203 hurt=0.14 secs=18.0 cleared=1
+testfight-gun depth=5 seed=1 gun=rifle deck=gas standing=77.9-79.8/s kills=1247-1277 cleared=2 held=467/484 hurt=0.22 charged=79.9-88.8/s kills=1599-1599 cleared=1 held=431/594 hurt=0.16 est=29.5/34.0 wall=69.1
+testfight depth=7 seed=1 gun=rifle deck=range+rate+plain.needle box=lump,sporer,meadow,20,squad3,stand,planet4.818182,seed1 kills=1198 rate=108.9 peak=321.0 fired=280 held=0 hurt=0.12 secs=11.0 cleared=1
+testfight depth=7 seed=1 gun=rifle deck=range+rate+plain.needle box=lump,sporer,meadow,20,squad3,stand,planet4.818182,seed2 kills=1204 rate=109.5 peak=324.3 fired=254 held=0 hurt=0.11 secs=11.0 cleared=1
+testfight depth=7 seed=1 gun=rifle deck=range+rate+plain.needle box=charge,sporer,meadow,20,squad3,stand,planet4.818182,seed1 kills=1600 rate=133.3 peak=400.0 fired=377 held=0 hurt=0.20 secs=12.0 cleared=1
+testfight depth=7 seed=1 gun=rifle deck=range+rate+plain.needle box=charge,sporer,meadow,20,squad3,stand,planet4.818182,seed2 kills=1600 rate=145.5 peak=395.7 fired=383 held=0 hurt=0.22 secs=11.0 cleared=1
+testfight-gun depth=7 seed=1 gun=rifle deck=range+rate+plain.needle standing=108.9-109.5/s kills=1198-1204 cleared=2 held=0/534 hurt=0.11 charged=133.3-145.5/s kills=1600-1600 cleared=2 held=0/760 hurt=0.21 est=179.7/187.5 wall=59.6
+testfight depth=7 seed=1 gun=rifle deck=germ.needle box=lump,sporer,meadow,20,squad3,stand,planet4.818182,seed1 kills=1132 rate=66.6 peak=276.7 fired=163 held=0 hurt=0.39 secs=17.0 cleared=1
+testfight depth=7 seed=1 gun=rifle deck=germ.needle box=lump,sporer,meadow,20,squad3,stand,planet4.818182,seed2 kills=1116 rate=101.5 peak=278.7 fired=172 held=0 hurt=0.35 secs=11.0 cleared=1
+testfight depth=7 seed=1 gun=rifle deck=germ.needle box=charge,sporer,meadow,20,squad3,stand,planet4.818182,seed1 kills=1317 rate=101.3 peak=320.0 fired=205 held=0 hurt=0.50 secs=13.0 cleared=1
+testfight depth=7 seed=1 gun=rifle deck=germ.needle box=charge,sporer,meadow,20,squad3,stand,planet4.818182,seed2 kills=1249 rate=96.1 peak=281.0 fired=209 held=0 hurt=0.54 secs=13.0 cleared=1
+testfight-gun depth=7 seed=1 gun=rifle deck=germ.needle standing=66.6-101.5/s kills=1116-1132 cleared=2 held=0/335 hurt=0.37 charged=96.1-101.3/s kills=1249-1317 cleared=2 held=0/414 hurt=0.52 est=98.6/83.7 wall=66.5
+testfight depth=7 seed=1 gun=rifle deck=still box=lump,sporer,meadow,20,squad3,stand,planet4.818182,seed1 kills=1193 rate=59.7 peak=162.3 fired=374 held=0 hurt=0.55 secs=20.0 cleared=0
+testfight depth=7 seed=1 gun=rifle deck=still box=lump,sporer,meadow,20,squad3,stand,planet4.818182,seed2 kills=1202 rate=63.3 peak=151.3 fired=397 held=0 hurt=0.43 secs=19.0 cleared=1
+testfight depth=7 seed=1 gun=rifle deck=still box=charge,sporer,meadow,20,squad3,stand,planet4.818182,seed1 kills=1598 rate=79.9 peak=144.0 fired=422 held=0 hurt=0.48 secs=20.0 cleared=0
+testfight depth=7 seed=1 gun=rifle deck=still box=charge,sporer,meadow,20,squad3,stand,planet4.818182,seed2 kills=1594 rate=79.7 peak=165.0 fired=427 held=0 hurt=0.62 secs=20.0 cleared=0
+testfight-gun depth=7 seed=1 gun=rifle deck=still standing=59.7-63.3/s kills=1193-1202 cleared=1 held=0/771 hurt=0.49 charged=79.7-79.9/s kills=1594-1598 cleared=0 held=0/849 hurt=0.55 est=39.4/50.2 wall=68.9
+testfight depth=7 seed=1 gun=rifle deck=none box=lump,sporer,meadow,20,squad3,stand,planet4.818182,seed1 kills=1200 rate=60.0 peak=159.3 fired=425 held=0 hurt=0.53 secs=20.0 cleared=0
+testfight depth=7 seed=1 gun=rifle deck=none box=lump,sporer,meadow,20,squad3,stand,planet4.818182,seed2 kills=1215 rate=60.8 peak=165.3 fired=431 held=0 hurt=0.46 secs=20.0 cleared=0
+testfight depth=7 seed=1 gun=rifle deck=none box=charge,sporer,meadow,20,squad3,stand,planet4.818182,seed1 kills=1599 rate=79.9 peak=147.7 fired=410 held=0 hurt=0.55 secs=20.0 cleared=1
+testfight depth=7 seed=1 gun=rifle deck=none box=charge,sporer,meadow,20,squad3,stand,planet4.818182,seed2 kills=1599 rate=79.9 peak=158.0 fired=433 held=0 hurt=0.54 secs=20.0 cleared=0
+testfight-gun depth=7 seed=1 gun=rifle deck=none standing=60.0-60.8/s kills=1200-1215 cleared=0 held=0/856 hurt=0.49 charged=79.9-79.9/s kills=1599-1599 cleared=1 held=0/843 hurt=0.55 est=39.4/50.2 wall=87.4
+testfight depth=7 seed=1 gun=rifle deck=rate+blast.needle box=lump,sporer,meadow,20,squad3,stand,planet4.818182,seed1 kills=1198 rate=119.8 peak=314.3 fired=240 held=119 hurt=0.15 secs=10.0 cleared=1
+testfight depth=7 seed=1 gun=rifle deck=rate+blast.needle box=lump,sporer,meadow,20,squad3,stand,planet4.818182,seed2 kills=1202 rate=133.6 peak=327.7 fired=189 held=114 hurt=0.33 secs=9.0 cleared=1
+testfight depth=7 seed=1 gun=rifle deck=rate+blast.needle box=charge,sporer,meadow,20,squad3,stand,planet4.818182,seed1 kills=1600 rate=123.1 peak=451.0 fired=350 held=165 hurt=0.33 secs=13.0 cleared=1
+testfight depth=7 seed=1 gun=rifle deck=rate+blast.needle box=charge,sporer,meadow,20,squad3,stand,planet4.818182,seed2 kills=1600 rate=123.1 peak=493.0 fired=308 held=133 hurt=0.29 secs=13.0 cleared=1
+testfight-gun depth=7 seed=1 gun=rifle deck=rate+blast.needle standing=119.8-133.6/s kills=1198-1202 cleared=2 held=233/429 hurt=0.24 charged=123.1-123.1/s kills=1600-1600 cleared=2 held=298/658 hurt=0.31 est=273.3/222.6 wall=47.2
+testfight depth=5 seed=1 gun=rifle deck=rate+blast.needle box=lump,swarmer,meadow,20,squad3,stand,planet3.5454545,seed1 kills=1198 rate=171.1 peak=389.0 fired=101 held=0 hurt=0.00 secs=7.0 cleared=1
+testfight depth=5 seed=1 gun=rifle deck=rate+blast.needle box=lump,swarmer,meadow,20,squad3,stand,planet3.5454545,seed2 kills=1200 rate=300.0 peak=399.3 fired=99 held=28 hurt=0.12 secs=4.0 cleared=1
+testfight depth=5 seed=1 gun=rifle deck=rate+blast.needle box=charge,swarmer,meadow,20,squad3,stand,planet3.5454545,seed1 kills=1591 rate=227.3 peak=526.0 fired=97 held=17 hurt=0.01 secs=7.0 cleared=1
+testfight depth=5 seed=1 gun=rifle deck=rate+blast.needle box=charge,swarmer,meadow,20,squad3,stand,planet3.5454545,seed2 kills=1592 rate=227.4 peak=529.3 fired=78 held=21 hurt=0.02 secs=7.0 cleared=1
+testfight-gun depth=5 seed=1 gun=rifle deck=rate+blast.needle standing=171.1-300.0/s kills=1198-1200 cleared=2 held=28/200 hurt=0.06 charged=227.3-227.4/s kills=1591-1592 cleared=2 held=38/175 hurt=0.01 est=193.6/142.8 wall=57.7
+testfight depth=7 seed=1 gun=rifle deck=heave box=lump,sporer,meadow,20,squad3,stand,planet4.818182,seed1 kills=0 rate=0.0 peak=0.0 fired=391 held=0 hurt=0.11 secs=20.0 cleared=0
+testfight depth=7 seed=1 gun=rifle deck=heave box=lump,sporer,meadow,20,squad3,stand,planet4.818182,seed2 kills=1 rate=0.1 peak=0.3 fired=383 held=0 hurt=0.11 secs=20.0 cleared=0
+testfight depth=7 seed=1 gun=rifle deck=heave box=charge,sporer,meadow,20,squad3,stand,planet4.818182,seed1 kills=0 rate=0.0 peak=0.0 fired=383 held=0 hurt=0.13 secs=20.0 cleared=0
+testfight depth=7 seed=1 gun=rifle deck=heave box=charge,sporer,meadow,20,squad3,stand,planet4.818182,seed2 kills=0 rate=0.0 peak=0.0 fired=361 held=0 hurt=0.21 secs=20.0 cleared=0
+testfight-gun depth=7 seed=1 gun=rifle deck=heave standing=0.0-0.1/s kills=0-1 cleared=0 held=0/774 hurt=0.11 charged=0.0-0.0/s kills=0-0 cleared=0 held=0/744 hurt=0.17 est=39.4/50.2 wall=70.4
+testfight depth=5 seed=1 gun=rifle deck=still box=lump,swarmer,meadow,20,squad3,stand,planet3.5454545,seed1 kills=1201 rate=63.2 peak=93.3 fired=281 held=0 hurt=0.14 secs=19.0 cleared=1
+testfight depth=5 seed=1 gun=rifle deck=still box=lump,swarmer,meadow,20,squad3,stand,planet3.5454545,seed2 kills=1227 rate=68.2 peak=100.7 fired=276 held=0 hurt=0.43 secs=18.0 cleared=1
+testfight depth=5 seed=1 gun=rifle deck=still box=charge,swarmer,meadow,20,squad3,stand,planet3.5454545,seed1 kills=1600 rate=94.1 peak=238.7 fired=249 held=0 hurt=0.10 secs=17.0 cleared=1
+testfight depth=5 seed=1 gun=rifle deck=still box=charge,swarmer,meadow,20,squad3,stand,planet3.5454545,seed2 kills=1595 rate=79.8 peak=288.7 fired=293 held=0 hurt=0.12 secs=20.0 cleared=0
+testfight-gun depth=5 seed=1 gun=rifle deck=still standing=63.2-68.2/s kills=1201-1227 cleared=2 held=0/557 hurt=0.29 charged=79.8-94.1/s kills=1595-1600 cleared=1 held=0/542 hurt=0.11 est=29.5/34.0 wall=61.1
+testfight depth=5 seed=1 gun=rifle deck=heave box=lump,swarmer,meadow,20,squad3,stand,planet3.5454545,seed1 kills=7 rate=0.3 peak=1.3 fired=139 held=0 hurt=0.00 secs=20.0 cleared=0
+testfight depth=5 seed=1 gun=rifle deck=heave box=lump,swarmer,meadow,20,squad3,stand,planet3.5454545,seed2 kills=10 rate=0.5 peak=2.0 fired=147 held=0 hurt=0.09 secs=20.0 cleared=0
+testfight depth=5 seed=1 gun=rifle deck=heave box=charge,swarmer,meadow,20,squad3,stand,planet3.5454545,seed1 kills=9 rate=0.4 peak=2.0 fired=156 held=0 hurt=0.01 secs=20.0 cleared=0
+testfight depth=5 seed=1 gun=rifle deck=heave box=charge,swarmer,meadow,20,squad3,stand,planet3.5454545,seed2 kills=21 rate=1.0 peak=2.3 fired=153 held=0 hurt=0.01 secs=20.0 cleared=0
+testfight-gun depth=5 seed=1 gun=rifle deck=heave standing=0.3-0.5/s kills=7-10 cleared=0 held=0/286 hurt=0.05 charged=0.4-1.0/s kills=9-21 cleared=0 held=0/309 hurt=0.01 est=29.5/34.0 wall=61.1
+testfight depth=7 seed=1 gun=rifle deck=plain.needle+blast box=lump,sporer,meadow,20,squad3,stand,planet4.818182,seed1 kills=1200 rate=92.3 peak=323.3 fired=206 held=64 hurt=0.36 secs=13.0 cleared=1
+testfight depth=7 seed=1 gun=rifle deck=plain.needle+blast box=lump,sporer,meadow,20,squad3,stand,planet4.818182,seed2 kills=1201 rate=109.2 peak=340.7 fired=169 held=48 hurt=0.38 secs=11.0 cleared=1
+testfight depth=7 seed=1 gun=rifle deck=plain.needle+blast box=charge,sporer,meadow,20,squad3,stand,planet4.818182,seed1 kills=1600 rate=123.1 peak=343.7 fired=223 held=76 hurt=0.58 secs=13.0 cleared=1
+testfight depth=7 seed=1 gun=rifle deck=plain.needle+blast box=charge,sporer,meadow,20,squad3,stand,planet4.818182,seed2 kills=1600 rate=133.3 peak=291.3 fired=198 held=72 hurt=0.61 secs=12.0 cleared=1
+testfight-gun depth=7 seed=1 gun=rifle deck=plain.needle+blast standing=92.3-109.2/s kills=1200-1201 cleared=2 held=112/375 hurt=0.37 charged=123.1-133.3/s kills=1600-1600 cleared=2 held=148/421 hurt=0.59 est=103.7/77.5 wall=50.7
+testfight depth=7 seed=1 gun=rifle deck=trigger+plain.needle+blast box=lump,sporer,meadow,20,squad3,stand,planet4.818182,seed1 kills=1201 rate=120.1 peak=313.7 fired=133 held=33 hurt=0.32 secs=10.0 cleared=1
+testfight depth=7 seed=1 gun=rifle deck=trigger+plain.needle+blast box=lump,sporer,meadow,20,squad3,stand,planet4.818182,seed2 kills=1204 rate=120.4 peak=331.3 fired=126 held=37 hurt=0.29 secs=10.0 cleared=1
+testfight depth=7 seed=1 gun=rifle deck=trigger+plain.needle+blast box=charge,sporer,meadow,20,squad3,stand,planet4.818182,seed1 kills=1600 rate=123.1 peak=429.3 fired=194 held=38 hurt=0.56 secs=13.0 cleared=1
+testfight depth=7 seed=1 gun=rifle deck=trigger+plain.needle+blast box=charge,sporer,meadow,20,squad3,stand,planet4.818182,seed2 kills=1599 rate=123.0 peak=463.7 fired=194 held=47 hurt=0.42 secs=13.0 cleared=1
+testfight-gun depth=7 seed=1 gun=rifle deck=trigger+plain.needle+blast standing=120.1-120.4/s kills=1201-1204 cleared=2 held=70/259 hurt=0.31 charged=123.0-123.1/s kills=1599-1600 cleared=2 held=85/388 hurt=0.49 est=207.4/155.0 wall=58.5
+testfight depth=5 seed=1 gun=rifle deck=plain.needle+blast box=lump,swarmer,meadow,20,squad3,stand,planet3.5454545,seed1 kills=1201 rate=133.4 peak=385.0 fired=110 held=0 hurt=0.00 secs=9.0 cleared=1
+testfight depth=5 seed=1 gun=rifle deck=plain.needle+blast box=lump,swarmer,meadow,20,squad3,stand,planet3.5454545,seed2 kills=1201 rate=200.2 peak=295.3 fired=77 held=16 hurt=0.16 secs=6.0 cleared=1
+testfight depth=5 seed=1 gun=rifle deck=plain.needle+blast box=charge,swarmer,meadow,20,squad3,stand,planet3.5454545,seed1 kills=1599 rate=199.9 peak=515.7 fired=101 held=12 hurt=0.04 secs=8.0 cleared=1
+testfight depth=5 seed=1 gun=rifle deck=plain.needle+blast box=charge,swarmer,meadow,20,squad3,stand,planet3.5454545,seed2 kills=1600 rate=200.0 peak=494.7 fired=104 held=10 hurt=0.06 secs=8.0 cleared=1
+testfight-gun depth=5 seed=1 gun=rifle deck=plain.needle+blast standing=133.4-200.2/s kills=1201-1201 cleared=2 held=16/187 hurt=0.08 charged=199.9-200.0/s kills=1599-1600 cleared=2 held=22/205 hurt=0.05 est=75.7/51.0 wall=46.4
+testfight depth=5 seed=1 gun=rifle deck=trigger+plain.needle+blast box=lump,swarmer,meadow,20,squad3,stand,planet3.5454545,seed1 kills=1200 rate=200.0 peak=386.3 fired=58 held=0 hurt=0.00 secs=6.0 cleared=1
+testfight depth=5 seed=1 gun=rifle deck=trigger+plain.needle+blast box=lump,swarmer,meadow,20,squad3,stand,planet3.5454545,seed2 kills=1200 rate=300.0 peak=398.3 fired=53 held=10 hurt=0.14 secs=4.0 cleared=1
+testfight depth=5 seed=1 gun=rifle deck=trigger+plain.needle+blast box=charge,swarmer,meadow,20,squad3,stand,planet3.5454545,seed1 kills=1599 rate=199.9 peak=531.7 fired=49 held=3 hurt=0.12 secs=8.0 cleared=1
+testfight depth=5 seed=1 gun=rifle deck=trigger+plain.needle+blast box=charge,swarmer,meadow,20,squad3,stand,planet3.5454545,seed2 kills=1584 rate=198.0 peak=523.7 fired=53 held=4 hurt=0.01 secs=8.0 cleared=1
+testfight-gun depth=5 seed=1 gun=rifle deck=trigger+plain.needle+blast standing=200.0-300.0/s kills=1200-1200 cleared=2 held=10/111 hurt=0.07 charged=198.0-199.9/s kills=1584-1599 cleared=2 held=7/102 hurt=0.07 est=151.4/102.0 wall=50.3
+testfight depth=5 seed=1 gun=rifle deck=bomb box=lump,swarmer,meadow,20,squad3,stand,planet3.5454545,seed1 kills=103 rate=5.2 peak=12.0 fired=285 held=0 hurt=0.01 secs=20.0 cleared=0
+testfight depth=5 seed=1 gun=rifle deck=bomb box=lump,swarmer,meadow,20,squad3,stand,planet3.5454545,seed2 kills=188 rate=9.4 peak=16.0 fired=297 held=0 hurt=0.18 secs=20.0 cleared=0
+testfight depth=5 seed=1 gun=rifle deck=bomb box=charge,swarmer,meadow,20,squad3,stand,planet3.5454545,seed1 kills=205 rate=10.2 peak=20.7 fired=295 held=0 hurt=0.25 secs=20.0 cleared=0
+testfight depth=5 seed=1 gun=rifle deck=bomb box=charge,swarmer,meadow,20,squad3,stand,planet3.5454545,seed2 kills=123 rate=6.2 peak=11.3 fired=296 held=0 hurt=0.22 secs=20.0 cleared=0
+testfight-gun depth=5 seed=1 gun=rifle deck=bomb standing=5.2-9.4/s kills=103-188 cleared=0 held=0/582 hurt=0.09 charged=6.2-10.2/s kills=123-205 cleared=0 held=0/591 hurt=0.23 est=8.8/3.6 wall=66.4
+testfight depth=7 seed=1 gun=rifle deck=gas box=lump,sporer,meadow,20,squad3,stand,planet4.818182,seed1 kills=1144 rate=57.2 peak=157.0 fired=420 held=379 hurt=0.46 secs=20.0 cleared=0
+testfight depth=7 seed=1 gun=rifle deck=gas box=lump,sporer,meadow,20,squad3,stand,planet4.818182,seed2 kills=1123 rate=56.2 peak=150.3 fired=422 held=399 hurt=0.47 secs=20.0 cleared=0
+testfight depth=7 seed=1 gun=rifle deck=gas box=charge,sporer,meadow,20,squad3,stand,planet4.818182,seed1 kills=1581 rate=79.1 peak=210.7 fired=421 held=365 hurt=0.57 secs=20.0 cleared=0
+testfight depth=7 seed=1 gun=rifle deck=gas box=charge,sporer,meadow,20,squad3,stand,planet4.818182,seed2 kills=1546 rate=77.3 peak=130.0 fired=444 held=426 hurt=0.54 secs=20.0 cleared=0
+testfight-gun depth=7 seed=1 gun=rifle deck=gas standing=56.2-57.2/s kills=1123-1144 cleared=0 held=778/842 hurt=0.46 charged=77.3-79.1/s kills=1546-1581 cleared=0 held=791/865 hurt=0.55 est=39.4/50.2 wall=64.8
+testfight-gun depth=2 seed=1 gun=carbine deck=gas standing=59.9-70.1/s kills=1191-1198 cleared=2 held=341/376 hurt=0.31 charged=79.8-79.8/s kills=1596-1597 cleared=0 held=371/476 hurt=0.09 est=30.6/46.7 wall=75.5
+testfight-gun depth=2 seed=1 gun=carbine deck=none standing=59.9-70.1/s kills=1191-1198 cleared=2 held=0/376 hurt=0.31 charged=79.8-79.8/s kills=1596-1597 cleared=0 held=0/476 hurt=0.09 est=30.6/46.7 wall=82.7
