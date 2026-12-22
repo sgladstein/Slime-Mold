@@ -2,10 +2,11 @@
 title: Gun cards by planet
 kind: design
 status: open
-updated: 2026-11-22
+updated: 2026-12-22
 sources:
   - Reports/balance-review-2026-11-20/README.md
   - Reports/gun-builds-2026-11-19/README.md
+  - Reports/gun-cards-interesting-2026-12-22/README.md
   - Reports/gun-cut-count-2026-11-17/README.md
   - Reports/gun-element-2026-11-17/README.md
   - Reports/gun-mind-2026-11-16/README.md
@@ -45,6 +46,16 @@ Provoke, Still); the rest of the
 table is this thread's judgement of each card against
 [the tier's counter](mould-tiers.md). The gaps are the Grudge and the
 Trunk; Pull and Thrift answer no planet.
+
+**Only the number cards pay today** (12-22, the shop's test fight, two tries
+a deck, and the owner's logs): on auto-fire Gas goes off only with the slime
+20 dish cells from every soldier (`RoundRules::gas_margin`), so a carbine
+(reach 15) never lets it out and the shop does not say so; Heave with no
+turret near cut kills to a tenth or less on planets 2, 5 and 7, and Bomb did
+on planet 5; Still changed nothing; a Trigger deck only tied Rate with a
+Needle Blast. His guns from planet 4 on carried a trigger, trail or control
+card in 3 of 30 landings. Small revisions first or a rebuild is on a card
+with him ([report](../../Reports/gun-cards-interesting-2026-12-22/README.md)).
 
 ## Cards
 
