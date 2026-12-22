@@ -22,7 +22,16 @@
 #
 # WHY NOT EACH PR: 36 to 72 planets, the late ones at up to 6 times the
 # area, take hours of runner time. By hand, and weekly.
+#
+# To find which merge moved a result, dispatch on main with `commit` set to
+# an older commit (12-22, the Dec 14 -> Dec 20 drop): the build and the
+# planets check that commit out, its own plan included; the reader stays
+# main's.
+#
+#   gh api -X POST repos/sgladstein/Slime-Mold/actions/workflows/softlock-sweep.yml/dispatches \
+#     -f ref=main -f 'inputs[commit]=SHA' -f 'inputs[steps]=[12]' -f 'inputs[pips]=["fair"]'
 name: Soft-lock sweep
+run-name: Soft-lock sweep ${{ inputs.commit || github.ref_name }}
 
 on:
   workflow_dispatch:
@@ -39,6 +48,10 @@ on:
         description: Pips, as a JSON list
         type: string
         default: '["safe", "fair", "hard"]'
+      commit:
+        description: Play this commit instead of the ref (a bisect); empty for the ref
+        type: string
+        default: ""
   schedule:
     - cron: "41 3 * * 0"
 
@@ -57,6 +70,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.commit || github.sha }}
       - uses: dtolnay/rust-toolchain@1.98
       - uses: Swatinem/rust-cache@v2
         with:
@@ -85,6 +100,8 @@ jobs:
         seed: ${{ fromJSON(inputs.seeds || '[1, 2]') }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.commit || github.sha }}
       - uses: actions/download-artifact@v4
         with:
           name: larder-world
