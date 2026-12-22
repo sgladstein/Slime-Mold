@@ -1,0 +1,18 @@
+2026-12-22T10:52:30.9150694-06:00 the build waits for an idle PC
+2026-12-22T13:18:15.2259450-06:00 SHA=87f2b544d (Merge pull request #1422 from claude/project-thread-8iu6no): build rc 0
+2026-12-22T13:18:15.2728091-06:00 holds set; cool-down 30 s
+2026-12-22T13:18:56.8611471-06:00 g7-control-broken done: p50  p95 ;  cells, ; view  ms over 0 frames: base , prep , trees , compose ; last line: note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+2026-12-22T13:18:56.8611471-06:00 control: rc 101, 0 view frames: the broken shader was read and refused, so LARDER_VIEW_WGSL works
+2026-12-22T13:19:53.4238451-06:00 g7-v-today-r1-1 done: p50 22.87 p95 24.17; 728 x 456 cells, zoom 6 at 667,295; view 19.989 ms over 120 frames: base 12.062, prep 4.686, trees 1.763, compose 0.918
+2026-12-22T13:20:38.6764774-06:00 g7-v-noferns-r1 done: p50 22.72 p95 24.02; 728 x 456 cells, zoom 6 at 667,295; view 19.832 ms over 120 frames: base 11.876, prep 4.709, trees 1.773, compose 0.918
+2026-12-22T13:21:18.8124926-06:00 g7-v-today-r1-2 done: p50 23.11 p95 24.44; 728 x 456 cells, zoom 6 at 667,295; view 20.242 ms over 120 frames: base 12.223, prep 4.744, trees 1.788, compose 0.921
+2026-12-22T13:22:04.0689468-06:00 g7-v-noflowers-r1 done: p50 22.85 p95 24.15; 728 x 456 cells, zoom 6 at 667,295; view 19.953 ms over 120 frames: base 11.955, prep 4.737, trees 1.784, compose 0.920
+2026-12-22T13:22:44.3038885-06:00 g7-v-today-r2-1 done: p50 23.19 p95 24.51; 728 x 456 cells, zoom 6 at 667,295; view 20.386 ms over 120 frames: base 12.319, prep 4.782, trees 1.803, compose 0.922
+2026-12-22T13:23:24.5319188-06:00 g7-v-noferns-r2 done: p50 23.03 p95 24.31; 728 x 456 cells, zoom 6 at 667,295; view 20.212 ms over 120 frames: base 12.111, prep 4.800, trees 1.811, compose 0.924
+2026-12-22T13:24:05.1262612-06:00 g7-v-today-r2-2 done: p50 23.34 p95 24.67; 728 x 456 cells, zoom 6 at 667,295; view 20.468 ms over 120 frames: base 12.372, prep 4.801, trees 1.810, compose 0.925
+2026-12-22T13:24:45.3764930-06:00 g7-v-noflowers-r2 done: p50 23.11 p95 24.35; 728 x 456 cells, zoom 6 at 667,295; view 20.223 ms over 120 frames: base 12.114, prep 4.800, trees 1.809, compose 0.924
+2026-12-22T13:25:25.9337490-06:00 g7-87f2-today-r1 done: p50 23.36 p95 24.64; 728 x 456 cells, zoom 6 at 667,295; view 20.523 ms over 120 frames: base 12.399, prep 4.815, trees 1.815, compose 0.926
+2026-12-22T13:26:09.1434752-06:00 g7-de93-own-r1 done: p50 23.69 p95 25.04; 728 x 456 cells, zoom 6 at 667,295; view 20.784 ms over 120 frames: base 12.727, prep 4.804, trees 1.811, compose 0.871
+2026-12-22T13:26:49.5452912-06:00 g7-87f2-today-r2 done: p50 23.38 p95 24.68; 728 x 456 cells, zoom 6 at 667,295; view 20.488 ms over 120 frames: base 12.392, prep 4.802, trees 1.810, compose 0.926
+2026-12-22T13:27:30.3521816-06:00 g7-de93-own-r2 done: p50 23.66 p95 24.99; 728 x 456 cells, zoom 6 at 667,295; view 20.769 ms over 120 frames: base 12.720, prep 4.801, trees 1.810, compose 0.872
+2026-12-22T13:27:30.3521816-06:00 holds released

@@ -1,0 +1,79 @@
+== g7-de93-own-r2 (lw-g6-de93.exe = de935f7cb): bench=15 run=1:8 hand=boom screen=3840x2004 centre=larder,6 detail=40 viewpasses=120
+== no LARDER_VIEW_WGSL: the build's own shader
+== card before: 797 MHz, 810 MHz, 60, 9.37 W, 0 %
+larder-world machine at the start: RAM 2.7 GB free of 8.0; GPU memory 1295 MB in use of 8192, 0% busy; on the GPU too: explorer.exe, TextInputHost.exe, logioptionsplus_agent.exe, msedgewebview2.exe, Malwarebytes.exe, SearchApp.exe, ShellExperienceHost.exe, steamwebhelper.exe, LockApp.exe, python.exe, CalculatorApp.exe, claude.exe, msedge.exe
+larder-world: NVIDIA GeForce GTX 1070 (Vulkan)
+head start: the slime grew 25 s alone in 1.0 s
+  view: zoom 6 at 667,295
+larder-world bench: planet:5:1460561711384496013 seed 5525260916452582203, 728 x 456 cells, 220240 slots, one walker a cell, scale 2 walkers 72069; hand boom, 15 game s at 60 frames a second, screen 3840x2004
+  GPU buffers: 1300.8 MB for 728 x 456 cells (3918 bytes a cell), the biggest 153.9 MB
+  900 frames, 225 game steps; 0.97 read-backs a step, 1.68 waits a step (3.48 ms a step waiting); steps finished once in 224, when the next was due 0
+  every frame (900 of them), ms: frame p50 23.66 p95 24.99 max 73.60; step  p50 0.10 p95 0.62 max 47.96; prepare  p50 1.42 p95 2.11 max 3.74; record  p50 0.19 p95 0.24 max 1.42; GPU tail  p50 21.90 p95 22.13 max 23.14
+  frames with a step (225 of them), ms: frame p50 24.09 p95 25.04 max 26.99; step  p50 0.54 p95 0.81 max 3.34; prepare  p50 1.43 p95 2.13 max 2.41; record  p50 0.20 p95 0.26 max 0.76; GPU tail  p50 21.89 p95 22.12 max 22.40
+  after the first game second (840 frames), ms: frame max 30.58; step max 7.01; prepare max 3.74
+  longest frames, at game time: 0.00 s: 73.60 (step 47.96, prepare 2.82, record 0.32, tail 22.50); 1.02 s: 30.58 (step 7.01, prepare 2.23, record 0.20, tail 21.14); 13.02 s: 28.07 (step 2.45, prepare 3.27, record 0.23, tail 22.12)
+  world detail (40%): 40% from 0.0 s
+  ground refresh: 28 starts and takes, ms: mean 1.00 max 2.04, of which the read-back at most 0.00; 24112 live cells
+  GPU: no step timestamps, as each step ran in shares (spread=0 for them)
+  t 15 s: mould 75303, soldiers 5, buildings 0, harvested 600, shots 65, killed 30
+  CPU a step, by part (ms): total, mean a call, longest, calls
+    begin_step             132.3    0.588    3.328    225
+    frame_start            106.2    0.472    0.816    225
+    frame_finish            31.1    0.138    1.865    225
+    finish_step             27.7    0.123    5.146    225
+    pump_maps               11.0    0.049    2.752    225
+    time_unit_paths          6.9    0.460    0.575     15
+    time_hunt                6.6    0.439    0.558     15
+    solid                    5.6    0.025    0.032    225
+    time_food_paths          4.1    0.275    0.603     15
+    time_origin              2.8    0.190    1.771     15
+    squad_turn               2.8    0.012    0.064    225
+    time_heart               2.6    0.176    2.004     15
+    time_ceiling             1.6    0.105    0.127     15
+    gear_turn                1.0    0.005    0.022    225
+    fight_turn               0.3    0.001    0.005    225
+    shields                  0.1    0.001    0.006    225
+    trample                  0.1    0.000    0.004    225
+    time_levels              0.1    0.003    0.004     15
+    time_bosses              0.0    0.002    0.013     15
+    time_starfall            0.0    0.001    0.007     15
+    check_broken             0.0    0.001    0.004     15
+    time_fruit               0.0    0.001    0.004     15
+    mark_bulwark             0.0    0.001    0.008     15
+    time_lure_paths          0.0    0.001    0.005     15
+    keep_panic_reach         0.0    0.001    0.001     15
+    time_raids               0.0    0.001    0.004     15
+    count_stuck              0.0    0.001    0.001     15
+    time_fort                0.0    0.001    0.004     15
+    time_waves               0.0    0.000    0.001     15
+    time_front               0.0    0.000    0.002     15
+    time_stand               0.0    0.000    0.002     15
+    time_endless             0.0    0.000    0.002     15
+    time_cores               0.0    0.000    0.002     15
+    cover_turn               0.0    0.000    0.003     15
+    time_rescue              0.0    0.000    0.002     15
+    time_twist               0.0    0.000    0.000     15
+    guard_pay                0.0    0.000    0.000     15
+    time_strikers            0.0    0.000    0.000     15
+    mass                     0.0    0.000    0.000     15
+  the engine's own submits (bursts, tools): 0.00 a step, 0 workgroups a step; the step's ticks: 42 passes, 32378 workgroups (2 engine ticks a step)
+  the engine's record: 0.238 ms a call, 375 calls
+  the engine's submit: 0.038 ms a call, 375 calls
+  blocking read-backs by caller (ms waited in all, count): 37.5 ms
+    src\gpu\larder_world.rs:625                       26.4     29
+    src\gpu\mod.rs:5228                                8.8      1
+    src\gpu\mod.rs:5207                                1.3      1
+    src\gpu\mod.rs:4461                                0.4      1
+    src\gpu\mod.rs:5208                                0.3      1
+    src\gpu\mod.rs:4102                                0.3      1
+  view, every pass timed alone (median of 120 frames): 20.769 ms in all
+    base      12.720 ms   61.2%  (120 frames)
+    marks      0.416 ms    2.0%  (120 frames)
+    compose    0.872 ms    4.2%  (120 frames)
+    specks     0.131 ms    0.6%  (120 frames)
+    prep       4.801 ms   23.1%  (120 frames)
+    drain      0.004 ms    0.0%  (120 frames)
+    ripple     0.018 ms    0.1%  (120 frames)
+    trees      1.810 ms    8.7%  (120 frames)
+  machine at the end: RAM 2.5 GB free of 8.0; GPU memory 1523 MB in use of 8192, 0% busy; on the GPU too: explorer.exe, TextInputHost.exe, logioptionsplus_agent.exe, msedgewebview2.exe, Malwarebytes.exe, SearchApp.exe, ShellExperienceHost.exe, steamwebhelper.exe, LockApp.exe, python.exe, CalculatorApp.exe, claude.exe, msedge.exe
+== card after: 1936 MHz, 4006 MHz, 64, 47.03 W, 0 %
