@@ -5,21 +5,76 @@
 # or a whole run from planet 1 to N when DEPTH is `runN`. Line i goes to
 # shard i mod 8.
 #
-# 2026-12-22, Squad and arsenal, round 2 of the bot's #1382 drop. Round 1
-# (shots beside the mark): 12 Fair seed 1 fix lost 80 s, noguard 81 s, old
-# 176 s; seed 2 open, alive fix 20 / noguard 24 / old 30; 2 Safe seed 2 fix
-# won 311 s, old 347 s. So line of fire, not shoulder to shoulder. This
-# round: friends within 6 cells (was 3) never block. `fix` this branch,
-# `old` both rules off. Deciding measure: won, seconds lasted, alive.
-fix 12 1 360:fair
-fix 12 2 360:fair
-fix 12 3 360:fair
-fix 2 2 360:safe
-fix 2 1 360:fair
-fix 3 1 360:fair
-old 12 1 360:fair set=form_block=0 set=form_guard=0
-old 12 2 360:fair set=form_block=0 set=form_guard=0
-old 12 3 360:fair set=form_block=0 set=form_guard=0
-old 2 2 360:safe set=form_block=0 set=form_guard=0
+# 2026-12-22, Squad and arsenal, round 3 of the bot's #1382 drop, for the PC.
+# Rounds 1-2 on GitHub (single seeds) moved both ways: 12F s1 lost ~80 s
+# under every variant but both rules off (176 s); 12F s2 block_near 6
+# lost at 159 s, 3 cells open, old open; 3F s1 block_near 6 won, old open.
+# Single maps here are chaos, so paired over seeds: `near6` this branch
+# (friends within 6 cells never block, shots beside the mark), `near3`
+# the same at 3 cells, `noblock` line of fire off (shoulder on), `old`
+# both off (the fight before #1382). Steps 2, 6, 9, 12 Fair, seeds 1-4,
+# 360 s. Deciding measure: won, seconds lasted, alive, paired by seed.
+near6 2 1 360:fair
+near3 2 1 360:fair set=form_block_near=3
+noblock 2 1 360:fair set=form_block=0
 old 2 1 360:fair set=form_block=0 set=form_guard=0
-old 3 1 360:fair set=form_block=0 set=form_guard=0
+near6 2 2 360:fair
+near3 2 2 360:fair set=form_block_near=3
+noblock 2 2 360:fair set=form_block=0
+old 2 2 360:fair set=form_block=0 set=form_guard=0
+near6 2 3 360:fair
+near3 2 3 360:fair set=form_block_near=3
+noblock 2 3 360:fair set=form_block=0
+old 2 3 360:fair set=form_block=0 set=form_guard=0
+near6 2 4 360:fair
+near3 2 4 360:fair set=form_block_near=3
+noblock 2 4 360:fair set=form_block=0
+old 2 4 360:fair set=form_block=0 set=form_guard=0
+near6 6 1 360:fair
+near3 6 1 360:fair set=form_block_near=3
+noblock 6 1 360:fair set=form_block=0
+old 6 1 360:fair set=form_block=0 set=form_guard=0
+near6 6 2 360:fair
+near3 6 2 360:fair set=form_block_near=3
+noblock 6 2 360:fair set=form_block=0
+old 6 2 360:fair set=form_block=0 set=form_guard=0
+near6 6 3 360:fair
+near3 6 3 360:fair set=form_block_near=3
+noblock 6 3 360:fair set=form_block=0
+old 6 3 360:fair set=form_block=0 set=form_guard=0
+near6 6 4 360:fair
+near3 6 4 360:fair set=form_block_near=3
+noblock 6 4 360:fair set=form_block=0
+old 6 4 360:fair set=form_block=0 set=form_guard=0
+near6 9 1 360:fair
+near3 9 1 360:fair set=form_block_near=3
+noblock 9 1 360:fair set=form_block=0
+old 9 1 360:fair set=form_block=0 set=form_guard=0
+near6 9 2 360:fair
+near3 9 2 360:fair set=form_block_near=3
+noblock 9 2 360:fair set=form_block=0
+old 9 2 360:fair set=form_block=0 set=form_guard=0
+near6 9 3 360:fair
+near3 9 3 360:fair set=form_block_near=3
+noblock 9 3 360:fair set=form_block=0
+old 9 3 360:fair set=form_block=0 set=form_guard=0
+near6 9 4 360:fair
+near3 9 4 360:fair set=form_block_near=3
+noblock 9 4 360:fair set=form_block=0
+old 9 4 360:fair set=form_block=0 set=form_guard=0
+near6 12 1 360:fair
+near3 12 1 360:fair set=form_block_near=3
+noblock 12 1 360:fair set=form_block=0
+old 12 1 360:fair set=form_block=0 set=form_guard=0
+near6 12 2 360:fair
+near3 12 2 360:fair set=form_block_near=3
+noblock 12 2 360:fair set=form_block=0
+old 12 2 360:fair set=form_block=0 set=form_guard=0
+near6 12 3 360:fair
+near3 12 3 360:fair set=form_block_near=3
+noblock 12 3 360:fair set=form_block=0
+old 12 3 360:fair set=form_block=0 set=form_guard=0
+near6 12 4 360:fair
+near3 12 4 360:fair set=form_block_near=3
+noblock 12 4 360:fair set=form_block=0
+old 12 4 360:fair set=form_block=0 set=form_guard=0
