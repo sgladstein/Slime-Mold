@@ -165,8 +165,12 @@ slime pools.
    as relief (rim bevel only) and as tone (duller, still flat). 1070 (12-12):
    `prep` +2.0 ms at zoom 3-5 (0.43 -> 2.45); zoom 3 Auto 10.5 -> 12.5 ms,
    zoom 5 Auto 14.1 -> 13.3 (cheaper `base`). Trimmed 12-12: below zoom
-   6 only at World detail 70%+ (`FINE2_PCT`), so Auto takes the 2 ms back. Next for B: other slimes at map scale (Sprawler threads,
-   Trunk) and the crystal under the film (pale mint at every zoom).
+   6 only at World detail 70%+ (`FINE2_PCT`), so Auto takes the 2 ms back. Checked 12-23 at zoom 3 (planet 2 at 0:30, planet 3 at
+   0:08; `/mnt/project-files/look-lane/map-scale-2026-12-23/`): the
+   Sprawler's threads and glow and the Trunk's gold and set red both read,
+   so nothing changed. The crystal under the film reads as designed (11-21,
+   `GEM_THROUGH`): pale cyan under a veil while charged, a grey husk once
+   drained (the Trunk's home crystal at 0:08).
 4. Front tells, done 12-11 (stills in
    `/mnt/project-files/look-lane/front-tell-checks-2026-12-11/`): the
    Drifter's at zoom 6 and the Sprawler's at zoom 12 read. The Trunk's
