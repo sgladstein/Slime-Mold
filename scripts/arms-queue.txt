@@ -5,42 +5,45 @@
 # or a whole run from planet 1 to N when DEPTH is `runN`. Line i goes to
 # shard i mod 8.
 #
-# 2026-12-15, Squad and arsenal, the Trunk's counter ("Burn the amber
-# first"): planet 3, seeds 1-8, 420 s, 900 points. plain buys no Torch;
-# torch buys one with today's fire (the amber, set slime, already burns as
-# dry slime, fed slime is fireproof); amberN the same with the fuse on
-# (`wick=N`), which on the Trunk runs only through amber and cut-off slime.
-# Deciding measure: soldiers lost (peak_alive - alive), won, the planet's
-# time, paired by seed against torch.
-plain 3 1 420 dials=points=900,want=split/rate,shop=hp wick=0
-torch 3 1 420 dials=points=900,want=split/rate/torch,shop=hp wick=0
-amber10 3 1 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.1
-amber50 3 1 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.5
-plain 3 2 420 dials=points=900,want=split/rate,shop=hp wick=0
-torch 3 2 420 dials=points=900,want=split/rate/torch,shop=hp wick=0
-amber10 3 2 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.1
-amber50 3 2 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.5
-plain 3 3 420 dials=points=900,want=split/rate,shop=hp wick=0
-torch 3 3 420 dials=points=900,want=split/rate/torch,shop=hp wick=0
-amber10 3 3 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.1
-amber50 3 3 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.5
-plain 3 4 420 dials=points=900,want=split/rate,shop=hp wick=0
-torch 3 4 420 dials=points=900,want=split/rate/torch,shop=hp wick=0
-amber10 3 4 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.1
-amber50 3 4 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.5
-plain 3 5 420 dials=points=900,want=split/rate,shop=hp wick=0
-torch 3 5 420 dials=points=900,want=split/rate/torch,shop=hp wick=0
-amber10 3 5 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.1
-amber50 3 5 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.5
-plain 3 6 420 dials=points=900,want=split/rate,shop=hp wick=0
-torch 3 6 420 dials=points=900,want=split/rate/torch,shop=hp wick=0
-amber10 3 6 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.1
-amber50 3 6 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.5
-plain 3 7 420 dials=points=900,want=split/rate,shop=hp wick=0
-torch 3 7 420 dials=points=900,want=split/rate/torch,shop=hp wick=0
-amber10 3 7 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.1
-amber50 3 7 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.5
-plain 3 8 420 dials=points=900,want=split/rate,shop=hp wick=0
-torch 3 8 420 dials=points=900,want=split/rate/torch,shop=hp wick=0
-amber10 3 8 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.1
-amber50 3 8 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.5
+# 2026-12-23, Squad and arsenal, a counter for the Swarmer's front, round 3.
+# The Bomb hurt (12-16, 8/8 pairs worse) and mortars made no clear
+# difference (12-17, 3-4 pairs each way). Here the Swarmer's card-table
+# shells that stop a charge rather than fling it: `still` (a raid it hits
+# loses the charge), `gas` (the charge sleeps before it bites), `spin`
+# (rings stop a charge), each bought first ahead of the plan's own wants;
+# `none` is the plan as it stands (counter=0). Steps 5-6 (the Swarmer),
+# seeds 1-4, 300 s, 1000 points. Deciding measure: soldiers fell
+# (peak_alive - alive), paired by seed against none; then won and the
+# slime at the end. For the PC (Engine).
+none 5 1 300 dials=points=1000,counter=0
+still 5 1 300 dials=points=1000,counter=0,want=still.standard/split/rate/range/torch.needle
+gas 5 1 300 dials=points=1000,counter=0,want=gas.standard/split/rate/range/torch.needle
+spin 5 1 300 dials=points=1000,counter=0,want=spin.standard/split/rate/range/torch.needle
+none 5 2 300 dials=points=1000,counter=0
+still 5 2 300 dials=points=1000,counter=0,want=still.standard/split/rate/range/torch.needle
+gas 5 2 300 dials=points=1000,counter=0,want=gas.standard/split/rate/range/torch.needle
+spin 5 2 300 dials=points=1000,counter=0,want=spin.standard/split/rate/range/torch.needle
+none 5 3 300 dials=points=1000,counter=0
+still 5 3 300 dials=points=1000,counter=0,want=still.standard/split/rate/range/torch.needle
+gas 5 3 300 dials=points=1000,counter=0,want=gas.standard/split/rate/range/torch.needle
+spin 5 3 300 dials=points=1000,counter=0,want=spin.standard/split/rate/range/torch.needle
+none 5 4 300 dials=points=1000,counter=0
+still 5 4 300 dials=points=1000,counter=0,want=still.standard/split/rate/range/torch.needle
+gas 5 4 300 dials=points=1000,counter=0,want=gas.standard/split/rate/range/torch.needle
+spin 5 4 300 dials=points=1000,counter=0,want=spin.standard/split/rate/range/torch.needle
+none 6 1 300 dials=points=1000,counter=0
+still 6 1 300 dials=points=1000,counter=0,want=still.standard/split/rate/range/torch.needle
+gas 6 1 300 dials=points=1000,counter=0,want=gas.standard/split/rate/range/torch.needle
+spin 6 1 300 dials=points=1000,counter=0,want=spin.standard/split/rate/range/torch.needle
+none 6 2 300 dials=points=1000,counter=0
+still 6 2 300 dials=points=1000,counter=0,want=still.standard/split/rate/range/torch.needle
+gas 6 2 300 dials=points=1000,counter=0,want=gas.standard/split/rate/range/torch.needle
+spin 6 2 300 dials=points=1000,counter=0,want=spin.standard/split/rate/range/torch.needle
+none 6 3 300 dials=points=1000,counter=0
+still 6 3 300 dials=points=1000,counter=0,want=still.standard/split/rate/range/torch.needle
+gas 6 3 300 dials=points=1000,counter=0,want=gas.standard/split/rate/range/torch.needle
+spin 6 3 300 dials=points=1000,counter=0,want=spin.standard/split/rate/range/torch.needle
+none 6 4 300 dials=points=1000,counter=0
+still 6 4 300 dials=points=1000,counter=0,want=still.standard/split/rate/range/torch.needle
+gas 6 4 300 dials=points=1000,counter=0,want=gas.standard/split/rate/range/torch.needle
+spin 6 4 300 dials=points=1000,counter=0,want=spin.standard/split/rate/range/torch.needle
