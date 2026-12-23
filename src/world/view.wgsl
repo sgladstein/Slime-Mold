@@ -1854,7 +1854,11 @@ fn flowers_at(x: f32, y: f32, grass: f32, open: f32, young: f32) -> vec4<f32> {
             // A clump is three heads of its own sizes round its centre, not
             // one round dot (even discs on dark ground read as fireflies).
             var k = 0.0;
-            for (var m = 0; m < 3; m++) {
+            // Below zoom 7 a clump's three heads lie within a pixel of each
+            // other: one, its first (12-23, the 1070 at 4K, planet 8, zoom
+            // 6: the wildflowers cost base 0.30 ms, Engine's g7).
+            let heads = select(1, 3, P.zoom >= 7.0);
+            for (var m = 0; m < heads; m++) {
                 let hm = hash2(cc + f32(m) * 2.9 + 0.4);
                 let an = hm * 6.283 + f32(m) * 2.1;
                 let off = vec2<f32>(cos(an), sin(an)) * rr * 0.55 * f32(min(m, 1) + m) * 0.5;
