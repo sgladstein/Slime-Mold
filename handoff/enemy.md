@@ -167,6 +167,15 @@ whether it ran `level_vote` (and rewrote its grade) followed thread order.
 Newborns now skip the vote in their birth step (`icell[child_of(k)]`).
 Engine re-runs the 1070 repeat pair after it merges.
 
+**Whole-planet checks** (12-22/23, after the Grudge's front came out,
+#1426): today's main against a branch set back to Dec 14 (soft-lock
+sweeps, whole planets, all pips). The Sporer's front (steps 7-8, seeds
+1-4): 13 won against 11, noise. The Swarmer's far hold with its waves off
+(steps 5-6, seeds 1-6, runs 51222923940/51222927384): of the games with an
+outcome on both sides, 1 differs (today won). The Sleeper's front (step 9,
+seeds 1-6): 2 differ, both to the raids (p 0.5). All stay. A new front gets
+this check before it lands.
+
 Steps 7-12 get soft-lock and landing fixes only until their fronts land.
 
 Lessons from 12-11 to 12-15:
