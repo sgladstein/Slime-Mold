@@ -7933,9 +7933,18 @@ fn scree_over(a: vec3<f32>, x: f32, y: f32, sc: f32) -> vec3<f32> {
     var sh = 0.0;
     let cs = 0.85;
     let g0 = floor(p / cs);
-    for (var j = -1; j <= 1; j++) {
-        for (var i = -1; i <= 1; i++) {
-            let g = g0 + vec2<f32>(f32(i), f32(j));
+    // A stone's centre sits 0.15-0.85 into its grid cell and its radius
+    // is at most 0.42 of one, so it reaches at most 0.27 into the next:
+    // only the 2 x 2 cells on the pixel's nearer side can hold it (the
+    // 3 x 3 scan before 12-23 drew the same; the scree cost `base` 0.31
+    // ms on the 1070, Engine's g6). Under zoom 3 the stones are not
+    // drawn, so not looked for.
+    let f = p / cs - g0;
+    let o = select(vec2<f32>(0.0), vec2<f32>(-1.0), f < vec2<f32>(0.5));
+    let n_st = select(0, 2, P.look_zoom > 3.0);
+    for (var j = 0; j < n_st; j++) {
+        for (var i = 0; i < 2; i++) {
+            let g = g0 + o + vec2<f32>(f32(i), f32(j));
             if (hash2(g + 11.3) > deb * 1.15) { continue; }
             let ctr = (g + 0.15 + 0.7 * vec2<f32>(hash2(g + 3.1), hash2(g + 7.7))) * cs;
             let rad = cs * mix(0.16, 0.42, hash2(g + 5.9)) * (0.55 + 0.45 * deb);

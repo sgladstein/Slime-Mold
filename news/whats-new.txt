@@ -668,3 +668,4 @@
 2026-12-23 | enemy | The Grudge (planets 10-11) raids on a timer again: its slow waves from the body cost too many runs on whole planets | Reach planet 10
 2026-12-23 | look | Mountains draw a little faster: the rock's crest and gully light reads one height a cell, worked out once a frame, instead of 40 reads a pixel (looks the same) | Play planet 8 at zoom 6 with the frames line (F3)
 2026-12-23 | look | Meadows and forest floors draw a little faster at play zoom (a wildflower clump is one head below zoom 7, where its three sat inside a pixel) | Play planet 1 or 8 at zoom 6 with the frames line (F3)
+2026-12-23 | look | The scree at the mountains' foot draws a little faster: each pixel looks for its stones in four grid cells, not nine (the picture is identical) | Play planet 8 at zoom 6 with the frames line (F3)
