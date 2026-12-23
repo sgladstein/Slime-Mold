@@ -1059,7 +1059,7 @@ pub fn does_to_you(tier: Tier) -> DoesToYou {
         // Since 2026-12-15 it attacks from its own body where it smells
         // your soldiers (`SLEEPER_RULES`), in place of the raid timer.
         Tier::Sleeper => DoesToYou { says: "It grows while it sleeps, and where it smells you it gathers and charges in waves. Every minute you farm, there is more to wake.", rules: SLEEPER_RULES, keys: SLEEPER_KEYS },
-        Tier::Grudge => DoesToYou { says: "Where you hurt it, it grows back tough. Don't fight on old ground. It gathers out past your guns and comes in slowly.", rules: GRUDGE_RULES, keys: GRUDGE_KEYS },
+        Tier::Grudge => DoesToYou { says: "Where you hurt it, it grows back tough. Don't fight on old ground.", rules: &[], keys: GRUDGE_KEYS },
         Tier::Dozer => DoesToYou { says: "It sleeps off every charge. Each shot wakes it, and awake it charges.", rules: DOZER_RULES, keys: DOZER_KEYS },
     }
 }
@@ -1437,9 +1437,13 @@ const DOZER_KEYS: &[(&str, &str)] = &[("surge_haste", "3"), ("wake_alarm", "0.3"
 // against 53-68 and 3-7 maps lost; x3 112; the Sleeper's smell muster
 // 120-144, with softer bites (`lunge_bite` 2) 132, with later, bigger
 // waves (smell 5, `mass_go` 2) 129. Scar-tough walkers survive the guns,
-// so only a slower charge lets them be thinned.
-const GRUDGE_RULES: &[(&str, f32)] = &[("front", 60.0)];
-const GRUDGE_KEYS: &[(&str, &str)] = &[("scar_weight", "1"), ("scar_tough", "0.5"), ("scar_tough_full", "2000"), ("scar_burn", "1"), ("lunge_haste", "2")];
+// so only a slower charge lets them be thinned. **Taken out 12-23**: on
+// whole planets (the soft-lock sweep, steps 10-11, Safe and Fair, seeds
+// 1-8, plus Hard 1-4) the bot won 6 games with it against 13 without, and
+// every one of the 7 games that differed went to the raids (sign p 0.016):
+// 300 s maps never reach the long middle where its waves keep coming. The
+// raids are back; the front waits for a whole-planet lab.
+const GRUDGE_KEYS: &[(&str, &str)] = &[("scar_weight", "1"), ("scar_tough", "0.5"), ("scar_tough_full", "2000"), ("scar_burn", "1")];
 
 /// The card a tier's planet asks you to bring, if any: the card that
 /// answers its trait (the game designer, 2026-11-17 15:26Z, with the guns
@@ -5349,8 +5353,9 @@ mod tests {
             }
             // The biting front is the Drifter's (12-09), the Sprawler's and
             // the Trunk's (12-10), the Swarmer's (12-11) and the Sleeper's
-            // (12-15), and the Grudge's and the Sporer's (12-16).
-            assert_eq!(r.front > 0.0, matches!(*t, Tier::Drifter | Tier::Sprawler | Tier::Trunk | Tier::Swarmer | Tier::Sporer | Tier::Sleeper | Tier::Grudge), "{}", t.name());
+            // (12-15), and the Sporer's (12-16); the Grudge's was taken out
+            // on 12-23 (whole planets).
+            assert_eq!(r.front > 0.0, matches!(*t, Tier::Drifter | Tier::Sprawler | Tier::Trunk | Tier::Swarmer | Tier::Sporer | Tier::Sleeper), "{}", t.name());
             // The fire-shy Sprawler, on both engines; no other rung is.
             // The CPU setter takes the keys it has: the Trunk's are the GPU
             // engine's alone (`TRUNK_KEYS`).
