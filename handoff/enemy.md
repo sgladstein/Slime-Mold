@@ -141,7 +141,11 @@ and never resolves itself. It pulls work from the top of this list:
 7. The Grudge's and Dozer's fronts. 300 s games on steps 10-12 take 10-20
    min on GitHub (one game a runner, 16 runners), so these labs run on
    GitHub after all; the PC is only for whole planets. **The Grudge
-   (steps 10-11) landed 12-16** (lab #1392, four batches): `front` 60 with
+   (steps 10-11) landed 12-16 and came out 12-23** (whole planets cost the bot:
+   sweeps 51026819209/51026824117 and 51109267617/51109272011, 6 won against
+   13 without it, 7 of 7 differing games to the raids; lesson: a front that
+   passes the 300 s lab needs a whole-planet sweep, steps x pips x seeds,
+   before landing). Lab #1392, four batches: `front` 60 with
    `lunge_haste` 2. At x4 every front was 1.8-2.5x as deadly (98-144 fell
    against 53-68, 3-7 maps lost; smell muster, softer bites, later waves
    all no better); at x2 52 against 73, then 195 against 174 on 16 fresh
