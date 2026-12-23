@@ -1,0 +1,12 @@
+2026-12-23T08:04:29.2586048-06:00 SHA=d86021f99 (Merge pull request #1426 from claude/project-thread-lse484): build rc 0
+2026-12-23T08:09:13.6119602-06:00 SHA=27eb35841 (Merge pull request #1428 from claude/look-crest-cells): build rc 0
+2026-12-23T08:09:13.6259232-06:00 holds set; cool-down 30 s
+2026-12-23T08:10:41.8210578-06:00 g8-warmup-before done: p50 22.83 p95 24.10; 728 x 456 cells, zoom 6 at 667,295; view 19.970 ms over 120 frames: base 12.066, prep 4.680, trees 1.761, compose 0.916
+2026-12-23T08:11:22.0422646-06:00 g8-before-r1 done: p50 23.01 p95 24.34; 728 x 456 cells, zoom 6 at 667,295; view 20.149 ms over 120 frames: base 12.169, prep 4.724, trees 1.778, compose 0.919
+2026-12-23T08:12:18.5677795-06:00 g8-after-r1 done: p50 22.65 p95 23.96; 728 x 456 cells, zoom 6 at 667,295; view 19.759 ms over 120 frames: base 11.789, prep 4.740, trees 1.775, compose 0.900
+2026-12-23T08:12:58.7696206-06:00 g8-before-r2 done: p50 23.06 p95 24.33; 728 x 456 cells, zoom 6 at 667,295; view 20.203 ms over 120 frames: base 12.204, prep 4.736, trees 1.783, compose 0.920
+2026-12-23T08:13:38.7556201-06:00 g8-after-r2 done: p50 22.90 p95 24.23; 728 x 456 cells, zoom 6 at 667,295; view 20.006 ms over 120 frames: base 11.948, prep 4.797, trees 1.798, compose 0.904
+2026-12-23T08:14:19.2790725-06:00 g8-before-r3 done: p50 23.30 p95 24.61; 728 x 456 cells, zoom 6 at 667,295; view 20.472 ms over 120 frames: base 12.377, prep 4.800, trees 1.809, compose 0.924
+2026-12-23T08:14:59.3830931-06:00 g8-after-r3 done: p50 23.00 p95 24.30; 728 x 456 cells, zoom 6 at 667,295; view 20.119 ms over 120 frames: base 12.016, prep 4.826, trees 1.809, compose 0.906
+2026-12-23T08:14:59.4249805-06:00 base means: before 12.250, after 11.918, after minus before -0.332
+2026-12-23T08:14:59.4329593-06:00 holds released
