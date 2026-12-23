@@ -93,7 +93,11 @@ jobs:
     timeout-minutes: 355
     strategy:
       fail-fast: false
-      max-parallel: 20
+      # 6, not 20 (12-23): the account runs 20 jobs at once, and two
+      # sweeps (main and a branch) of 20 each starved the merge queue
+      # for hours. Two sweeps (12) and an arms batch (4) leave 4 runners
+      # for CI.
+      max-parallel: 6
       matrix:
         step: ${{ fromJSON(inputs.steps || '[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]') }}
         pip: ${{ fromJSON(inputs.pips || '["safe", "fair", "hard"]') }}
