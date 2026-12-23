@@ -905,10 +905,11 @@ impl View {
     /// Cell heights hold three grids: the whole height, the mould's own
     /// (`film_th` in the shader) and the bare ground's colour (`ground_est`;
     /// 11-14). Cell materials keep the planet's light in their fourth word
-    /// (`sky_tile`, 2026-12-04).
+    /// (`sky_tile`, 2026-12-04). Cell terrain holds two: the `tcell` word
+    /// and the crest light's height (`ter_prep_put`, 12-23).
     fn cell_buffers(dev: &wgpu::Device, screen: (u32, u32)) -> (wgpu::Buffer, wgpu::Buffer, wgpu::Buffer) {
         let n = (screen.0 + 2 * MARGIN + 2) as u64 * (screen.1 + 2 * MARGIN + 2) as u64;
-        (storage(dev, "cell heights", n * 12), storage(dev, "cell materials", n * 16), storage(dev, "cell terrain", n * 4))
+        (storage(dev, "cell heights", n * 12), storage(dev, "cell materials", n * 16), storage(dev, "cell terrain", n * 8))
     }
 
     /// `prep`'s fine cells, at most as many as `cell_buffers`' cells: the

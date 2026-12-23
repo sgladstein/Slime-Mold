@@ -145,7 +145,9 @@ slime pools.
    #1362 mountains +1.6 ms (chutes 0.78, of which fine half 0.38; crest
    light 0.49; scree 0.31; ragged edge 0.09); wood floor + flowers 0.64;
    base's tree cache read 0.15 more; #1365 +0.67. 12-22: fine chutes from
-   zoom 6.5 (`fz`), -0.38 ms at zoom 6. Next: crest light (10 rock_rise +
+   zoom 6.5 (`fz`; g7 measured -0.33 ms). g7: ferns 0.25, flowers 0.30;
+   12-23 one flower head below zoom 7 (#1427), and the crest light reads
+   `tcell`'s second plane (`ter_prep_put`, a height a cell; was 0.49 ms). Next: crest light (10 rock_rise +
    land_at a rock pixel) and the floor's ferns (`crowns` in `wood_floor`).
    Scratch branches claude/base-cost-shaders-1216/1217 need deleting by
    hand (the proxy refuses ref deletes).
