@@ -670,3 +670,4 @@
 2026-12-23 | look | Meadows and forest floors draw a little faster at play zoom (a wildflower clump is one head below zoom 7, where its three sat inside a pixel) | Play planet 1 or 8 at zoom 6 with the frames line (F3)
 2026-12-23 | look | The scree at the mountains' foot draws a little faster: each pixel looks for its stones in four grid cells, not nine (the picture is identical) | Play planet 8 at zoom 6 with the frames line (F3)
 2026-12-24 | squad | The shop before the Sleeper no longer puts a Flare first, and its planet card drops "Flare it awake, then Germ it": against its front the Flare cost the bot soldiers and games | Reach the Sleeper (step 9 of a run) and look at the shop and the planet card
+2026-12-24 | enemy | The first mini-boss of a planet now comes about 60 s after the landing everywhere; deeper planets brought it sooner (30 s on planet 12), before the squad's guns were up | Reach planet 9 or later and watch the first minute

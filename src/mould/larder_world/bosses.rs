@@ -451,7 +451,15 @@ impl BossRules {
             // mini-bosses took none of his 63. "Make it harder!" (06:54Z).
             every: 110.0 + (35.0 - 110.0) * t,
             every_sd: 25.0 + (8.0 - 25.0) * t,
-            first: 60.0 + (30.0 - 60.0) * t,
+            // The first one 60 s after the landing on every planet since
+            // 2026-12-23 (was 60 s down to 30 s over the curve): on step 12
+            // Fair a Sapper formed at 0:26 and bit the squad at 0:46 and
+            // 1:01, before its guns were up. At 60 s, 300 s maps on step 12
+            // lost 19 soldiers against 88 (5 maps better, none worse; 90 s
+            // was no better than 60), and whole planets on step 12 Fair
+            // lasted longer on 4 seeds of 8 and shorter on 1 (sweeps
+            // 51438923259 / 51438927687).
+            first: 60.0,
             cut: 0.02 + (0.1 - 0.02) * t,
             most: if depth >= 6.0 { 3 } else if depth >= 4.0 { 2 } else { 1 },
             // Weaker on the first planets, all of them stronger by the
