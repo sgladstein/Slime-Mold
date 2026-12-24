@@ -1092,8 +1092,8 @@ const SPRAWLER_RULES: &[(&str, f32)] = &[("smell", 4.0), ("smell_r", 4.0), ("fro
 /// Trunk (steps 3 and 4): on step 3 the squad lost 0.16-0.51x today's in
 /// three batches, as the slow front starves its amber springs, its kills
 /// (the bite does not reach its strikers), so it keeps today's pace though
-/// step 4 came in band with food 3.5 (31 lost against 32). The Swarmer and
-/// later slimes (step 5 on) were not tried.
+/// step 4 came in band with food 3.5 (31 lost against 32). The Swarmer has
+/// them with food 3.5 since 12-24 (`SWARMER_KEYS`); later slimes untried.
 /// The Dec 1 slime (before #1052) spread as fast as today's.
 const DRIFTER_KEYS: &[(&str, &str)] = &[("step", "0.05"), ("step_by", "0.95:1"), ("trail_scale", "0.02"), ("fresh_near", "100"), ("spring_auto", "2.5"), ("lunge_bite", "5")];
 /// The slow front's keys that the GPU engine alone takes (the CPU's tier
@@ -1314,7 +1314,15 @@ const TRUNK_KEYS: &[(&str, &str)] = &[
 // (paired 7 more, 6 fewer), maps lost 1 and 2. Its front is its attack;
 // the hunted waves and the last stand stay.
 const SWARMER_RULES: &[(&str, f32)] = &[("panic_margin", 25.0), ("last_stand", 1.0), ("front", 60.0), ("wave", 0.0)];
-const SWARMER_KEYS: &[(&str, &str)] = &[("surge_haste", "3"), ("hold_margin", "35")];
+//
+// **It spreads slowly** (2026-12-24, lab #1437, backlog item 0, the
+// owner's 12-11 pass line: about half the crystals untouched at 1:00 with
+// attacks as strong): the Drifter's slow-front keys with food 3.5. Steps
+// 5-6 x 8 seeds x 300 s: crystals touched by 1:00 88 -> 62 of 126 (step 5)
+// and 90 -> 76 of 124 (step 6); soldiers fell 27 -> 27 and 38 -> 40, a map
+// lost each; the slime at 5:00 0.87x. Food 2.5 spread the same but left
+// the slime at 0.73x.
+const SWARMER_KEYS: &[(&str, &str)] = &[("surge_haste", "3"), ("hold_margin", "35"), ("step", "0.05"), ("step_by", "0.95:1"), ("trail_scale", "0.02"), ("fresh_near", "100"), ("spring_auto", "3.5"), ("lunge_bite", "5")];
 /// The Dozer's charge and last stand, the Swarmer's before its front
 /// (12-11): its raids stay on the timer until its own front is built.
 const DOZER_RULES: &[(&str, f32)] = &[("panic_margin", 25.0), ("last_stand", 1.0)];
