@@ -5,42 +5,52 @@
 # or a whole run from planet 1 to N when DEPTH is `runN`. Line i goes to
 # shard i mod 8.
 #
-# 2026-12-15, Squad and arsenal, the Trunk's counter ("Burn the amber
-# first"): planet 3, seeds 1-8, 420 s, 900 points. plain buys no Torch;
-# torch buys one with today's fire (the amber, set slime, already burns as
-# dry slime, fed slime is fireproof); amberN the same with the fuse on
-# (`wick=N`), which on the Trunk runs only through amber and cut-off slime.
-# Deciding measure: soldiers lost (peak_alive - alive), won, the planet's
-# time, paired by seed against torch.
-plain 3 1 420 dials=points=900,want=split/rate,shop=hp wick=0
-torch 3 1 420 dials=points=900,want=split/rate/torch,shop=hp wick=0
-amber10 3 1 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.1
-amber50 3 1 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.5
-plain 3 2 420 dials=points=900,want=split/rate,shop=hp wick=0
-torch 3 2 420 dials=points=900,want=split/rate/torch,shop=hp wick=0
-amber10 3 2 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.1
-amber50 3 2 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.5
-plain 3 3 420 dials=points=900,want=split/rate,shop=hp wick=0
-torch 3 3 420 dials=points=900,want=split/rate/torch,shop=hp wick=0
-amber10 3 3 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.1
-amber50 3 3 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.5
-plain 3 4 420 dials=points=900,want=split/rate,shop=hp wick=0
-torch 3 4 420 dials=points=900,want=split/rate/torch,shop=hp wick=0
-amber10 3 4 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.1
-amber50 3 4 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.5
-plain 3 5 420 dials=points=900,want=split/rate,shop=hp wick=0
-torch 3 5 420 dials=points=900,want=split/rate/torch,shop=hp wick=0
-amber10 3 5 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.1
-amber50 3 5 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.5
-plain 3 6 420 dials=points=900,want=split/rate,shop=hp wick=0
-torch 3 6 420 dials=points=900,want=split/rate/torch,shop=hp wick=0
-amber10 3 6 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.1
-amber50 3 6 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.5
-plain 3 7 420 dials=points=900,want=split/rate,shop=hp wick=0
-torch 3 7 420 dials=points=900,want=split/rate/torch,shop=hp wick=0
-amber10 3 7 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.1
-amber50 3 7 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.5
-plain 3 8 420 dials=points=900,want=split/rate,shop=hp wick=0
-torch 3 8 420 dials=points=900,want=split/rate/torch,shop=hp wick=0
-amber10 3 8 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.1
-amber50 3 8 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.5
+# LAB 12-24 (Slime fights, backlog 0): the slow spread on the Swarmer (steps 5-6), untried. now; d = the Drifter's keys with food 2.5; d35 = the same with food 3.5.
+now 5 1 300
+d 5 1 300 step=0.05 step_by=0.95:1 trail_scale=0.02 fresh_near=100 lunge_bite=5 spring_auto=2.5
+d35 5 1 300 step=0.05 step_by=0.95:1 trail_scale=0.02 fresh_near=100 lunge_bite=5 spring_auto=3.5
+now 5 2 300
+d 5 2 300 step=0.05 step_by=0.95:1 trail_scale=0.02 fresh_near=100 lunge_bite=5 spring_auto=2.5
+d35 5 2 300 step=0.05 step_by=0.95:1 trail_scale=0.02 fresh_near=100 lunge_bite=5 spring_auto=3.5
+now 5 3 300
+d 5 3 300 step=0.05 step_by=0.95:1 trail_scale=0.02 fresh_near=100 lunge_bite=5 spring_auto=2.5
+d35 5 3 300 step=0.05 step_by=0.95:1 trail_scale=0.02 fresh_near=100 lunge_bite=5 spring_auto=3.5
+now 5 4 300
+d 5 4 300 step=0.05 step_by=0.95:1 trail_scale=0.02 fresh_near=100 lunge_bite=5 spring_auto=2.5
+d35 5 4 300 step=0.05 step_by=0.95:1 trail_scale=0.02 fresh_near=100 lunge_bite=5 spring_auto=3.5
+now 5 5 300
+d 5 5 300 step=0.05 step_by=0.95:1 trail_scale=0.02 fresh_near=100 lunge_bite=5 spring_auto=2.5
+d35 5 5 300 step=0.05 step_by=0.95:1 trail_scale=0.02 fresh_near=100 lunge_bite=5 spring_auto=3.5
+now 5 6 300
+d 5 6 300 step=0.05 step_by=0.95:1 trail_scale=0.02 fresh_near=100 lunge_bite=5 spring_auto=2.5
+d35 5 6 300 step=0.05 step_by=0.95:1 trail_scale=0.02 fresh_near=100 lunge_bite=5 spring_auto=3.5
+now 5 7 300
+d 5 7 300 step=0.05 step_by=0.95:1 trail_scale=0.02 fresh_near=100 lunge_bite=5 spring_auto=2.5
+d35 5 7 300 step=0.05 step_by=0.95:1 trail_scale=0.02 fresh_near=100 lunge_bite=5 spring_auto=3.5
+now 5 8 300
+d 5 8 300 step=0.05 step_by=0.95:1 trail_scale=0.02 fresh_near=100 lunge_bite=5 spring_auto=2.5
+d35 5 8 300 step=0.05 step_by=0.95:1 trail_scale=0.02 fresh_near=100 lunge_bite=5 spring_auto=3.5
+now 6 1 300
+d 6 1 300 step=0.05 step_by=0.95:1 trail_scale=0.02 fresh_near=100 lunge_bite=5 spring_auto=2.5
+d35 6 1 300 step=0.05 step_by=0.95:1 trail_scale=0.02 fresh_near=100 lunge_bite=5 spring_auto=3.5
+now 6 2 300
+d 6 2 300 step=0.05 step_by=0.95:1 trail_scale=0.02 fresh_near=100 lunge_bite=5 spring_auto=2.5
+d35 6 2 300 step=0.05 step_by=0.95:1 trail_scale=0.02 fresh_near=100 lunge_bite=5 spring_auto=3.5
+now 6 3 300
+d 6 3 300 step=0.05 step_by=0.95:1 trail_scale=0.02 fresh_near=100 lunge_bite=5 spring_auto=2.5
+d35 6 3 300 step=0.05 step_by=0.95:1 trail_scale=0.02 fresh_near=100 lunge_bite=5 spring_auto=3.5
+now 6 4 300
+d 6 4 300 step=0.05 step_by=0.95:1 trail_scale=0.02 fresh_near=100 lunge_bite=5 spring_auto=2.5
+d35 6 4 300 step=0.05 step_by=0.95:1 trail_scale=0.02 fresh_near=100 lunge_bite=5 spring_auto=3.5
+now 6 5 300
+d 6 5 300 step=0.05 step_by=0.95:1 trail_scale=0.02 fresh_near=100 lunge_bite=5 spring_auto=2.5
+d35 6 5 300 step=0.05 step_by=0.95:1 trail_scale=0.02 fresh_near=100 lunge_bite=5 spring_auto=3.5
+now 6 6 300
+d 6 6 300 step=0.05 step_by=0.95:1 trail_scale=0.02 fresh_near=100 lunge_bite=5 spring_auto=2.5
+d35 6 6 300 step=0.05 step_by=0.95:1 trail_scale=0.02 fresh_near=100 lunge_bite=5 spring_auto=3.5
+now 6 7 300
+d 6 7 300 step=0.05 step_by=0.95:1 trail_scale=0.02 fresh_near=100 lunge_bite=5 spring_auto=2.5
+d35 6 7 300 step=0.05 step_by=0.95:1 trail_scale=0.02 fresh_near=100 lunge_bite=5 spring_auto=3.5
+now 6 8 300
+d 6 8 300 step=0.05 step_by=0.95:1 trail_scale=0.02 fresh_near=100 lunge_bite=5 spring_auto=2.5
+d35 6 8 300 step=0.05 step_by=0.95:1 trail_scale=0.02 fresh_near=100 lunge_bite=5 spring_auto=3.5
