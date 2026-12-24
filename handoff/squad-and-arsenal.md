@@ -44,7 +44,7 @@ Direction's difficulty ledger (his card 3, 12-10).
    1-3 (run3.fair seeds 1-8): 13 planets won before, 14 after. Landed
    12-11 (#1274). `scav1` on the 1070 (Hard 5-6, seeds 1-6, 600 s): no
    signal, better 3 worse 5 tied 2 (p 1), both arms 0 won; kept on as a
-   person's safety net. The first full soft-lock sweep (before #1274)
+   person's safety net. **12-24 check** (soft-lock sweep trap column, runs 50609012804 main 12-20 all steps seeds 1-2, 51026819209 steps 7-11 seeds 1-4): no Hard game sat in the trap for more than 50 s; the bot's Hard losses are quick wipes with soldiers dying, not a bank stuck under 400. Two Fair games did: step 3 seed 2 (210 s from 170 s, still won) and step 10 seed 4 (120 s from 290 s, lost). Closed for Hard; reopen if a person's play log shows the trap. The first full soft-lock sweep (before #1274)
    found traps on 1 Fair and 8 Fair/Hard; re-run on main with
    scavenging: softlock-sweep run 48702518297.
 3. ~~The Trunk's counter~~ (done 12-15, #1378).
