@@ -20,65 +20,26 @@ name: Arms
 on:
   pull_request:
     paths: ["scripts/arms-queue.txt", ".github/workflows/arms.yml"]
-  # By hand (12-22, Squad's formation batch: 64 games of 360 s, about
-  # 33 min each on the software GPU, never fit 8 shards of 60 min):
-  # `commit` (the full SHA) plays another commit's queue and code, `shards` spreads the
-  # lines wider (one game a shard at 64) and `budget` gives each shard
-  # more minutes, up to GitHub's 355-minute job ceiling.
-  #   gh api -X POST repos/sgladstein/Slime-Mold/actions/workflows/arms.yml/dispatches \
-  #     -f ref=main -f 'inputs[commit]=FULL_SHA' -f 'inputs[shards]=64' -f 'inputs[budget]=300'
   workflow_dispatch:
-    inputs:
-      commit:
-        description: Play this commit's queue and code; empty for the ref
-        type: string
-        default: ""
-      shards:
-        description: How many shards (1-64)
-        type: string
-        default: "8"
-      budget:
-        description: Minutes of games a shard (35 on a pull request)
-        type: string
-        default: "35"
 
 concurrency:
-  group: arms-${{ github.ref }}-${{ inputs.commit }}
+  group: arms-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
-  # The matrix follows `shards` (12-23: a fixed 64 left half of a
-  # 32-shard batch building and playing nothing).
-  shards:
-    runs-on: ubuntu-latest
-    outputs:
-      list: ${{ steps.n.outputs.list }}
-    steps:
-      - id: n
-        env:
-          N: ${{ inputs.shards || '8' }}
-        run: |
-          n=$(( N < 1 ? 1 : (N > 64 ? 64 : N) ))
-          echo "list=[$(seq -s, 0 $((n - 1)))]" >> "$GITHUB_OUTPUT"
   play:
     name: shard ${{ matrix.shard }}
-    needs: shards
     runs-on: ubuntu-latest
-    timeout-minutes: ${{ fromJSON(inputs.budget || '35') > 35 && 355 || 60 }}
+    timeout-minutes: 300
     strategy:
       fail-fast: false
-      # 4 (12-23): leaves runners for CI beside two sweeps of 6; the
-      # account runs 20 jobs at once.
-      max-parallel: 4
       matrix:
-        shard: ${{ fromJSON(needs.shards.outputs.list) }}
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: ${{ inputs.commit || github.sha }}
       - uses: dtolnay/rust-toolchain@1.98
       - uses: Swatinem/rust-cache@v2
         with:
@@ -89,12 +50,14 @@ jobs:
         env:
           WGPU_BACKEND: vulkan
           SHARD: ${{ matrix.shard }}
-          SHARDS: ${{ inputs.shards || '8' }}
-          BUDGET: ${{ inputs.budget || '35' }}
+          BUDGET: "40"
         run: |
-          PLAN=$(grep -v '^#' scripts/run-bot-plan.txt | grep -m1 .)
+          # LAB (12-11, the Swarmer's front; 12-15 the Sporer's, 16 shards): the plan without the opening
+          # look-ahead of steps 5-6 (#1316), which costs minutes a game
+          # second on these runners; every arm plays the same plan.
+          PLAN=$(grep -v '^#' scripts/run-bot-plan.txt | grep -m1 . | sed -E 's/,?ahead=[^,|]*//g')
           start=$(date +%s)
-          grep -v '^#' scripts/arms-queue.txt | grep . | awk -v s="$SHARD" -v n="$SHARDS" '(NR - 1) % n == s' > games.txt
+          grep -v '^#' scripts/arms-queue.txt | grep . | awk -v s="$SHARD" '(NR - 1) % 16 == s' > games.txt
           while read -r arm depth seed secs extra; do
             if [ $(( $(date +%s) - start )) -ge $(( BUDGET * 60 )) ]; then
               echo "ARMS skipped $arm $depth $seed: the shard's $BUDGET minutes are spent"
@@ -102,13 +65,14 @@ jobs:
             fi
             t0=$(date +%s)
             # `dials=A=1,B=2` among the game arguments (11-28) adds those
-            # (sed's `#`: a dial like `want=a/b` holds the usual `/`)
             # strategy dials to every planet's part of the plan.
             plan="$PLAN"
             args=""
+            labenv=""
             for w in $extra; do
               case "$w" in
-                dials=*) d="${w#dials=}"; plan="$(echo "$plan" | sed "s#|#,$d|#g"),$d" ;;
+                LAB_*=*) labenv="$labenv $w" ;;
+                dials=*) d="${w#dials=}"; plan="$(echo "$plan" | sed "s/|/,$d|/g"),$d" ;;
                 *) args="$args $w" ;;
               esac
             done
@@ -120,10 +84,16 @@ jobs:
               run*) game="league=run:$seed:${depth#run}:$secs" ;;
               *) game="league=$depth:$seed:$secs" ;;
             esac
-            ./target/release/larder-world "$game" "plan=$plan" $extra > out.txt 2>> trace.txt < /dev/null \
+            env $labenv LARDER_PLAYLOG="plogs/$arm-$depth-$seed" ./target/release/larder-world "$game" "plan=$plan" $extra > out.txt 2>> trace.txt < /dev/null \
               || echo "ARMS failed $arm $depth $seed"
             wall=$(( $(date +%s) - t0 ))
             grep '^league ' out.txt | sed "s/^/ARMS arm=$arm wall=$wall /" | tee -a rows.txt || true
+            # LAB (12-11): the play log's attack and
+            # cover lines into the job log (artifacts can't be fetched from
+            # the cloud sessions).
+            for f in plogs/$arm-$depth-$seed/*.txt; do
+              [ -f "$f" ] && grep -E '^(front|beaten|raid|end|fell|touch|cover|lost|stand|boss|strike|wave|march) ' "$f" | sed "s/^/PLOG arm=$arm depth=$depth seed=$seed /"
+            done || true
           done < games.txt
       - uses: actions/upload-artifact@v4
         if: always()

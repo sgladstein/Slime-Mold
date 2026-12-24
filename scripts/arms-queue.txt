@@ -5,42 +5,7 @@
 # or a whole run from planet 1 to N when DEPTH is `runN`. Line i goes to
 # shard i mod 8.
 #
-# 2026-12-15, Squad and arsenal, the Trunk's counter ("Burn the amber
-# first"): planet 3, seeds 1-8, 420 s, 900 points. plain buys no Torch;
-# torch buys one with today's fire (the amber, set slime, already burns as
-# dry slime, fed slime is fireproof); amberN the same with the fuse on
-# (`wick=N`), which on the Trunk runs only through amber and cut-off slime.
-# Deciding measure: soldiers lost (peak_alive - alive), won, the planet's
-# time, paired by seed against torch.
-plain 3 1 420 dials=points=900,want=split/rate,shop=hp wick=0
-torch 3 1 420 dials=points=900,want=split/rate/torch,shop=hp wick=0
-amber10 3 1 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.1
-amber50 3 1 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.5
-plain 3 2 420 dials=points=900,want=split/rate,shop=hp wick=0
-torch 3 2 420 dials=points=900,want=split/rate/torch,shop=hp wick=0
-amber10 3 2 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.1
-amber50 3 2 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.5
-plain 3 3 420 dials=points=900,want=split/rate,shop=hp wick=0
-torch 3 3 420 dials=points=900,want=split/rate/torch,shop=hp wick=0
-amber10 3 3 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.1
-amber50 3 3 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.5
-plain 3 4 420 dials=points=900,want=split/rate,shop=hp wick=0
-torch 3 4 420 dials=points=900,want=split/rate/torch,shop=hp wick=0
-amber10 3 4 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.1
-amber50 3 4 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.5
-plain 3 5 420 dials=points=900,want=split/rate,shop=hp wick=0
-torch 3 5 420 dials=points=900,want=split/rate/torch,shop=hp wick=0
-amber10 3 5 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.1
-amber50 3 5 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.5
-plain 3 6 420 dials=points=900,want=split/rate,shop=hp wick=0
-torch 3 6 420 dials=points=900,want=split/rate/torch,shop=hp wick=0
-amber10 3 6 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.1
-amber50 3 6 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.5
-plain 3 7 420 dials=points=900,want=split/rate,shop=hp wick=0
-torch 3 7 420 dials=points=900,want=split/rate/torch,shop=hp wick=0
-amber10 3 7 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.1
-amber50 3 7 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.5
-plain 3 8 420 dials=points=900,want=split/rate,shop=hp wick=0
-torch 3 8 420 dials=points=900,want=split/rate/torch,shop=hp wick=0
-amber10 3 8 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.1
-amber50 3 8 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.5
+# LAB 12-24 (Slime fights): what kills the squad on step 12 Fair after the first mini-boss moved to 60 s (#1434). Main, seeds that lost on whole planets, long games.
+now 12 2 1100
+now 12 4 1100
+now 12 7 1100
