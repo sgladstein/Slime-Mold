@@ -22,11 +22,11 @@ on:
     paths: ["scripts/arms-queue.txt", ".github/workflows/arms.yml"]
   # By hand (12-22, Squad's formation batch: 64 games of 360 s, about
   # 33 min each on the software GPU, never fit 8 shards of 60 min):
-  # `commit` plays another commit's queue and code, `shards` spreads the
+  # `commit` (the full SHA) plays another commit's queue and code, `shards` spreads the
   # lines wider (one game a shard at 64) and `budget` gives each shard
   # more minutes, up to GitHub's 355-minute job ceiling.
   #   gh api -X POST repos/sgladstein/Slime-Mold/actions/workflows/arms.yml/dispatches \
-  #     -f ref=main -f 'inputs[commit]=SHA' -f 'inputs[shards]=64' -f 'inputs[budget]=300'
+  #     -f ref=main -f 'inputs[commit]=FULL_SHA' -f 'inputs[shards]=64' -f 'inputs[budget]=300'
   workflow_dispatch:
     inputs:
       commit:
@@ -50,15 +50,31 @@ permissions:
   contents: read
 
 jobs:
+  # The matrix follows `shards` (12-23: a fixed 64 left half of a
+  # 32-shard batch building and playing nothing).
+  shards:
+    runs-on: ubuntu-latest
+    outputs:
+      list: ${{ steps.n.outputs.list }}
+    steps:
+      - id: n
+        env:
+          N: ${{ inputs.shards || '8' }}
+        run: |
+          n=$(( N < 1 ? 1 : (N > 64 ? 64 : N) ))
+          echo "list=[$(seq -s, 0 $((n - 1)))]" >> "$GITHUB_OUTPUT"
   play:
     name: shard ${{ matrix.shard }}
+    needs: shards
     runs-on: ubuntu-latest
     timeout-minutes: ${{ fromJSON(inputs.budget || '35') > 35 && 355 || 60 }}
     strategy:
       fail-fast: false
-      max-parallel: 20
+      # 4 (12-23): leaves runners for CI beside two sweeps of 6; the
+      # account runs 20 jobs at once.
+      max-parallel: 4
       matrix:
-        shard: ${{ fromJSON(inputs.shards || '8') > 8 && fromJSON('[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63]') || fromJSON('[0,1,2,3,4,5,6,7]') }}
+        shard: ${{ fromJSON(needs.shards.outputs.list) }}
     steps:
       - uses: actions/checkout@v4
         with:

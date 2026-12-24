@@ -1854,7 +1854,11 @@ fn flowers_at(x: f32, y: f32, grass: f32, open: f32, young: f32) -> vec4<f32> {
             // A clump is three heads of its own sizes round its centre, not
             // one round dot (even discs on dark ground read as fireflies).
             var k = 0.0;
-            for (var m = 0; m < 3; m++) {
+            // Below zoom 7 a clump's three heads lie within a pixel of each
+            // other: one, its first (12-23, the 1070 at 4K, planet 8, zoom
+            // 6: the wildflowers cost base 0.30 ms, Engine's g7).
+            let heads = select(1, 3, P.zoom >= 7.0);
+            for (var m = 0; m < heads; m++) {
                 let hm = hash2(cc + f32(m) * 2.9 + 0.4);
                 let an = hm * 6.283 + f32(m) * 2.1;
                 let off = vec2<f32>(cos(an), sin(an)) * rr * 0.55 * f32(min(m, 1) + m) * 0.5;
@@ -4519,7 +4523,7 @@ fn prep(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(local_invocation
     if (group_off) {
         if (gid.x >= P.rw || gid.y >= P.rh) { return; }
         if (gid.x % P.fine == 0u && gid.y % P.fine == 0u) {
-            tcell[(gid.y / P.fine) * (P.rw / P.fine) + gid.x / P.fine] = ter_prep(P.ox + i32(gid.x / P.fine), P.oy + i32(gid.y / P.fine));
+            ter_prep_put(gid);
         }
         return;
     }
@@ -4823,7 +4827,7 @@ fn prep(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(local_invocation
     // The hard terrain a whole cell (`tcell`), from the fine cell at the
     // cell's corner.
     if (gid.x % P.fine == 0u && gid.y % P.fine == 0u) {
-        tcell[(gid.y / P.fine) * (P.rw / P.fine) + gid.x / P.fine] = ter_prep(P.ox + i32(gid.x / P.fine), P.oy + i32(gid.y / P.fine));
+        ter_prep_put(gid);
     }
     // The colour's thickness counts the walkers on their own too (owner,
     // 11-14: lone walkers read dim): an explorer lays little trail, so by
@@ -7017,6 +7021,23 @@ fn ter_prep(ix: i32, iy: i32) -> u32 {
     return (own & 0xffffff00u) | ((occ * 255u + 8u) / 16u);
 }
 
+// `prep`'s whole cell at the fine cell `gid`'s corner: its `tcell`
+// word, and in `tcell`'s second plane (from `P.rw * P.rh`) its height
+// for the rock's crest light, rock's rise over the land plus the land
+// (`crest_h`). Before 12-23 `terrain_top` worked that out at five
+// points a pixel from the fields, 40 reads and unpacks: 0.49 ms of
+// `base` on the 1070 at 4K (Engine's g6, planet 8, zoom 6).
+fn ter_prep_put(gid: vec3<u32>) {
+    let ix = P.ox + i32(gid.x / P.fine);
+    let iy = P.oy + i32(gid.y / P.fine);
+    let i = (gid.y / P.fine) * (P.rw / P.fine) + gid.x / P.fine;
+    let w = ter_prep(ix, iy);
+    tcell[i] = w;
+    let k = (w >> 16u) & 15u;
+    let rise = select(0.0, byte(w, 1u) * TER_TALL, k == ROCK && ((w >> 20u) & 15u) != 15u && byte(w, 0u) > 0.0);
+    tcell[P.rw * P.rh + i] = bitcast<u32>(rise + land_c(ix, iy));
+}
+
 // A whole cell's place in `tcell` (clamped to `prep`'s rectangle).
 fn tidx(ix: i32, iy: i32) -> u32 {
     let w = i32(P.rw / P.fine);
@@ -7222,20 +7243,17 @@ fn boulders(q: vec2<f32>) -> f32 {
     let n = vnoise(q) * 0.7 + vnoise(q * 2.1 + 17.0) * 0.3;
     return sqrt(max(n - 0.25, 0.0));
 }
-// The mountains look (2026-12-12): rock's own rise, bilinear over the terrain
-// cells, for curvature (crests lit, gullies in shade).
-fn rock_rise_c(ix: i32, iy: i32) -> f32 {
-    let p = tcell[tidx(ix, iy)];
-    let k = (p >> 16u) & 15u;
-    if (k != ROCK || ((p >> 20u) & 15u) == 15u || byte(p, 0u) <= 0.0) { return 0.0; }
-    return byte(p, 1u) * TER_TALL;
-}
-fn rock_rise(x: f32, y: f32) -> f32 {
+// The mountains look (2026-12-12): rock's own rise over the land, for
+// curvature (crests lit, gullies in shade).
+// Rock's rise plus the land, bilinear over `prep`'s cells (`ter_prep_put`),
+// for the crest light: one read a corner. (Until 12-23 `rock_rise` +
+// `land_at`, the rise eased between cells; linear reads the same.)
+fn crest_hc(ix: i32, iy: i32) -> f32 { return bitcast<f32>(tcell[P.rw * P.rh + tidx(ix, iy)]); }
+fn crest_h(x: f32, y: f32) -> f32 {
     let fx = x - 0.5; let fy = y - 0.5;
     let ix = i32(floor(fx)); let iy = i32(floor(fy));
     let tx = fx - floor(fx); let ty = fy - floor(fy);
-    let sx = tx * tx * (3.0 - 2.0 * tx); let sy = ty * ty * (3.0 - 2.0 * ty);
-    return mix(mix(rock_rise_c(ix, iy), rock_rise_c(ix + 1, iy), sx), mix(rock_rise_c(ix, iy + 1), rock_rise_c(ix + 1, iy + 1), sx), sy);
+    return mix(mix(crest_hc(ix, iy), crest_hc(ix + 1, iy), tx), mix(crest_hc(ix, iy + 1), crest_hc(ix + 1, iy + 1), tx), ty);
 }
 fn ridged(p: vec2<f32>) -> f32 {
     let n = face_noise(p);
@@ -7395,8 +7413,8 @@ fn terrain_top(ta: TerAt) -> vec3<f32> {
     if (t.wall < 1.0 && t.face < 0.5) {
         let p = ta.p;
         let r = 1.25;
-        let h0 = rock_rise(p.x, p.y) + land_at(p.x, p.y);
-        let hs = rock_rise(p.x + r, p.y) + land_at(p.x + r, p.y) + rock_rise(p.x - r, p.y) + land_at(p.x - r, p.y) + rock_rise(p.x, p.y + r) + land_at(p.x, p.y + r) + rock_rise(p.x, p.y - r) + land_at(p.x, p.y - r);
+        let h0 = crest_h(p.x, p.y);
+        let hs = crest_h(p.x + r, p.y) + crest_h(p.x - r, p.y) + crest_h(p.x, p.y + r) + crest_h(p.x, p.y - r);
         let lap = hs * 0.25 - h0;
         crest = smoothstep(0.15, 1.1, -lap) * (1.0 - t.wall);
         gully = smoothstep(0.1, 1.0, lap) * (1.0 - t.wall);
@@ -7915,9 +7933,18 @@ fn scree_over(a: vec3<f32>, x: f32, y: f32, sc: f32) -> vec3<f32> {
     var sh = 0.0;
     let cs = 0.85;
     let g0 = floor(p / cs);
-    for (var j = -1; j <= 1; j++) {
-        for (var i = -1; i <= 1; i++) {
-            let g = g0 + vec2<f32>(f32(i), f32(j));
+    // A stone's centre sits 0.15-0.85 into its grid cell and its radius
+    // is at most 0.42 of one, so it reaches at most 0.27 into the next:
+    // only the 2 x 2 cells on the pixel's nearer side can hold it (the
+    // 3 x 3 scan before 12-23 drew the same; the scree cost `base` 0.31
+    // ms on the 1070, Engine's g6). Under zoom 3 the stones are not
+    // drawn, so not looked for.
+    let f = p / cs - g0;
+    let o = select(vec2<f32>(0.0), vec2<f32>(-1.0), f < vec2<f32>(0.5));
+    let n_st = select(0, 2, P.look_zoom > 3.0);
+    for (var j = 0; j < n_st; j++) {
+        for (var i = 0; i < 2; i++) {
+            let g = g0 + o + vec2<f32>(f32(i), f32(j));
             if (hash2(g + 11.3) > deb * 1.15) { continue; }
             let ctr = (g + 0.15 + 0.7 * vec2<f32>(hash2(g + 3.1), hash2(g + 7.7))) * cs;
             let rad = cs * mix(0.16, 0.42, hash2(g + 5.9)) * (0.55 + 0.45 * deb);

@@ -145,8 +145,11 @@ slime pools.
    #1362 mountains +1.6 ms (chutes 0.78, of which fine half 0.38; crest
    light 0.49; scree 0.31; ragged edge 0.09); wood floor + flowers 0.64;
    base's tree cache read 0.15 more; #1365 +0.67. 12-22: fine chutes from
-   zoom 6.5 (`fz`), -0.38 ms at zoom 6. Next: crest light (10 rock_rise +
-   land_at a rock pixel) and the floor's ferns (`crowns` in `wood_floor`).
+   zoom 6.5 (`fz`; g7 measured -0.33 ms). g7: ferns 0.25, flowers 0.30;
+   12-23 one flower head below zoom 7 (#1427), and the crest light reads
+   `tcell`'s second plane (`ter_prep_put`, a height a cell; was 0.49 ms).
+   Scree's stones: 2 x 2 grid cells, not 3 x 3 (same picture). Engine's g8
+   times #1427 + #1428. Next: the floor's ferns (`crowns` in `wood_floor`).
    Scratch branches claude/base-cost-shaders-1216/1217 need deleting by
    hand (the proxy refuses ref deletes).
 2. A minute-long murmur as the muster builds (optional): needs a muster
@@ -162,8 +165,12 @@ slime pools.
    as relief (rim bevel only) and as tone (duller, still flat). 1070 (12-12):
    `prep` +2.0 ms at zoom 3-5 (0.43 -> 2.45); zoom 3 Auto 10.5 -> 12.5 ms,
    zoom 5 Auto 14.1 -> 13.3 (cheaper `base`). Trimmed 12-12: below zoom
-   6 only at World detail 70%+ (`FINE2_PCT`), so Auto takes the 2 ms back. Next for B: other slimes at map scale (Sprawler threads,
-   Trunk) and the crystal under the film (pale mint at every zoom).
+   6 only at World detail 70%+ (`FINE2_PCT`), so Auto takes the 2 ms back. Checked 12-23 at zoom 3 (planet 2 at 0:30, planet 3 at
+   0:08; `/mnt/project-files/look-lane/map-scale-2026-12-23/`): the
+   Sprawler's threads and glow and the Trunk's gold and set red both read,
+   so nothing changed. The crystal under the film reads as designed (11-21,
+   `GEM_THROUGH`): pale cyan under a veil while charged, a grey husk once
+   drained (the Trunk's home crystal at 0:08).
 4. Front tells, done 12-11 (stills in
    `/mnt/project-files/look-lane/front-tell-checks-2026-12-11/`): the
    Drifter's at zoom 6 and the Sprawler's at zoom 12 read. The Trunk's
