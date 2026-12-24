@@ -176,6 +176,14 @@ outcome on both sides, 1 differs (today won). The Sleeper's front (step 9,
 seeds 1-6): 2 differ, both to the raids (p 0.5). All stay. A new front gets
 this check before it lands.
 
+**Step 12's early Sapper** (12-23/24): step 12 Fair lost every seed tried
+on main; a mini-boss formed at 0:26 and bit at 0:46. The first mini-boss
+now comes at 60 s on every planet (`BossRules::for_curve`, was 60 -> 30 s).
+Numbers in the ledger row: 300 s lab fell 88 -> 19, whole planets 4 longer
+1 shorter, steps 1-3 6/9 -> 7/9. Step 12 Fair still loses about half its
+seeds at 10-30 min: the next lever is what kills the squad there (the
+Dozer's raids, later mini-bosses), not the opening.
+
 Steps 7-12 get soft-lock and landing fixes only until their fronts land.
 
 Lessons from 12-11 to 12-15:
