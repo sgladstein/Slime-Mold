@@ -84,7 +84,7 @@ impl Default for FormRules {
     /// even (4 better, 5 worse, 7 tied). It stays the Experiments choice
     /// "line of fire too" (`formation_fight`).
     fn default() -> FormRules {
-        FormRules { block: 0.0, block_near: 3.0, block_w: 0.7, lob: 0.0, clear: 1.0, guard: 0.1, guard_r: 3.5, guard_least: 0.4, guard_pivot: 4.0, guard_most: 1.3 }
+        FormRules { block: 1.0, block_near: 3.0, block_w: 0.7, lob: 1.0, clear: 1.33, guard: 0.1, guard_r: 3.5, guard_least: 0.4, guard_pivot: 4.0, guard_most: 1.3 }
     }
 }
 
