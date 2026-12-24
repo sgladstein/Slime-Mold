@@ -77,14 +77,14 @@ this thread's judgement.
 | Seek | 2 | Sprawler | M | near misses on thin slime become hits | shots fly on past the aim and strike slime beyond the front |
 | Blind | 2 | Sprawler | J | a fast mesh walks straight into walls, water, fire | walkers leave the vein in straight lines |
 | Provoke | 2 | Drifter; any slime sitting on a crystal | M | it fakes the cut: the part it hits believes it is cut off and comes out onto the guns (planet 1: the crystal clear in 13 s, kills 387 against 319); adds nothing to slime already charging | the slime goes grey, lets go of the crystal and runs at the squad |
-| Still | 2 | Swarmer; any raid | M | a raid it hits loses the charge: the squad better off in 4 of 6 paired windows, at about a third fewer kills | the raiders drift past instead of biting |
+| Still | 2 | Swarmer; any raid | M | a raid it hits loses the charge: the squad better off in 4 of 6 paired windows, at about a third fewer kills; against the Swarmer's front (12-23 arms) even with no counter (3 better, 5 worse) | the raiders drift past instead of biting |
 | Pierce | 1 | Trunk | J | runs on along a long cord | the bullet carries on past its first hit |
 | Trigger, Expire | 2 | Trunk | J | carry a payload past the cords to a body | a second payload goes off past the first |
 | Smother | 2 | Trunk; Sporer | J | both are starved; it wipes the way to food and calms the slime on its line | the slime loses its line to a crystal; a rose calm where its shots hit |
-| Gas | 2 | Swarmer | J | the charge sleeps before it bites | a grey, still patch |
+| Gas | 2 | Swarmer | J | the charge sleeps before it bites; against the Swarmer's front (12-23 arms, the run bot, steps 5-6) worse than no counter in 7 of 8 pairs, 6 maps lost, the slime about twice as big | a grey, still patch |
 | Mist | 4 | Swarmer | J | a sleep line across the charge | a thin grey line along the flight |
 | Thick | 2 | Swarmer | J | waits for the crowd a swarm brings | the hit waits until slime crowds it; on the plain bullet, the hit pops again when slime crowds it |
-| Spin | 2 | Swarmer | J | rings stop a charge | the vein beads into knots |
+| Spin | 2 | Swarmer | J | rings stop a charge; against the Swarmer's front (12-23 arms) even with no counter (3 better, 4 worse) | the vein beads into knots |
 | Heave | 2 | Swarmer | M | herded into turrets it dies faster (the swarm's counter is a kill zone); with no turret near it pushes the swarm back | the slime shoved as a block, toward a turret if one is near |
 | Shatter | 2 | Swarmer, after gas | J | the gassed charge dies at once | the grey patch is gone and the hole stays |
 | Bomb | 4 | Swarmer | J | throws a rushing swarm back off the squad | the slime flung out in a ring |
