@@ -53,6 +53,10 @@ pub struct FormRules {
     /// the 12-15 rule did, and the run bot's blobs lost games with it
     /// (#1419); at 1 friends never cost a shot.
     pub lob: f32,
+    /// A soldier with a clear line to its mark (no friend in the way, not
+    /// re-aimed) fires this many times as often (12-24): line of fire as a
+    /// reward for a line rather than a cost to a blob. At 1 nothing.
+    pub clear: f32,
     /// Each neighbour within `guard_r` cuts a bite by this share.
     pub guard: f32,
     pub guard_r: f32,
@@ -80,7 +84,7 @@ impl Default for FormRules {
     /// even (4 better, 5 worse, 7 tied). It stays the Experiments choice
     /// "line of fire too" (`formation_fight`).
     fn default() -> FormRules {
-        FormRules { block: 0.0, block_near: 3.0, block_w: 0.7, lob: 0.0, guard: 0.1, guard_r: 3.5, guard_least: 0.4, guard_pivot: 4.0, guard_most: 1.3 }
+        FormRules { block: 0.0, block_near: 3.0, block_w: 0.7, lob: 0.0, clear: 1.0, guard: 0.1, guard_r: 3.5, guard_least: 0.4, guard_pivot: 4.0, guard_most: 1.3 }
     }
 }
 
@@ -92,6 +96,7 @@ impl FormRules {
             "block_near" => &mut self.block_near,
             "block_w" => &mut self.block_w,
             "lob" => &mut self.lob,
+            "clear" => &mut self.clear,
             "guard" => &mut self.guard,
             "guard_r" => &mut self.guard_r,
             "guard_least" => &mut self.guard_least,
