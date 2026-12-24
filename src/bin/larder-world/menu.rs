@@ -410,17 +410,17 @@ pub(super) fn beat_it(tier: Tier) -> Option<&'static str> {
         Tier::Drifter => Some("Guard each pump with a turret"),
         Tier::Dozer => Some("Bomb bullets throw its charge back"),
         Tier::Sporer => Some("Germ bullets rot it from within"),
-        Tier::Sleeper => Some("Flare it awake, then Germ it"),
-        // The Swarmer's Bomb cost the bot against its front (12-16,
-        // `run::bring_shell`): no line till a counter beats it.
-        Tier::Sprawler | Tier::Trunk | Tier::Swarmer | Tier::Grudge => None,
+        // The Swarmer's Bomb (12-16) and the Sleeper's Flare (12-24) cost
+        // the bot against their fronts (`run::bring_shell`): no line till
+        // a counter beats them.
+        Tier::Sprawler | Tier::Trunk | Tier::Swarmer | Tier::Sleeper | Tier::Grudge => None,
     }
 }
 
 /// **The offers that beat a slime** (the store review, 12-16, mock-up 2:
 /// cards and turrets that answer the planet's Beat it line carry a mark):
 /// the bullet the line names (`run::bring_shell`, the one the shop puts
-/// first), the Sleeper's Germ too ("Flare it awake, then Germ it"), and a
+/// first; the Sleeper's Germ beside its Flare until 12-24), and a
 /// turret before the Drifter ("Guard each pump with a turret"). Not the
 /// Sprawler's Tinder (`run::bring`): alone it lays brush and kills
 /// nothing until a fire runs along it, and the pinned line names the
@@ -435,7 +435,7 @@ pub(super) fn counters(tier: Tier, face: Face, pick: Pick) -> bool {
                 rounds::Card::Ammo(a) => Some(a.shell),
                 c => Shell::of(c),
             };
-            shell.is_some_and(|x| run::bring_shell(tier) == Some(x) || (tier == Tier::Sleeper && x == Shell::Germ))
+            shell.is_some_and(|x| run::bring_shell(tier) == Some(x))
         }
         _ => false,
     }
