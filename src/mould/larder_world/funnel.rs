@@ -35,7 +35,19 @@ pub struct Column {
     pub trail: Vec<(f32, f32)>,
     /// Each rank's place while funnelling, dish cells from the anchor.
     pub places: Vec<(f32, f32)>,
+    /// Seconds the ground ahead has been narrow (before a column starts)
+    /// or the column has stood (once it has): `COLUMN_START`, `COLUMN_HOLD`.
+    #[serde(default)]
+    pub for_s: f32,
 }
+
+/// Seconds narrow ground must be seen before a column starts, and the
+/// least a column then lasts (12-24, the 12-11 pathfinding review's
+/// "columns flicker": steered along rock on planet 1, 11 column spells in
+/// three short slides, most one step long, each moving the anchor to the
+/// squad's front and re-matching its places, a knot of crossing tracks).
+const COLUMN_START: f32 = 0.2;
+const COLUMN_HOLD: f32 = 1.0;
 
 /// Dish cells between trail points.
 const TRAIL_STEP: f32 = 0.5;
@@ -233,12 +245,18 @@ impl<W: World> Game<W> {
         };
         let tight = n > 1 && (self.narrow(a, dir, need) || self.narrow(ahead, dir, need));
         let was = self.columns[q].on;
-        let a = if tight && !was {
+        let dt = self.rules.frame_ticks as f32 / self.rules.tps as f32;
+        // Off: time narrow ground has been seen. On: time it has stood.
+        let for_s = &mut self.columns[q].for_s;
+        *for_s = if was || tight { *for_s + dt } else { 0.0 };
+        let (seen, stood) = (*for_s >= COLUMN_START, *for_s >= COLUMN_HOLD);
+        let a = if tight && !was && seen {
+            self.columns[q].for_s = 0.0;
             // Starting: the anchor goes to the squad's front, so nobody
             // walks back to a place behind it.
             self.columns[q].on = true;
             front
-        } else if !tight && was {
+        } else if !tight && was && stood {
             // Done once every member has a straight walk to the anchor,
             // and (`Rules::steer`) is within the formation's width of it:
             // out of a straight door every member saw the anchor as soon as
@@ -249,6 +267,7 @@ impl<W: World> Game<W> {
             let near = |k: usize| !self.rules.steer || (self.soldiers[k].x - a.0).hypot(self.soldiers[k].y - a.1) <= need;
             if m.iter().all(|&k| near(k) && self.walk_line((self.soldiers[k].x, self.soldiers[k].y), a)) {
                 self.columns[q].on = false;
+                self.columns[q].for_s = 0.0;
             }
             a
         } else {
@@ -311,6 +330,7 @@ impl<W: World> Game<W> {
     pub(super) fn funnel_stop(&mut self, q: usize) {
         let c = &mut self.columns[q];
         c.on = false;
+        c.for_s = 0.0;
         c.trail.clear();
         c.places.clear();
     }
