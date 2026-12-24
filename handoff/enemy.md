@@ -22,8 +22,9 @@ and never resolves itself. It pulls work from the top of this list:
    near the squad and for attackers (engine.wgsl's `sense`); more food
    (`spring_auto`) because a slower slime carries less food and bites
    softer. The Trunk (steps 3 and 4) keeps today's pace: the slow front
-   starves its springs (0.16-0.51x lost on step 3). The Swarmer (step 5 on)
-   and later slimes were not tried: league depth N plays the tier nearest
+   starves its springs (0.16-0.51x lost on step 3). The Swarmer (steps 5-6)
+   has the Drifter's keys with food 3.5 since 12-24 (lab #1437, ledger
+   row); later slimes (step 7 on) were not tried: league depth N plays the tier nearest
    the run's curve at step N (`curve_depth`), so depth 4 is the Trunk, not
    `LADDER[3]`. Lab #1313 closed; report `Reports/slime-spread-2026-12-11/`.
    The near-squad test loops over the units per walker: Engine times it on
