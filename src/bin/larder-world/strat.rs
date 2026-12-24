@@ -109,7 +109,8 @@ pub(super) struct Plan {
     /// **The slime's counter shell** (11-29, the thread "Make the game bot
     /// smarter"): the league's shop buys the bullet the coming planet's
     /// slime is weak to (`run::bring_shell`: a Germ for the Sporer, a Bomb
-    /// for the Swarmer and the Dozer, a Flare for the Sleeper, a Torch for
+    /// for the Dozer (the Swarmer's till 12-16, the Sleeper's Flare till
+    /// 12-24: both cost the bot against their fronts), a Torch for
     /// the Sprawler and the Trunk) before the plan's own cards, and puts it
     /// in the gun's first slot. The run bot's old shop did
     /// (`runbot::shop`), the plans' did not: on the curve (a4b06d73,

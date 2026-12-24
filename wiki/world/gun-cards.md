@@ -77,14 +77,14 @@ this thread's judgement.
 | Seek | 2 | Sprawler | M | near misses on thin slime become hits | shots fly on past the aim and strike slime beyond the front |
 | Blind | 2 | Sprawler | J | a fast mesh walks straight into walls, water, fire | walkers leave the vein in straight lines |
 | Provoke | 2 | Drifter; any slime sitting on a crystal | M | it fakes the cut: the part it hits believes it is cut off and comes out onto the guns (planet 1: the crystal clear in 13 s, kills 387 against 319); adds nothing to slime already charging | the slime goes grey, lets go of the crystal and runs at the squad |
-| Still | 2 | Swarmer; any raid | M | a raid it hits loses the charge: the squad better off in 4 of 6 paired windows, at about a third fewer kills | the raiders drift past instead of biting |
+| Still | 2 | Swarmer; any raid | M | a raid it hits loses the charge: the squad better off in 4 of 6 paired windows, at about a third fewer kills; against the Swarmer's front (12-23 arms) even with no counter (3 better, 5 worse) | the raiders drift past instead of biting |
 | Pierce | 1 | Trunk | J | runs on along a long cord | the bullet carries on past its first hit |
 | Trigger, Expire | 2 | Trunk | J | carry a payload past the cords to a body | a second payload goes off past the first |
 | Smother | 2 | Trunk; Sporer | J | both are starved; it wipes the way to food and calms the slime on its line | the slime loses its line to a crystal; a rose calm where its shots hit |
-| Gas | 2 | Swarmer | J | the charge sleeps before it bites | a grey, still patch |
+| Gas | 2 | Swarmer | J | the charge sleeps before it bites; against the Swarmer's front (12-23 arms, the run bot, steps 5-6) worse than no counter in 7 of 8 pairs, 6 maps lost, the slime about twice as big | a grey, still patch |
 | Mist | 4 | Swarmer | J | a sleep line across the charge | a thin grey line along the flight |
 | Thick | 2 | Swarmer | J | waits for the crowd a swarm brings | the hit waits until slime crowds it; on the plain bullet, the hit pops again when slime crowds it |
-| Spin | 2 | Swarmer | J | rings stop a charge | the vein beads into knots |
+| Spin | 2 | Swarmer | J | rings stop a charge; against the Swarmer's front (12-23 arms) even with no counter (3 better, 4 worse) | the vein beads into knots |
 | Heave | 2 | Swarmer | M | herded into turrets it dies faster (the swarm's counter is a kill zone); with no turret near it pushes the swarm back | the slime shoved as a block, toward a turret if one is near |
 | Shatter | 2 | Swarmer, after gas | J | the gassed charge dies at once | the grey patch is gone and the hole stays |
 | Bomb | 4 | Swarmer | J | throws a rushing swarm back off the squad | the slime flung out in a ring |
@@ -93,7 +93,7 @@ this thread's judgement.
 | Bait | 1 | Sporer | J | draws it off its crystals without a hit (its counter: starve it, don't hit it) | a scent line the slime follows |
 | Torch | 2 | Sporer (its jungle), by the ground; measured on the meadow | M | its fire kills thin slime in plants: on planets 1-3 more kills than plain in 9 of 9 windows, on the meadow 350 against 230 (216 by fire), on the barrens and fen barely more; the jungle (planet 5) not measured | the plants round the hit catch fire; thin slime in the flames burns, a damp body stops it |
 | Tinder | 2 | Sprawler (its barrens), with a torch | M | a fire runs along its brush where plants are thin: with the torch, more kills than the torch alone in 9 of 9 windows, on the barrens 159 against 123; nothing added to a scorch trail. Alone, a few hits spark their own brush (`tinder_spark`, 11-22) | a strip of dry brush along each flight, kept 6 cells clear of the squad; a fire runs along it |
-| Flare | 4 | Swarmer, Sleeper | M | a decoy: they walk to its alarm (clips); it wakes the Sleeper for a germ; shape C backs off from it and in play loses kills | a red ember; the slime comes to it or backs away |
+| Flare | 4 | Swarmer, Sleeper | M | a decoy: they walk to its alarm (clips); it wakes the Sleeper for a germ; shape C backs off from it and in play loses kills; against the Sleeper's front (12-24 arms, the run bot, step 9) worse in 6 pairs of 8, so the shop no longer pushes it | a red ember; the slime comes to it or backs away |
 | Quiet | 4 | Sleeper; Swarmer | J | no alarm to wake the crust or draw the swarm; keeps gas asleep for Shatter | nothing: the slime does not stir |
 | Delay | 1 | Grudge | J | goes off when the slime comes back to where it was shot | the hit lodges, then goes off; on the plain bullet, the hit pops again a moment later |
 | Range | 1 | Grudge | J | fire from new spots, out of a scar's reach | longer shots |

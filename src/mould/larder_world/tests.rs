@@ -4556,7 +4556,9 @@ fn mini_boss_chances_rise_with_the_planet() {
     let one = BossRules::for_depth(1);
     assert_eq!((one.every, one.cut), (0.0, 0.0), "none on planet 1");
     let (a, b) = (BossRules::for_depth(2), BossRules::for_depth(8));
-    assert!(a.every > b.every && a.cut < b.cut && a.first > b.first, "{a:?} {b:?}");
+    assert!(a.every > b.every && a.cut < b.cut && a.first >= b.first, "{a:?} {b:?}");
+    // The first one is at 60 s on every planet since 2026-12-23 (it came
+    // at 30 s on planet 8, before the squad's guns were up on step 12).
     assert_eq!((a.every, a.cut), (110.0, 0.02), "planet 2 has the curve's first step (150 s until 11-27)");
     assert!((b.every - 35.0).abs() < 1e-3 && (b.cut - 0.1).abs() < 1e-6, "planet 8 every 35 s (45 until 11-27): {b:?}");
     assert_eq!((a.most, BossRules::for_depth(4).most), (1, 2));

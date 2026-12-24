@@ -1493,9 +1493,13 @@ pub fn gun_only(c: Card) -> bool {
 ///   A blast was wiped too (0:40).
 /// - The Sporer: a Germ (frail 6, no resistance): its slime at 0:40 was
 ///   18,714 against 91,854 with plain shots, three seeds alike.
-/// - The Sleeper: a Flare. The germ does nothing to its sleeping crust
-///   (`tiers.rs`); a flare wakes it and a germ then takes it: 10 soldiers
-///   at 1:00 against wiped at 0:38. The germ comes first, on planet 5.
+/// - Not the Sleeper since its front (12-15): the Flare in the gun's
+///   first slot cost the run bot against it (arms run 51491768840, step 9
+///   Fair, seeds 1-8, 300 s: worse in 6 pairs of 8, lost 5 games against
+///   2, and none lost a game the Flare held open). Before its front (11-24
+///   films) the Flare woke its crust for a germ: 10 soldiers at 1:00
+///   against wiped at 0:38; the 11-28 curve already had it lose the
+///   Sleeper 1 to 4. Its counter is open.
 /// - Not the Grudge: fire burns its scar off, but the scar takes over a
 ///   minute to grow, and no film yet shows the Torch answer it.
 pub fn bring_shell(tier: Tier) -> Option<Shell> {
@@ -1503,7 +1507,6 @@ pub fn bring_shell(tier: Tier) -> Option<Shell> {
         Tier::Sprawler | Tier::Trunk => Some(Shell::Torch),
         Tier::Dozer => Some(Shell::Bomb),
         Tier::Sporer => Some(Shell::Germ),
-        Tier::Sleeper => Some(Shell::Flare),
         _ => None,
     }
 }
@@ -5016,12 +5019,12 @@ mod tests {
         assert!(torch_first < 12 && shatter > 0, "torch first in {torch_first} of 40, shatter in {shatter}");
         // Later planets ask for their counter (11-24), each a shell their
         // shop sells; the Drifter (no shop before it), the Swarmer (its
-        // Bomb cost the bot against its front, 12-16) and the Grudge ask
-        // for none.
+        // Bomb cost the bot against its front, 12-16), the Sleeper (its
+        // Flare too, 12-24) and the Grudge ask for none.
         for (depth, tier) in (1..).zip(LADDER) {
             match bring_shell(tier) {
                 Some(s) => assert!(depth > 1 && shells_at(depth).contains(&s), "{tier:?}: {s:?} not sold at planet {depth}"),
-                None => assert!(matches!(tier, Tier::Drifter | Tier::Swarmer | Tier::Grudge), "{tier:?}"),
+                None => assert!(matches!(tier, Tier::Drifter | Tier::Swarmer | Tier::Sleeper | Tier::Grudge), "{tier:?}"),
             }
         }
     }
