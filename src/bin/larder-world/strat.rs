@@ -430,6 +430,16 @@ pub(super) struct Plan {
     /// moved 30 units in 100 s beside crystals of 20,000-35,000 walkers,
     /// fell back at 2,865 s, and the origin was never touched. 0: off.
     pub stormwalk: u32,
+    /// **Re-pump** (12-25, Engine, from Squad's read of step 8 Fair seed 1
+    /// on GitHub, ed280c0bb): attacking or falling back with no pump left
+    /// and a safe crystal open, the commander wants one pump and buys no
+    /// more soldiers until it stands. There the Sporer ate all four pumps
+    /// at 2:05; the commander stayed in Attack ("attack gaining") or
+    /// FallBack, whose dials keep `pumps` at what stands (0) and `hold` at
+    /// the cap, so each 400 the harvest brought bought a soldier and no
+    /// pump came back (bank 330-366, one site open at 2:10-2:20); 19
+    /// soldiers bled to 1 by 6:29. 0: off.
+    pub repump: u32,
     /// **The look-ahead on this planet** (12-11, the bot thread): the
     /// league's `ahead=SECS[:EVERY[:ALTS[:UNTIL]]]` (`league/saves.rs`) as a
     /// dial of the plan's stage, so the run plan can play it on the steps
@@ -716,6 +726,7 @@ impl Default for Plan {
             stormlow: 0.0,
             stormbig: 0,
             stormwalk: 0,
+            repump: 0,
             ahead: String::new(),
             stormarmy: STORM_ARMY as u32,
             push: 40.0,
@@ -771,7 +782,7 @@ pub(super) const PRESETS: [(&str, &str); 8] = [
 
 impl Plan {
     /// Every dial's key, for the search and the docs.
-    pub const DIALS: [&'static str; 88] = ["pumps", "walk", "up", "guard", "turrets", "walls", "lure", "first", "hold", "go", "cap", "back", "per", "defend", "more", "take", "shop", "cards", "own", "name", "aim", "kite", "split", "group", "want", "mop", "grow", "regroup", "spare", "shelf", "starve", "deep", "points", "fire", "standoff", "mines", "blast", "gun", "arm", "want2", "tcards", "order", "drops", "cool", "broke", "siege", "brace", "storm", "mortars", "sprayers", "hunters", "body", "army", "clock", "push", "wallin", "counter", "think", "explore", "learn", "edge", "front", "bunker", "fallkite", "press", "flee", "bleed", "rebuilt", "lose", "minarmy", "homearmy", "mover", "choke", "jobs", "stance", "spread", "arc", "clump", "shield", "stormfirst", "stormarmy", "dodge", "distil", "sidestep", "stormlow", "stormbig", "ahead", "stormwalk"];
+    pub const DIALS: [&'static str; 89] = ["pumps", "walk", "up", "guard", "turrets", "walls", "lure", "first", "hold", "go", "cap", "back", "per", "defend", "more", "take", "shop", "cards", "own", "name", "aim", "kite", "split", "group", "want", "mop", "grow", "regroup", "spare", "shelf", "starve", "deep", "points", "fire", "standoff", "mines", "blast", "gun", "arm", "want2", "tcards", "order", "drops", "cool", "broke", "siege", "brace", "storm", "mortars", "sprayers", "hunters", "body", "army", "clock", "push", "wallin", "counter", "think", "explore", "learn", "edge", "front", "bunker", "fallkite", "press", "flee", "bleed", "rebuilt", "lose", "minarmy", "homearmy", "mover", "choke", "jobs", "stance", "spread", "arc", "clump", "shield", "stormfirst", "stormarmy", "dodge", "distil", "sidestep", "stormlow", "stormbig", "ahead", "stormwalk", "repump"];
 
     /// `PRESET,key=value,...` (either part may be missing).
     pub fn parse(spec: &str) -> Result<Plan, String> {
@@ -881,6 +892,7 @@ impl Plan {
             "stormlow" => self.stormlow = num(v)?.clamp(0.0, 1.0),
             "stormbig" => self.stormbig = whole(v)?,
             "stormwalk" => self.stormwalk = whole(v)?.min(1),
+            "repump" => self.repump = whole(v)?.min(1),
             "ahead" => {
                 self.ahead = match v.trim() {
                     "" | "0" | "off" => String::new(),
@@ -3263,6 +3275,8 @@ mod tests {
         assert_eq!(Plan::default().stormbig, 0);
         assert_eq!(Plan::parse("bot,stormwalk=1").unwrap().stormwalk, 1);
         assert_eq!(Plan::default().stormwalk, 0);
+        assert_eq!(Plan::parse("bot,repump=1").unwrap().repump, 1);
+        assert_eq!(Plan::default().repump, 0);
         // The look-ahead as a dial: checked as the league's key, a later
         // `ahead=0` takes it off.
         assert_eq!(Plan::parse("bot,ahead=30:30::600").unwrap().ahead, "30:30::600");
