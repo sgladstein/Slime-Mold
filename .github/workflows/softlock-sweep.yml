@@ -124,6 +124,7 @@ jobs:
           # Hard, the home world only Fair) is a skip, not a failure.
           if grep -q "has no .* planet" $name.err; then echo "skip=no-planet" >> $name.out; fi
           tail -3 $name.out
+          echo "== bot tail"; grep -a "^THINK\|^STRAT\|^JOBS\|^DBG" $name.err | tail -900 || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
