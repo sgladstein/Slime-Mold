@@ -1646,6 +1646,11 @@ const ARC_TURN: f32 = 0.87;
 
 /// The tightest spread and the two the rules stand at (`SPREADS`: 1.0,
 /// then "loose" and "wide").
+/// Ranges from the squad's middle within which a buried burrower keeps
+/// the shield's charge from ordinary touches, and within which the shield
+/// goes up for it (the shield in `fight`).
+const BURROW_SAVE: f32 = 3.0;
+const BURROW_RAISE: f32 = 1.0;
 const SPREAD_TIGHT: f32 = 1.0;
 const SPREAD_LOOSE: f32 = 1.9;
 const SPREAD_WIDE: f32 = 2.4;
@@ -2318,13 +2323,26 @@ fn turn(g: &mut Game<GpuWorld>, spec: &str) {
     // cool (`Cmd::Shield` does nothing else). The old shield is never
     // broken by hand; the battery (12-11) is turned off again after
     // `ShieldRules::calm` seconds with no walker touching, to save charge.
+    //
+    // **Saved for the Burrower** (12-25, Direction's step 12 ask): on step
+    // 12 Fair seed 2 (sweep 51760456461) a Sapper came under the slime
+    // from 1.1 ranges to 0.1 over 9 s, its 289 members untouched, and rose
+    // among the squad: 24 soldiers to 11 in one second, 9 to 3 at its next
+    // rise. The shield was bought but spent on ordinary touches. A bubble
+    // shuts out what steps or is thrown in from outside (`shields`), so
+    // while a buried burrower (`Boss::seed`, the view's "buried" move) is
+    // within `BURROW_SAVE` ranges the touches no longer raise it, within
+    // `BURROW_RAISE` it goes up, and it is not let down while one is that
+    // near.
+    let buried = |k: f32| g.bosses.live.iter().any(|b| b.seed > 0 && dist(b.centre, m) < k * range);
+    let (save, rise) = (buried(BURROW_SAVE), buried(BURROW_RAISE));
     if p.shield > 0.0 && !g.squads[q].shield.is_up() {
         let touched: u32 = members.iter().map(|&k| g.soldiers[k].touching).sum();
         let r = g.rules.shield;
-        if touched as f32 >= p.shield && (!r.battery() || g.squads[q].shield.charge >= r.auto_least) {
+        if (rise || touched as f32 >= p.shield && !save) && (!r.battery() || g.squads[q].shield.charge >= r.auto_least) {
             g.apply(Cmd::Shield(q as u8));
         }
-    } else if p.shield > 0.0 && g.rules.shield.battery() && g.squads[q].shield.calm >= g.rules.shield.calm {
+    } else if p.shield > 0.0 && g.rules.shield.battery() && !rise && g.squads[q].shield.calm >= g.rules.shield.calm {
         g.apply(Cmd::Shield(q as u8));
     }
     let fresh_order = |g: &Game<GpuWorld>, o: Order| !members.iter().all(|&k| g.soldiers[k].order == o);
