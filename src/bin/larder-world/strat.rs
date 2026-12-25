@@ -1649,8 +1649,15 @@ const ARC_TURN: f32 = 0.87;
 /// Ranges from the squad's middle within which a buried burrower keeps
 /// the shield's charge from ordinary touches, and within which the shield
 /// goes up for it (the shield in `fight`).
+/// 1.0 first: the bubble held a Sapper off at 0.4 ranges for 4 s
+/// (step 12 Fair seed 2, sweep 51780457011), but its 8 s ran dry before
+/// the Sapper's 15 s down were up, and it rose among the squad anyway.
 const BURROW_SAVE: f32 = 3.0;
-const BURROW_RAISE: f32 = 1.0;
+const BURROW_RAISE: f32 = 0.5;
+/// Ranges from a risen burrower within which the squad walks off it, and
+/// how far from it it walks to (`off_burrower`).
+const BURROW_OFF: f32 = 0.6;
+const BURROW_BACK: f32 = 1.5;
 const SPREAD_TIGHT: f32 = 1.0;
 const SPREAD_LOOSE: f32 = 1.9;
 const SPREAD_WIDE: f32 = 2.4;
@@ -2367,8 +2374,10 @@ fn turn(g: &mut Game<GpuWorld>, spec: &str) {
         }
     };
     // Step aside (`Plan::sidestep`): a mini-boss's pounce or roll tells
-    // where it will go; off its line before it goes.
+    // where it will go; off its line before it goes. And off a risen
+    // burrower sitting on the squad (`off_burrower`).
     let step = if p.sidestep > 0.0 { sidestep_to(g, &sense, p.sidestep, m, range) } else { None };
+    let step = step.or_else(|| off_burrower(g, m, range));
     MEM.with_borrow_mut(|mm| mm.stepping = step.is_some());
     if let Some(to) = step {
         let o = Order::Move(to.0, to.1);
@@ -2902,6 +2911,28 @@ fn sidestep_to(g: &Game<GpuWorld>, sense: &Sense, k: f32, m: (f32, f32), range: 
         (false, true) => Some(b),
         (false, false) => None,
     }
+}
+
+/// **Off a risen burrower** (12-25, Direction's step 12 ask): where the
+/// squad at `m` walks when a Sapper above ground is within
+/// `BURROW_OFF` ranges of its middle: `BURROW_BACK` ranges straight away
+/// from it, if that is open ground. On step 12 Fair seed 3 (sweep
+/// 51780457011) one rose at 0.1 ranges and sat on the squad 12 s, taking
+/// 52 of its 270 members while the squad went from 22 to 1; walked off,
+/// the squad fires at it from outside its bite instead.
+fn off_burrower(g: &Game<GpuWorld>, m: (f32, f32), range: f32) -> Option<(f32, f32)> {
+    use slime_mould::mould::larder_world::BossKind;
+    if g.rules.boss.burrow <= 0.0 {
+        return None;
+    }
+    let b = g.bosses.live.iter().filter(|b| b.kind == BossKind::Sapper && b.seed == 0 && b.members > 0).min_by(|a, b| dist(a.centre, m).total_cmp(&dist(b.centre, m)))?;
+    let d = dist(b.centre, m);
+    if d >= BURROW_OFF * range {
+        return None;
+    }
+    let way = if d > 0.05 * range { ((m.0 - b.centre.0) / d, (m.1 - b.centre.1) / d) } else { (1.0, 0.0) };
+    let to = (b.centre.0 + way.0 * BURROW_BACK * range, b.centre.1 + way.1 * BURROW_BACK * range);
+    g.ground(to.0, to.1).then_some(to)
 }
 
 /// The distance from `p` to the segment `a`-`b`.
