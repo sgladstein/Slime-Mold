@@ -22,8 +22,11 @@ and never resolves itself. It pulls work from the top of this list:
    near the squad and for attackers (engine.wgsl's `sense`); more food
    (`spring_auto`) because a slower slime carries less food and bites
    softer. The Trunk (steps 3 and 4) keeps today's pace: the slow front
-   starves its springs (0.16-0.51x lost on step 3). The Swarmer (step 5 on)
-   and later slimes were not tried: league depth N plays the tier nearest
+   starves its springs (0.16-0.51x lost on step 3). The Swarmer (steps 5-6)
+   has the Drifter's keys with food 3.5 since 12-24 (lab #1437, ledger
+   row), the Sleeper (step 9) the same since 12-25 (lab #1442). The
+   Sporer (steps 7-8) keeps its pace: every slow version cut its toll about
+   5x (dead ends). The Grudge and the Dozer (10-12) are untried: league depth N plays the tier nearest
    the run's curve at step N (`curve_depth`), so depth 4 is the Trunk, not
    `LADDER[3]`. Lab #1313 closed; report `Reports/slime-spread-2026-12-11/`.
    The near-squad test loops over the units per walker: Engine times it on
@@ -55,7 +58,7 @@ and never resolves itself. It pulls work from the top of this list:
    (its share left stays 0.8-0.9): not added; its last stand stays its end.
    Its timed waves are off since 12-16 (`("wave", 0.0)` in `SWARMER_RULES`;
    lab #1387, steps 5-6 x 24 maps: 80 fell against 76, maps lost 2 against 1).
-   Scripted attacks left: the Sporer's and the Dozer's raids, the timed
+   Scripted attacks left: the Dozer's raids, the timed
    waves on steps 3-4 (Trunk) and 7-8, 10-12, and every slime's last stand.
    The Trunk keeps its timed waves (12-16, lab #1390, 300 s a map, today vs
    `wave=0`): step 3 x 16 maps 70 against 63 fell (12 maps the same game:
@@ -141,13 +144,48 @@ and never resolves itself. It pulls work from the top of this list:
 7. The Grudge's and Dozer's fronts. 300 s games on steps 10-12 take 10-20
    min on GitHub (one game a runner, 16 runners), so these labs run on
    GitHub after all; the PC is only for whole planets. **The Grudge
-   (steps 10-11) landed 12-16** (lab #1392, four batches): `front` 60 with
+   (steps 10-11) landed 12-16 and came out 12-23** (whole planets cost the bot:
+   sweeps 51026819209/51026824117 and 51109267617/51109272011, 6 won against
+   13 without it, 7 of 7 differing games to the raids; lesson: a front that
+   passes the 300 s lab needs a whole-planet sweep, steps x pips x seeds,
+   before landing). Lab #1392, four batches: `front` 60 with
    `lunge_haste` 2. At x4 every front was 1.8-2.5x as deadly (98-144 fell
    against 53-68, 3-7 maps lost; smell muster, softer bites, later waves
    all no better); at x2 52 against 73, then 195 against 174 on 16 fresh
-   maps (steps 10-11), waves on 20 of 24 maps. Its timed waves stay. NEXT:
-   the Dozer (step 12, 15-45 min a game: 8 seeds a batch, 2 arms), and the
+   maps (steps 10-11), waves on 20 of 24 maps. Its timed waves stay. The
    same slow charge on the Sporer (steps 7-8): landed 12-16 (item 5).
+   **The Dozer keeps its raids** (12-16, lab #1398, step 12, 300 s, games
+   10-68 min on GitHub: give the lab's shards 100 min, one game a shard):
+   the Drifter's muster at x2 fell 84 against 33 on the same 5 maps; the
+   Sleeper's smell muster at x2 133 against 48 on 8 maps, maps lost 5
+   against 1. Dead end (`Reports/dead-ends.md`). Every front is now tried;
+   NEXT: the Swarmer's gentler far charge is landed, so the open items are
+   Look's tells and Squad's counters for the fronts, and the 1070 drift
+   lead (Engine's pass probe).
+
+**The 1070 repeat drift in `born`** (12-17, Engine's pass probe f3: 5:3
+Hard, tick 816, only walker slots' dense words differing): a newborn's own
+thread read `lives(b)` while its parent's thread was writing its `spec`, so
+whether it ran `level_vote` (and rewrote its grade) followed thread order.
+Newborns now skip the vote in their birth step (`icell[child_of(k)]`).
+Engine re-runs the 1070 repeat pair after it merges.
+
+**Whole-planet checks** (12-22/23, after the Grudge's front came out,
+#1426): today's main against a branch set back to Dec 14 (soft-lock
+sweeps, whole planets, all pips). The Sporer's front (steps 7-8, seeds
+1-4): 13 won against 11, noise. The Swarmer's far hold with its waves off
+(steps 5-6, seeds 1-6, runs 51222923940/51222927384): of the games with an
+outcome on both sides, 1 differs (today won). The Sleeper's front (step 9,
+seeds 1-6): 2 differ, both to the raids (p 0.5). All stay. A new front gets
+this check before it lands.
+
+**Step 12's early Sapper** (12-23/24): step 12 Fair lost every seed tried
+on main; a mini-boss formed at 0:26 and bit at 0:46. The first mini-boss
+now comes at 60 s on every planet (`BossRules::for_curve`, was 60 -> 30 s).
+Numbers in the ledger row: 300 s lab fell 88 -> 19, whole planets 4 longer
+1 shorter, steps 1-3 6/9 -> 7/9. Step 12 Fair still loses about half its
+seeds at 10-30 min: the next lever is what kills the squad there (the
+Dozer's raids, later mini-bosses), not the opening.
 
 Steps 7-12 get soft-lock and landing fixes only until their fronts land.
 

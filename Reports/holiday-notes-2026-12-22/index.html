@@ -1,0 +1,105 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Holiday notes</title>
+<meta name="claude:search" content="Holiday notes for a slime mould strategy game: short films of each of the eight slimes fighting a squad, what changed since December 10, things to try, the bot's latest results and the open questions. A dark page of video cards with short notes under each.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#14100a;--ink:#f3ead8;--dim:#b8ab92;--slime:#f2a51c;--card:#1f1910;--line:#3a2f1e;--cry:#3fd3ef}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+header{background:radial-gradient(120% 90% at 85% 10%,#5a3a08 0,#2a1d0a 45%,var(--bg) 80%);padding:48px 20px 28px}
+.w{max-width:1240px;margin:0 auto;padding:0 20px}
+h1{font:700 clamp(34px,5vw,52px)/1.05 "Inter Tight",sans-serif;margin:0 0 14px}
+h2{font:600 28px/1.15 "Inter Tight",sans-serif;margin:48px 0 14px}
+h3{font:600 22px/1.2 "Inter Tight",sans-serif;margin:12px 0 6px}h3 span{color:var(--slime);font-size:15px;font-weight:600;margin-left:6px}
+.lead{font-size:18px;max-width:70ch;color:var(--ink)}
+.figs{display:flex;flex-wrap:wrap;gap:12px 32px;margin-top:20px}.figs div{font:300 40px/1 "Inter Tight"}.figs small{display:block;font:13px Inter;color:var(--dim);margin-top:6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,370px),1fr));gap:22px}
+.slime{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px 14px}
+.vid{position:relative}video{width:100%;aspect-ratio:1.6;border-radius:6px;background:#000;display:block}
+.zoom{display:flex;gap:6px;margin-top:8px}.zoom button{font:600 13px Inter;min-height:36px;padding:0 12px;border-radius:18px;border:1px solid var(--line);background:transparent;color:var(--dim);cursor:pointer}.zoom .on{background:var(--slime);color:#1a1205;border-color:var(--slime)}
+.says{color:var(--slime);font-style:italic}.small{font-size:13px;color:var(--dim)}
+p{margin:6px 0}ul{padding-left:20px}li{margin:6px 0}
+.note{background:#2a1f0e;border-left:3px solid var(--slime);padding:10px 14px;border-radius:4px;max-width:900px}
+table{border-collapse:collapse;width:100%;max-width:900px}td,th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}th{color:var(--dim);font-weight:600}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:12px 40px}
+a{color:var(--cry)}footer{color:var(--dim);font-size:13px;padding:40px 0}
+@media(prefers-reduced-motion:reduce){video{animation:none}}
+</style></head><body>
+<header><div class="w"><h1>Holiday notes: every slime now fights from its own body</h1>
+<p class="lead">Since Dec 10, five more slimes stopped raiding on a timer, so six of the eight now gather where they are fed or where they smell you, and charge in waves you can see coming. Below is a short film of each one, what changed, the bot's latest numbers (Safe slipped this week) and four questions waiting on you.</p>
+<div class="figs"><div>16/20<small>Safe planets the bot won (20 on Dec 14)</small></div><div>16/22<small>Fair (18/24 on Dec 14)</small></div><div>3/14<small>Hard (3/13)</small></div><div>67 s<small>step 12 squad wiped, both seeds</small></div></div></div></header>
+<main class="w">
+<h2>The eight slimes on film</h2>
+<p class="note">Each clip is the run bot's squad on main (567fc576, Dec 17), filmed on the software GPU. It plays four times faster than the game, with a frame every half second. Tap Zoom 12 for the close-up. From planet 5 on, the clips start the planet with the starting squad and no shop, because the films can't run the shop. That squad lasts 20-40 s there, so those clips show the landing fight, not a full game. For full games at play speed, with the bot's shopping and each slime's own front, see the Look lane's <a href="https://claude.ai/artifact/2Ao6HzYMCeux1ZWBJnPRuz">Every slime, one fight each</a> (Dec 14, refilmed Dec 16 for the new Swarmer, Sporer and Grudge fronts).</p>
+<div class="grid"><article class="slime" id="drifter">
+<div class="vid"><video src="s1-z6.mp4" data-z6="s1-z6.mp4" data-z12="s1-z12.mp4" muted loop playsinline controls preload="metadata"></video>
+<div class="zoom"><button class="on" data-z="z6">Zoom 6</button><button data-z="z12">Zoom 12</button></div></div>
+<h3>Drifter <span>planet 1</span></h3>
+<p class="says">“Well fed, it masses past your guns and lunges all at once, and the more of it you kill, the sooner it comes back.”</p>
+<p><b>New since Dec 10.</b> It creeps out slowly now (about a third of the crystals touched by 10 s, was almost all) and never goes for your pumps.</p>
+<p><b>Counter.</b> No counter card: hold a line and thin the mass as it gathers.</p>
+<p class="small">Run seed 1, game 2:40-3:00, the squad walking the slime&#x27;s edge.</p></article><article class="slime" id="sprawler">
+<div class="vid"><video src="s2-z6.mp4" data-z6="s2-z6.mp4" data-z12="s2-z12.mp4" muted loop playsinline controls preload="metadata"></video>
+<div class="zoom"><button class="on" data-z="z6">Zoom 6</button><button data-z="z12">Zoom 12</button></div></div>
+<h3>Sprawler <span>planet 2</span></h3>
+<p class="says">“It reaches out in threads that find your soldiers. It fears fire: add a Torch to a gun that already hits hard.”</p>
+<p><b>New since Dec 10.</b> Strikes from its threads in small groups, often from two or three sides; its slime now burns like a fuse.</p>
+<p><b>Counter.</b> Torch on a hard-hitting gun; Tinder helps.</p>
+<p class="small">Run seed 2, game 1:24-1:44, a squad of 18 at a crystal.</p></article><article class="slime" id="trunk">
+<div class="vid"><video src="s3-z6.mp4" data-z6="s3-z6.mp4" data-z12="s3-z12.mp4" muted loop playsinline controls preload="metadata"></video>
+<div class="zoom"><button class="on" data-z="z6">Zoom 6</button><button data-z="z12">Zoom 12</button></div></div>
+<h3>Trunk <span>planet 3-4</span></h3>
+<p class="says">“Shot, it sets in amber, and the amber springs at you all at once. Its crystal walls charge when you come near. Burn the amber first.”</p>
+<p><b>New since Dec 10.</b> Shot amber heats from brown through orange to near white as its charge spreads: that glow is the warning.</p>
+<p><b>Counter.</b> Torch: amber burns as a fuse before it springs.</p>
+<p class="small">Run seed 4, game 2:10-2:30: the amber springs and eight soldiers fall.</p></article><article class="slime" id="swarmer">
+<div class="vid"><video src="s5-z6.mp4" data-z6="s5-z6.mp4" data-z12="s5-z12.mp4" muted loop playsinline controls preload="metadata"></video>
+<div class="zoom"><button class="on" data-z="z6">Zoom 6</button><button data-z="z12">Zoom 12</button></div></div>
+<h3>Swarmer <span>planet 5-6</span></h3>
+<p class="says">“Its surges charge you from far off, and it smells your pumps. Cut it to a quarter and all of it comes.”</p>
+<p><b>New since Dec 10.</b> Waves now gather about three times farther past your guns and stream in over open ground; no scripted waves.</p>
+<p><b>Counter.</b> No card: the shop stopped pushing the Bomb (it made the Swarmer harder).</p>
+<p class="small">Run seed 5, game 1:20-1:42, as its waves wear down a squad of 18.</p></article><article class="slime" id="sporer">
+<div class="vid"><video src="s7-z6.mp4" data-z6="s7-z6.mp4" data-z12="s7-z12.mp4" muted loop playsinline controls preload="metadata"></video>
+<div class="zoom"><button class="on" data-z="z6">Zoom 6</button><button data-z="z12">Zoom 12</button></div></div>
+<h3>Sporer <span>planet 7-8</span></h3>
+<p class="says">“Struck, it scatters spores that grow new slime, and it hunts your pumps. Where it smells you it gathers and comes in slowly. Kill it fast, or fight its seedlings.”</p>
+<p><b>New since Dec 10.</b> Attacks from its body at half the usual charge speed; still hunts pumps by scent. It lands a quarter smaller than before so it no longer starves itself.</p>
+<p><b>Counter.</b> Germ rounds.</p>
+<p class="small">Run seed 4, game 0:01-0:22.</p></article><article class="slime" id="sleeper">
+<div class="vid"><video src="s9-z6.mp4" data-z6="s9-z6.mp4" data-z12="s9-z12.mp4" muted loop playsinline controls preload="metadata"></video>
+<div class="zoom"><button class="on" data-z="z6">Zoom 6</button><button data-z="z12">Zoom 12</button></div></div>
+<h3>Sleeper <span>planet 9</span></h3>
+<p class="says">“It grows while it sleeps, and where it smells you it gathers and charges in waves. Every minute you farm, there is more to wake.”</p>
+<p><b>New since Dec 10.</b> Waves from its own body where it smells you, the first about a minute in; its scripted waves are gone.</p>
+<p><b>Counter.</b> Flare rounds.</p>
+<p class="small">Run seed 2, game 0:01-0:36.</p></article><article class="slime" id="grudge">
+<div class="vid"><video src="s10-z6.mp4" data-z6="s10-z6.mp4" data-z12="s10-z12.mp4" muted loop playsinline controls preload="metadata"></video>
+<div class="zoom"><button class="on" data-z="z6">Zoom 6</button><button data-z="z12">Zoom 12</button></div></div>
+<h3>Grudge <span>planet 10-11</span></h3>
+<p class="says">“Where you hurt it, it grows back tough. Don&#x27;t fight on old ground. It gathers out past your guns and comes in slowly.”</p>
+<p><b>New since Dec 10.</b> Attacks from its body at half charge speed instead of raids on a timer; lands half the size it did.</p>
+<p><b>Counter.</b> No card: fight on fresh ground.</p>
+<p class="small">Run seed 2, game 0:01-0:30.</p></article><article class="slime" id="dozer">
+<div class="vid"><video src="s12-z6.mp4" data-z6="s12-z6.mp4" data-z12="s12-z12.mp4" muted loop playsinline controls preload="metadata"></video>
+<div class="zoom"><button class="on" data-z="z6">Zoom 6</button><button data-z="z12">Zoom 12</button></div></div>
+<h3>Dozer <span>planet 12</span></h3>
+<p class="says">“It sleeps off every charge. Each shot wakes it, and awake it charges.”</p>
+<p><b>New since Dec 10.</b> Unchanged since Dec 10; the bot still loses step 12 on both seeds.</p>
+<p><b>Counter.</b> Bomb rounds.</p>
+<p class="small">Run seed 2, game 0:01-0:37.</p></article></div>
+<h2>What else changed since Dec 10</h2>
+<div class="cols"><ul><li><b>Hard is a risk again.</b> A Hard pick lands 0.75 of its old size (your Dec 12 card), down from the full size that starved itself.</li><li><b>Each slime hunts your pumps by its own amount.</b> The Drifter not at all, rising to the Swarmer and Sporer (your Dec 12 ruling).</li><li><b>Pumps cost 400 food and take twice the bites</b>, and walls are a quarter stronger.</li><li><b>The shield is a battery.</b> Space turns it on and off, and it drains only while on. Run it dry and it must refill all the way.</li><li><b>Formations matter in a fight.</b> Soldiers no longer shoot through each other, and a new arc formation is drawn by dragging the front rank.</li><li><b>The slime tells you before it strikes.</b> It heats to a glossy gold before a wave, and a snarl sounds about a second before the lunge.</li><li><b>The last minute of planets 1-4 is busier.</b> Cut the slime under a quarter and the rest gathers faster.</li><li><b>The shop is rebuilt.</b> It has a Compare tab, cards on trial stay on across tabs, amber marks show what beats the planet ahead, and guns and turrets vary more.</li></ul><ul><li><b>Planets carry a past.</b> Old burns grew back as birch, the Barrens have banded scrub, mountains grow out of water-cut valleys, and burns heal in stages.</li><li><b>Every planet has its own animals.</b> Browsers, yaks, hoppers and newts, plus raptors and herons, all reacting to the slime's waves.</li><li><b>Calmer water, and World detail on Auto climbs back up</b> instead of sticking at 40%.</li><li><b>Endless can be lost:</b> the beacon has a third of its old health and wave 1 comes at 0:30.</li><li><b>You can have 110 buildings</b> standing at once instead of 40.</li><li><b>Quitting a run mid-planet survives updates.</b> play.cmd keeps the same build until you finish.</li></ul></div>
+<p class="small">80 lines in all in the game's What is new list.</p>
+<h2>Things to try</h2><ul><li>Reach step 5 and watch the Swarmer&#x27;s waves gather well past your guns&#x27; reach, then stream across open ground at your squad, glowing as they come. Could you see a wave massing in time to meet it?</li><li>Planet 2&#x27;s Sprawler strikes from its threads instead of on a timer: threads that have smelled your soldiers for a while gather and bite in small groups, often from two or three sides. Could you tell where the next strike would come from?</li><li>Reach step 7 or 8: the Sporer, which ended your last long run, no longer raids on a timer. It gathers past your guns where it smells your soldiers and comes in at half the usual charge speed, and it still hunts your pumps. Did you get time to thin a group before it landed?</li><li>Buy the shield and press Space to switch the bubble on and off: it is now a battery that drains only while on and refills while off, one for each squad. Did you find a rhythm for when to switch it on?</li><li>Rate each planet on its end card: press 1 (too easy) to 5 (too hard). It goes into your play log, so every change to difficulty can be checked against how the game felt to you.</li></ul>
+<h2>How the bot does</h2><p>Engine's newest 12-step sweep on main (567fc576 of Dec 17, run 50609012804, 12 steps x 3 pips x 2 seeds, 56 of 58 games finished): the bot won Safe 16 of 20, Fair 16 of 22 and Hard 3 of 14. On Dec 14 it won Safe 20 of 20, Fair 18 of 24 and Hard 3 of 13. Safe lost four (steps 2, 7, 10 and 11, all seed 2). Step 12 Fair wiped the squad at about 67 s on both seeds, where the quickest loss on Dec 14 was 75 s. One economy trap of 3.5 min showed up (step 3 Fair seed 2). Two games were still playing at the 6 h job limit (steps 9 and 10 Fair seed 1), with no sign of a soft lock. Between the two sweeps, the Swarmer, Sleeper, Sporer and Grudge fronts and the formation fight landed, so the drop is in the first week of those changes. The slime lanes have it.</p>
+<h2>Waiting on you</h2><p>Four questions from the Direction thread, each with a recommended answer:</p><ul><li><b>Hard step 2</b> (Dec 10): clear the landing zone and make Hard's extra difficulty grow with the step.</li><li><b>Where Hold planets go</b> (Dec 11): a fork choice at steps 4, 7 and 10.</li><li><b>How a Hold is won</b> (Dec 11): your pumps charge the beacon, then you wipe out the slime.</li><li><b>Breaking the home-world heart</b> (Dec 11): births stop, and the rest starves within about 30 s unless it reaches a crystal.</li></ul>
+<p>The Hold planets and home-world finale design is in <a href="https://claude.ai/artifact/4R4G2zYwTqc5kG7iKMzib7">this doc</a>. It gets built in January.</p>
+<h2>Off in Experiments (18)</h2>
+<p class="small">Each one is off by default. Turn it on from the Experiments tab, or with try=KEY.</p>
+<table class="stack"><thead><tr><th>Row</th><th>Since</th><th>With it on</th></tr></thead><tbody><tr><td>Crystals refill (crystal_regrow)</td><td>11-11</td><td>A crystal your squad drained slowly fills again.</td></tr><tr><td>Streaming slime (stream)</td><td>11-28</td><td>Inside a thick slime body half the walkers stream in toward its crystals and half out toward its edge, sorted into lanes; its surface turns from even bumps to streaks.</td></tr><tr><td>Prey trail (prey)</td><td>11-28</td><td>Your soldiers leave a faint cream trail on the ground that fades in a few seconds; slime that smells it charges your nearest soldier at twice its pace, and half the slime it touches rushes in too.</td></tr><tr><td>Walls cost steps (walls_cost)</td><td>12-01</td><td>Raids and lured slime no longer treat your walls as solid rock: they go round by a gap when it is not far, and otherwise head for the cheapest stretch of wall and eat through it, so walling everything in no longer leaves the slime with nowhere to go.</td></tr><tr><td>Slime size rule (counted_ceiling)</td><td>12-01</td><td>Counted: the slime&#x27;s size is capped by a count of the crystals it holds, as before 12-01, instead of by the food its crystals give, so it no longer regrows what you kill from a bank of food.</td></tr><tr><td>Slime attacks (slime_attacks)</td><td>12-09</td><td>Raid timer: the planet 1 to 3 slimes (the Drifter, the Sprawler and the Trunk) send raids on a drawn timer at your pumps and buildings, as before 12-09, instead of their own attacks: the Drifter&#x27;s well-fed slime massing just past your guns and lunging at you all at once, biting by the food it carries, the Sprawler&#x27;s threads striking where they have smelled your soldiers for a while, and the Trunk&#x27;s amber springing at you together once your shots have charged it (with the timer, each walker springs 8 s after it sets, as before 12-10).</td></tr><tr><td>Slime hunts by smell (smell)</td><td>12-03</td><td>The slime only follows a squad it has smelled: a squad with no slime within 30 dish cells of it for 10 seconds drops off its map, so slime across the planet no longer heads straight for you, and running away from it works.</td></tr><tr><td>Quiet start (quiet_start)</td><td>12-03</td><td>For the first 60 seconds after landing the slime does not hunt your squad: no slime heads for you from across the map and no hunted wave gathers, so you have time to build; slime you walk into still bites.</td></tr><tr><td>Steered formation faces (steer_face)</td><td>12-03</td><td>While you steer with WASD, a blob or a line wheels round to face where you aim (aim), keeps the facing a drag or a send gave it (fixed, as before), or faces the way you walk and turns back once you let go (walk).</td></tr><tr><td>Repair with slime near (repair_near)</td><td>12-04</td><td>A building told to repair mends even with slime on it or biting it, so the mending races the bites (as in Command &amp; Conquer); off, it waits until the slime has gone.</td></tr><tr><td>Guarding pays food (guard_pay)</td><td>12-05</td><td>Soldiers standing by a crystal with little slime on it earn food each second, shown as Guarding in the Food panel.</td></tr><tr><td>Rock shapes (rock_shape)</td><td>12-05</td><td>Bands: rock outlines as on 12-04, each ridge a band of even width with straight parallel edges cut square at the passes, nest rims as rings and pillars as round discs, on the old hogback climb; ranges (the game) stands each formation as a small mountain range with peaks, spurs and gullies.</td></tr><tr><td>Cliffs (cliffs)</td><td>12-05</td><td>Many: the cliffs as on 12-04, two beds of them on the barrens, highlands and core world and every short or crowded face standing (up to 300 or more a planet); none: no cliffs at all, the land rising in slopes; few (the game) keeps only long faces well apart.</td></tr><tr><td>Rock in water (rock_water)</td><td>12-05</td><td>Allowed: rock stands in rivers and lakes as on 12-04, a ridge or a rim across a river like a wall over the water; kept out (the game): rivers cut through rock and lakes clear it.</td></tr><tr><td>Shoot down cliffs (shoot_down)</td><td>12-05</td><td>Off: a cliff&#x27;s face stops shots and sight both ways, as on 12-04, so soldiers on top cannot fire down at slime below; on (the game): they shoot and see down it, and from below the face still stops them.</td></tr><tr><td>Old rock (old_rock)</td><td>12-06</td><td>No foot (12-12): the ranges as they were on 12-11, with no valleys cut by water, the land not climbing into the rock, no notches where gullies leave it and no scree at its foot.</td></tr><tr><td>Old shield (old_shield)</td><td>12-11</td><td>On: the energy shield as before 12-11, Space raises it for a set time (6 s at level 1), slime pressing on it wears it down and breaks it, then it cools 30 s; Shield pulse fires when it breaks.</td></tr><tr><td>Old formation fight (old_formations)</td><td>12-15</td><td>On: the fight before 12-15, shots pass through friends and a soldier&#x27;s neighbours don&#x27;t shield it, so a tight blob wins every fight.</td></tr></tbody></table>
+<footer>Direction lane, Dec 22. Repo copy: Reports/holiday-notes-2026-12-22/.</footer>
+</main>
+<script>{for(const a of document.querySelectorAll('.slime')){const v=a.querySelector('video');a.querySelectorAll('.zoom button').forEach(b=>b.addEventListener('click',()=>{a.querySelectorAll('.zoom button').forEach(x=>x.classList.toggle('on',x===b));const t=v.currentTime;v.src=v.dataset[b.dataset.z];v.currentTime=t;v.play().catch(()=>{})}))}
+const io=new IntersectionObserver(es=>es.forEach(e=>{const v=e.target;if(e.isIntersecting&&!matchMedia('(prefers-reduced-motion: reduce)').matches)v.play().catch(()=>{});else v.pause()}),{threshold:.4});document.querySelectorAll('video').forEach(v=>io.observe(v))}</script>
+</body></html>

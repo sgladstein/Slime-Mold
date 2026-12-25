@@ -2815,12 +2815,17 @@ fn the_menus_real_lists_fit_one_screen() {
                 m.shop = Some(shop);
                 m.show(Page::Shop);
                 let n = m.shop.as_ref().map_or(0, |s| s.rows.len());
-                // (Cards, Owned, Guns, Squad, Tools; Guns, Bullets,
-                // the special bullets, the two shelves of modifiers, and
-                // the trails' and shove cards'.)
+                // (Cards, Guns, Upgrades, Tools, then Owned, the drawer
+                // the loadouts' row opens (12-16); Guns with the turrets,
+                // Bullets, the special bullets, the trails' and shove
+                // cards', Next bullet and Always.)
                 for tab in 0..if name == "armory" { 6 } else { 5 } {
                     draw(&mut m);
-                    let most = if name == "armory" && tab == 0 || name == "shop" && tab == 2 { 2 } else { 1 };
+                    // (The armory's Guns tab holds its turrets too since
+                    // the store review, 12-16, as the run's shop does:
+                    // eight guns and five turrets take three pages at 200%
+                    // on 1080 lines, one at Scott's 4K at 250%.)
+                    let most = if name == "armory" && tab == 0 { 3 } else if name == "shop" && tab == 1 { 2 } else { 1 };
                     assert!(m.sheets() <= most && !m.scrolls(), "{at}: the {name}'s tab {tab} takes {} pages ({n} rows)", m.sheets());
                     m.key(KeyCode::Tab, true);
                 }
@@ -3122,8 +3127,8 @@ fn a_seed_gives_the_same_planets_and_first_shop() {
 /// you can add it to the gun as if you own it to see how it changes the
 /// DPS"): picking a card on the shelf shows it in the gun, the run itself
 /// unchanged; a move of it is made on the copy; buying it keeps it where
-/// it sits and pays; picking anything else takes it out again, and the
-/// player's own moves made meanwhile stay.
+/// it sits and pays; Put back takes it out again (another tab keeps it,
+/// 12-16), and the player's own moves made meanwhile stay.
 #[test]
 fn a_card_picked_on_the_shelf_is_tried_on_and_only_bought_kept() {
     use slime_mould::mould::run::{card_price, Pick};
@@ -3154,10 +3159,14 @@ fn a_card_picked_on_the_shelf_is_tried_on_and_only_bought_kept() {
     app.menu_event(StartEvent::Buy(wide)).unwrap();
     assert_eq!(app.run.as_ref(), Some(&before));
     assert!(!app.trial_run().unwrap().cards.iter().any(|o| o.0 == rounds::Card::Wide && o.1));
-    // Picking another tab ends it: the card goes, the move stays.
+    // Another tab keeps it (the store review, 12-16); Put back ends it:
+    // the card goes, the move stays.
     let m = app.menu.as_mut().unwrap();
     assert!(m.open_shop_tab_named("Guns"));
     app.sync_trial();
+    assert!(app.trial_run().is_some(), "a tab change keeps the trial");
+    let shelf = app.trial_run().unwrap().shop().iter().position(|r| r.pick == Pick::Offer(0)).unwrap();
+    app.menu_event(StartEvent::PutBack(shelf)).unwrap();
     assert!(app.trial_run().is_none());
     let r = app.run.as_ref().unwrap();
     assert_eq!((r.points, r.offers.len(), r.cards.len()), (before.points, before.offers.len(), 2));
@@ -3217,6 +3226,16 @@ fn several_cards_ride_on_trial_and_only_buy_spends() {
     let sum: u32 = before.offers.iter().map(|&c| card_price(c)).sum();
     assert_eq!((t.count, t.price.clone(), t.ready), (3, sum.to_string(), true));
     assert_eq!(shop.rows.iter().filter(|r| r.trying).count(), 6, "three on the shelf, three copies");
+    // Each tried card's tile tells its own change to the real gun, as an
+    // untried card's does, not the set's (the store review, 12-16: with
+    // two on trial both tiles claimed the pair's DPS and stats).
+    let real = shop_of(app.run.as_ref().unwrap());
+    for k in 0..3 {
+        let i = row(&app, k);
+        assert!(shop.rows[i].trying, "offer {k} on trial");
+        assert_eq!((&shop.rows[i].dps, &shop.rows[i].stats), (&real.rows[i].dps, &real.rows[i].stats), "offer {k}: its own share");
+    }
+    assert_ne!(shop.dps, real.rows[row(&app, 0)].dps, "the bench shows the gun with all three");
     // Wide put back: off the trial, still on the shelf, nothing paid.
     let at = row(&app, 1);
     app.menu_event(StartEvent::PutBack(at)).unwrap();
@@ -3330,7 +3349,7 @@ fn a_card_tried_on_a_full_gun_swaps_and_the_gun_comes_back() {
     assert_eq!(app.trial_run().unwrap().gun(), [rounds::Card::Pierce, rounds::Card::Rate], "Pierce over Wide");
     assert_eq!(app.run.as_ref(), Some(&before));
     let m = app.menu.as_mut().unwrap();
-    assert!(m.open_shop_tab_named("Squad"));
+    assert!(m.open_shop_tab_named("Upgrades"));
     app.sync_trial();
     assert_eq!(app.run.as_ref().unwrap().gun(), before.gun(), "Wide back in slot 1");
     assert_eq!(app.run.as_ref().unwrap().cards.len(), 2);
@@ -3899,4 +3918,98 @@ fn a_generated_planet_saves_and_loads_as_it_was() {
                 x.iter().zip(&y).filter(|(p, q)| p != q).count(), x.len());
         eprintln!("step {depth}: {tag}, a {:.1} MB save, {} slime at {:.1} s", saved.len() as f64 / 1e6, g.mould, g.time());
     }
+}
+
+/// The store review's mock-up 2 (12-16): the offers that beat the planet
+/// ahead's slime carry a "vs the ..." mark, as its Beat it line names
+/// them, and the shop pins that line for the pane while something is
+/// picked; the gun range's armory has neither.
+#[test]
+fn the_shops_offers_that_beat_the_planet_are_marked() {
+    use slime_mould::mould::bullets::{Ammo, Set, Shell};
+    use slime_mould::mould::run::{Face, Pick};
+    use slime_mould::mould::tiers::Tier;
+    let ammo = |shell, seed| rounds::Card::Ammo(Ammo::roll_of(shell, Set::Standard, seed, 2));
+    let (torch, bomb, germ) = (ammo(Shell::Torch, 1), ammo(Shell::Bomb, 2), ammo(Shell::Germ, 3));
+    let offer = |c| (Face::Card(c), Pick::Offer(0));
+    let marks = |t: Tier, (f, p): (Face, Pick)| menu::counters(t, f, p);
+    assert!(marks(Tier::Sprawler, offer(torch)) && marks(Tier::Trunk, offer(torch)));
+    assert!(!marks(Tier::Sprawler, offer(bomb)) && !marks(Tier::Sprawler, offer(rounds::Card::Tinder)), "only what the line names");
+    assert!(!marks(Tier::Swarmer, offer(bomb)) && marks(Tier::Dozer, offer(bomb)), "the Swarmer's Bomb dropped 12-16");
+    assert!(marks(Tier::Sporer, offer(germ)) && !marks(Tier::Sleeper, offer(germ)), "the Sleeper's Flare and Germ dropped 12-24");
+    assert!(marks(Tier::Drifter, (Face::Card(torch), Pick::Turret(0))) && !marks(Tier::Sprawler, (Face::Card(torch), Pick::Turret(0))));
+    assert!(!marks(Tier::Sprawler, (Face::Card(torch), Pick::Card(0))), "an owned card is not an offer");
+    assert!([torch, bomb, germ].into_iter().all(|c| !marks(Tier::Grudge, offer(c))), "the Grudge has no counter yet");
+    let mut r = Run::new(9);
+    r.depth = 2;
+    assert_eq!(r.level().tier, Tier::Sprawler);
+    r.offers = vec![rounds::Card::Pierce, torch, bomb];
+    let shop = menu::shop_of(&r);
+    let marked: Vec<&str> = shop.rows.iter().filter(|x| x.counter.is_some()).map(|x| x.name.as_str()).collect();
+    let torch_name = r.shop().into_iter().find(|x| x.pick == Pick::Offer(1)).unwrap().name;
+    assert_eq!(marked, [torch_name.as_str()]);
+    assert_eq!(shop.rows.iter().find_map(|x| x.counter.clone()).as_deref(), Some("vs the Sprawler"));
+    let (who, line) = shop.pin.clone().unwrap();
+    assert_eq!(who, "The Sprawler");
+    assert!(line.contains("Torch"), "{line}");
+    let armory = menu::shop_of(&Run::range(9));
+    assert!(armory.pin.is_none() && armory.rows.iter().all(|x| x.counter.is_none()));
+}
+
+/// Every upgrade on the Upgrades tab has its part (Fight, Survive, Earn;
+/// the store review, 12-16), so the tab keeps its three columns when an
+/// upgrade is added.
+#[test]
+fn the_upgrades_all_have_a_part() {
+    use slime_mould::mould::run::{Group, ITEMS};
+    for i in ITEMS.iter().filter(|i| matches!(i.group, Group::Squad | Group::Cards)) {
+        assert!(!menu::item_part(i.key).is_empty(), "{} has no part", i.key);
+    }
+}
+
+/// The Endless store is the run's shop (the store review, 12-16): its
+/// offers carry the counter marks and the pane pins the slime's line as
+/// between planets, and its pick of three offers no "Take all" (only one
+/// can be taken; `Run::keep_trials` refuses two).
+#[test]
+fn the_endless_store_pins_its_slime_and_takes_one() {
+    let mut r = Run::endless(1);
+    r.field = true;
+    r.endless_sale(false, 200, 3);
+    let shop = shop_of(&r);
+    assert!(shop.pick_one, "the pick of three");
+    assert_eq!(shop.pin.is_some(), menu::pin_of(r.level().tier).is_some(), "pinned as between planets");
+    r.endless_sale(true, 200, 5);
+    assert!(!shop_of(&r).pick_one, "the store every five waves sells as the shop does");
+    // The armory's own turret heads its turrets' table (it sat among the
+    // guns), and its card shelves say the cards' own words.
+    use slime_mould::world::start::ShopArea;
+    let arm = shop_of(&Run::range(4));
+    let sentry = arm.rows.iter().find(|x| x.name == "Sentry" && x.price.is_empty() && x.group == "Guns");
+    assert!(sentry.is_some_and(|x| x.area == ShopArea::Turrets), "{:?}", sentry.map(|x| (&x.group, x.area)));
+    for g in ["Always", "Next bullet"] {
+        assert!(arm.rows.iter().any(|x| x.group == g), "{g}");
+    }
+    assert!(!arm.rows.iter().any(|x| x.group.starts_with("Cards for")));
+}
+
+/// Every card on a run's shelf has its role tag (Scott's pick B, 12-16
+/// 21:42Z), one of four; a rolled bullet says its payload's.
+#[test]
+fn the_shops_cards_each_say_their_role() {
+    use slime_mould::mould::rounds::{Ammo, Card, Set, Shell};
+    for c in Card::ALL {
+        let r = draw::card_role(c);
+        assert!(["Damage", "Fire", "Control", "Combo"].contains(&r.as_str()), "{c:?}: {r}");
+    }
+    let torch = Card::Ammo(Ammo { set: Set::Needle, shell: Shell::Torch, ..Ammo::default() });
+    assert_eq!(draw::card_role(torch), "Fire");
+    let plain = Card::Ammo(Ammo { set: Set::Slug, shell: Shell::Plain, ..Ammo::default() });
+    assert_eq!(draw::card_role(plain), "Damage");
+    let mut r = Run::new(4);
+    r.won(3);
+    let shop = shop_of(&r);
+    let cards: Vec<_> = shop.rows.iter().filter(|x| x.group == "Cards").collect();
+    assert!(!cards.is_empty());
+    assert!(cards.iter().all(|x| !x.role.is_empty()), "{:?}", cards.iter().map(|x| (&x.name, &x.role)).collect::<Vec<_>>());
 }

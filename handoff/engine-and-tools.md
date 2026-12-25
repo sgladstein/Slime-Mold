@@ -95,6 +95,21 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   line for difficulty (his card 3), a `NOW.md` scorecard check, a save test
   on generated planets, the scorecard measured by Jan 4. Only this lane
   queues PC jobs, by a calendar in `NOW.md`.
+- **12-22, look-ahead 60 s** (wave2, de935f7c, Hard 5-6, seeds 7-18, the
+  1070, `curve-de935f7c-wave2.txt` on curve-out): see60 17:4 against main
+  (p 0.007), so the steps 5-6 stages now carry ahead=60:30::600 (plan file
+  and `runbot.rs` PLAN). Also 12-22: the 12-20 sweep's drop is #1382 (the
+  formation fight), found with the sweep's new `commit` input (#1417);
+  the born race fix #1412 repeats on the 1070 (f4: two pairs equal).
+  arms.yml takes `commit`, `shards` and `budget` on dispatch, so a batch
+  of 360 s games (about 33 min each on lavapipe) fits: Squad's formation
+  batch ran as 64 shards of one game when the PC lacked memory.
+- **12-16, wave1 read** (bot thread's Hard 5-6 test, run on the 1070 on
+  53726462, `curve-53726462-wave1.txt` on curve-out, UTF-16): no arm won.
+  see60 (ahead=60:30::600) 7:3 against main, p 0.34, 3 open to main's 2;
+  every15 4:6; noahead 4:6 and loses far sooner (592 s mean vs 1051), so
+  the look-ahead stays. wave2 (`research/drills/wave2-arms.txt`) reruns
+  see60 on seeds 7-18 before any dial swap.
 - **12-14, save test on generated planets** (week 3, Milestone 2 test 4):
   `a_generated_planet_saves_and_loads_as_it_was` (larder-world tests)
   lands run 3's steps 2, 5 and 9 as the window does, saves at 5 s, reads
@@ -1009,7 +1024,9 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   `STRAT_DBG=1` prints the hunt's choice every 10 s.
 - League jobs: `league=DEPTH:SEED[:SECS[:PIP]]`, `league=run:...` above;
   `scripts/run_bot_summary.py` (`--check`, `--pace`).
-- Arms batches: `.github/workflows/arms.yml` from a PR changing the queue.
+- Arms batches: `.github/workflows/arms.yml` from a PR changing the queue,
+  or dispatched by hand with `commit`, `shards` (up to 64) and `budget`
+  (over 35 lifts the job limit to 355 min) for batches of long games.
 - The star map's bot check: `Reports/star-map-2026-11-26/` (`check.sh`,
   `order.py`).
 - Cloud play on software Vulkan: `mesa-vulkan-drivers`,

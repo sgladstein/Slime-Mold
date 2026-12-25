@@ -111,6 +111,9 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
             // mode's shop between waves on the loadout panel, the pick of
             // three and the whole store, 200 points in.
             if wave {
+                // As the endless mode's own run (`Run::endless`): its
+                // heading and the next wave's pane, not a planet's (12-16).
+                r.endless = true;
                 r.field = true;
                 r.field_squad = Some((0, 0));
                 r.endless_sale(flag == "shop-store", 200, if flag == "shop-store" { 5 } else { 3 });
@@ -299,13 +302,15 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
             }
         }
         if let Some(name) = extra.next() {
-            if !m.pick_named(name) {
+            if name.starts_with("buy:") || name.starts_with("cmp:") || name.starts_with("tab:") {
+                more_picks.push(name.into());
+            } else if !m.pick_named(name) {
                 return Err(format!("menu=...@{name}: no such row on the tab"));
             }
         }
         // More names (`@TAB@A@B`): each picked after, so several cards
         // ride on trial together (12-05).
-        more_picks = extra.map(String::from).collect();
+        more_picks.extend(extra.map(String::from));
         app.menu = Some(m);
     }
     if shop_run.is_some() {
@@ -315,6 +320,43 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
     if app.menu.as_ref().is_some_and(|m| m.page == slime_mould::world::start::Page::Shop) {
         app.sync_trial();
         for name in &more_picks {
+            // `@buy:NAME` (the store review, 12-16): that offer bought, as
+            // its pane's Buy does, after the shelf's places are noted, so
+            // the film shows the place it leaves.
+            // (Straight on the run, not through `menu_event`, whose shop
+            // turns to the star map while the film's route still forks.)
+            // `@tab:NAME` (12-16): that tab opened after the picks before
+            // it (the cards on trial stay on).
+            if let Some(n) = name.strip_prefix("tab:") {
+                if !app.menu.as_mut().is_some_and(|m| m.open_shop_tab_named(n)) {
+                    return Err(format!("menu=...@tab:{n}: no such shop tab"));
+                }
+                app.sync_trial();
+                continue;
+            }
+            // `@cmp:NAME` (12-16): that offer put in the compare tab, which
+            // then shows.
+            if let Some(n) = name.strip_prefix("cmp:") {
+                let Some(m) = app.menu.as_mut() else { return Err("menu=...@cmp: no menu".into()) };
+                if !m.compare_named(n) {
+                    return Err(format!("menu=...@cmp:{n}: no such card, gun or turret"));
+                }
+                m.open_shop_tab_named(slime_mould::world::start::COMPARE);
+                continue;
+            }
+            if let Some(n) = name.strip_prefix("buy:") {
+                let (Some(m), Some(r), None) = (app.menu.as_mut(), app.run.as_mut(), app.trial.as_ref()) else {
+                    return Err(format!("menu=...@buy:{n}: a run's shop, nothing on trial"));
+                };
+                m.settle_shelves();
+                let at = m.shop.as_ref().and_then(|s| s.rows.iter().position(|x| x.name == n && !x.on && x.group != slime_mould::world::start::BAG && x.group != slime_mould::world::start::OWNED));
+                let Some(pick) = at.and_then(|i| r.shop().get(i).map(|x| x.pick)) else {
+                    return Err(format!("menu=...@buy:{n}: no such offer"));
+                };
+                r.pick(pick);
+                m.shop = Some(shop_with(r, None));
+                continue;
+            }
             if !app.menu.as_mut().is_some_and(|m| m.pick_named(name)) {
                 return Err(format!("menu=...@{name}: no such row on the tab"));
             }

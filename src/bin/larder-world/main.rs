@@ -1280,16 +1280,15 @@ struct App {
     /// Field notes' finds (`field_notes.rs`).
     notes: field_notes::Notes,
     /// Living card art (`card_dish`, 2026-12-01): the shop's dish, the
-    /// row it follows, and whether building it failed (then the cards
-    /// keep their icons for the session).
+    /// row it follows, and whether building it failed (then the pane
+    /// keeps the card's icon for the session).
     card_dish: Option<card_dish::CardDish>,
     dish_want: Option<card_dish::Want>,
     dish_failed: bool,
-    /// The shop's rows' cards (`card_dish_frame`), the hand's names they
-    /// were read for, and each card's still in its dish place.
+    /// The shop's rows' cards (`card_dish_frame`) and the rows' names
+    /// they were read for.
     dish_cards: Vec<Option<rounds::Card>>,
     dish_names: Vec<String>,
-    dish_stills: Vec<(rounds::Card, u32)>,
     /// Discovery 2 (`field_notes.rs`): a find's card in the corner, the
     /// cut of the fight still to take (the combo and where), the buffer it
     /// is kept in and the combo whose cut is to be saved next frame.
@@ -1579,7 +1578,6 @@ impl App {
             dish_failed: false,
             dish_cards: Vec::new(),
             dish_names: Vec::new(),
-            dish_stills: Vec::new(),
             note_toast: None,
             note_snap: None,
             note_keep: None,

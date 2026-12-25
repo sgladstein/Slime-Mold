@@ -408,10 +408,65 @@ pub(super) fn run_args(base: &Args, menu: &StartMenu, r: &Run) -> Args {
 pub(super) fn beat_it(tier: Tier) -> Option<&'static str> {
     match tier {
         Tier::Drifter => Some("Guard each pump with a turret"),
-        Tier::Swarmer | Tier::Dozer => Some("Bomb bullets throw its charge back"),
+        Tier::Dozer => Some("Bomb bullets throw its charge back"),
         Tier::Sporer => Some("Germ bullets rot it from within"),
-        Tier::Sleeper => Some("Flare it awake, then Germ it"),
-        Tier::Sprawler | Tier::Trunk | Tier::Grudge => None,
+        // The Swarmer's Bomb (12-16) and the Sleeper's Flare (12-24) cost
+        // the bot against their fronts (`run::bring_shell`): no line till
+        // a counter beats them.
+        Tier::Sprawler | Tier::Trunk | Tier::Swarmer | Tier::Sleeper | Tier::Grudge => None,
+    }
+}
+
+/// **The offers that beat a slime** (the store review, 12-16, mock-up 2:
+/// cards and turrets that answer the planet's Beat it line carry a mark):
+/// the bullet the line names (`run::bring_shell`, the one the shop puts
+/// first; the Sleeper's Germ beside its Flare until 12-24), and a
+/// turret before the Drifter ("Guard each pump with a turret"). Not the
+/// Sprawler's Tinder (`run::bring`): alone it lays brush and kills
+/// nothing until a fire runs along it, and the pinned line names the
+/// Torch, so a mark on it would send a player to a dead buy. Offers only:
+/// an owned card is already yours. The Grudge has no counter yet, so no
+/// marks.
+pub(super) fn counters(tier: Tier, face: Face, pick: Pick) -> bool {
+    match (pick, face) {
+        (Pick::Turret(_), _) => tier == Tier::Drifter,
+        (Pick::Offer(_), Face::Card(c)) => {
+            let shell = match c {
+                rounds::Card::Ammo(a) => Some(a.shell),
+                c => Shell::of(c),
+            };
+            shell.is_some_and(|x| run::bring_shell(tier) == Some(x))
+        }
+        _ => false,
+    }
+}
+
+/// The Upgrades tab's name (12-16; "Squad" until then).
+pub(super) const UPGRADES: &str = "Upgrades";
+
+/// An upgrade's part of the Upgrades tab (the store review's mock-up 5,
+/// 12-16: ten tiles read as three short lists): what the squad hits with,
+/// what keeps it alive, and what it earns or lands with. Empty for any
+/// other key, which lays the tab out ungrouped
+/// (`the_upgrades_all_have_a_part` keeps every key in one).
+pub(super) fn item_part(key: &str) -> &'static str {
+    match key {
+        "strike" | "rate" | "range" => "Fight",
+        "hp" | "fireproof" | "shield" | "shield_pulse" | "shield_push" => "Survive",
+        "squad" | "bank" | "harvest" | "draw" => "Earn",
+        _ => "",
+    }
+}
+
+/// The planet ahead's slime and what beats it, pinned in the shop's pane
+/// while an offer is picked (`Shop::pin`, 12-16). The Sprawler's and the
+/// Trunk's own lines name their counter (`beat_it` leaves them out for
+/// that); in the pin, with the briefing out of view, it is said again.
+pub(super) fn pin_of(tier: Tier) -> Option<String> {
+    match tier {
+        Tier::Sprawler => Some("It fears fire: add a Torch to a gun that already hits hard.".into()),
+        Tier::Trunk => Some("Burn its amber first: a Torch.".into()),
+        t => beat_it(t).map(|b| format!("{} {b}.", slime_mould::world::ui::BEAT_IT)),
     }
 }
 
@@ -519,9 +574,14 @@ pub(super) fn shop_of(r: &Run) -> Shop {
                 // under the guns; owned ones on the Owned tab.
                 _ if !r.range && matches!(row.pick, Pick::CarryTurret(_)) => (OWNED.to_string(), ShopArea::Turrets),
                 _ if matches!(row.pick, Pick::Turret(_)) => ("Guns".to_string(), ShopArea::Turrets),
+                // The armory's own turret heads its turrets' table (12-16:
+                // it sat in the guns', its numbers against the rifle's).
+                _ if r.range && matches!(row.pick, Pick::CarryTurret(_)) => ("Guns".to_string(), ShopArea::Turrets),
                 _ if !r.range && matches!(row.pick, Pick::CarryBody(_)) => (OWNED.to_string(), ShopArea::Upgrades),
                 Group::Cards if r.range => (range_shelf(&row).to_string(), ShopArea::Cards),
-                Group::Squad | Group::Cards if matches!(row.face, Face::Item(_)) => ("Squad".to_string(), ShopArea::Upgrades),
+                // "Upgrades" (the store review, 12-16): "Squad" held the
+                // bank's supply drop and more cards on offer too.
+                Group::Squad | Group::Cards if matches!(row.face, Face::Item(_)) => (UPGRADES.to_string(), ShopArea::Upgrades),
                 // Each a tab of the shop's counter (Shop B, 11-15).
                 Group::Build | Group::Tools | Group::Relics | Group::Dev => (row.group.name().to_string(), ShopArea::Upgrades),
                 Group::Guns => ("Guns".to_string(), ShopArea::Guns),
@@ -543,9 +603,15 @@ pub(super) fn shop_of(r: &Run) -> Shop {
                 s.dps = Some(slime_mould::mould::dps::turret_pair(&t, &cards, &rules, &rr, r.depth));
             }
             s.stats = after.map_or(Vec::new(), |a| profile_bars(&a.0));
+            if !r.range && (r.endless || !r.field) && counters(l.tier, row.face, row.pick) {
+                s.counter = Some(format!("vs the {}", draw::capital(l.tier.name())));
+            }
             match row.face {
                 Face::Item(key) => {
                     s.icon = item_icon(key);
+                    if group == UPGRADES {
+                        s.part = item_part(key).to_string();
+                    }
                     let max = run::ITEMS.iter().find(|i| i.key == key).map_or(1, |i| i.max);
                     s.level = (r.level_of(key), max);
                     s.bars = item_bars(key, s.level.0);
@@ -599,6 +665,7 @@ pub(super) fn shop_of(r: &Run) -> Shop {
                     s.icon = icon;
                     s.tint = kind.colour(draw::payload_colour(c));
                     s.cost = c.cost();
+                    s.role = draw::card_role(c);
                     // Its kind and words, the run's note after them (too
                     // big for the gun), its budget last (owner 11-15
                     // 02:57Z: the cards' text "should be simplified").
@@ -678,6 +745,10 @@ pub(super) fn shop_of(r: &Run) -> Shop {
         run: (!r.range && !r.endless).then(|| run_view(r)),
         slime: (!r.range && !does.is_empty()).then(|| (title_case(l.tier.name()), does.to_string())),
         beat: beat_it(l.tier).filter(|_| !r.range).map(str::to_string),
+        // The Endless store too (12-16: one shop on every page; its slime
+        // is the next wave's), not the loadout panel on a planet.
+        pin: (!r.range && (r.endless || !r.field)).then(|| pin_of(l.tier).map(|p| (title_case(l.tier.name()), p))).flatten(),
+        pick_one: r.sale == Some(run::Sale::Pick),
         twist: r.planet_line(),
         shots: shots
             .into_iter()
@@ -788,12 +859,20 @@ pub(super) fn shop_with(r: &Run, trial: Option<&Trial>) -> Shop {
     let first = picks.iter().position(|p| matches!(p, Pick::Card(_)));
     let n = picks.iter().filter(|p| matches!(p, Pick::Card(_))).count();
     let mine: Vec<usize> = t.on.iter().filter_map(|&(_, c)| t.run.trial_at(c, r.in_gun(c))).collect();
-    let (dps, stats) = (shop.dps, shop.stats.clone());
     for (i, row) in shop.rows.iter_mut().enumerate() {
         match picks.get(i) {
             Some(&Pick::Card(ci)) => row.trying = mine.contains(&ci),
+            // A card on trial shows what it does on its own, as every
+            // other card on the shelf does: the run's offers come before
+            // its cards, so the real shop's row is this one. The bench and
+            // the pane show the gun with all of them (the store review,
+            // 2026-12-16: with two on trial each tile showed the pair's
+            // change, so Pierce beside Needle torch claimed Needle torch's
+            // speed and aim, +14 / +33 DPS on both tiles).
             Some(&Pick::Offer(k)) if t.has(k) => {
-                (row.dps, row.no_room, row.stats) = (dps, false, stats.clone());
+                if let Some(o) = real.rows.get(i) {
+                    (row.dps, row.no_room, row.stats) = (o.dps, o.no_room, o.stats.clone());
+                }
                 row.trying = true;
             }
             _ => {
@@ -985,6 +1064,17 @@ fn profile_with(r: &Run, cards: &[rounds::Card]) -> Option<Profile> {
 /// starting rifle's, which sits in the middle (damage to sixteen times), so a card's bar and the
 /// tick of the gun without it share one scale. Aim is the spread turned
 /// over, so a longer bar is better on every row.
+/// A spread (dish cells at the target) as the store writes aim: how much
+/// tighter than the rifle's, "x1.0" for the rifle, "x1.7" for the long
+/// gun, "x0.1" for a scattergun. Higher is better everywhere, as on a
+/// bullet card's Aim (`ammo_bars`). Until the store review (2026-12-16)
+/// guns and turrets wrote the spread itself, where lower is better, so a
+/// scattergun's "Aim 4.2" read as good aim beside a Needle's "Aim x1.8".
+fn aim_text(spread: f32) -> String {
+    let x = guns::RIFLE_SPREAD / spread.max(1e-3);
+    if x < 0.95 { format!("x{x:.2}").trim_end_matches('0').to_string() } else { format!("x{x:.1}") }
+}
+
 fn profile_bars(p: &Profile) -> Vec<(String, f32, String)> {
     let bar = |x: f32| (0.5 + x.max(1e-3).ln() / 16f32.ln()).clamp(0.04, 1.0);
     let rules = Rules::default();
@@ -992,11 +1082,15 @@ fn profile_bars(p: &Profile) -> Vec<(String, f32, String)> {
         // Damage on a longer scale, a quarter to sixteen times the rifle's
         // (the rifle a third of the way): a scattergun's shot is 58 and a
         // pierce on it 144, both past four times.
-        ("Damage".to_string(), ((p.damage / 10.0 * 4.0).max(1e-3).ln() / 64f32.ln()).clamp(0.04, 1.0), format!("{:.0}", p.damage)),
+        // "Shot damage", not "Damage" (the store review, 2026-12-16): a
+        // bullet card's own row is its one hit, this the whole shot's,
+        // and side by side both read "Damage" (Needle 6 beside Pierce
+        // "99 -> 197").
+        ("Shot damage".to_string(), ((p.damage / 10.0 * 4.0).max(1e-3).ln() / 64f32.ln()).clamp(0.04, 1.0), format!("{:.0}", p.damage)),
         ("Fire rate".to_string(), bar(p.rate / (1.0 / rules.shot_every.max(1e-3))), format!("{:.1}/s", p.rate)),
         ("Range".to_string(), bar(p.range / rules.range.max(1e-3)), format!("{:.0}", p.range)),
         ("Speed".to_string(), bar(p.speed / rules.bullet_speed.max(1e-3)), format!("{:.0}", p.speed)),
-        ("Aim".to_string(), bar(guns::RIFLE_SPREAD / p.spread.max(1e-3)), format!("{:.1}", p.spread)),
+        ("Aim".to_string(), bar(guns::RIFLE_SPREAD / p.spread.max(1e-3)), aim_text(p.spread)),
     ]
 }
 
@@ -1052,7 +1146,7 @@ fn ammo_bars(a: &slime_mould::mould::bullets::Ammo) -> Vec<(String, f32, String)
     let bar = |x: f32| (0.5 + x.max(1e-3).ln() / 16f32.ln()).clamp(0.04, 1.0);
     let times = |x: f32| format!("x{x:.1}");
     vec![
-        ("Damage".to_string(), bar(a.damage() / DAMAGE), format!("{:.0}", a.damage())),
+        ("Hit damage".to_string(), bar(a.damage() / DAMAGE), format!("{:.0}", a.damage())),
         ("Speed".to_string(), bar(a.speed()), times(a.speed())),
         ("Range".to_string(), bar(a.range()), times(a.range())),
         ("Aim".to_string(), bar(1.0 / a.spread().max(1e-3)), times(1.0 / a.spread().max(1e-3))),
@@ -1198,10 +1292,13 @@ fn range_shelf(row: &run::Row) -> &'static str {
         // share the shove cards' tab (eight rows): a seventh tab ran the
         // tab row under the card's panel at 200% on 1920 x 1080.
         (Pick::Offer(_), Face::Card(c)) if rounds::trails(&[*c]) != [0; rounds::TRAILS] => "Trails and shoves",
+        // In the cards' own words (the store review, 12-16: each card
+        // opens "Always:" or "Next bullet:", the tabs said "Cards for every
+        // bullet" and "Cards for the next bullet").
         (Pick::Offer(_), Face::Card(c)) => match c.kind() {
             rounds::Kind::Payload => "Bullets",
-            rounds::Kind::Flight => "Cards for every bullet",
-            _ => "Cards for the next bullet",
+            rounds::Kind::Flight => "Always",
+            _ => "Next bullet",
         },
         _ => BAG,
     }
@@ -1231,7 +1328,7 @@ fn item_icon(key: &str) -> Icon {
         "squad" => Icon::Recruit,
         "bank" => Icon::Crystal,
         "harvest" => Icon::Upgrade,
-        "fireproof" => Icon::Shield,
+        "fireproof" => Icon::Fireproof,
         "shield" => Icon::Shield,
         "shield_pulse" => Icon::Blast,
         "shield_push" => Icon::Heave,
@@ -1403,7 +1500,7 @@ fn turret_bars(t: &slime_mould::mould::turrets::Turret) -> Vec<(String, f32, Str
         ("Rate".to_string(), (rate / 5.0).sqrt(), format!("{rate:.2}/s")),
     ];
     match t.kind {
-        TurretKind::Gun => b.push(("Aim".to_string(), 1.0 - t.spread / 8.0, format!("{:.1}", t.spread))),
+        TurretKind::Gun => b.push(("Aim".to_string(), 1.0 - t.spread / 8.0, aim_text(t.spread))),
         TurretKind::Sprayer => b.push(("Arc".to_string(), t.spread / 180.0, format!("{:.0}\u{b0}", t.spread))),
         _ => {}
     }
@@ -1423,7 +1520,7 @@ fn gun_bars(g: &slime_mould::mould::guns::Gun) -> Vec<(String, f32, String)> {
     let mut b = vec![
         ("Range".to_string(), g.range / 48.0, format!("{:.0}", g.range)),
         ("Rate".to_string(), g.rate / 3.0, format!("{:.1}/s", g.rate)),
-        ("Aim".to_string(), 1.0 - g.spread / 8.0, format!("{:.1}", g.spread)),
+        ("Aim".to_string(), 1.0 - g.spread / 8.0, aim_text(g.spread)),
     ];
     if g.shots > 1 {
         b.push(("Shots".to_string(), g.shots as f32 / 6.0, format!("{}", g.shots)));
@@ -1976,22 +2073,22 @@ impl App {
     }
 
     /// The cards tried on follow the shop's pick (`Trial`): a card on the
-    /// shelf picked joins the trial, one of the gun's or the bag's keeps
-    /// it (it is being moved), anything else ends it. Called after every
-    /// input to the menu, and by the pictures after their pick.
+    /// shelf picked joins the trial; anything else picked, or nothing (an
+    /// other tab, Esc), keeps it (the store review, 12-16: a tab change
+    /// ended the trial, so a gun could not be looked at with the cards on
+    /// trial in it). It ends at Buy, Put back, or any other buy or move
+    /// (`trial_event`). Called after every input to the menu, and by the
+    /// pictures after their pick.
     pub(super) fn sync_trial(&mut self) {
         let i = self.menu.as_ref().and_then(|m| m.picked_row());
         let pick = i.and_then(|i| self.shown_run().and_then(|r| r.shop().get(i).map(|row| row.pick)));
         match pick {
-            Some(Pick::Card(_)) if self.trial.is_some() => return,
-            Some(Pick::Offer(k)) if self.trial.as_ref().is_some_and(|t| t.has(k)) => return,
-            Some(Pick::Offer(k)) => {
+            Some(Pick::Offer(k)) if !self.trial.as_ref().is_some_and(|t| t.has(k)) => {
                 if !self.add_trial(k, None) {
                     return;
                 }
             }
-            _ if self.trial.is_none() => return,
-            _ => self.end_trial(),
+            _ => return,
         }
         // The shop page drawn again as it stands (not `show_shop`, which
         // may turn to the star map), and the run saved: ending a trial
@@ -2224,8 +2321,7 @@ impl App {
     /// After a trial's event: its notice, the shop drawn again. After a
     /// buy or a Put back (`refocus`) the pick goes to the last card still
     /// on trial, or to nothing when none is: the shelf's numbers moved
-    /// under it, and left there it would try another card on, or, picking
-    /// nothing, end the trial of those left.
+    /// under it, and left there it would try another card on.
     fn trial_done(&mut self, note: Option<String>, refocus: bool) -> Option<StartEvent> {
         if let (Some(n), Some(m)) = (note, self.menu.as_mut()) {
             m.notice = Some(n);

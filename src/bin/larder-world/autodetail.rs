@@ -98,6 +98,17 @@ pub(super) const ROOM_MS: f32 = 16.0;
 /// The most a step's cost is taken to be (ms of median frame): a whole
 /// second run slow by a burst of play is not the picture's cost.
 pub(super) const COST_MAX: f32 = 6.0;
+/// A second whose frames' own work (`frame`'s `work`) holds its `PCT`
+/// under this (ms) is not slow, however late its intervals ran: the
+/// display, not the picture, held them. **Display spikes** (Look, sound
+/// and frames lane, 2026-12-16; Engine's window check on the 1070, run
+/// b3): on a 2560x1490 window the longest wait was two vsyncs (28-30 ms)
+/// in almost every sample, a display that spikes in other programs too,
+/// and Auto stepped 60% down to 50% and 40% with 12.4 ms of GPU work a
+/// frame at 60% and stayed at the floor (12 of 19 samples there). A lower
+/// step cannot help a frame the display held. 14 ms leaves 2.7 ms under
+/// vsync's 16.7 for what the laps do not time (the compose and present).
+pub(super) const WORK_SLOW_MS: f32 = 14.0;
 
 #[derive(Clone, Debug)]
 pub(super) struct AutoDetail {
@@ -191,6 +202,10 @@ impl AutoDetail {
     /// and the `PCT` frame and median of its work (`room_late`, `med`:
     /// the intervals' own where no work was timed).
     fn second(&mut self, late: f32, room_late: f32, med: f32, secs: f32) -> bool {
+        // Judged by the work where it had room (`WORK_SLOW_MS`): late
+        // intervals with quick work are the display's. With no work timed
+        // `room_late` is the interval's own, so nothing changes.
+        let late = if room_late < WORK_SLOW_MS { late.min(room_late.max(FAST_MS - 0.01)) } else { late };
         if let Some(t) = self.since_up.as_mut() {
             *t += secs;
         }
@@ -491,5 +506,29 @@ mod tests {
             assert!(!a.frame(900.0, None));
         }
         assert_eq!(a.pct, 50);
+    }
+
+    #[test]
+    fn display_spikes_with_quick_work_keep_the_step() {
+        // Engine's b3 (12-16): one frame in ten waits two vsyncs while
+        // the frame's own work is 12.4 ms. Not slow: Auto keeps 50%.
+        let mut a = AutoDetail::default();
+        a.percent(UHD);
+        for _ in 0..30 {
+            for k in 0..60 {
+                let ms = if k % 10 == 0 { 33.3 } else { 16.67 };
+                assert!(!a.frame(ms, Some(12.4)), "stepped at {}%", a.pct);
+            }
+        }
+        assert_eq!(a.percent(UHD), 50);
+        // The same spikes with slow work still step down.
+        let mut b = AutoDetail::default();
+        b.percent(UHD);
+        let mut changed = false;
+        for k in 0..70 {
+            let ms = if k % 10 == 0 { 33.3 } else { 16.67 };
+            changed |= b.frame(ms, Some(15.5));
+        }
+        assert!(changed && b.percent(UHD) == 40);
     }
 }

@@ -20,26 +20,65 @@ name: Arms
 on:
   pull_request:
     paths: ["scripts/arms-queue.txt", ".github/workflows/arms.yml"]
+  # By hand (12-22, Squad's formation batch: 64 games of 360 s, about
+  # 33 min each on the software GPU, never fit 8 shards of 60 min):
+  # `commit` (the full SHA) plays another commit's queue and code, `shards` spreads the
+  # lines wider (one game a shard at 64) and `budget` gives each shard
+  # more minutes, up to GitHub's 355-minute job ceiling.
+  #   gh api -X POST repos/sgladstein/Slime-Mold/actions/workflows/arms.yml/dispatches \
+  #     -f ref=main -f 'inputs[commit]=FULL_SHA' -f 'inputs[shards]=64' -f 'inputs[budget]=300'
   workflow_dispatch:
+    inputs:
+      commit:
+        description: Play this commit's queue and code; empty for the ref
+        type: string
+        default: ""
+      shards:
+        description: How many shards (1-64)
+        type: string
+        default: "8"
+      budget:
+        description: Minutes of games a shard (35 on a pull request)
+        type: string
+        default: "35"
 
 concurrency:
-  group: arms-${{ github.ref }}
+  group: arms-${{ github.ref }}-${{ inputs.commit }}
   cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
+  # The matrix follows `shards` (12-23: a fixed 64 left half of a
+  # 32-shard batch building and playing nothing).
+  shards:
+    runs-on: ubuntu-latest
+    outputs:
+      list: ${{ steps.n.outputs.list }}
+    steps:
+      - id: n
+        env:
+          N: ${{ inputs.shards || '8' }}
+        run: |
+          n=$(( N < 1 ? 1 : (N > 64 ? 64 : N) ))
+          echo "list=[$(seq -s, 0 $((n - 1)))]" >> "$GITHUB_OUTPUT"
   play:
     name: shard ${{ matrix.shard }}
+    needs: shards
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: ${{ fromJSON(inputs.budget || '35') > 35 && 355 || 60 }}
     strategy:
       fail-fast: false
+      # 4 (12-23): leaves runners for CI beside two sweeps of 6; the
+      # account runs 20 jobs at once.
+      max-parallel: 4
       matrix:
-        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+        shard: ${{ fromJSON(needs.shards.outputs.list) }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.commit || github.sha }}
       - uses: dtolnay/rust-toolchain@1.98
       - uses: Swatinem/rust-cache@v2
         with:
@@ -50,11 +89,12 @@ jobs:
         env:
           WGPU_BACKEND: vulkan
           SHARD: ${{ matrix.shard }}
-          BUDGET: "35"
+          SHARDS: ${{ inputs.shards || '8' }}
+          BUDGET: ${{ inputs.budget || '35' }}
         run: |
           PLAN=$(grep -v '^#' scripts/run-bot-plan.txt | grep -m1 .)
           start=$(date +%s)
-          grep -v '^#' scripts/arms-queue.txt | grep . | awk -v s="$SHARD" '(NR - 1) % 8 == s' > games.txt
+          grep -v '^#' scripts/arms-queue.txt | grep . | awk -v s="$SHARD" -v n="$SHARDS" '(NR - 1) % n == s' > games.txt
           while read -r arm depth seed secs extra; do
             if [ $(( $(date +%s) - start )) -ge $(( BUDGET * 60 )) ]; then
               echo "ARMS skipped $arm $depth $seed: the shard's $BUDGET minutes are spent"

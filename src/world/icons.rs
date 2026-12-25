@@ -187,6 +187,10 @@ pub enum Icon {
     // The rally point: a flag; a road: its edges and centre line.
     Rally,
     Road,
+    // Fireproof in the shop (the store review, 2026-12-16: it wore the
+    // Energy shield's plain shield, two rows apart on the Squad tab): the
+    // shield with a flame on it.
+    Fireproof,
 }
 
 impl Icon {
@@ -238,6 +242,7 @@ impl Icon {
             Icon::Heart => &["FM12 20.5 C12 20.5 3 15 3 9 C3 6.2 5.2 4 7.8 4 C9.6 4 11.2 5 12 6.5 C12.8 5 14.4 4 16.2 4 C18.8 4 21 6.2 21 9 C21 15 12 20.5 12 20.5 Z"],
             Icon::Clock => &["O12 12 9", "M12 7 L12 12 L15.5 14"],
             Icon::Shield => &["M12 3 L19 6 L19 11 C19 16 16 19.5 12 21 C8 19.5 5 16 5 11 L5 6 Z"],
+            Icon::Fireproof => &["M12 3 L19 6 L19 11 C19 16 16 19.5 12 21 C8 19.5 5 16 5 11 L5 6 Z", "FM12 17.5 C10 17.5 8.8 16.2 8.8 14.5 C8.8 12.5 10.5 11.6 10.5 9 C12 10 13 11.2 12.8 12.8 C13.6 12.5 14.1 11.8 14.1 11 C15.1 12 15.3 13.3 15.3 14.4 C15.3 16.2 14 17.5 12 17.5 Z"],
             Icon::Eye => &["M2 12 C4.5 7 8 5 12 5 C16 5 19.5 7 22 12 C19.5 17 16 19 12 19 C8 19 4.5 17 2 12 Z", "O12 12 3"],
             Icon::Close => &["M6 6 L18 18", "M18 6 L6 18"],
             Icon::Check => &["M5 12.5 L10 17.5 L19 7"],
@@ -450,7 +455,7 @@ mod tests {
     #[test]
     fn every_icon_draws_something() {
         use Icon::*;
-        for i in [Move, Stop, Hold, Attack, Burn, Wall, Turret, Bait, Recruit, Upgrade, Rifle, Flamer, Grenade, Idle, Menu, Pause, Fast, Crystal, Soldier, Mould, Alert, Heart, Clock, Shield, Eye, Close, Check, Target, Spore, Group, Blast, Gas, Germ, Bomb, Wide, Scatter, Quiet, Delay, Thick, Pierce, Split, Carbine, LongGun, Scattergun, Bullet, Slug, Needle, Buckshot, Carry, CarryStop, Heave, Pull, Multicast, Seek, Flare, Torch, Tinder, Provoke, Still, Door, Mine, Sleep, Lure, Tag, Harden, Repair, Render, Loadout, EditLoadout, Refit, Demolish, CallOff, Back, Pump, Tools, Siren, Outpost, Rally, Road] {
+        for i in [Move, Stop, Hold, Attack, Burn, Wall, Turret, Bait, Recruit, Upgrade, Rifle, Flamer, Grenade, Idle, Menu, Pause, Fast, Crystal, Soldier, Mould, Alert, Heart, Clock, Shield, Eye, Close, Check, Target, Spore, Group, Blast, Gas, Germ, Bomb, Wide, Scatter, Quiet, Delay, Thick, Pierce, Split, Carbine, LongGun, Scattergun, Bullet, Slug, Needle, Buckshot, Carry, CarryStop, Heave, Pull, Multicast, Seek, Flare, Torch, Tinder, Provoke, Still, Door, Mine, Sleep, Lure, Tag, Harden, Repair, Render, Loadout, EditLoadout, Refit, Demolish, CallOff, Back, Pump, Tools, Siren, Outpost, Rally, Road, Fireproof] {
             let c = rasterize(i, 24);
             let on = c.iter().filter(|&&a| a > 128).count();
             assert!(on > 15 && on < 24 * 24 / 2 + 150, "{i:?}: {on} pixels on");

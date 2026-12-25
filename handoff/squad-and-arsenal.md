@@ -29,7 +29,7 @@ Direction's difficulty ledger (his card 3, 12-10).
    the recommended one, is built. At 700-900 points no arm lost soldiers,
    so a cheaper squad's losses would be the next measure. The sweep's
    step 3 (Trunk) doesn't repeat even on main.
-1. **Formation rules**: built 12-15 on `claude/formation-rules-*` (lane thread 2): `larder_world/formfight.rs` (`FormRules`, keys `form_*`, on in squad mode), hooks in `turn.rs` (aim through `Game::line_of_fire`; bite times `Game::guard_share`), Experiments row `old_formations`, `MOST_OFF` 18. Bite retune: decided by the sweep (steps 1-3, main vs branch); see State. Next: a front-rank snap to rock for lines in gaps (the 12-03 gap result), then the facing arc with Slime fights (needs arc-first targets on the GPU).
+1. **Formation rules**: built 12-15 on `claude/formation-rules-*` (lane thread 2): `larder_world/formfight.rs` (`FormRules`, keys `form_*`, on in squad mode), hooks in `turn.rs` (aim through `Game::line_of_fire`; bite times `Game::guard_share`), Experiments row `old_formations`, `MOST_OFF` 18. Bite retune: decided by the sweep (steps 1-3, main vs branch); see State. Merged #1382. Front-rank snap built 12-16 (`Game::snap_front`, `FRONT_SNAP` 1.5 gaps, in the window's `move_front`; straight unlocked drags only). Next: the facing arc with Slime fights (arc-first targets on the GPU), or tune `form_guard` after his play. Was next: a front-rank snap to rock for lines in gaps (the 12-03 gap result), then the facing arc with Slime fights (needs arc-first targets on the GPU).
 2. **The Hard economy trap**: once a Hard planet's pumps fall the bank sat
    under a soldier's 400 with no income for minutes (bot thread hard1:
    5:5 at 163 from 150 s to its loss at 372 s; 5:3 at 360 with 13
@@ -44,12 +44,14 @@ Direction's difficulty ledger (his card 3, 12-10).
    1-3 (run3.fair seeds 1-8): 13 planets won before, 14 after. Landed
    12-11 (#1274). `scav1` on the 1070 (Hard 5-6, seeds 1-6, 600 s): no
    signal, better 3 worse 5 tied 2 (p 1), both arms 0 won; kept on as a
-   person's safety net. The first full soft-lock sweep (before #1274)
+   person's safety net. **12-24 check** (soft-lock sweep trap column, runs 50609012804 main 12-20 all steps seeds 1-2, 51026819209 steps 7-11 seeds 1-4): no Hard game sat in the trap for more than 50 s; the bot's Hard losses are quick wipes with soldiers dying, not a bank stuck under 400. Two Fair games did: step 3 seed 2 (210 s from 170 s, still won) and step 10 seed 4 (120 s from 290 s, lost). Closed for Hard; reopen if a person's play log shows the trap. The first full soft-lock sweep (before #1274)
    found traps on 1 Fair and 8 Fair/Hard; re-run on main with
    scavenging: softlock-sweep run 48702518297.
 3. ~~The Trunk's counter~~ (done 12-15, #1378).
-4. Swarmer, Sporer, Sleeper counters as each front lands.
+4. Swarmer, Sporer, Sleeper counters as each front lands. 12-16 arms on the 1070 (Engine; obs/arms-swarmer-2026-12-16/ on curve-out): the Bomb hurt against the Swarmer (8/8 pairs worse), so `bring_shell` and `beat_it` drop it there; the Germ helps the Sporer (4/4). Swarmer counters tried and none kept: mortars (12-17, 3-4 pairs each way), then Still, Gas and Spin (12-23, arms run 51314106402 on 94987922, steps 5-6 seeds 1-4, 300 s): Gas worse in 7 of 8 pairs (6 maps lost), Still 3:5, Spin 3:4. The plan with no counter won 2 and kept the other 6 open with at most 8 fallen, so the Swarmer's front does not need a bought counter today; `bring_shell` stays None there. The Sleeper's Flare against its front (12-24, arms run 51491768840 on 441c8a91, step 9 Fair seeds 1-8, 300 s): worse in 6 pairs of 8, lost 5 games against 2, so `bring_shell` and `beat_it` drop it there (and the Germ mark beside it). Open: counters for the Swarmer's and the Sleeper's fronts, if a later retune makes them hard enough to need one.
 5. Walls and turrets get their job on Hold planets (built in January).
+- **Line of fire back on** (Direction 12-24, 12-25): `FormRules::lob` (a held soldier with no way past fires over its friends at that share of its rate), default 1 with `block` 1. Sweeps (steps 2 and 12, Safe and Fair, seeds 1-2; plus 3 and 4 Fair seed 1, Engine's bisect cells): lob 1 won 2S1/2S2/2F1/2F2 and 3F1/4F1, where main (off) loses 2F1, 3F1, 4F1; lob 0.5/0.25 fell on 12F2 at 351/295 s against main's 687 s. 12F1 hits the job limit on every arm. A `form_clear` reward (a clear line fires faster) did nothing: the bot volleys, and a volley ignores the shot clock; dropped. Experiments row: line of fire / hold fire (lob 0) / shoulder only / neither. Branch variants on claude/lof-*.
+- **Column flicker** (the 12-11 pathfinding review, Direction 12-24): fixed 12-24, `funnel::COLUMN_START` 0.2 s and `COLUMN_HOLD` 1 s (`Column::for_s`). Probe `narrow_tests::probe_column_flicker` (`FLICKER_MAP=planet:1:1`): slides on planet 1, columns 11/11/8 -> 3/6/3 for 5/12/28 soldiers, under 1 s 24 -> 0; test `a_steered_squad_keeps_its_column_a_second`. The cave probe (`probe_cave`) showed about one column a leg on caves and planets 1 and 3 before and was not the case to watch.
 6. **Formation rules** (Scott's card 12-10 21:55Z, "Yes, after the
    first two counters"): line of fire (with re-aim) and shoulder to
    shoulder (10% a neighbour), on by default, the slime's bite retuned to
@@ -72,6 +74,10 @@ estimate for removing the cap (a bigger `squad::UNITS_MAX` and its GPU
 cost), not built.
 
 ## State (kept current; newest first)
+
+- 2026-12-22 (later): Engine's 64-game paired batch (run 51097254583, steps 2/6/9/12 Fair, seeds 1-4) vs the pre-#1382 fight: near6 worse 12-2 (p 0.013), near3 worse 12-4, noblock (shoulder only) 4-5-7. So line of fire is OFF by default (`FormRules::block` 0), shoulder to shoulder stays; Experiments row `formation_fight` (shoulder / line of fire too / neither) replaces `old_formations`. Shots beside the mark kept for when it's on.
+
+- 2026-12-22: Engine traced the 12-20 sweep drop (12 Fair seeds 1-2 wiped at 88/65 s, 2 Safe seed 2 lost) to #1382. Cause in code: a volley's blocked member only held, so the bot's volleying blobs (stance=1, the Sapper on step 12) fired with the front rank alone. Fix: `line_of_fire` first tries points beside the mark (`REAIM_SIDE` 3 steps of 2x`block_w`) for every shot, volley too. Arms on GitHub: fix / old / noguard on 12F s1-2, 2S s2.
 
 - 2026-12-15 (lane thread 2, "Grow the squad and arsenal (2)"): formation rules built as the 12-03 prototype's numbers (block_near 3, block_w 0.7, guard 0.1 within 3.5, least 0.4; pivot 4, most 1.3 after sweep 1 went 6/9 a180 -> 9/9 a301 with cuts only), facing arc and splash left out. Re-aim: a held soldier takes the nearest of its squad mates' aims it can hit past friends, at most 6 tries, no farther than its own aim + 4 cells; a volley's member waits. Squad mode only (`Rules::squads`).
 

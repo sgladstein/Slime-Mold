@@ -1132,3 +1132,46 @@ fn a_steered_line_faces_by_the_steer_face_rule() {
         }
     }
 }
+
+/// A straight front rank dragged to a soldier or so short of rock reaches
+/// it (`Game::snap_front`, the 12-03 formation review's "front-rank
+/// snap"): the end stands half a gap off the rock; an end in the open
+/// stays where it was dropped, and one dropped on rock comes back out.
+#[test]
+fn a_front_rank_snaps_its_ends_to_rock_near_them() {
+    let m = crate::mould::levelgen::level(1, 1);
+    let g = move_game(&m, 1, 24);
+    let sc = g.s();
+    let gap = g.front_gap(g.spread_own(0));
+    let step = 0.5 * sc;
+    // Rock `t` fine cells east of `p`, open ground from p back west for
+    // 8 gaps and on past them for the snap's reach.
+    let find = || {
+        let (w, h) = (m.w as f32 * sc, m.h as f32 * sc);
+        let mut y = 20.0 * sc;
+        while y < h - 20.0 * sc {
+            let mut x = 20.0 * sc + 12.0 * gap;
+            while x < w - 20.0 * sc {
+                if !g.standable(x, y) && g.standable(x - step, y) {
+                    let back = (1..((12.0 * gap) / step) as usize).all(|i| g.standable(x - step - i as f32 * step, y));
+                    if back {
+                        return Some(((x - step, y), x));
+                    }
+                }
+                x += step;
+            }
+            y += 4.0 * sc;
+        }
+        None
+    };
+    let (open, rock) = find().expect("rock with open ground west of it");
+    let near = (open.0 - 1.0 * gap, open.1);
+    let far = (open.0 - 8.0 * gap, open.1);
+    let (a, b) = g.snap_front(far, near, gap);
+    assert_eq!(a, far, "an end in the open stays put");
+    assert!((b.1 - near.1).abs() < 1e-3 && (rock - gap / 2.0 - b.0).abs() <= step + 1e-3, "the end a gap short of rock reaches it: {b:?}, rock at {rock}");
+    let (_, b) = g.snap_front(far, (rock + step, open.1), gap);
+    assert!(b.0 < rock && g.standable(b.0, b.1), "an end dropped on rock comes back out: {b:?}");
+    let (_, b) = g.snap_front(far, (open.0 - 3.0 * gap, open.1), gap);
+    assert_eq!(b, (open.0 - 3.0 * gap, open.1), "three gaps short of the rock it stays");
+}

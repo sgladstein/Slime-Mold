@@ -21,6 +21,72 @@ late: planet 2, 0 at 2:56, 3,418 at 2:57, lunge 2:58).
 Level seams: Slime fights lands `level_mix` 0.01 (a vote of each walker
 with a neighbour's level; both lanes agreed).
 
+**The store review, batch 1 (12-16, thread "Review the store in depth";
+doc https://claude.ai/artifact/HntrPZUTiSMWTuh4QB6S6E).** Scott's goals for
+the shop: clear ways to compare cards and guns without the store telling
+players what to grab, a friendly try-on, one look across pages, and tiles
+that don't move after a buy. Built: `start/shop.rs` `Shelved`/`Spot`/
+`settle` + `StartMenu::settle_shelves` (each tab's places this visit,
+noted every draw while `Shop::heading` stays the same; a bought offer
+draws as a faded "Bought" place, `sold_place`; a reroll's offers fill the
+places; not the armory or the Owned tab; the endless pick drops a tab
+bought empty); `ShopTab::places` is what the counters lay out, `rows` the
+keyboard's. `menu::shop_with`: a card on trial shows its own share (it
+showed the whole set's); the pane adds "All N on trial". Give up the run
+arms on the first click (`give_up_armed`, `give_up_button`, shop and star
+map). `menu::aim_text`: a gun's Aim is the rifle's spread over its own
+("x1.7"), Damage reads "Shot damage" (gun) or "Hit damage" (bullet).
+Whole sentences on shelf rows, whole parts on Owned and the loadout rail,
+the idle pane's how-to before the map. `Icon::Fireproof`. Headless
+`menu=shop-mid@Cards@buy:NAME` buys an offer after noting the shelf.
+Mock-ups: page https://claude.ai/artifact/EnJnCnJ5gVPNeov5Shi7bb
+(`Reports/store-mockups-2026-12-16/`); Scott's card on shelf DPS chips
+(A green/red, B grey number + role tag recommended, C facts only): B.
+Batch 2, item 1 built: counter marks. `menu::counters` (the bullet
+`run::bring_shell` names, the Sleeper's Germ, a turret before the
+Drifter; offers only, not Tinder alone) sets `ShopRow::counter` ("vs the
+Sprawler", an amber pill under a hand card's name, after a shelf or gun
+table row's, an amber edge); `menu::pin_of` sets `Shop::pin`, the slime and
+its counter line pinned at the top of the pane while anything is picked.
+Item 2 built: the compare tab (`TabKind::Compare`, `COMPARE`,
+`StartMenu::compare` by shelf key, `toggle_compare`/`compared`/
+`compare_table`): right click or C on a card, gun or turret (not the one
+in use), three at most, cleared with a new heading; a right click on any
+shop row no longer goes back. A tab, not the mock-up's tray: the hand
+needs the counter's height at 1080. Film word `@cmp:NAME` (opens the tab).
+Item 3 built: trials survive a tab change (`App::sync_trial` only adds;
+the trial ends at Buy, Put back or another buy or move, `trial_event`),
+the "N on trial" pill after the tabs (`Hit::Trying`, `show_trying`), a
+tried card's gun or bag copy drawn as a ghost (`card_tile`, `dashed`), and
+the pane's test fight as now / with-it bars scaled by `TestRow::rate`.
+Film word `@tab:NAME` opens a tab after the picks.
+Item 5 built: tabs by what you buy. Owned is last in `shop_tabs` and left
+out of the tab row while loadouts show (`row_tabs`); `loadout_rail` draws
+an "Owned N" button at its right end that opens it (a second click goes
+back to tab 0). "Squad" is `menu::UPGRADES`; `ShopRow::part` from
+`menu::item_part` (Fight, Survive, Earn), `parted()` lays an upgrade tab
+in a column a part (`PART_W`). A shelf row's DPS chip goes to the foot,
+left of the pips, when the name would not fit beside it. Turrets stay on
+Guns (Scott 11-28 05:49Z); no "new" mark (everything rerolls each shop).
+Scott 12-16 21:43Z dropped item 6 (bigger card art): the small dish stays.
+Scott picked B on the DPS card (21:42Z), built: `dps_parts(.., plain)`
+grey on shelf rows and hand cards ("no DPS change" for none), the gun
+table's DPS column one ink (`ENERGY`); the pane keeps green and red.
+`ShopRow::role` from `draw::card_role` (Damage, Fire, Control, Combo; a
+rolled bullet its payload's alone, as "Fire · Damage" beside the counter
+mark took two lines at 1080 and cut the sentence), `role_pill` under a hand
+card's name beside the mark (`tag_lines`), after a shelf row's name.
+Built: icon always on card faces, the picked card's dish in the pane
+(Scott 22:19Z leaned to removing the small dish; my recommendation, his
+thumbs up; details in `handoff/field-notes.md`). Batch 3 built: the
+armory's turrets on its Guns tab (`shop_tabs` puts `ShopArea::Turrets` in
+"Guns" everywhere; `menu::shop_with` gives the range's `CarryTurret` the
+turrets' area), `range_shelf` tabs "Next bullet" and "Always"; the fit test
+allows the armory's Guns tab three pages at 200% on 1080. Endless store:
+counter marks and `Shop::pin` when `r.endless` (not the planet's H panel),
+`Shop::pick_one` (`Sale::Pick`): no Take all, its own how-to. Film words
+`shop-wave`/`shop-store` set `r.endless` (headless.rs, Engine's, one line).
+
 **One light, contact shadow, soft rock as rock (12-12, same thread, part
 two).** `terrain_top` takes the planet's grade (`TER_GRADE` 0.6), its slope
 lift and value ease in over 4 cells from the edge; `sky_ray`'s penumbra
@@ -61,8 +127,31 @@ slime pools.
    each) and `slime-cuts.yml` (cuts windows, pushes to `look-films-out`;
    artifacts can't be fetched from the cloud). Land the tool with Engine
    if a second filming round is wanted.
-1. Check the 1070 night's Auto numbers (Engine): seconds at detail=40 in
-   a 4K window, before and after #1279.
+   Dec 16: refilmed the Swarmer (#1386), Sporer (#1395) and Grudge
+   (#1393) fronts on the same page; each one's glow reads at zoom 6 before
+   it reaches the squad, so they need no new tell (`README.md` there).
+1. Auto in a real window (Engine's b3, 12-16, 2560x1490 virtual display):
+   still 12 of 19 samples at 40% after #1279, with 12.4 ms of GPU at 60%;
+   the display waited two vsyncs in almost every sample. Fixed 12-16:
+   a second whose work p95 is under `WORK_SLOW_MS` (14) is judged by its
+   work, not its late intervals. A real 4K window check needs Scott's 4K
+   monitor as the PC's desktop.
+1b. Base pass on the 1070 (P8, 4K, detail 40): 7.5 ms (12-01) -> 12.7 ms
+   (12-16). Bisect: the trees (#1170, 12-04) +3.8 ms; moved to their own
+   pass 12-05, base still ~2.4 ms over; +2.3 ms more since 12-11 (Engine's
+   g4 bisects it). Shader variants splitting base's tree reads (g5):
+   `/mnt/project-files/look-lane/base-cost-2026-12-16/`.
+   g4/g5/g6 (1070, P8 4K detail 40 zoom 6; curve-out obs/frame-night-2026-12-11/g4-g6):
+   #1362 mountains +1.6 ms (chutes 0.78, of which fine half 0.38; crest
+   light 0.49; scree 0.31; ragged edge 0.09); wood floor + flowers 0.64;
+   base's tree cache read 0.15 more; #1365 +0.67. 12-22: fine chutes from
+   zoom 6.5 (`fz`; g7 measured -0.33 ms). g7: ferns 0.25, flowers 0.30;
+   12-23 one flower head below zoom 7 (#1427), and the crest light reads
+   `tcell`'s second plane (`ter_prep_put`, a height a cell; was 0.49 ms).
+   Scree's stones: 2 x 2 grid cells, not 3 x 3 (same picture). Engine's g8
+   times #1427 + #1428. Next: the floor's ferns (`crowns` in `wood_floor`).
+   Scratch branches claude/base-cost-shaders-1216/1217 need deleting by
+   hand (the proxy refuses ref deletes).
 2. A minute-long murmur as the muster builds (optional): needs a muster
    readout from `engine.wgsl` (Slime fights; wstat's 24 words are full),
    e.g. fed walkers on cells over 0.8, then a level-following texture.
@@ -76,8 +165,12 @@ slime pools.
    as relief (rim bevel only) and as tone (duller, still flat). 1070 (12-12):
    `prep` +2.0 ms at zoom 3-5 (0.43 -> 2.45); zoom 3 Auto 10.5 -> 12.5 ms,
    zoom 5 Auto 14.1 -> 13.3 (cheaper `base`). Trimmed 12-12: below zoom
-   6 only at World detail 70%+ (`FINE2_PCT`), so Auto takes the 2 ms back. Next for B: other slimes at map scale (Sprawler threads,
-   Trunk) and the crystal under the film (pale mint at every zoom).
+   6 only at World detail 70%+ (`FINE2_PCT`), so Auto takes the 2 ms back. Checked 12-23 at zoom 3 (planet 2 at 0:30, planet 3 at
+   0:08; `/mnt/project-files/look-lane/map-scale-2026-12-23/`): the
+   Sprawler's threads and glow and the Trunk's gold and set red both read,
+   so nothing changed. The crystal under the film reads as designed (11-21,
+   `GEM_THROUGH`): pale cyan under a veil while charged, a grey husk once
+   drained (the Trunk's home crystal at 0:08).
 4. Front tells, done 12-11 (stills in
    `/mnt/project-files/look-lane/front-tell-checks-2026-12-11/`): the
    Drifter's at zoom 6 and the Sprawler's at zoom 12 read. The Trunk's
@@ -191,8 +284,18 @@ box 24 px, heron 18, ground bird 15; meadow shell 1.2), ground birds in
 bands (dark head, pale breast per planet `Plume::belly`, wing bar, squared
 tail), the meadow raptor a dark red-tailed hawk, every raptor's hand four
 wide-fanned fingers, strider shadows darker when small, newts an orange flank rim,
-the jungle veil half the canopy's cover (`CANOPY_OVER`'s). Open: a 1070
-timing (his PC is paused); rooters in dense jungle only glimpsed.
+the jungle veil half the canopy's cover (`CANOPY_OVER`'s). 1070 (12-16,
+Engine): round 1 (#1343) costs about 0.04 ms a frame at 4K (marks +0.02
+ms, compose +0.02 at zoom 6); rounds 3-6 and the turning (12-17, h2) add
+marks +0.07 ms at zoom 6 and +0.05 at zoom 12, compose flat.
+Under trees (12-17, the last open item, "rooters in dense jungle only
+glimpsed"): a tree's crown veils a ground animal at `CANOPY_OVER` (half)
+as it does a soldier (`canopy_on`; `leaves_on`, the full cover, is gone),
+`fauna.rs` no longer skips a grazer deep in a crown (`Crowns::depth` gone
+with it), a grazer's own moving share thins its veil by up to half
+(`an_parts`), and the rooter's coat is 66,58,56 with a sheen and a pale rim (48,42,40
+read as nothing round a pale pill). Report section "Under the jungle's
+trees (round 7)". Nothing open in the wildlife looks.
 Turning (Scott 12-12 22:02Z, animals "rotating in place around an axis
 central to there body"): a grazer's push (`vx`, `vy`) is only where it
 would go; it moves along its heading (a little sideways slip, none

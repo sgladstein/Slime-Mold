@@ -471,10 +471,12 @@ impl StartMenu {
         c.text_fit(Weight::SemiBold, 15.0 * s, (tx, hr.y + 17.0 * s), Align::Left, &label, hr.right() - tx - 8.0 * s, if on { BAD } else { TEXT });
         c.text_fit(Weight::Medium, 12.0 * s, (tx, hr.y + 32.0 * s), Align::Left, &v.heat_says, hr.right() - tx - 8.0 * s, MUTED);
         self.hits.push((hr, Hit::Heat));
-        let we = c.atlas.measure(Weight::SemiBold, 18.0 * s, end) + 36.0 * s;
-        self.item(Rect::new(hr.right() + 10.0 * s, bt, we, bh), end, "", Hit::EndRun, false, focus == Some(Hit::EndRun), c, s);
-        // A word from the game (a contract kept) in the hint's place.
+        // Giving up takes a second click (the store review, 12-16).
+        let we = self.give_up_button(hr.right() + 10.0 * s, bt, bh, end, focus == Some(Hit::EndRun), c, s);
+        // A word from the game (a contract kept) in the hint's place; once
+        // Give up is armed, what its second click does.
         let (hint, ink) = match &self.notice {
+            _ if self.give_up_armed => ("Give up this run? Click Yes to end it  ·  any other click keeps it going", BAD),
             Some(n) => (n.as_str(), GOOD),
             None => ("Click a card or a lit planet  ·  H heat  ·  Enter flies, then its shop", MUTED),
         };

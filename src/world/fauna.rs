@@ -851,8 +851,8 @@ struct Tree {
     bare: bool,
 }
 
-/// The trees' crowns, in tiles, for "under a crown", "how far out of
-/// the crowns" and "how deep in the leaves".
+/// The trees' crowns, in tiles, for "under a crown" and "how far out of
+/// the crowns".
 struct Crowns {
     trees: Vec<Tree>,
     tw: usize,
@@ -906,18 +906,6 @@ impl Crowns {
             let t = &self.trees[k as usize];
             if !t.bare {
                 d = d.min((hyp(x - t.x, y - t.y) - t.r * 1.05).max(0.0));
-            }
-        }
-        d
-    }
-    /// How deep in the drawn leaves (0.92 r, where the lobes end),
-    /// negative outside.
-    fn depth(&self, x: f32, y: f32) -> f32 {
-        let mut d = -50.0f32;
-        for &k in self.near(x, y) {
-            let t = &self.trees[k as usize];
-            if !t.bare {
-                d = d.max(t.r * 0.92 - hyp(x - t.x, y - t.y));
             }
         }
         d
@@ -5525,11 +5513,11 @@ impl Fauna {
             ground.push(Drawn { kind: FISH, at: w(f.x, f.y), size: f.len * u, shadow: u, heading: f.h, p: [amp / 0.3, f.flash, clear, f.wag.rem_euclid(TAU) / TAU], fade: 1.0, wet: 0.0, damp: 0.0, kin, id: mark_id(k, 0x0f15), tuck: 0.0, bend: 0.0 });
         }
         for (k, g) in self.grazers.iter().enumerate() {
-            // wholly under the leaves: not drawn (the leaves are laid back
-            // over the rest, pixel by pixel)
-            if self.crowns.depth(g.x, g.y) > 3.5 * g.size + 1.0 {
-                continue;
-            }
+            // Drawn under the leaves too (12-17): `view.wgsl` lays a crown
+            // back over an animal at half its cover, as over a soldier, so
+            // a herd in thick jungle is glimpsed through it. Until 12-17 one
+            // wholly under a crown was skipped here and the leaves hid the
+            // rest outright, and the jungle's rooters were never seen.
             let sp = g.mv;
             // Each planet's grazer is its own creature (Scott 06:33Z,
             // "actual different animals"; `view.wgsl`'s `an_strider` and

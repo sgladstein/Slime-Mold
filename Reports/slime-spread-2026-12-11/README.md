@@ -93,7 +93,24 @@ The Trunk (steps 3 and 4) keeps today's pace: tier keys cover both steps,
 and on step 3 no row came in band in three batches (soldiers lost
 0.16-0.51x today's: the slow front starves its amber springs, which are its
 kills), though step 4 did (a: 0.97x). The Swarmer and the slimes after it
-were not tried.
+were not tried until 12-24.
+
+The Swarmer (steps 5 and 6), 12-24 (lab #1437, Arms 51562389045, 8 seeds a
+step, 300 s; crystals first touched from the play log's `touch` lines, since
+main has no `cover` lines): the Drifter's keys with food 3.5 in
+`SWARMER_KEYS`. Crystals touched by 1:00 88 -> 62 of 126 (step 5, 49% clean)
+and 90 -> 76 of 124; soldiers lost 27 -> 27 and 38 -> 40, a map lost each;
+the slime at 5:00 0.87x (food 2.5: the same spread, 0.73x). Whole-planet
+sweeps (all 36 pairs): 6 differ, 3 each way.
+
+Steps 7-9, 12-25 (labs #1442 and #1444, 8 seeds a step, 300 s). The Sleeper
+(step 9) with the Swarmer's keys: crystals touched by 1:00 153 -> 130 of
+253 (49% clean), soldiers lost 41 -> 50, a map lost each, the slime at 5:00
+1.1x; landed. Whole-planet sweeps: 10 pairs in at landing, none differ.
+The Sporer (steps 7-8) does not take it: touched by 1:00 150 -> 98-115 of
+208 and 165 -> 96-130 of 222, but soldiers lost 105 -> 15-20 and 80 -> 13-28
+in every version (the Swarmer's keys; the slow step alone; without the fuel
+bite; `fresh_near` 200).
 
 ## Not kept
 

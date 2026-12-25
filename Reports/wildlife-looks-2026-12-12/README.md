@@ -63,7 +63,19 @@ cream.
   well as before.
 - Frame cost: drawn only where an animal is on screen; the shading is more
   per animal pixel (nine scute middles, twelve leg segments). Asked Engine and
-  measurement for a 1070 timing against main.
+  measurement for a 1070 timing against main. **Timed 12-16** (Engine, GTX
+  1070, 4K, detail 50, two runs each, 87cf0c4da before vs 587f19aa9 after):
+  step 4 zoom 6 marks 0.18 -> 0.20 ms, compose 0.747 -> 0.768 ms, frame p50
+  21.4 -> 21.6 ms; zoom 12 marks 0.362 -> 0.378 ms, compose the same, frame
+  p50 19.29 -> 19.34 ms; step 5 frame p50 +0.05-0.1 ms (the games ended
+  before the pass timing). About 0.04 ms a frame, within budget; animals in
+  view not counted. **Rounds 3-6 and the turning timed 12-17** (Engine's h2:
+  587f19aa9, #1343's merge, against main e8f27bf59, step 4, detail 50, two
+  runs a zoom): marks 0.21 -> 0.28 ms at zoom 6, 0.36 -> 0.42 ms at zoom 12;
+  compose 0.77 ms both at zoom 6. Wildlife on the 512x320 map 66 grazers,
+  215 birds, 60 fish before and 53, 222, 68 after. About 0.07 ms at zoom 6
+  and 0.05 at zoom 12; main's frames were ~2.7 ms slower at zoom 6, in the
+  base pass (#1362's mountains), not the animals.
 
 ## New kinds (round 3, 12-12)
 
@@ -279,3 +291,46 @@ glimpsed (by design, as the squad is); a 1070 timing (his PC is paused).
 The size floor adds one word read to `half` for animal marks and about
 1.3-2 times the pixels each animal fills at zoom 6.
 
+
+## Under the jungle's trees (round 7, 12-17)
+
+The last open item, "rooters in dense jungle only glimpsed". Films of main
+(1b110d1df), planet 5 seed 1, idle hand, 960x600, herds at 118,239,
+341,105, 630,208 and 164,124 at zoom 6 and 12, one binary with the shader
+swapped (`LARDER_VIEW_WGSL`) and then the new build: the herds stand in
+the same places in every film (the same sentinels in the log), so each
+pair differs only where an animal is.
+
+What the films showed on main:
+
+- **Under a tree's crown an animal was hidden outright.** `compose` laid
+  the world pixel back over ground animals at the crown's full cover
+  (`leaves_on`), while a soldier there shows at half (`canopy_on`,
+  `CANOPY_OVER`). Deep in a crown (`fauna.rs`, 3.5 sizes in) a grazer was
+  not even drawn. The jungle is mostly crowns, so most of its herds were
+  never seen.
+- **Under the plant canopy (round 5's veil, half the cover) only the
+  rooter's pale saddle showed**: its coat, 48,42,40, is the jungle floor's
+  own value, so the animal read as a pale grey pill.
+
+Changes:
+
+- A tree's crown veils a ground animal at half its cover, as a soldier
+  (`canopy_on`); `leaves_on` and `Crowns::depth` are gone, and grazers deep
+  in a crown are drawn.
+- A grazer on the move parts the leaves: its veil (crown, plant canopy,
+  slime) thins by up to half with its moving share (`an_parts`), so a
+  herd on the move shows and a still one hides, as an animal in cover is
+  seen by its moving.
+- The rooter's coat is lifted to 66,58,56 with a sheen along its lit side
+  and a pale rim of hair round the barrel, so its dark fore half and legs
+  show round the saddle (the sheen alone still left a pale pill with a
+  smudge at zoom 6).
+
+Stills in `jungle/` (main left, new right): `p5-zoom12-under-trees.png`
+(118,239, zoom 12: the herd under the crowns reads as tapirs, not pills),
+`p5-zoom6-deep-crown.png` (630,208, zoom 6: a rooter deep in a crown that
+main did not draw), and `p5-zoom12-clip.mp4` (4 s, main above, new below).
+Cost: `compose` reads `canopy_on` where it read `leaves_on` (the same tree
+lookup) and two more mark words for ground animals; grazers deep in crowns
+are now drawn (a few marks on a jungle planet). Not timed on the 1070.

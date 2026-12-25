@@ -1059,7 +1059,7 @@ pub fn does_to_you(tier: Tier) -> DoesToYou {
         // Since 2026-12-15 it attacks from its own body where it smells
         // your soldiers (`SLEEPER_RULES`), in place of the raid timer.
         Tier::Sleeper => DoesToYou { says: "It grows while it sleeps, and where it smells you it gathers and charges in waves. Every minute you farm, there is more to wake.", rules: SLEEPER_RULES, keys: SLEEPER_KEYS },
-        Tier::Grudge => DoesToYou { says: "Where you hurt it, it grows back tough. Don't fight on old ground. It gathers out past your guns and comes in slowly.", rules: GRUDGE_RULES, keys: GRUDGE_KEYS },
+        Tier::Grudge => DoesToYou { says: "Where you hurt it, it grows back tough. Don't fight on old ground.", rules: &[], keys: GRUDGE_KEYS },
         Tier::Dozer => DoesToYou { says: "It sleeps off every charge. Each shot wakes it, and awake it charges.", rules: DOZER_RULES, keys: DOZER_KEYS },
     }
 }
@@ -1092,8 +1092,8 @@ const SPRAWLER_RULES: &[(&str, f32)] = &[("smell", 4.0), ("smell_r", 4.0), ("fro
 /// Trunk (steps 3 and 4): on step 3 the squad lost 0.16-0.51x today's in
 /// three batches, as the slow front starves its amber springs, its kills
 /// (the bite does not reach its strikers), so it keeps today's pace though
-/// step 4 came in band with food 3.5 (31 lost against 32). The Swarmer and
-/// later slimes (step 5 on) were not tried.
+/// step 4 came in band with food 3.5 (31 lost against 32). The Swarmer has
+/// them with food 3.5 since 12-24 (`SWARMER_KEYS`); later slimes untried.
 /// The Dec 1 slime (before #1052) spread as fast as today's.
 const DRIFTER_KEYS: &[(&str, &str)] = &[("step", "0.05"), ("step_by", "0.95:1"), ("trail_scale", "0.02"), ("fresh_near", "100"), ("spring_auto", "2.5"), ("lunge_bite", "5")];
 /// The slow front's keys that the GPU engine alone takes (the CPU's tier
@@ -1314,7 +1314,15 @@ const TRUNK_KEYS: &[(&str, &str)] = &[
 // (paired 7 more, 6 fewer), maps lost 1 and 2. Its front is its attack;
 // the hunted waves and the last stand stay.
 const SWARMER_RULES: &[(&str, f32)] = &[("panic_margin", 25.0), ("last_stand", 1.0), ("front", 60.0), ("wave", 0.0)];
-const SWARMER_KEYS: &[(&str, &str)] = &[("surge_haste", "3"), ("hold_margin", "35")];
+//
+// **It spreads slowly** (2026-12-24, lab #1437, backlog item 0, the
+// owner's 12-11 pass line: about half the crystals untouched at 1:00 with
+// attacks as strong): the Drifter's slow-front keys with food 3.5. Steps
+// 5-6 x 8 seeds x 300 s: crystals touched by 1:00 88 -> 62 of 126 (step 5)
+// and 90 -> 76 of 124 (step 6); soldiers fell 27 -> 27 and 38 -> 40, a map
+// lost each; the slime at 5:00 0.87x. Food 2.5 spread the same but left
+// the slime at 0.73x.
+const SWARMER_KEYS: &[(&str, &str)] = &[("surge_haste", "3"), ("hold_margin", "35"), ("step", "0.05"), ("step_by", "0.95:1"), ("trail_scale", "0.02"), ("fresh_near", "100"), ("spring_auto", "3.5"), ("lunge_bite", "5")];
 /// The Dozer's charge and last stand, the Swarmer's before its front
 /// (12-11): its raids stay on the timer until its own front is built.
 const DOZER_RULES: &[(&str, f32)] = &[("panic_margin", 25.0), ("last_stand", 1.0)];
@@ -1388,6 +1396,16 @@ const SLEEPER_KEYS: &[(&str, &str)] = &[
     ("mass_spread", "0.1"),
     ("mass_go", "1"),
     ("call_keep", "0.8"),
+    // It spreads slowly (2026-12-25, lab #1442, backlog item 0): the
+    // Drifter's slow front with food 3.5, as the Swarmer's. Step 9 x 8
+    // seeds x 300 s: crystals touched by 1:00 153 -> 130 of 253; soldiers
+    // fell 41 -> 50, a map lost each; the slime at 5:00 1.1x.
+    ("step", "0.05"),
+    ("step_by", "0.95:1"),
+    ("trail_scale", "0.02"),
+    ("fresh_near", "100"),
+    ("spring_auto", "3.5"),
+    ("lunge_bite", "5"),
 ];
 // The Dozer, planet 8 (2026-11-24, Direction's card: "It sleeps off every
 // charge. Each shot wakes it, and awake it charges"): the Swarmer's lunge
@@ -1437,9 +1455,13 @@ const DOZER_KEYS: &[(&str, &str)] = &[("surge_haste", "3"), ("wake_alarm", "0.3"
 // against 53-68 and 3-7 maps lost; x3 112; the Sleeper's smell muster
 // 120-144, with softer bites (`lunge_bite` 2) 132, with later, bigger
 // waves (smell 5, `mass_go` 2) 129. Scar-tough walkers survive the guns,
-// so only a slower charge lets them be thinned.
-const GRUDGE_RULES: &[(&str, f32)] = &[("front", 60.0)];
-const GRUDGE_KEYS: &[(&str, &str)] = &[("scar_weight", "1"), ("scar_tough", "0.5"), ("scar_tough_full", "2000"), ("scar_burn", "1"), ("lunge_haste", "2")];
+// so only a slower charge lets them be thinned. **Taken out 12-23**: on
+// whole planets (the soft-lock sweep, steps 10-11, Safe and Fair, seeds
+// 1-8, plus Hard 1-4) the bot won 6 games with it against 13 without, and
+// every one of the 7 games that differed went to the raids (sign p 0.016):
+// 300 s maps never reach the long middle where its waves keep coming. The
+// raids are back; the front waits for a whole-planet lab.
+const GRUDGE_KEYS: &[(&str, &str)] = &[("scar_weight", "1"), ("scar_tough", "0.5"), ("scar_tough_full", "2000"), ("scar_burn", "1")];
 
 /// The card a tier's planet asks you to bring, if any: the card that
 /// answers its trait (the game designer, 2026-11-17 15:26Z, with the guns
@@ -1476,23 +1498,33 @@ pub fn gun_only(c: Card) -> bool {
 ///
 /// A counter for every slime (Direction 11-24, Milestone 2; run seed 1,
 /// greedy squad, paired films, `Reports/slime-counters-2026-11-24/`):
-/// - The Swarmer and the Dozer: a Bomb. Its ring throws the charge back:
+/// - Not the Swarmer since its front (12-16): the Bomb in the gun's first
+///   slot cost the run bot against it (arms on the 1070, steps 5-6, 8
+///   seed pairs: more slime left in 8 of 8, fewer kills in 8 of 8, fewer
+///   soldiers at the end in 7 of 8; `obs/arms-swarmer-2026-12-16/` on
+///   curve-out), so the shop no longer pushes it there. Its counter is
+///   open (this lane's backlog). The same batch had the Germ win the
+///   Sporer (less slime 4 of 4, more soldiers 3 of 4).
+/// - The Dozer (and, before its front, the Swarmer): a Bomb. Its ring throws the charge back:
 ///   planet 4, 25 soldiers at 1:30 where plain shots were wiped at 0:44
 ///   (seed 2: 21 against 11); planet 8, 13 at 1:00 against wiped at 0:48.
 ///   A blast was wiped too (0:40).
 /// - The Sporer: a Germ (frail 6, no resistance): its slime at 0:40 was
 ///   18,714 against 91,854 with plain shots, three seeds alike.
-/// - The Sleeper: a Flare. The germ does nothing to its sleeping crust
-///   (`tiers.rs`); a flare wakes it and a germ then takes it: 10 soldiers
-///   at 1:00 against wiped at 0:38. The germ comes first, on planet 5.
+/// - Not the Sleeper since its front (12-15): the Flare in the gun's
+///   first slot cost the run bot against it (arms run 51491768840, step 9
+///   Fair, seeds 1-8, 300 s: worse in 6 pairs of 8, lost 5 games against
+///   2, and none lost a game the Flare held open). Before its front (11-24
+///   films) the Flare woke its crust for a germ: 10 soldiers at 1:00
+///   against wiped at 0:38; the 11-28 curve already had it lose the
+///   Sleeper 1 to 4. Its counter is open.
 /// - Not the Grudge: fire burns its scar off, but the scar takes over a
 ///   minute to grow, and no film yet shows the Torch answer it.
 pub fn bring_shell(tier: Tier) -> Option<Shell> {
     match tier {
         Tier::Sprawler | Tier::Trunk => Some(Shell::Torch),
-        Tier::Swarmer | Tier::Dozer => Some(Shell::Bomb),
+        Tier::Dozer => Some(Shell::Bomb),
         Tier::Sporer => Some(Shell::Germ),
-        Tier::Sleeper => Some(Shell::Flare),
         _ => None,
     }
 }
@@ -5004,12 +5036,13 @@ mod tests {
         }
         assert!(torch_first < 12 && shatter > 0, "torch first in {torch_first} of 40, shatter in {shatter}");
         // Later planets ask for their counter (11-24), each a shell their
-        // shop sells; the Drifter (no shop before it) and the Grudge ask
-        // for none.
+        // shop sells; the Drifter (no shop before it), the Swarmer (its
+        // Bomb cost the bot against its front, 12-16), the Sleeper (its
+        // Flare too, 12-24) and the Grudge ask for none.
         for (depth, tier) in (1..).zip(LADDER) {
             match bring_shell(tier) {
                 Some(s) => assert!(depth > 1 && shells_at(depth).contains(&s), "{tier:?}: {s:?} not sold at planet {depth}"),
-                None => assert!(matches!(tier, Tier::Drifter | Tier::Grudge), "{tier:?}"),
+                None => assert!(matches!(tier, Tier::Drifter | Tier::Swarmer | Tier::Sleeper | Tier::Grudge), "{tier:?}"),
             }
         }
     }
@@ -5341,8 +5374,9 @@ mod tests {
             }
             // The biting front is the Drifter's (12-09), the Sprawler's and
             // the Trunk's (12-10), the Swarmer's (12-11) and the Sleeper's
-            // (12-15), and the Grudge's and the Sporer's (12-16).
-            assert_eq!(r.front > 0.0, matches!(*t, Tier::Drifter | Tier::Sprawler | Tier::Trunk | Tier::Swarmer | Tier::Sporer | Tier::Sleeper | Tier::Grudge), "{}", t.name());
+            // (12-15), and the Sporer's (12-16); the Grudge's was taken out
+            // on 12-23 (whole planets).
+            assert_eq!(r.front > 0.0, matches!(*t, Tier::Drifter | Tier::Sprawler | Tier::Trunk | Tier::Swarmer | Tier::Sporer | Tier::Sleeper), "{}", t.name());
             // The fire-shy Sprawler, on both engines; no other rung is.
             // The CPU setter takes the keys it has: the Trunk's are the GPU
             // engine's alone (`TRUNK_KEYS`).

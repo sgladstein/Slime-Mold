@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Store mock-ups</title>
+<meta name="claude:search" content="Mock-ups of six changes to a game's shop between planets, drawn in the game's dark shop style: card tiles, a compare tray, trial markers, tab layout and larger card art. Each section shows today beside the proposal with a line on what it is for. A design review page for a roguelike's store screen.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0b0e12;--band:#10141a;--panel:#151a21;--top:#252c36;--bot:#1b2129;--edge:rgba(255,255,255,.13);--ink:#e6ebf0;--muted:#929ca8;--faint:#606a76;--accent:#60beff;--good:#5ed684;--worse:#f08070;--warn:#ffc448;--twist:#7fc8ff}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(4vw,16px)}
+.band:nth-of-type(even){background:var(--band)}
+.in{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(34px,5vw,50px);line-height:1.05;margin:0 0 14px;font-weight:700}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.15;margin:0 0 8px;font-weight:700}
+p{margin:0 0 12px;max-width:70ch}
+.lead{font-size:18px;color:#c9d2db}
+.muted{color:var(--muted)}
+.small{font-size:13px;color:var(--muted)}
+.num{color:var(--accent);font-weight:700}
+.scroll{overflow-x:auto}
+nav.scroll{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+nav a{color:var(--ink);text-decoration:none;border:1px solid var(--edge);border-radius:8px;padding:8px 12px;font-size:14px;background:var(--panel)}
+nav a:hover,nav a:focus-visible{border-color:var(--accent);outline:none}
+figure{margin:18px 0 0}
+figure img{width:100%;height:auto;border-radius:10px;border:1px solid var(--edge);display:block}
+figcaption{font-size:13px;color:var(--muted);margin-top:6px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px;margin-top:16px}
+.opt{background:var(--panel);border:1px solid var(--edge);border-radius:12px;padding:14px}
+.opt.rec{border-color:var(--accent)}
+#opts{display:grid;gap:16px;margin-top:16px}
+@media(min-width:820px){.opt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.4fr);gap:18px;align-items:center}.opt .hand{margin:0}}
+.beatc{color:#1a1204;background:var(--warn)}
+.card.beaten{box-shadow:inset 0 0 0 1px rgba(255,196,72,.55)}
+.opt h3{margin:0 0 4px;font-size:17px}
+.tag{display:inline-block;font-size:12px;font-weight:600;border-radius:999px;padding:2px 9px;margin-right:6px}
+.tag.rec{background:var(--accent);color:#0c1620}
+.hand{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
+.hand.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.card{position:relative;background:linear-gradient(var(--top),var(--bot));border:1px solid var(--edge);border-radius:9px;padding:9px 8px 10px;min-height:208px;display:flex;flex-direction:column;align-items:center;text-align:center}
+.card .stripe{position:absolute;left:8px;right:8px;top:4px;height:3px;border-radius:2px;padding:0}
+.card .row{display:flex;justify-content:space-between;width:100%;font-size:11.5px;font-weight:600;margin-top:4px;gap:4px}
+.card .price{color:var(--accent);font-size:13px}
+.card svg{width:40px;height:40px;margin:12px 0 6px}
+.card .name{font-weight:600;font-size:14px;line-height:1.2}
+.card .say{font-size:12px;color:#c4ccd5;margin-top:6px;line-height:1.35}
+.card .fact{font-size:12px;color:var(--accent);margin-top:6px;line-height:1.35}
+.card.trying{outline:1.5px solid var(--accent);outline-offset:1px}
+.card.tried::after{content:"TRYING";position:absolute;right:8px;bottom:6px;font-size:10px;font-weight:700;color:var(--accent)}
+.role{font-size:10.5px;font-weight:700;letter-spacing:.02em;border-radius:5px;padding:1px 6px;margin-top:8px}
+.beat{position:absolute;left:-1px;top:-1px;font-size:10.5px;font-weight:700;color:#1a1204;background:var(--warn);border-radius:9px 0 8px 0;padding:2px 7px}
+.chip{border-radius:999px;padding:1px 7px}
+.good{color:var(--good);background:rgba(94,214,132,.12)}
+.worse{color:var(--worse);background:rgba(240,128,112,.12)}
+.same{color:var(--faint)}
+.plain{color:#c9d2db;background:rgba(255,255,255,.06)}
+.say2{font-size:14px;color:#c9d2db;margin-top:6px}
+.pane{background:var(--panel);border:1px solid var(--edge);border-radius:12px;padding:14px}
+.brief{border-left:3px solid var(--warn);background:rgba(255,196,72,.07);border-radius:8px;padding:8px 12px;font-size:14px}
+.brief b{color:var(--warn)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:7px 8px;text-align:right;border-bottom:1px solid rgba(255,255,255,.06);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--muted);font-weight:600;font-size:13px}
+td.you{background:rgba(96,190,255,.07)}
+.bar{display:block;height:3px;background:rgba(255,255,255,.08);border-radius:2px;margin-top:3px}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:2px}
+.d{font-size:12px;color:var(--muted);margin-left:5px}
+.slots{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.slot{width:150px;height:52px;border-radius:8px;border:1px solid var(--edge);background:linear-gradient(var(--top),var(--bot));padding:6px 8px;font-size:13px;font-weight:600;position:relative}
+.slot.ghost{background:repeating-linear-gradient(135deg,rgba(96,190,255,.10) 0 6px,rgba(96,190,255,.03) 6px 12px);border:1.5px dashed var(--accent)}
+.slot.ghost::after{content:"on trial";position:absolute;right:7px;bottom:5px;font-size:10.5px;color:var(--accent);font-weight:700}
+.slot.empty{background:none;color:var(--faint);font-weight:500}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.tab{border:1px solid var(--edge);border-radius:8px;padding:7px 12px;font-size:14px;font-weight:600;color:var(--muted);background:linear-gradient(var(--top),var(--bot))}
+.tab.on{color:var(--ink);border-color:var(--accent);background:linear-gradient(#284662,#1e364e)}
+.tab b{color:var(--accent);font-weight:600;margin-left:6px}
+.dot{display:inline-block;width:6px;height:6px;border-radius:3px;background:var(--good);margin-left:6px;vertical-align:middle}
+.pill{display:inline-block;border:1px solid var(--accent);color:var(--accent);border-radius:999px;font-size:12px;font-weight:700;padding:2px 9px;margin-left:6px}
+.bars2 .r{display:grid;grid-template-columns:7.5em minmax(0,1fr) 4em;gap:8px;align-items:center;font-size:14px;margin:6px 0}
+.bars2 .t{height:12px;border-radius:3px;background:rgba(255,255,255,.07);overflow:hidden}
+.bars2 .t i{display:block;height:100%}
+.groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px;margin-top:8px}
+.grp{background:var(--panel);border:1px solid var(--edge);border-radius:10px;padding:10px 12px}
+.grp h4{margin:0 0 6px;font-size:13px;color:var(--muted);font-weight:600}
+.grp div{font-size:14px;padding:3px 0}
+.new{font-size:10.5px;font-weight:700;color:#0d1a10;background:var(--good);border-radius:4px;padding:0 5px;margin-left:6px}
+.dish{width:100%;aspect-ratio:2/1.15;border-radius:7px;margin:6px 0 2px;background:radial-gradient(circle at 35% 55%,#e3b24f 0 7%,#9a6b1f 12%,transparent 30%),radial-gradient(circle at 70% 40%,#d8a43f 0 5%,#7b5418 10%,transparent 24%),radial-gradient(ellipse at 50% 60%,#3a4a2c,#1d2618 70%);position:relative;overflow:hidden}
+.dish::after{content:"";position:absolute;left:8%;top:52%;width:84%;height:2px;background:linear-gradient(90deg,transparent,#ffe9a8,transparent);transform:rotate(-8deg)}
+.next{border-top:1px solid var(--edge);margin-top:16px;padding-top:12px}
+@media(max-width:700px){.hand{grid-template-columns:repeat(2,minmax(0,1fr))}.hand.three{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<section class="band"><div class="in">
+<h1>Store mock-ups</h1>
+<p class="lead">Six bigger changes to the shop between planets, drawn in the shop's own look. One needs your pick: how the shelf shows a card's DPS (section 1). The other five I'll build in this order unless you say otherwise. The first five fixes from the review are in <a href="https://github.com/sgladstein/Slime-Mold/pull/1401" style="color:var(--accent)">PR 1401</a>.</p>
+<p class="muted">Each mock-up follows your 12-16 goals: clear ways to compare cards and guns without the store telling players what to grab, a friendly try-on, the same look on every page, and tiles that stay put. Card names and numbers come from the 12-16 stills. Numbers marked "example" are made up for the drawing.</p>
+<nav class="scroll"><a href="#chips">1 Shelf chips</a><a href="#marks">2 Counter marks</a><a href="#compare">3 Compare tray</a><a href="#trials">4 Trials</a><a href="#tabs">5 Tabs</a><a href="#art">6 Card art</a></nav>
+<figure><img src="today-bought.jpg" alt="The run shop after the first fixes: five cards in a hand, the bought Pierce kept as a faded Bought place"><figcaption>Today, with the first fixes: Pierce bought keeps its place as a faded "Bought" tile. The DPS chips (green, red, "DPS same") are what section 1 is about.</figcaption></figure>
+</div></section>
+
+<section class="band" id="chips"><div class="in">
+<h2>1. The shelf says what a card is for, not whether to buy it</h2>
+<p>Today every card carries a green or red DPS chip. Players read green as "buy" and red as "bad", so control and fire cards look like mistakes. Buckshot spin reads −7.1, Tinder reads "DPS same". You asked for a balance between informative and auto-grabbing. All three options keep the full comparison in the pane and on the gun once you click a card to try it.</p>
+<div id="opts"></div>
+</div></section>
+
+<section class="band" id="marks"><div class="in">
+<h2>2. Cards that answer this planet's slime are marked, and the briefing stays in view</h2>
+<p>The pane already says "Beat it" for the planet ahead, but the briefing goes away once you pick a card. The proposal: an amber corner mark on the cards and turrets that answer the Beat it line, and a one-line briefing pinned at the top of the pane while a card is picked. It informs without ranking. It doesn't say a card is better, only what it is good against here.</p>
+<div class="cols">
+<div class="pane"><div class="brief"><b>The Sprawler</b>: it fears fire. Add a Torch to a gun that already hits hard.</div>
+<div class="hand three" id="marked"></div>
+<p class="small">The mark comes from the same words as the Beat it line. No new tuning.</p></div>
+<div class="pane"><p class="say2" style="margin-top:0"><b>Where marks go</b></p>
+<p class="small" style="font-size:14px">A card or turret whose effect is in the planet's Beat it list (fire against the Sprawler and the Trunk's amber, spread against the Swarmer, and so on). At most a few per shop, so a mark stays news. The star map's planet cards already name the slime, so the mark reads the same on both pages.</p>
+<p class="small" style="font-size:14px">The pinned strip is the slime's name and its one Beat it line. It stays at the top of the pane whatever is picked, and the rest of the planet text shows when nothing is picked, as today.</p></div>
+</div>
+</div></section>
+
+<section class="band" id="compare"><div class="in">
+<h2>3. One compare tray for cards, guns and turrets</h2>
+<p>Today guns compare in a table, turrets against your Sentry, and cards only one at a time in the pane. The proposal is a tray under the counter. Right-click any card, gun or turret, or press C, to add it (up to three). Every column uses the same rows and units, and "Yours" always comes first. A card shows your gun with it; a gun shows itself with your cards; a turret shows near / far against yours.</p>
+<div class="pane scroll"><table id="tray"></table></div>
+<p class="small">Rows: DPS standing / walking in, Shot damage, Rate, Range, Aim (×, higher is tighter), budget used. Each gap to Yours is a plain number, not green or red, so the tray compares without picking for you. Example numbers for the cards' column.</p>
+</div></section>
+
+<section class="band" id="trials"><div class="in">
+<h2>4. Trials survive a tab change, look borrowed, and show the test fight as bars</h2>
+<p>Today switching tabs ends a trial. A tried card in the gun looks like one you own, apart from a small "trying" word. The test fight is a sentence. The proposal: the trial stays until you Buy, Put back or Land. Tried cards sit in the gun as hatched, dashed ghosts. A pill on every tab says how many are on trial. The test fight becomes two bars.</p>
+<div class="cols">
+<div class="pane"><div class="tabs"><span class="tab">Cards<b>5</b></span><span class="tab on">Guns<b>4</b></span><span class="tab">Turrets<b>3</b></span><span class="pill">2 on trial</span></div>
+<div class="slots"><div class="slot">1 Wide</div><div class="slot ghost">2 Needle torch</div><div class="slot ghost">3 Pierce</div><div class="slot empty">4 empty</div></div>
+<p class="small">The Guns tab is open and the two cards are still on trial. Their ghosts can be dragged like owned cards.</p></div>
+<div class="pane"><p class="say2" style="margin-top:0"><b>Test fight against the Sprawler</b> <span class="small">(example numbers)</span></p>
+<div class="bars2" id="fight"></div>
+<p class="small">Five short rounds in the gun range box, as today, drawn as now vs with both. Kills per soldier a second and the time to clear the box, each a bar, the better one longer.</p></div>
+</div>
+<figure><img src="today-trial.jpg" alt="Two cards on trial today: both in the gun with a small trying word, the pane with a Buy all button"><figcaption>Today, with the first fixes: two on trial. Each tile shows its own change now, and the pane adds the pair's total.</figcaption></figure>
+</div></section>
+
+<section class="band" id="tabs"><div class="in">
+<h2>5. Tabs by what you buy, with Owned in a drawer</h2>
+<p>Today the tabs mix what you buy and what you have (Cards, Owned, Guns with turrets, Squad, Tools). The proposal: Cards, Guns, Turrets, Upgrades and Tools. Owned opens as a drawer from the loadout row, where your gear already is. Upgrades fall into three groups, so ten tiles read as three short lists. A small "new" marks offers that weren't there on your last visit.</p>
+<div class="pane"><div class="tabs"><span class="tab">Cards<b>5</b><span class="dot"></span></span><span class="tab">Guns<b>4</b></span><span class="tab">Turrets<b>3</b></span><span class="tab on">Upgrades<b>10</b><span class="dot"></span></span><span class="tab">Tools<b>3</b></span></div>
+<div class="groups" id="groups"></div></div>
+</div></section>
+
+<section class="band" id="art"><div class="in">
+<h2>6. The living card art fills the top of each card</h2>
+<p>Every hand card already has a dish of the card firing on the next slime, but it's an icon-sized square. The proposal: the dish takes the card's top half, and the icon moves beside the name. This is the card's picture, so you see what Needle torch does before you read it. The frame cost of three to five live dishes gets measured on the 1070 before it lands.</p>
+<div class="hand three" id="artcards" style="max-width:720px"></div>
+<p class="small">The dish here is a drawn placeholder. In the game it is the simulation itself, as the card art is today.</p>
+<div class="next"><p><b>After these:</b> the gun range armory and the Endless store get the same tiles, words and compare tray. The armory's tab names change from "Cards for every bullet" and "Cards for the next bullet" to the cards' own "Always" and "Next bullet".</p></div>
+</div></section>
+
+<script>
+{
+const P={
+ torch:["M12 2.5 C15 6 16.5 8.6 16.5 11 C16.5 13.6 14.5 15.5 12 15.5 C9.5 15.5 7.5 13.6 7.5 11 C7.5 9 8.8 7.3 10 6.1 C10.3 7.7 11 8.7 12 9.1 C12.3 6.9 12.2 4.7 12 2.5 Z","M3 21 L21 21","M4.5 21 C4.8 18.4 5.8 16.4 7.4 15","M8 21 C8 19.2 8.6 17.9 9.6 17","M19.5 21 C19.2 18.4 18.2 16.4 16.6 15"],
+ spin:["O12 12 7","M12 5 L15 2.5","M12 5 L15 7.5","FO12 12 2"],
+ tinder:["M2 20 L19 20","M3.5 20 L5.5 14","M6.5 20 L7 15","M9 20 L11 13.5","M12 20 L12.5 15.5","M14.5 20 L16.5 14","FO20.5 8 2","M18.5 10 L16.5 12"],
+ pierce:["M2 12 L21.5 12","M17 7.5 L21.5 12 L17 16.5","M9 4 L9 9","M9 15 L9 20"],
+ thick:["M2.5 19 L21.5 19","M5.5 19 L5.5 15.5 L18.5 15.5 L18.5 19","M12 3 L12 11","M8.5 7.5 L12 11 L15.5 7.5","FO5 5 1.4","FO19 5 1.4"],
+ turret:["M7 21 L17 21","M8.5 21 L9.5 11 L14.5 11 L15.5 21","M12 11 L12 7","M12 7 L20 4"]
+};
+const svg=(k,c)=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+P[k].map(p=>{let f=p[0]==='F';if(f)p=p.slice(1);
+ const at=f?`fill="${c}"`:`fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"`;
+ if(p[0]==='O'){const[x,y,r]=p.slice(1).trim().split(/\s+/);return `<circle cx="${x}" cy="${y}" r="${r}" ${at}/>`}
+ return `<path d="${p}" ${at}/>`}).join('')+'</svg>';
+const C=[
+ {n:"Needle torch",k:"torch",t:"#f2d21b",p:100,d:["good","+8.5 / +21"],role:"Fire · Damage",fact:"Hit damage 6 · lights plants within 6 cells",say:"Hits up to 3 times in a line. Sets plants on fire.",beat:true},
+ {n:"Buckshot spin",k:"spin",t:"#ff5fa8",p:80,d:["worse","−7.1 / −6.7"],role:"Control",fact:"4 pellets · slime turns in rings for 6 s",say:"Fires 4 small pellets in a fan. Slime within 8 cells turns in tight rings."},
+ {n:"Tinder",k:"tinder",t:"#3fd0bf",p:100,d:["same","DPS same"],role:"Fire",fact:"Lays a line of dry brush for fire",say:"Bullets lay a line of dry brush that fire runs along.",beat:true},
+ {n:"Pierce",k:"pierce",t:"#46c8c0",p:80,d:["good","+9.4 / +19"],role:"Damage",fact:"Through 1 slime hit · budget 2",say:"Bullets go through one slime hit."}
+];
+const roleInk=r=>r.startsWith("Fire")?["#ffb35c","rgba(255,179,92,.14)"]:r==="Control"?["#ff8fc4","rgba(255,95,168,.14)"]:["#9fd6ff","rgba(96,190,255,.14)"];
+const card=(c,m)=>{const[ri,rb]=roleInk(c.role);
+ const chip=m==="M"?(c.beat?`<span class="chip beatc">vs the Sprawler</span>`:`<span></span>`):m==="A"?`<span class="chip ${c.d[0]}">${c.d[0]==="same"?c.d[1]:c.d[1]+" DPS"}</span>`:m==="B"?(c.d[0]==="same"?`<span class="chip same">no DPS change</span>`:`<span class="chip plain">${c.d[1]}</span>`):`<span></span>`;
+ return `<div class="card${m==="M"&&c.beat?" beaten":""}"><span class="stripe" style="background:${c.t}"></span><div class="row">${chip}<span class="price">${c.p}</span></div>${svg(c.k,c.t)}<div class="name">${c.n}</div>${m==="A"?`<div class="say">${c.say}</div>`:`<span class="role" style="color:${ri};background:${rb}">${c.role}</span><div class="${m==="C"?"fact":"say"}">${m==="C"?c.fact:c.say}</div>`}</div>`};
+const O=[
+ {m:"A",h:"Keep the green and red chips",s:"Today's shelf. Fast to read, but it ranks every card by DPS alone, so control and fire cards read as bad buys."},
+ {m:"B",h:"Neutral number and a role tag",rec:1,s:"The DPS change stays on each card in plain grey, with a tag for what the card is for. Green and red only show in the pane and on the gun once you try it."},
+ {m:"C",h:"Facts only on the shelf",s:"No DPS on the shelf. The tag plus the card's own numbers (hit damage, pellets, seconds). DPS shows once you click to try it, which makes trying the way in."}
+];
+document.getElementById("opts").innerHTML=O.map(o=>`<div class="opt${o.rec?" rec":""}"><div><h3>${o.m}. ${o.h}</h3>${o.rec?'<span class="tag rec">recommended</span>':''}<p class="small" style="font-size:14px;margin:8px 0 0">${o.s}</p></div><div class="hand">${C.map(c=>card(c,o.m)).join("")}</div></div>`).join("");
+document.getElementById("marked").innerHTML=[C[0],C[2],C[3]].map(c=>card(c,"M")).join("");
+const T=[["","Yours: Carbine","+ Needle torch","Long gun","Picket turret"],
+ ["DPS standing / walking in","39 / 71","47 / 92|+8 / +21","5.8 / 4.1|−33 / −67","19 / 3.4 near / far|Sentry 17 / 5.0"],
+ ["Shot damage","10","16|+6","58|+48","12"],
+ ["Rate","4.3/s","4.3/s","0.4/s","2.22/s"],
+ ["Range","16","19|+3","50|+34","56"],
+ ["Aim (×)","0.47","0.85|+0.38","4.6|+4.1","5.0"],
+ ["Budget used","5 of 16","8 of 16|+3","5 of 21","its own 13"]];
+document.getElementById("tray").innerHTML=T.map((r,i)=>`<tr>${r.map((v,j)=>{const[a,b]=v.split("|");const tag=i?"td":"th";return `<${tag}${j===1&&i?' class="you"':''}>${a}${b?`<span class="d">${b}</span>`:''}</${tag}>`}).join("")}</tr>`).join("");
+const F=[["Kills / soldier-s","Now",0.9,"0.9","#6a7684"],["","With both",1.5,"1.5","#60beff"],["Time to clear","Now",0.55,"1:52","#6a7684"],["","With both",0.8,"1:21","#60beff"]];
+document.getElementById("fight").innerHTML=F.map(f=>`<div class="r"><span>${f[0]||'<span class="small">'+f[1]+'</span>'}</span><span class="t"><i style="width:${f[2]/1.6*100}%;background:${f[4]}"></i></span><span>${f[3]}</span></div>`).join("");
+const G=[["Fight",["Heavier shots","Faster trigger","Longer barrels"]],["Survive",["Armour","Fireproof","Energy shield"]],["Earn",["Quick hands","Supply drop","Bigger landing","More cards on offer|new"]]];
+document.getElementById("groups").innerHTML=G.map(g=>`<div class="grp"><h4>${g[0]}</h4>${g[1].map(x=>{const[a,b]=x.split("|");return `<div>${a}${b?'<span class="new">new</span>':''}</div>`}).join("")}</div>`).join("");
+document.getElementById("artcards").innerHTML=[C[0],C[1],C[3]].map(c=>{const[ri,rb]=roleInk(c.role);return `<div class="card" style="min-height:250px"><span class="stripe" style="background:${c.t}"></span><div class="row"><span class="chip plain">${c.d[0]==="same"?"no DPS change":c.d[1]}</span><span class="price">${c.p}</span></div><div class="dish"></div><div class="name" style="display:flex;gap:6px;align-items:center;margin-top:6px">${svg(c.k,c.t).replace('<svg','<svg style="width:20px;height:20px;margin:0"')}${c.n}</div><span class="role" style="color:${ri};background:${rb}">${c.role}</span></div>`}).join("");
+}
+</script>
+</body>
+</html>

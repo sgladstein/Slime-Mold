@@ -675,3 +675,94 @@ fn probe_steer_review() {
     steer_probe_print(&pat, &maps, &keys, end);
 }
 
+
+/// **Column spells while steered** (the 12-11 pathfinding review: near rock
+/// a steered squad filed into a column and out again every 0.3 s or so).
+/// Per pattern of keys, along the wall (`wall_map`): how many column
+/// spells began, their median length, and how many were under 1 s.
+#[test]
+#[ignore]
+fn probe_column_flicker() {
+    const R: f32 = std::f32::consts::FRAC_1_SQRT_2;
+    type Keys = Vec<(f32, (f32, f32))>;
+    let pats: Vec<(&str, Keys)> = vec![
+        ("slide", vec![(0.0, (R, -R)), (5.0, (-R, -R)), (10.0, (0.0, 0.0))]),
+        ("tap", (0..12).flat_map(|i| [(i as f32 * 0.8, (-1.0, 0.0)), (i as f32 * 0.8 + 0.5, (0.0, 0.0))]).collect()),
+        ("swap", (0..12).map(|i| (i as f32 * 0.4, if i % 2 == 0 { (-1.0, 0.0) } else { (-R, -R) })).chain([(4.8, (0.0, 0.0))]).collect()),
+        ("hug", vec![(0.0, (0.0, -1.0)), (3.0, (-1.0, 0.0)), (8.0, (1.0, 0.0)), (13.0, (0.0, 0.0))]),
+    ];
+    for n in [5, 12, 28] {
+        for (name, keys) in &pats {
+            let (mut spells, mut short, mut lens) = (0, 0, Vec::new());
+            for seed in 1..=3 {
+                // `FLICKER_MAP=planet:STEP:SEED`: that planet from its landing.
+                let spec = std::env::var("FLICKER_MAP").ok();
+                let m = spec.as_deref().map_or_else(wall_map, |s| crate::mould::levelgen::spec(s, 1).unwrap().unwrap().1);
+                let mut g = super::move_tests::move_game(&m, seed, n);
+                let sc = g.s();
+                if spec.is_none() {
+                    g.apply(Cmd::SquadOrder(0, Order::Move(110.0 * sc, 112.0 * sc)));
+                }
+                let dt = g.rules.frame_ticks as f32 / g.rules.tps as f32;
+                for _ in 0..(30.0 / dt) as usize {
+                    g.step();
+                }
+                let end = keys.last().unwrap().0 + 2.0;
+                let (mut ki, mut on, mut since) = (0, g.columns[0].on, 0.0);
+                for i in 0..(end / dt) as usize {
+                    let t = i as f32 * dt;
+                    if ki < keys.len() && keys[ki].0 <= t + 1e-4 {
+                        g.apply(Cmd::Steer(0, keys[ki].1));
+                        ki += 1;
+                    }
+                    g.step();
+                    let now = g.columns[0].on;
+                    if now && !on {
+                        spells += 1;
+                        since = t;
+                    } else if on && !now {
+                        lens.push(t - since);
+                        short += (t - since < 1.0) as usize;
+                    }
+                    on = now;
+                }
+            }
+            lens.sort_by(f32::total_cmp);
+            let med = lens.get(lens.len() / 2).copied().unwrap_or(0.0);
+            println!("flicker n={n:2} {name:5} spells {spells:3} median {med:.2}s under 1 s {short}");
+        }
+    }
+}
+
+/// **A column lasts** (12-24, `funnel::COLUMN_START`, `COLUMN_HOLD`): 12
+/// soldiers on planet 1 steered north-east then north-west from the
+/// landing brush past rock; before, 11 column spells in three seeds, 8
+/// under a second (most one step long). Now no spell ends within a second.
+#[test]
+fn a_steered_squad_keeps_its_column_a_second() {
+    const R: f32 = std::f32::consts::FRAC_1_SQRT_2;
+    let keys = [(0.0, (R, -R)), (5.0, (-R, -R)), (10.0, (0.0, 0.0))];
+    let m = crate::mould::levelgen::spec("planet:1:1", 1).unwrap().unwrap().1;
+    let mut g = super::move_tests::move_game(&m, 2, 12);
+    let dt = g.rules.frame_ticks as f32 / g.rules.tps as f32;
+    for _ in 0..(30.0 / dt) as usize {
+        g.step();
+    }
+    let (mut ki, mut on, mut since, mut short) = (0, g.columns[0].on, 0.0, Vec::new());
+    for i in 0..(12.0 / dt) as usize {
+        let t = i as f32 * dt;
+        if ki < keys.len() && keys[ki].0 <= t + 1e-4 {
+            g.apply(Cmd::Steer(0, keys[ki].1));
+            ki += 1;
+        }
+        g.step();
+        let now = g.columns[0].on;
+        if now && !on {
+            since = t;
+        } else if on && !now && t - since < 0.99 {
+            short.push(t - since);
+        }
+        on = now;
+    }
+    assert!(short.is_empty(), "column spells under a second: {short:?}");
+}

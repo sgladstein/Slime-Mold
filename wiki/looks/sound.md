@@ -2,7 +2,7 @@
 title: Sound
 kind: look
 status: current
-updated: 2026-12-03
+updated: 2026-12-22
 sources:
   - Reports/kit-sounds-2026-11-24/README.md
   - Reports/larder-sound-2026-11-12.md
@@ -13,6 +13,7 @@ sources:
   - Reports/slime-voices-2026-11-29/README.md
   - Reports/sound-mix-2026-11-28/README.md
   - Reports/sound-pass-2026-11-20.md
+  - Reports/sound-review-2026-12-22/README.md
 code:
   - ATTACK_FADE
   - BAL_GUN
@@ -303,6 +304,7 @@ click and a 170 Hz body on the kick, and nothing under 35 Hz (`SMALL`,
 
 ## Open
 
+- The 2026-12-22 [sound review](../../Reports/sound-review-2026-12-22/README.md): the mix peaks in the `limit` knee in 90% of his play, field orders and most systems built since Dec 3 are silent, one loop set plays on every planet. Fixes not built yet.
 - The owner's ears on the [Larder Sound page](https://claude.ai/artifact/P4hk1fsSXQj3qXuwieffa7):
   does a big kill feel big; is the pulse help or noise; shot levels; does
   the mould's voice make it one creature.
@@ -317,6 +319,7 @@ click and a 170 Hz body on the kick, and nothing under 35 Hz (`SMALL`,
 
 ## Sources
 
+- [sound-review-2026-12-22](../../Reports/sound-review-2026-12-22/README.md); the adversarial review (doc and clips page linked there; page copy in that folder).
 - [slime-voices-2026-11-29](../../Reports/slime-voices-2026-11-29/README.md); the voices page, clips and sketch code in that folder.
 - [music-catchy-2026-12-02](../../Reports/music-catchy-2026-12-02/README.md); the catchier-music page, clips and `assets/music/make/catchy.py`; the listening mixer (all five versions as stems, live pump and lead-echo switches) and `cards.py`, one-change A/B clips; the 12-02 adversarial review and the fight mix it led to (`FIGHT_MIX` in catchy.py: the tune beats the rest in 85% of fight moments, was 49%).
 - [music-loops-2026-11-28](../../Reports/music-loops-2026-11-28/README.md); the directions and loops pages and clips in that folder.

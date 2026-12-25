@@ -166,7 +166,7 @@ at 2:00 against 84% at 1, seed 7 idle). Films (seed 7, idle, first 20):
 wave 1's body reaches the beacon about 2:00 after it sets off; at the
 clock the idle squad had 58% still to kill and wave 2's refill woke
 14,250 to 20,700 in 6 s. Test `waves_come_on_the_clock_and_a_break_is_earned`.
-Open: `march_time` 90 s lets a march go mid-map on far maps.
+Fixed 12-25: `EndlessRules::march_time` 180 s (key `endless_march_time`) is set on each wave's raid rules: the far nests' march is about two minutes, so at the planet's 90 s it let go mid-map and streamed.
 
 ## 12-14: beacon 1000, wave 1 at 0:30
 

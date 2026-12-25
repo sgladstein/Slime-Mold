@@ -1854,7 +1854,11 @@ fn flowers_at(x: f32, y: f32, grass: f32, open: f32, young: f32) -> vec4<f32> {
             // A clump is three heads of its own sizes round its centre, not
             // one round dot (even discs on dark ground read as fireflies).
             var k = 0.0;
-            for (var m = 0; m < 3; m++) {
+            // Below zoom 7 a clump's three heads lie within a pixel of each
+            // other: one, its first (12-23, the 1070 at 4K, planet 8, zoom
+            // 6: the wildflowers cost base 0.30 ms, Engine's g7).
+            let heads = select(1, 3, P.zoom >= 7.0);
+            for (var m = 0; m < heads; m++) {
                 let hm = hash2(cc + f32(m) * 2.9 + 0.4);
                 let an = hm * 6.283 + f32(m) * 2.1;
                 let off = vec2<f32>(cos(an), sin(an)) * rr * 0.55 * f32(min(m, 1) + m) * 0.5;
@@ -4519,7 +4523,7 @@ fn prep(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(local_invocation
     if (group_off) {
         if (gid.x >= P.rw || gid.y >= P.rh) { return; }
         if (gid.x % P.fine == 0u && gid.y % P.fine == 0u) {
-            tcell[(gid.y / P.fine) * (P.rw / P.fine) + gid.x / P.fine] = ter_prep(P.ox + i32(gid.x / P.fine), P.oy + i32(gid.y / P.fine));
+            ter_prep_put(gid);
         }
         return;
     }
@@ -4823,7 +4827,7 @@ fn prep(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(local_invocation
     // The hard terrain a whole cell (`tcell`), from the fine cell at the
     // cell's corner.
     if (gid.x % P.fine == 0u && gid.y % P.fine == 0u) {
-        tcell[(gid.y / P.fine) * (P.rw / P.fine) + gid.x / P.fine] = ter_prep(P.ox + i32(gid.x / P.fine), P.oy + i32(gid.y / P.fine));
+        ter_prep_put(gid);
     }
     // The colour's thickness counts the walkers on their own too (owner,
     // 11-14: lone walkers read dim): an explorer lays little trail, so by
@@ -7017,6 +7021,23 @@ fn ter_prep(ix: i32, iy: i32) -> u32 {
     return (own & 0xffffff00u) | ((occ * 255u + 8u) / 16u);
 }
 
+// `prep`'s whole cell at the fine cell `gid`'s corner: its `tcell`
+// word, and in `tcell`'s second plane (from `P.rw * P.rh`) its height
+// for the rock's crest light, rock's rise over the land plus the land
+// (`crest_h`). Before 12-23 `terrain_top` worked that out at five
+// points a pixel from the fields, 40 reads and unpacks: 0.49 ms of
+// `base` on the 1070 at 4K (Engine's g6, planet 8, zoom 6).
+fn ter_prep_put(gid: vec3<u32>) {
+    let ix = P.ox + i32(gid.x / P.fine);
+    let iy = P.oy + i32(gid.y / P.fine);
+    let i = (gid.y / P.fine) * (P.rw / P.fine) + gid.x / P.fine;
+    let w = ter_prep(ix, iy);
+    tcell[i] = w;
+    let k = (w >> 16u) & 15u;
+    let rise = select(0.0, byte(w, 1u) * TER_TALL, k == ROCK && ((w >> 20u) & 15u) != 15u && byte(w, 0u) > 0.0);
+    tcell[P.rw * P.rh + i] = bitcast<u32>(rise + land_c(ix, iy));
+}
+
 // A whole cell's place in `tcell` (clamped to `prep`'s rectangle).
 fn tidx(ix: i32, iy: i32) -> u32 {
     let w = i32(P.rw / P.fine);
@@ -7222,20 +7243,17 @@ fn boulders(q: vec2<f32>) -> f32 {
     let n = vnoise(q) * 0.7 + vnoise(q * 2.1 + 17.0) * 0.3;
     return sqrt(max(n - 0.25, 0.0));
 }
-// The mountains look (2026-12-12): rock's own rise, bilinear over the terrain
-// cells, for curvature (crests lit, gullies in shade).
-fn rock_rise_c(ix: i32, iy: i32) -> f32 {
-    let p = tcell[tidx(ix, iy)];
-    let k = (p >> 16u) & 15u;
-    if (k != ROCK || ((p >> 20u) & 15u) == 15u || byte(p, 0u) <= 0.0) { return 0.0; }
-    return byte(p, 1u) * TER_TALL;
-}
-fn rock_rise(x: f32, y: f32) -> f32 {
+// The mountains look (2026-12-12): rock's own rise over the land, for
+// curvature (crests lit, gullies in shade).
+// Rock's rise plus the land, bilinear over `prep`'s cells (`ter_prep_put`),
+// for the crest light: one read a corner. (Until 12-23 `rock_rise` +
+// `land_at`, the rise eased between cells; linear reads the same.)
+fn crest_hc(ix: i32, iy: i32) -> f32 { return bitcast<f32>(tcell[P.rw * P.rh + tidx(ix, iy)]); }
+fn crest_h(x: f32, y: f32) -> f32 {
     let fx = x - 0.5; let fy = y - 0.5;
     let ix = i32(floor(fx)); let iy = i32(floor(fy));
     let tx = fx - floor(fx); let ty = fy - floor(fy);
-    let sx = tx * tx * (3.0 - 2.0 * tx); let sy = ty * ty * (3.0 - 2.0 * ty);
-    return mix(mix(rock_rise_c(ix, iy), rock_rise_c(ix + 1, iy), sx), mix(rock_rise_c(ix, iy + 1), rock_rise_c(ix + 1, iy + 1), sx), sy);
+    return mix(mix(crest_hc(ix, iy), crest_hc(ix + 1, iy), tx), mix(crest_hc(ix, iy + 1), crest_hc(ix + 1, iy + 1), tx), ty);
 }
 fn ridged(p: vec2<f32>) -> f32 {
     let n = face_noise(p);
@@ -7366,17 +7384,26 @@ fn terrain_top(ta: TerAt) -> vec3<f32> {
         var c1 = 0.0;
         var f0 = 0.0;
         var f1 = 0.0;
+        // The fine chutes only from zoom 6.5 (12-22, the 1070 at 4K, planet
+        // 8, zoom 6, detail 40: their 8 ridged noises a pixel cost base
+        // 0.38 ms, Engine's g6, while at zoom 6 they were weighted 0.1;
+        // `P.zoom`-uniform, so the branch is free below it). Was
+        // smoothstep(5, 10).
+        let fz = smoothstep(6.5, 10.0, P.look_zoom);
         for (var j = 0; j < 4; j++) {
             let o = (p + dn * (0.7 * f32(j) - 1.05)) * 0.8;
             c0 += ridged(o);
             c1 += ridged(o + tg * 0.2);
-            let o2 = (p + dn * (0.35 * f32(j) - 0.5)) * 2.1 + 40.0;
-            f0 += ridged(o2);
-            f1 += ridged(o2 + tg * 0.12);
+        }
+        if (fz > 0.0) {
+            for (var j = 0; j < 4; j++) {
+                let o2 = (p + dn * (0.35 * f32(j) - 0.5)) * 2.1 + 40.0;
+                f0 += ridged(o2);
+                f1 += ridged(o2 + tg * 0.12);
+            }
         }
         c0 = clamp(0.5 + 1.8 * (c0 / 4.0 - 0.5), 0.0, 1.0);
         c1 = clamp(0.5 + 1.8 * (c1 / 4.0 - 0.5), 0.0, 1.0);
-        let fz = smoothstep(5.0, 10.0, P.look_zoom);
         rch = mix(0.5, c0, st);
         lg += tg * ((c1 - c0) / 0.2 * 0.62 + fz * (f1 - f0) / 0.12 * 0.3 / 4.0) * st;
     }
@@ -7386,8 +7413,8 @@ fn terrain_top(ta: TerAt) -> vec3<f32> {
     if (t.wall < 1.0 && t.face < 0.5) {
         let p = ta.p;
         let r = 1.25;
-        let h0 = rock_rise(p.x, p.y) + land_at(p.x, p.y);
-        let hs = rock_rise(p.x + r, p.y) + land_at(p.x + r, p.y) + rock_rise(p.x - r, p.y) + land_at(p.x - r, p.y) + rock_rise(p.x, p.y + r) + land_at(p.x, p.y + r) + rock_rise(p.x, p.y - r) + land_at(p.x, p.y - r);
+        let h0 = crest_h(p.x, p.y);
+        let hs = crest_h(p.x + r, p.y) + crest_h(p.x - r, p.y) + crest_h(p.x, p.y + r) + crest_h(p.x, p.y - r);
         let lap = hs * 0.25 - h0;
         crest = smoothstep(0.15, 1.1, -lap) * (1.0 - t.wall);
         gully = smoothstep(0.1, 1.0, lap) * (1.0 - t.wall);
@@ -7906,9 +7933,18 @@ fn scree_over(a: vec3<f32>, x: f32, y: f32, sc: f32) -> vec3<f32> {
     var sh = 0.0;
     let cs = 0.85;
     let g0 = floor(p / cs);
-    for (var j = -1; j <= 1; j++) {
-        for (var i = -1; i <= 1; i++) {
-            let g = g0 + vec2<f32>(f32(i), f32(j));
+    // A stone's centre sits 0.15-0.85 into its grid cell and its radius
+    // is at most 0.42 of one, so it reaches at most 0.27 into the next:
+    // only the 2 x 2 cells on the pixel's nearer side can hold it (the
+    // 3 x 3 scan before 12-23 drew the same; the scree cost `base` 0.31
+    // ms on the 1070, Engine's g6). Under zoom 3 the stones are not
+    // drawn, so not looked for.
+    let f = p / cs - g0;
+    let o = select(vec2<f32>(0.0), vec2<f32>(-1.0), f < vec2<f32>(0.5));
+    let n_st = select(0, 2, P.look_zoom > 3.0);
+    for (var j = 0; j < n_st; j++) {
+        for (var i = 0; i < 2; i++) {
+            let g = g0 + o + vec2<f32>(f32(i), f32(j));
             if (hash2(g + 11.3) > deb * 1.15) { continue; }
             let ctr = (g + 0.15 + 0.7 * vec2<f32>(hash2(g + 3.1), hash2(g + 7.7))) * cs;
             let rad = cs * mix(0.16, 0.42, hash2(g + 5.9)) * (0.55 + 0.45 * deb);
@@ -10939,7 +10975,10 @@ fn an_rooter(q0: vec2<f32>, qs: vec2<f32>, hd: vec2<f32>, L: f32, g: Gz) -> Beas
     let br = vec2<f32>(0.38 * L, 0.2 * L);
     let bc = vec2<f32>(-0.06 * L, 0.0);
     o.shade = 0.42 * an_soft(an_ell(qs - bc, br + vec2<f32>(0.06 * L, 0.02 * L))) * (1.0 - 0.85 * g.wet);
-    let dark = select(vec3<f32>(48.0, 42.0, 40.0), vec3<f32>(92.0, 70.0, 50.0), g.young > 0.5);
+    // (12-17: the coat lifted from 48,42,40 and given a sheen and a pale
+    // rim; as near black as it was, under the jungle's leaves only the
+    // saddle showed, a pale pill with no animal round it)
+    let dark = select(vec3<f32>(66.0, 58.0, 56.0), vec3<f32>(92.0, 70.0, 50.0), g.young > 0.5);
     let saddle = select(vec3<f32>(150.0, 144.0, 132.0), vec3<f32>(176.0, 160.0, 120.0), g.young > 0.5);
     // short legs: the feet peep out at the sides in a trot
     for (var i = 0u; i < 4u; i++) {
@@ -10981,7 +11020,11 @@ fn an_rooter(q0: vec2<f32>, qs: vec2<f32>, hd: vec2<f32>, L: f32, g: Gz) -> Beas
         } else {
             c = mix(c, saddle, smoothstep(0.12, -0.02, uv.x) * smoothstep(-0.88, -0.7, uv.x) * smoothstep(1.0, 0.85, abs(uv.y)));
         }
-        o = an_over(o, c * (0.5 + 0.65 * max(dot(n, ll), 0.0)), an_cov(e));
+        // a sleek coat: a sheen along the lit side of the back
+        let sheen = pow(max(dot(reflect(-ll, n), vec3<f32>(0.0, 0.0, 1.0)), 0.0), 6.0);
+        // and a pale rim of hair at its edge, so the dark body has an outline
+        let rim = smoothstep(0.72, 1.0, length(uv)) * (0.5 + 0.5 * max(dot(n.xy, ll.xy), 0.0));
+        o = an_over(o, mix(c * (0.5 + 0.65 * max(dot(n, ll), 0.0)) + vec3<f32>(70.0, 72.0, 78.0) * sheen, vec3<f32>(128.0, 118.0, 104.0), 0.55 * rim), an_cov(e));
     }
     return o;
 }
@@ -11908,7 +11951,11 @@ fn an_fish_wave(q: vec2<f32>, len: f32, amp: f32, ph: f32) -> vec2<f32> {
 // The leaves over an animal on the ground or in the water: the world's
 // pixel laid back over it by the crowns' cover (the mock-up laid the
 // frame's own leaves over it; a grazer walking into a grove goes under
-// the crown's edge).
+// the crown's edge). Since 12-17 (rooters in thick jungle, the last
+// open item of the wildlife looks) a tree's crown is laid back at half
+// its cover, as over a soldier (`canopy_on`, `CANOPY_OVER`): at the full
+// cover a herd under the jungle's trees was never seen, and deep in a
+// crown it was not even drawn (`fauna.rs`).
 // The jungle's canopy (the plant layer's tall kind, not the trees) over
 // an animal on the ground under it: until the 12-12 review the jungle's
 // rooters and ground birds walked on top of the crowns, pale saddles on
@@ -11918,17 +11965,19 @@ fn an_fish_wave(q: vec2<f32>, len: f32, amp: f32, ph: f32) -> vec2<f32> {
 // little more at zoom 6). Only for the jungle's animals (their kind byte
 // 4), so no other planet pays the read.
 const AN_CANOPY: f32 = 0.5;
+// A grazer pushing through the leaves parts them: the veil over it thins
+// by up to half as it walks (its moving share), so a herd on the move
+// shows under the canopy and a still one hides, as an animal in cover is
+// seen by its moving.
+fn an_parts(b: u32) -> f32 {
+    if ((marks[b + 11u] & 15u) != AN_GRAZER) { return 1.0; }
+    let moving = f32(marks[b + 7u] & 255u) / 255.0;
+    return 1.0 - 0.5 * smoothstep(0.1, 0.8, moving);
+}
 fn an_canopy(b: u32, x: u32, y: u32) -> f32 {
     if (P.plant_at == 0u || (marks[b + 8u] & 255u) != 4u) { return 0.0; }
     let pp = plant_px(P.cx + (f32(x) + 0.5) / P.zoom, P.cy + (f32(y) + 0.5) / P.zoom);
     return AN_CANOPY * plant_cover(pp.d.y);
-}
-fn leaves_on(x: u32, y: u32) -> f32 {
-    if (P.plant_at == 0u) { return 0.0; }
-    tree_ground = false;
-    let tp = tree_px(P.cx + (f32(x) + 0.5) / P.zoom, P.cy + (f32(y) + 0.5) / P.zoom);
-    tree_ground = true;
-    return tp.cover;
 }
 
 // Marks, then the overlay (premultiplied RGBA, screen-sized), over the
@@ -11978,7 +12027,7 @@ fn compose(@builtin(global_invocation_id) gid: vec3<u32>) {
             let ak = marks[b + 11u] & 15u;
             // (a wader in the air is drawn as two marks, as a bird)
             let up = ak == AN_BIRD || ak == AN_RAPTOR || (ak == AN_WADER && (marks[b + 11u] & (AN_SHADOW_ONLY | AN_BODY_ONLY)) != 0u);
-            if (!up) { c = mix(c, world, max(max(leaves_on(x, y), an_slime(x, y)), an_canopy(b, x, y))); }
+            if (!up) { c = mix(c, world, max(max(canopy_on(x, y), an_slime(x, y)), an_canopy(b, x, y)) * an_parts(b)); }
         } else if (marks[b + 6u] == BUILDING && !in_minimap(x, y)) {
             let d = vec2<f32>(f32(x) + 0.5, f32(y) + 0.5) - anchor(b);
             let f = building_at(b, d, half(b).x);

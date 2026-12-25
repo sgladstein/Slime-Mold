@@ -1,0 +1,40 @@
+policy: owns at most 1 bullet(s); hard steps 3883
+step 2: roll_depth 2.0 | trigger/expire/multicast on offer 0.0% , ever so far 0.0% | control ever 89.1% | flight 59 trail 100 shape 50 force 28
+step 3: roll_depth 3.0 | trigger/expire/multicast on offer 11.6% , ever so far 11.6% | control ever 99.7% | flight 81 trail 60 shape 66 force 33
+step 4: roll_depth 3.0 | trigger/expire/multicast on offer 11.0% , ever so far 21.2% | control ever 100.0% | flight 88 trail 59 shape 68 force 32
+step 5: roll_depth 4.0 | trigger/expire/multicast on offer 10.9% , ever so far 30.0% | control ever 100.0% | flight 89 trail 70 shape 64 force 26
+step 6: roll_depth 4.0 | trigger/expire/multicast on offer 10.0% , ever so far 36.7% | control ever 100.0% | flight 89 trail 74 shape 64 force 25
+step 7: roll_depth 5.0 | trigger/expire/multicast on offer 11.0% , ever so far 43.4% | control ever 100.0% | flight 88 trail 77 shape 64 force 24
+step 8: roll_depth 5.0 | trigger/expire/multicast on offer 10.6% , ever so far 49.4% | control ever 100.0% | flight 88 trail 76 shape 64 force 26
+step 9: roll_depth 6.0 | trigger/expire/multicast on offer 12.1% , ever so far 55.6% | control ever 100.0% | flight 87 trail 75 shape 65 force 24
+step 10: roll_depth 7.0 | trigger/expire/multicast on offer 10.8% , ever so far 60.7% | control ever 100.0% | flight 87 trail 75 shape 66 force 27
+step 11: roll_depth 7.0 | trigger/expire/multicast on offer 9.1% , ever so far 64.0% | control ever 100.0% | flight 89 trail 74 shape 65 force 27
+step 12: roll_depth 8.0 | trigger/expire/multicast on offer 0.0% , ever so far 64.0% | control ever 100.0% | flight 100 trail 75 shape 67 force 26
+owned bullets 0 hard 0: 0/3000
+owned bullets 0 hard 1: 0/0
+owned bullets 1 hard 0: 0/26117
+owned bullets 1 hard 1: 2917/3883
+owned bullets 2 hard 0: 0/0
+owned bullets 2 hard 1: 0/0
+ step 2: bullet:torch 100%, tinder 100%, pull 15%, heave 15%, bait 15%, thick 15%, scatter 14%, smother 14%, scorch 14%, pierce 14%, rate 14%, range 14%, seek 14%, delay 14%, split 14%, wide 14%, bullet:sour 12%, bullet:spin 12%, bullet:blast 11%, bullet:plain 11%, bullet:provoke 11%, bullet:dart 11%, bullet:still 11%, bullet:gas 11%, bullet:blind 10%
+ step 5: mist 33%, seek 20%, range 20%, pierce 19%, split 19%, rate 18%, bullet:germ 17%, bullet:blast 17%, bullet:plain 16%, bullet:torch 16%, bullet:sour 16%, bullet:dart 16%, bullet:spin 16%, bullet:gas 16%, bullet:bomb 15%, heave 15%, bullet:provoke 15%, smother 14%, bait 14%, scatter 14%, bullet:blind 14%, bullet:still 14%, bullet:flare 14%, tinder 14%, scorch 13%, delay 13%, wide 13%, thick 13%, quiet 13%, thrift 13%, pull 12%, expire 4%, trigger 3%, multicast 3%
+policy: owns at most 2 bullet(s); hard steps 3883
+step 2: roll_depth 2.0 | trigger/expire/multicast on offer 0.0% , ever so far 0.0% | control ever 89.1% | flight 59 trail 100 shape 50 force 28
+step 3: roll_depth 3.0 | trigger/expire/multicast on offer 11.6% , ever so far 11.6% | control ever 99.7% | flight 81 trail 60 shape 66 force 33
+step 4: roll_depth 3.0 | trigger/expire/multicast on offer 11.0% , ever so far 21.2% | control ever 100.0% | flight 88 trail 59 shape 68 force 32
+step 5: roll_depth 4.0 | trigger/expire/multicast on offer 48.4% , ever so far 59.6% | control ever 100.0% | flight 88 trail 56 shape 57 force 22
+step 6: roll_depth 4.0 | trigger/expire/multicast on offer 50.6% , ever so far 80.9% | control ever 100.0% | flight 90 trail 54 shape 58 force 21
+step 7: roll_depth 5.0 | trigger/expire/multicast on offer 52.3% , ever so far 91.8% | control ever 100.0% | flight 88 trail 54 shape 59 force 21
+step 8: roll_depth 5.0 | trigger/expire/multicast on offer 51.7% , ever so far 95.9% | control ever 100.0% | flight 89 trail 54 shape 58 force 22
+step 9: roll_depth 6.0 | trigger/expire/multicast on offer 52.6% , ever so far 98.3% | control ever 100.0% | flight 87 trail 54 shape 60 force 20
+step 10: roll_depth 7.0 | trigger/expire/multicast on offer 51.1% , ever so far 99.3% | control ever 100.0% | flight 88 trail 55 shape 59 force 23
+step 11: roll_depth 7.0 | trigger/expire/multicast on offer 51.9% , ever so far 99.7% | control ever 100.0% | flight 89 trail 55 shape 58 force 22
+step 12: roll_depth 8.0 | trigger/expire/multicast on offer 42.2% , ever so far 99.8% | control ever 100.0% | flight 100 trail 53 shape 59 force 24
+owned bullets 0 hard 0: 0/3000
+owned bullets 0 hard 1: 0/0
+owned bullets 1 hard 0: 0/0
+owned bullets 1 hard 1: 0/0
+owned bullets 2 hard 0: 9486/26117
+owned bullets 2 hard 1: 3219/3883
+ step 2: bullet:torch 100%, tinder 100%, pull 15%, heave 15%, bait 15%, thick 15%, scatter 14%, smother 14%, scorch 14%, pierce 14%, rate 14%, range 14%, seek 14%, delay 14%, split 14%, wide 14%, bullet:sour 12%, bullet:spin 12%, bullet:blast 11%, bullet:plain 11%, bullet:provoke 11%, bullet:dart 11%, bullet:still 11%, bullet:gas 11%, bullet:blind 10%
+ step 5: split 20%, seek 20%, mist 18%, trigger 18%, pierce 18%, rate 18%, range 18%, expire 17%, multicast 17%, bullet:blast 17%, bullet:plain 16%, bullet:germ 16%, bullet:torch 16%, bullet:dart 16%, bullet:sour 15%, bullet:gas 15%, bullet:spin 15%, bullet:bomb 15%, bullet:still 14%, bullet:provoke 14%, bullet:flare 14%, bullet:blind 14%, bait 13%, scorch 12%, wide 12%, scatter 12%, thick 11%, heave 11%, smother 11%, thrift 11%, tinder 11%, pull 11%, delay 11%, quiet 10%, bullet:shatter 2%

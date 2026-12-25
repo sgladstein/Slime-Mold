@@ -166,8 +166,8 @@ const fn on(keys: &'static [(&'static str, &'static str)]) -> Choice {
 ///
 /// Eighteen on the owner's ask of 2026-12-10 21:57Z, of the formation
 /// rules he picked on his card that evening ("once this is built we will
-/// need to playtest to make sure it is fun"): `old_formations`, the fight
-/// before line of fire and shoulder to shoulder, to compare in play.
+/// need to playtest to make sure it is fun"): `formation_fight` (until
+/// 12-22 `old_formations`), the formation rules' choices to compare in play.
 pub const MOST_OFF: usize = 18;
 
 /// True while the list is over `MOST_OFF`. It stood at four after the
@@ -399,17 +399,28 @@ pub const SWITCHES: &[Switch] = &[
     },
     // The owner's card, 12-10 21:55Z ("Yes, after the first two
     // counters"), and 21:57Z: "once this is built we will need to playtest
-    // to make sure it is fun". The rules are the game; the fight before
-    // them stays a row to play against (`formfight.rs`).
+    // to make sure it is fun" (`formfight.rs`). Line of fire went off by
+    // default on 12-22: in 64 paired bot games (steps 2, 6, 9, 12 Fair,
+    // seeds 1-4) every form of it did worse than the fight before it
+    // (worse 12 of 16 pairs at 3 or 6 cells), shoulder to shoulder alone
+    // even (4 better, 5 worse). Back on 12-25 (Direction: an off switch
+    // is temporary) as a soldier that never holds: it shoots beside its
+    // friends, or over them when there is no way past (`FormRules::lob` 1);
+    // the old hold is a choice.
     Switch {
-        key: "old_formations",
-        label: "Old formation fight",
-        choices: &[OFF, on(&[("set:form_block", "0"), ("set:form_guard", "0")])],
-        default: "off",
+        key: "formation_fight",
+        label: "Formation fight",
+        choices: &[
+            Choice { name: "line of fire", keys: &[] },
+            Choice { name: "hold fire", keys: &[("set:form_lob", "0")] },
+            Choice { name: "shoulder only", keys: &[("set:form_block", "0")] },
+            Choice { name: "neither", keys: &[("set:form_block", "0"), ("set:form_guard", "0")] },
+        ],
+        default: "line of fire",
         lane: Lane::Squad,
         since: "2026-12-15",
-        sees: "On: the fight before 12-15, shots pass through friends and a soldier's neighbours don't shield it, so a tight blob wins every fight. Off (the game): soldiers don't shoot through each other (they re-aim past or wait), and the slime bites a soldier 10% less for each neighbour close by past four, 10% more for each short of four",
-        why_off: "The owner's ask (12-10 21:57Z) to playtest the formation rules for fun; off is the rules, the old fight kept to compare in play",
+        sees: "Line of fire (the game): shoulder to shoulder (the slime bites a soldier 10% less for each neighbour close by past four, 10% more for each short of four), and a soldier with a friend on its shot shoots beside the mark or at a squad mate's slime, or over its friends when there is no way past. Hold fire: it waits instead (the 12-15 rule). Shoulder only: shots pass through friends. Neither: the fight before 12-15",
+        why_off: "The owner's ask (12-10 21:57Z) to playtest the formation rules; the strict hold cost the run bot (12-22), so the game's line of fire never holds and the hold is a choice",
     },
 ];
 
