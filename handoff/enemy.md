@@ -26,7 +26,9 @@ and never resolves itself. It pulls work from the top of this list:
    has the Drifter's keys with food 3.5 since 12-24 (lab #1437, ledger
    row), the Sleeper (step 9) the same since 12-25 (lab #1442). The
    Sporer (steps 7-8) keeps its pace: every slow version cut its toll about
-   5x (dead ends). The Grudge and the Dozer (10-12) are untried: league depth N plays the tier nearest
+   5x (dead ends), and so does the Grudge (10-11, 74 -> 13 on step 11; dead
+   ends). The Dozer (12) raids on a timer too and is untried. Item 0 is done
+   for the slimes that attack from their body: league depth N plays the tier nearest
    the run's curve at step N (`curve_depth`), so depth 4 is the Trunk, not
    `LADDER[3]`. Lab #1313 closed; report `Reports/slime-spread-2026-12-11/`.
    The near-squad test loops over the units per walker: Engine times it on

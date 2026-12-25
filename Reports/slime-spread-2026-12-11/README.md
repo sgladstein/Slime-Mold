@@ -112,6 +112,11 @@ The Sporer (steps 7-8) does not take it: touched by 1:00 150 -> 98-115 of
 in every version (the Swarmer's keys; the slow step alone; without the fuel
 bite; `fresh_near` 200).
 
+The Grudge (steps 10-11), 12-25 (lab #1448, the Swarmer's keys): touched by
+1:00 127 -> 100 of 224 and 153 -> 95 of 265, but soldiers lost 66 -> 39 and
+74 -> 13, maps lost 2 and 0 both. Not landed. The Dozer (step 12) was not
+tried: it raids on a timer as the Grudge does.
+
 ## Not kept
 
 A smaller start (dead ends) and the slow front alone (dead ends: it moved
