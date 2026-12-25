@@ -1396,6 +1396,16 @@ const SLEEPER_KEYS: &[(&str, &str)] = &[
     ("mass_spread", "0.1"),
     ("mass_go", "1"),
     ("call_keep", "0.8"),
+    // It spreads slowly (2026-12-25, lab #1442, backlog item 0): the
+    // Drifter's slow front with food 3.5, as the Swarmer's. Step 9 x 8
+    // seeds x 300 s: crystals touched by 1:00 153 -> 130 of 253; soldiers
+    // fell 41 -> 50, a map lost each; the slime at 5:00 1.1x.
+    ("step", "0.05"),
+    ("step_by", "0.95:1"),
+    ("trail_scale", "0.02"),
+    ("fresh_near", "100"),
+    ("spring_auto", "3.5"),
+    ("lunge_bite", "5"),
 ];
 // The Dozer, planet 8 (2026-11-24, Direction's card: "It sleeps off every
 // charge. Each shot wakes it, and awake it charges"): the Swarmer's lunge
