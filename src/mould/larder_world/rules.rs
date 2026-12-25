@@ -1623,6 +1623,7 @@ impl Rules {
             "endless_size" => &mut self.endless.size,
             "endless_step" => &mut self.endless.size_step,
             "endless_upkeep" => &mut self.endless.march_upkeep,
+            "endless_march_time" => &mut self.endless.march_time,
             "hunt_reach" => &mut self.hunt_reach,
             "hunt_lag" => &mut self.hunt_lag,
             "quiet_start" => &mut self.quiet_start,
