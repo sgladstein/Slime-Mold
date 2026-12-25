@@ -599,6 +599,14 @@ pub trait World {
     /// (`Game::trample`, 11-24). A world without it (the CPU's: new slime
     /// and plant rules are GPU only, 11-17) does nothing.
     fn trample(&mut self, _discs: &[(f32, f32, f32, f32)]) {}
+    /// The discs (`x, y, r`, dish cells) of the blasts, burns and craters
+    /// laid since the last call (`Burst::kill`, `burn`, `crater`), for a
+    /// buried mini-boss shaken up by them (`Game::shaken`, 12-25). A world
+    /// that doesn't keep them (the CPU's: new slime rules are GPU only)
+    /// gives none.
+    fn take_hits(&mut self) -> Vec<(f32, f32, f32)> {
+        Vec::new()
+    }
     /// Whether `burst`'s gas and germ parts work on this world.
     fn has_gas(&self) -> bool {
         false
