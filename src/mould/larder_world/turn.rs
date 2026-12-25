@@ -205,7 +205,16 @@ impl<W: World> Game<W> {
                 // Line of fire (`FormRules::block`, `formfight.rs`): a
                 // friend on the shot's line holds it, or the soldier re-aims
                 // past its friends, before the shot's clock is touched.
-                let aim = aim.and_then(|at| self.line_of_fire(k, at, volley.is_some()));
+                // A held soldier may fire over them all the same, slower
+                // (`FormRules::lob`): `lobbed` stretches its shot clock.
+                let lob = self.rules.form.lob;
+                let mut lobbed = false;
+                let aim = aim.and_then(|at| {
+                    self.line_of_fire(k, at, volley.is_some()).or_else(|| {
+                        lobbed = lob > 0.0;
+                        lobbed.then_some(at)
+                    })
+                });
                 if let Some(at) = aim {
                     let (dx, dy) = (at.0 - s.x, at.1 - s.y);
                     let d = dx.hypot(dy).max(0.1);
@@ -278,6 +287,10 @@ impl<W: World> Game<W> {
                         // A worker fires at its full rate: it fired at half
                         // while lookouts stood guard (`cover`, gone 11-21).
                         self.shot_done(k, q, t);
+                        if lobbed && lob < 1.0 {
+                            let more = (self.shot_gap_f(q) * (1.0 / lob - 1.0)).round() as u64;
+                            self.soldiers[k].ready += more;
+                        }
                         shot = true;
                         self.pay(Paid::Shots, r.price);
                         self.spent += r.price;

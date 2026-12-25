@@ -403,20 +403,24 @@ pub const SWITCHES: &[Switch] = &[
     // default on 12-22: in 64 paired bot games (steps 2, 6, 9, 12 Fair,
     // seeds 1-4) every form of it did worse than the fight before it
     // (worse 12 of 16 pairs at 3 or 6 cells), shoulder to shoulder alone
-    // even (4 better, 5 worse). It stays a choice to play.
+    // even (4 better, 5 worse). Back on 12-25 (Direction: an off switch
+    // is temporary) as a soldier that never holds: it shoots beside its
+    // friends, or over them when there is no way past (`FormRules::lob` 1);
+    // the old hold is a choice.
     Switch {
         key: "formation_fight",
         label: "Formation fight",
         choices: &[
-            Choice { name: "shoulder to shoulder", keys: &[] },
-            Choice { name: "line of fire too", keys: &[("set:form_block", "1")] },
-            Choice { name: "neither", keys: &[("set:form_guard", "0")] },
+            Choice { name: "line of fire", keys: &[] },
+            Choice { name: "hold fire", keys: &[("set:form_lob", "0")] },
+            Choice { name: "shoulder only", keys: &[("set:form_block", "0")] },
+            Choice { name: "neither", keys: &[("set:form_block", "0"), ("set:form_guard", "0")] },
         ],
-        default: "shoulder to shoulder",
+        default: "line of fire",
         lane: Lane::Squad,
         since: "2026-12-15",
-        sees: "Shoulder to shoulder (the game): the slime bites a soldier 10% less for each neighbour close by past four, 10% more for each short of four. Line of fire too: soldiers also don't shoot through each other (they shoot beside the mark or wait). Neither: the fight before 12-15",
-        why_off: "The owner's ask (12-10 21:57Z) to playtest the formation rules; line of fire cost the run bot in 64 paired games (12-22), so it is the choice, not the default",
+        sees: "Line of fire (the game): shoulder to shoulder (the slime bites a soldier 10% less for each neighbour close by past four, 10% more for each short of four), and a soldier with a friend on its shot shoots beside the mark or at a squad mate's slime, or over its friends when there is no way past. Hold fire: it waits instead (the 12-15 rule). Shoulder only: shots pass through friends. Neither: the fight before 12-15",
+        why_off: "The owner's ask (12-10 21:57Z) to playtest the formation rules; the strict hold cost the run bot (12-22), so the game's line of fire never holds and the hold is a choice",
     },
 ];
 
