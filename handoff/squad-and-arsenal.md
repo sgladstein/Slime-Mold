@@ -44,12 +44,13 @@ Direction's difficulty ledger (his card 3, 12-10).
    1-3 (run3.fair seeds 1-8): 13 planets won before, 14 after. Landed
    12-11 (#1274). `scav1` on the 1070 (Hard 5-6, seeds 1-6, 600 s): no
    signal, better 3 worse 5 tied 2 (p 1), both arms 0 won; kept on as a
-   person's safety net. The first full soft-lock sweep (before #1274)
+   person's safety net. **12-24 check** (soft-lock sweep trap column, runs 50609012804 main 12-20 all steps seeds 1-2, 51026819209 steps 7-11 seeds 1-4): no Hard game sat in the trap for more than 50 s; the bot's Hard losses are quick wipes with soldiers dying, not a bank stuck under 400. Two Fair games did: step 3 seed 2 (210 s from 170 s, still won) and step 10 seed 4 (120 s from 290 s, lost). Closed for Hard; reopen if a person's play log shows the trap. The first full soft-lock sweep (before #1274)
    found traps on 1 Fair and 8 Fair/Hard; re-run on main with
    scavenging: softlock-sweep run 48702518297.
 3. ~~The Trunk's counter~~ (done 12-15, #1378).
 4. Swarmer, Sporer, Sleeper counters as each front lands. 12-16 arms on the 1070 (Engine; obs/arms-swarmer-2026-12-16/ on curve-out): the Bomb hurt against the Swarmer (8/8 pairs worse), so `bring_shell` and `beat_it` drop it there; the Germ helps the Sporer (4/4). Swarmer counters tried and none kept: mortars (12-17, 3-4 pairs each way), then Still, Gas and Spin (12-23, arms run 51314106402 on 94987922, steps 5-6 seeds 1-4, 300 s): Gas worse in 7 of 8 pairs (6 maps lost), Still 3:5, Spin 3:4. The plan with no counter won 2 and kept the other 6 open with at most 8 fallen, so the Swarmer's front does not need a bought counter today; `bring_shell` stays None there. The Sleeper's Flare against its front (12-24, arms run 51491768840 on 441c8a91, step 9 Fair seeds 1-8, 300 s): worse in 6 pairs of 8, lost 5 games against 2, so `bring_shell` and `beat_it` drop it there (and the Germ mark beside it). Open: counters for the Swarmer's and the Sleeper's fronts, if a later retune makes them hard enough to need one.
 5. Walls and turrets get their job on Hold planets (built in January).
+- **Column flicker** (the 12-11 pathfinding review, Direction 12-24): fixed 12-24, `funnel::COLUMN_START` 0.2 s and `COLUMN_HOLD` 1 s (`Column::for_s`). Probe `narrow_tests::probe_column_flicker` (`FLICKER_MAP=planet:1:1`): slides on planet 1, columns 11/11/8 -> 3/6/3 for 5/12/28 soldiers, under 1 s 24 -> 0; test `a_steered_squad_keeps_its_column_a_second`. The cave probe (`probe_cave`) showed about one column a leg on caves and planets 1 and 3 before and was not the case to watch.
 6. **Formation rules** (Scott's card 12-10 21:55Z, "Yes, after the
    first two counters"): line of fire (with re-aim) and shoulder to
    shoulder (10% a neighbour), on by default, the slime's bite retuned to
