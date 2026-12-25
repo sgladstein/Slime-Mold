@@ -238,8 +238,9 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   fire*: a soldier does not shoot through a friend standing within 0.7
   cells of the shot's line, past 3 cells from it (the rank in front
   kneels); it re-aims at the nearest slime a squad mate sees that it can
-  hit past every friend, no farther than the shot it gave up, or waits
-  (`Game::line_of_fire`); a volley's member waits. *Shoulder to shoulder*:
+  hit past every friend, no farther than the shot it gave up
+  (`Game::line_of_fire`); with no way past it fires over them
+  (`FormRules::lob` 1; the 12-15 rule waited). *Shoulder to shoulder*:
   each soldier within 3.5 cells past four cuts the slime's bite on a
   neighbour by 10%, to 40% at least, and each short of four adds 10%, to
   130% (`Game::guard_share`; the pivot is the bite retuned, after the
@@ -247,10 +248,12 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   prototype a tight line facing slime from one side kept 7.2 of 12 to the
   tight blob's 2.8, and a tight ring kept the most when surrounded
   ([report](../../Reports/formations-in-a-fight-2026-12-03/README.md)).
-  Squad mode only. **Line of fire is off by default since 12-22**: in 64
-  paired run-bot games it did worse than the fight before it (12 of 16
-  pairs), shoulder to shoulder alone even; the Experiments row Formation
-  fight (`formation_fight`) turns it on, or both off.
+  Squad mode only. Line of fire went off on 12-22 (its wait cost the run
+  bot in 64 paired games) and came back on 12-25 without the wait: on
+  the bot's sweep cells it won step 2 Fair seed 1 and 3 and 4 Fair seed
+  1, which the game without it loses. The Experiments row Formation
+  fight (`formation_fight`) brings back the wait (hold fire), or turns
+  off line of fire, or both rules.
   A straight front rank dragged to within 1.5 gaps of rock or a wall
   snaps its end to it (`Game::snap_front`, 12-16), so a line closes a gap
   wall to wall (the review's recommendation 4).
