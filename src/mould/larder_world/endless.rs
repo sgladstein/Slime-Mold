@@ -75,6 +75,7 @@ pub const WAVE_PAY: u32 = 40;
 /// The endless mode's numbers (`Rules::endless`). Times in game seconds.
 #[derive(Clone, Copy, Debug, PartialEq)]
 #[derive(serde::Serialize, serde::Deserialize)]
+#[serde(default)]
 pub struct EndlessRules {
     pub on: bool,
     /// The beacon's health, and its smell of food to the slime (the
@@ -140,6 +141,14 @@ pub struct EndlessRules {
     /// walkers to 16,400 in 20 s with 2,500 shot) and wave 1 took 5
     /// health off the beacon.
     pub march_upkeep: f32,
+    /// A wave's march walks this long before it lets go and streams
+    /// (`RaidRules::march_time`, 90 s on a planet; 12-25, open since
+    /// 12-01): the march from the far nests takes about two minutes (wave
+    /// 1 touched the beacon 2:10 after setting off, the films above), so at
+    /// 90 s it let go mid-map and came the rest of the way as loose
+    /// walkers, the stream the march was built to replace. It still lets
+    /// go at once when it meets the squad or stalls (`march_stall`).
+    pub march_time: f32,
 }
 
 impl Default for EndlessRules {
@@ -171,6 +180,7 @@ impl Default for EndlessRules {
             grow: 0.25,
             pace: 0.03,
             march_upkeep: 0.25,
+            march_time: 180.0,
         }
     }
 }
@@ -323,6 +333,7 @@ impl<W: World> Game<W> {
                 e.over += 1;
             }
             self.rules.raid.march_armour = (r.armour_at(e.wave) + e.over).min(15);
+            self.rules.raid.march_time = r.march_time;
             let to = self.buildings[e.beacon].at;
             self.send_raid(RaidAim::Building(e.beacon), to, r.size_at(e.wave), r.share, false);
         }
@@ -643,6 +654,7 @@ mod tests {
         assert_eq!(wave(&g), (2, 1, Phase::Wave), "wave 2 on the clock, wave 1 held unbeaten, at {}", g.time());
         assert!((g.time() - began - 40.0).abs() < 1.5, "40 s on: {}", g.time() - began);
         assert!(g.take_shop().is_some(), "its shop opens");
+        assert_eq!(g.rules.raid.march_time, EndlessRules::default().march_time, "a wave's march walks the far nests' two minutes");
         // Past its spawning the slime breeds no more; 99% of it gone, the
         // wave is beaten.
         let two = g.time();
