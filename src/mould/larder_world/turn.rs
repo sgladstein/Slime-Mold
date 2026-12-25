@@ -209,9 +209,7 @@ impl<W: World> Game<W> {
                 // (`FormRules::lob`): `lobbed` stretches its shot clock.
                 let lob = self.rules.form.lob;
                 let mut lobbed = false;
-                let mut clear = false;
                 let aim = aim.and_then(|at| {
-                    clear = self.rules.form.block > 0.0 && self.rules.squads && !self.shot_blocked(k, at);
                     self.line_of_fire(k, at, volley.is_some()).or_else(|| {
                         lobbed = lob > 0.0;
                         lobbed.then_some(at)
@@ -292,13 +290,6 @@ impl<W: World> Game<W> {
                         if lobbed && lob < 1.0 {
                             let more = (self.shot_gap_f(q) * (1.0 / lob - 1.0)).round() as u64;
                             self.soldiers[k].ready += more;
-                        }
-                        // A clear line fires sooner (`FormRules::clear`).
-                        let c = self.rules.form.clear;
-                        if clear && c > 1.0 {
-                            let less = (self.shot_gap_f(q) * (1.0 - 1.0 / c)).round() as u64;
-                            let r0 = self.soldiers[k].ready;
-                            self.soldiers[k].ready = r0.saturating_sub(less).max(t + 1);
                         }
                         shot = true;
                         self.pay(Paid::Shots, r.price);

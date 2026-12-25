@@ -11,8 +11,9 @@
 //!    front kneels, so the next fires over it) and where it aims, holds
 //!    the shot. The held soldier **re-aims** (`Game::line_of_fire`): the
 //!    nearest slime a squad mate sees that it can hit past every friend,
-//!    no farther than the shot it gave up. A line fires with every gun; a
-//!    blob's inner rows wait for a gap or a flank.
+//!    no farther than the shot it gave up. With no way past it fires over
+//!    its friends at `lob` of its rate (1, the game since 12-25: it never
+//!    holds; 0, the 12-15 rule: it waits for a gap or a flank).
 //! 2. **Shoulder to shoulder** (`guard`): each other soldier within
 //!    `guard_r` dish cells past `guard_pivot` cuts the slime's bite on a
 //!    soldier by `guard`, multiplied, to no less than `guard_least` of it;
@@ -30,9 +31,15 @@
 //! (`Reports/dead-ends.md`).
 //!
 //! On in squad mode (`Rules::squads`) only: the frozen campaign keeps its
-//! fights. Line of fire is off by default since 12-22 (it cost the run
-//! bot; `FormRules::default`); the Experiments row `formation_fight`
-//! turns it on, or both off.
+//! fights. Line of fire went off on 12-22: its hold cost the run bot
+//! (#1419, 64 paired games; Engine's bisect: step 2 Safe seed 2 and step
+//! 12 Fair). It came back on 12-25 as a soldier that never holds (`lob`
+//! 1). Sweeps on the bot's cells, against main (line of fire off): step 2
+//! Safe and Fair seeds 1-2 won 4 of 4 (main 3, losing 2 Fair 1); 3 and 4
+//! Fair seed 1, which main loses and the 12-15 rule won, both won. With
+//! a slower lob (0.5, 0.25) step 12 Fair seed 2 fell at 351 s and 295 s
+//! against main's 687 s. The Experiments row `formation_fight` holds the
+//! hold, shoulder to shoulder alone, or neither.
 
 use super::{Game, World};
 
@@ -48,15 +55,12 @@ pub struct FormRules {
     pub block_near: f32,
     /// How near the shot's line a friend blocks it (dish cells).
     pub block_w: f32,
-    /// A held soldier fires over its friends anyway at this share of its
-    /// rate (12-24, Direction: line of fire back on). At 0 it holds, as
-    /// the 12-15 rule did, and the run bot's blobs lost games with it
-    /// (#1419); at 1 friends never cost a shot.
+    /// A held soldier with no way past fires over its friends anyway at
+    /// this share of its rate (12-24, Direction: line of fire back on). At
+    /// 0 it holds, as the 12-15 rule did, and the run bot's blobs lost
+    /// games with it (#1419); at 1 (the game) friends never cost a shot,
+    /// only turn it beside the mark.
     pub lob: f32,
-    /// A soldier with a clear line to its mark (no friend in the way, not
-    /// re-aimed) fires this many times as often (12-24): line of fire as a
-    /// reward for a line rather than a cost to a blob. At 1 nothing.
-    pub clear: f32,
     /// Each neighbour within `guard_r` cuts a bite by this share.
     pub guard: f32,
     pub guard_r: f32,
@@ -84,7 +88,7 @@ impl Default for FormRules {
     /// even (4 better, 5 worse, 7 tied). It stays the Experiments choice
     /// "line of fire too" (`formation_fight`).
     fn default() -> FormRules {
-        FormRules { block: 0.0, block_near: 3.0, block_w: 0.7, lob: 0.0, clear: 1.0, guard: 0.1, guard_r: 3.5, guard_least: 0.4, guard_pivot: 4.0, guard_most: 1.3 }
+        FormRules { block: 1.0, block_near: 3.0, block_w: 0.7, lob: 1.0, guard: 0.1, guard_r: 3.5, guard_least: 0.4, guard_pivot: 4.0, guard_most: 1.3 }
     }
 }
 
@@ -96,7 +100,6 @@ impl FormRules {
             "block_near" => &mut self.block_near,
             "block_w" => &mut self.block_w,
             "lob" => &mut self.lob,
-            "clear" => &mut self.clear,
             "guard" => &mut self.guard,
             "guard_r" => &mut self.guard_r,
             "guard_least" => &mut self.guard_least,
@@ -243,14 +246,14 @@ mod tests {
                 (s.x, s.y) = (o.0 + at[k - 1].0 * sc, o.1 + at[k - 1].1 * sc);
             }
         }
-        // Line of fire is the Experiments choice (12-22): on for its tests.
+        // Line of fire as in the game (on since 12-25); `lob` left at 1.
         g.rules.form.block = 1.0;
         g
     }
 
     #[test]
     fn a_friend_on_the_line_holds_the_shot_and_one_at_the_elbow_does_not() {
-        assert_eq!(FormRules::default().block, 0.0, "line of fire is the Experiments choice, off in the game (12-22)");
+        assert_eq!((FormRules::default().block, FormRules::default().lob), (1.0, 1.0), "line of fire on, never holding (12-25)");
         let g = stand(2, &[(6.0, 0.0)]);
         let (sc, o) = (g.s(), (g.soldiers[0].x, g.soldiers[0].y));
         let east = (o.0 + 12.0 * sc, o.1);
@@ -265,7 +268,7 @@ mod tests {
         assert!(!g.shot_blocked(0, east), "the campaign keeps its fight");
         let mut g = stand(2, &[(6.0, 0.0)]);
         assert!(g.rules.set("form_block", 0.0));
-        assert!(!g.shot_blocked(0, east), "form_block=0, the game since 12-22, turns it off");
+        assert!(!g.shot_blocked(0, east), "form_block=0 (the Experiments row's shoulder only) turns it off");
     }
 
     #[test]
