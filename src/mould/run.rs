@@ -4752,9 +4752,10 @@ mod tests {
         assert!(p3.strikers.on && p3.wave.on && p3.late_at > 0.0 && !p3.stand.on);
         for d in 4..=8 {
             let r = rules(d);
-            // The Sleeper's front replaced its timed waves (12-16), and the
-            // Swarmer's far front its own (12-16).
-            let waves = r.wave.on || matches!(Run::tuned(1, d).level().tier, Tier::Sleeper | Tier::Swarmer);
+            // The Sleeper's front replaced its timed waves (12-16), the
+            // Swarmer's far front its own (12-16), and the Sporer's front
+            // its own (12-25).
+            let waves = r.wave.on || matches!(Run::tuned(1, d).level().tier, Tier::Sleeper | Tier::Swarmer | Tier::Sporer);
             assert!(r.strikers.on && waves && r.late_at > 0.0 && r.stand.on && r.fruit.on && r.heart.on, "planet {d}");
         }
     }
