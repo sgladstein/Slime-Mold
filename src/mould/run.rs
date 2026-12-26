@@ -1339,7 +1339,11 @@ const DOZER_RULES: &[(&str, f32)] = &[("panic_margin", 25.0), ("last_stand", 1.0
 // 8 maps). Step 7 x 16 seeds x 300 s: 166 fell against 134 (5 maps lost
 // each), waves on 14 of 16 maps; step 8 x 16: 158 against 155 (4 against
 // 6), waves on 15. The Drifter's muster at x2 waved on 1 map of 16.
-const SPORER_RULES: &[(&str, f32)] = &[("front", 60.0)];
+// No timed waves since 2026-12-25 (lab #1450): its front attacks since
+// 12-16 (#1395). In 300 s on steps 7-8 x 16 seeds the waves never fired:
+// both arms played the same games (260 fell each). Whole planets: see the
+// ledger row.
+const SPORER_RULES: &[(&str, f32)] = &[("front", 60.0), ("wave", 0.0)];
 const SPORER_KEYS: &[(&str, &str)] = &[
     ("spore_burst", "0.2"),
     ("spore_alarm", "0.3"),
@@ -4748,9 +4752,10 @@ mod tests {
         assert!(p3.strikers.on && p3.wave.on && p3.late_at > 0.0 && !p3.stand.on);
         for d in 4..=8 {
             let r = rules(d);
-            // The Sleeper's front replaced its timed waves (12-16), and the
-            // Swarmer's far front its own (12-16).
-            let waves = r.wave.on || matches!(Run::tuned(1, d).level().tier, Tier::Sleeper | Tier::Swarmer);
+            // The Sleeper's front replaced its timed waves (12-16), the
+            // Swarmer's far front its own (12-16), and the Sporer's front
+            // its own (12-25).
+            let waves = r.wave.on || matches!(Run::tuned(1, d).level().tier, Tier::Sleeper | Tier::Swarmer | Tier::Sporer);
             assert!(r.strikers.on && waves && r.late_at > 0.0 && r.stand.on && r.fruit.on && r.heart.on, "planet {d}");
         }
     }
