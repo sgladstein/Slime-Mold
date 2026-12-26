@@ -189,6 +189,10 @@ Numbers in the ledger row: 300 s lab fell 88 -> 19, whole planets 4 longer
 seeds at 10-30 min: the next lever is what kills the squad there (the
 Dozer's raids, later mini-bosses), not the opening.
 
+**The Sleeper's front warns longer** (12-26, Look's film: about 4 s in
+sight): `hold_margin` 25 in `SLEEPER_KEYS`, the same bite (fell 42 -> 45 on
+step 9 x 8). A slower lunge was toothless (fell 3). Look re-films it.
+
 **The buried Sapper's counter** (12-25/26, Direction's ask after Squad's
 step 12 finding): a blast, burn or crater on its way in a second shakes a
 buried Sapper up where it is (`Game::shaken`, `SHAKEN_KEEP` 0.5, no

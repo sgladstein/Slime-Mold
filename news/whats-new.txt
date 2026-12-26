@@ -677,3 +677,4 @@
 2026-12-25 | squad | Endless: a wave's march keeps walking as one body for up to 3 minutes (was 90 s, shorter than the far nests' 2-minute walk, so it broke up mid-map and came on as loose walkers) | Play Endless on a big map and watch wave 1 cross
 2026-12-25 | enemy | On planet 9 the Sleeper creeps out over the map instead of touching every crystal at once: about half its crystals are still clean at 1:00 | Reach planet 9 and watch the first minute
 2026-12-26 | enemy | A buried Sapper (the mini-boss that burrows) leaves a furrow of pressed plants behind its dome. Blast or burn the ground over it and it comes up where it is, at half its size, instead of bursting up among your soldiers | Reach planet 9 or later and shoot a blast round at a moving dome
+2026-12-26 | enemy | The Sleeper (planet 9) gathers its charge farther from your guns, so you see the wave coming for longer before it hits | Reach planet 9 and watch the edge of the screen when it smells your squad
