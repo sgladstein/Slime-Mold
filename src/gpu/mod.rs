@@ -321,11 +321,12 @@ const _: () = assert!(MAX_PILES == crate::mould::big::PANIC_PILES, "a panicking 
 /// starved or culled (17) and withered (18), and the specks out roaming
 /// now (19, `count`), then the biting front's walkers lunging, the sums of
 /// their x and y cells and the walkers marching or holding (20-23, `count`,
-/// 2026-12-09, `Game::time_front`). The
+/// 2026-12-09, `Game::time_front`) and the sums of the holders' cells
+/// (24, 25, 2026-12-26, `FrontNow::hold_at`). The
 /// mould grid follows (`Engine::record_count`), room for squares down to a
 /// game cell or `GRID_MIN` dish cells, whichever is smaller
 /// (`Engine::grid_max`).
-pub const WSTAT_BYTES: usize = 96;
+pub const WSTAT_BYTES: usize = 104;
 
 /// The smallest mould grid square the wall counters have room for, in
 /// dish cells, where the scale is bigger: the campaign's and the player
@@ -4681,9 +4682,9 @@ impl Engine {
         enc.clear_buffer(&self.wstat, 16, Some(8));
         // Words 12 (asleep) and 13 (on full scar).
         enc.clear_buffer(&self.wstat, 48, Some(8));
-        // Words 19 (specks out) and 20-23 (the front's lunging, its sums,
-        // and its marching).
-        enc.clear_buffer(&self.wstat, 76, Some(20));
+        // Words 19 (specks out) and 20-25 (the front's lunging, its sums,
+        // its marching and their sums).
+        enc.clear_buffer(&self.wstat, 76, Some(28));
         if gw * gh > 0 {
             enc.clear_buffer(&self.wstat, WSTAT_BYTES as u64, Some(4 * (gw * gh) as u64));
         }
