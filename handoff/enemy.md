@@ -189,6 +189,16 @@ Numbers in the ledger row: 300 s lab fell 88 -> 19, whole planets 4 longer
 seeds at 10-30 min: the next lever is what kills the squad there (the
 Dozer's raids, later mini-bosses), not the opening.
 
+**The buried Sapper's counter** (12-25/26, Direction's ask after Squad's
+step 12 finding): a blast, burn or crater on its way in a second shakes a
+buried Sapper up where it is (`Game::shaken`, `SHAKEN_KEEP` 0.5, no
+eruption), and it presses the plants over its way (`BURROW_TROD`). The GPU
+world keeps the second's hit discs (`World::take_hits`, `HITS_KEPT`). Squad
+builds the buy that aims at the dome; the bot doesn't yet. The Sporer's
+timed waves are off (`SPORER_RULES` wave 0; they never fired: lab #1450,
+whole planets 0 of 33 differ). Scripted attacks left: the Dozer's and the
+Grudge's raids, the Trunk's timed waves, every slime's last stand.
+
 Steps 7-12 get soft-lock and landing fixes only until their fronts land.
 
 Lessons from 12-11 to 12-15:
