@@ -101,7 +101,21 @@ main has no `cover` lines): the Drifter's keys with food 3.5 in
 `SWARMER_KEYS`. Crystals touched by 1:00 88 -> 62 of 126 (step 5, 49% clean)
 and 90 -> 76 of 124; soldiers lost 27 -> 27 and 38 -> 40, a map lost each;
 the slime at 5:00 0.87x (food 2.5: the same spread, 0.73x). Whole-planet
-sweeps: 2 of 22 pairs differ, one each way.
+sweeps (all 36 pairs): 6 differ, 3 each way.
+
+Steps 7-9, 12-25 (labs #1442 and #1444, 8 seeds a step, 300 s). The Sleeper
+(step 9) with the Swarmer's keys: crystals touched by 1:00 153 -> 130 of
+253 (49% clean), soldiers lost 41 -> 50, a map lost each, the slime at 5:00
+1.1x; landed. Whole-planet sweeps: 10 pairs in at landing, none differ.
+The Sporer (steps 7-8) does not take it: touched by 1:00 150 -> 98-115 of
+208 and 165 -> 96-130 of 222, but soldiers lost 105 -> 15-20 and 80 -> 13-28
+in every version (the Swarmer's keys; the slow step alone; without the fuel
+bite; `fresh_near` 200).
+
+The Grudge (steps 10-11), 12-25 (lab #1448, the Swarmer's keys): touched by
+1:00 127 -> 100 of 224 and 153 -> 95 of 265, but soldiers lost 66 -> 39 and
+74 -> 13, maps lost 2 and 0 both. Not landed. The Dozer (step 12) was not
+tried: it raids on a timer as the Grudge does.
 
 ## Not kept
 
