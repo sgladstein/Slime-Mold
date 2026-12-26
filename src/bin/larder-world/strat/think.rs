@@ -467,13 +467,11 @@ fn dials(g: &Game<GpuWorld>, mm: &mut Memory, pk: Posture, r: &Read, sense: &Sen
             p.defend = true;
             p.hold = p.cap;
             p.guard = pumps;
-            repump(&mut p, r);
         }
         Posture::FallBack => {
             p.pumps = pumps;
             p.go = 999;
             p.hold = p.cap;
-            repump(&mut p, r);
         }
         Posture::MopUp => {
             p.pumps = pumps;
@@ -503,16 +501,6 @@ fn dials(g: &Game<GpuWorld>, mm: &mut Memory, pk: Posture, r: &Read, sense: &Sen
         }
     }
     mm.plan = p;
-}
-
-/// `Plan::repump`: with no pump standing and a safe crystal open, one
-/// pump is wanted and the soldiers bought stop at the army there is, so
-/// the bank reaches the pump's price (both cost 400).
-fn repump(p: &mut Plan, r: &Read) {
-    if p.repump > 0 && r.pumps == 0 && r.sites > 0 {
-        p.pumps = 1;
-        p.hold = p.hold.min(r.army as u32);
-    }
 }
 
 /// **Bunker** (`Plan::bunker`, 12-01, the owner's notes on the films:
