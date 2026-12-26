@@ -169,6 +169,15 @@ pub(super) fn shop(r: &mut Run, p: &Plan) -> Vec<String> {
             at += 1;
         }
     }
+    // The Dozer's planet (step 12) brings burrowing Sappers: a crater on
+    // a buried one's path shakes it up small and spent (Slime fights'
+    // #1454), and the squad's device throws blasts (`strat::tools`), so
+    // the unlock is bought before the plan's items (12-26, Direction's
+    // step 12 ask: on 12 Fair the Sapper rising among the squad is what
+    // wipes it, 24 soldiers to 11 in one second on seed 2).
+    if r.level().tier == Tier::Dozer && !keys.iter().any(|k| k == "blast") {
+        keys.insert(0, "blast".to_string());
+    }
     buy_body(r, p, &mut bought);
     loop {
         let mut any = false;
@@ -523,7 +532,7 @@ impl Driver {
         let pl = shop_plan(spec)?;
         // The tools pass needs the run's unlocks (`own`), which the hand's
         // spec carries and the shop plan does not.
-        let tool_plan = hand.strip_prefix("strat:").map(Plan::parse).transpose()?.filter(|p| p.mines > 0 || p.blast > 0);
+        let tool_plan = hand.strip_prefix("strat:").map(Plan::parse).transpose()?.filter(|p| p.mines > 0 || p.blast > 0 || p.owns("blast"));
         let (aim_hz, kite, mop, standoff) = (pl.aim, pl.kite, pl.mop, pl.standoff);
         // Between turns: at the aim rate, or five times a second to kite.
         // (`fallkite` kites while the plan falls back.)
