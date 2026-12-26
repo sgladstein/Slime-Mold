@@ -1410,6 +1410,14 @@ const SLEEPER_KEYS: &[(&str, &str)] = &[
     ("fresh_near", "100"),
     ("spring_auto", "3.5"),
     ("lunge_bite", "5"),
+    // It holds farther off (2026-12-26, Look's 12-26 film: its front came
+    // 10 cells off and was over the squad 2 s later, about 4 s in view at
+    // zoom 6): the hold ring 25 cells past the guns, not 10, so its lunge
+    // crosses 2.5x the ground in sight. Step 9 x 8 seeds x 300 s: soldiers
+    // fell 42 -> 45, one map lost each. Rejected: a slower lunge
+    // (lunge_haste 2) left it toothless (fell 3); a longer gathering
+    // (mass_secs 6) cut it to 23.
+    ("hold_margin", "25"),
 ];
 // The Dozer, planet 8 (2026-11-24, Direction's card: "It sleeps off every
 // charge. Each shot wakes it, and awake it charges"): the Swarmer's lunge
