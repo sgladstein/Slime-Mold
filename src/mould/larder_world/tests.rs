@@ -6600,9 +6600,9 @@ fn a_burrower_dives_as_a_seed_and_rises_its_size() {
     }
 }
 
-/// **Shaken up** (Direction, 12-25): a sapper buried whole (`burrow_hold`
-/// 1) that a blast lands on comes up where it is, away from its prey, and
-/// keeps about `SHAKEN_KEEP` of itself instead of erupting. The hit is laid
+/// **Shaken up** (Direction, 12-25): a sapper buried whole
+/// (`burrow_hold` 1) that a blast lands on comes up where it is, away from
+/// its prey, and keeps about `SHAKEN_KEEP` of itself instead of erupting. The hit is laid
 /// by hand (`Bosses::hits`): the CPU world keeps no hit discs.
 #[test]
 fn a_buried_sapper_hit_from_above_comes_up_small() {
