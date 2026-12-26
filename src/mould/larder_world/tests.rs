@@ -4646,7 +4646,7 @@ fn squads_shoot_a_mini_boss_first() {
     // Its body's edge within the defend reach: the mini-boss first, slime
     // on the soldier or not.
     let close = at(r + 0.5 * g.rules.defend * sc);
-    let boss = Boss { lump: 0, born: 0, at: close, cause: BossCause::Staged, phase: BossPhase::Hunt(Some(0)), first: 300, members: 300, centre: close, grade: 0.5, kind: BossKind::Hunter, stolen: 0.0, visited: 0, lived: 0.0, walked: 0.0, backs: 0, pounced: 0, seed: 0, dived: 0, rose: 0, tendril: 0, cut: 0, fed: 0.0, hop: 0, landed: 0 };
+    let boss = Boss { lump: 0, born: 0, at: close, cause: BossCause::Staged, phase: BossPhase::Hunt(Some(0)), first: 300, members: 300, centre: close, grade: 0.5, kind: BossKind::Hunter, stolen: 0.0, visited: 0, lived: 0.0, walked: 0.0, backs: 0, pounced: 0, seed: 0, dived: 0, rose: 0, shaken: 0, tendril: 0, cut: 0, fed: 0.0, hop: 0, landed: 0 };
     g.bosses.live.push(boss);
     for touching in [0, 2] {
         set(&mut g, touching);
@@ -5597,7 +5597,7 @@ fn late_against_a_big_army_the_mortar_comes_from_planet_2() {
         (g.rules.strikers.few, g.rules.strikers.full) = if big { (0.0, 1.0) } else { (100.0, 200.0) };
         g.peak = if late { g.mould * 10 } else { g.mould };
         let c = (g.soldiers[0].x, g.soldiers[0].y);
-        let b = Boss { lump: 0, born: 0, at: c, cause: BossCause::Crowd, phase: BossPhase::Gather, first: 0, members: 0, centre: c, grade: 0.5, kind: BossKind::Hunter, stolen: 0.0, visited: 0, lived: 0.0, walked: 0.0, backs: 0, pounced: 0, seed: 0, dived: 0, rose: 0, tendril: 0, cut: 0, fed: 0.0, hop: 0, landed: 0 };
+        let b = Boss { lump: 0, born: 0, at: c, cause: BossCause::Crowd, phase: BossPhase::Gather, first: 0, members: 0, centre: c, grade: 0.5, kind: BossKind::Hunter, stolen: 0.0, visited: 0, lived: 0.0, walked: 0.0, backs: 0, pounced: 0, seed: 0, dived: 0, rose: 0, shaken: 0, tendril: 0, cut: 0, fed: 0.0, hop: 0, landed: 0 };
         (0..200).filter(|_| g.pick_kind(&b) == BossKind::Mortar).count()
     };
     let (early, small_squad, big) = (draws(false, true), draws(true, false), draws(true, true));
@@ -5621,7 +5621,7 @@ fn late_against_a_big_army_a_hunter_goes_round_to_a_building() {
         let at = (if c.0 < w as f32 / 2.0 { w as f32 - 20.0 } else { 20.0 }, if c.1 < h as f32 / 2.0 { h as f32 - 20.0 } else { 20.0 });
         g.buildings.push(Building { kind: Kind::Pump, at, hp: 100.0, max_hp: 100.0, built: 1.0, alive: true, on: true, working: false, crystal: None, ready: 0, touching: 0, aim: None, dense: 0, drew: 0.0, level: 1, home: (0.0, 0.0), door: false, next: 0, deck: None, loadout: None, gun: None, slot: None });
         let from = ((c.0 + at.0) / 2.0, (c.1 + at.1) / 2.0);
-        let mut b = Boss { lump: 0, born: 0, at: from, cause: BossCause::Crowd, phase: BossPhase::Hunt(None), first: 100, members: 100, centre: from, grade: 0.5, kind: BossKind::Hunter, stolen: 0.0, visited: 0, lived: 0.0, walked: 0.0, backs: 0, pounced: 0, seed: 0, dived: 0, rose: 0, tendril: 0, cut: 0, fed: 0.0, hop: 0, landed: 0 };
+        let mut b = Boss { lump: 0, born: 0, at: from, cause: BossCause::Crowd, phase: BossPhase::Hunt(None), first: 100, members: 100, centre: from, grade: 0.5, kind: BossKind::Hunter, stolen: 0.0, visited: 0, lived: 0.0, walked: 0.0, backs: 0, pounced: 0, seed: 0, dived: 0, rose: 0, shaken: 0, tendril: 0, cut: 0, fed: 0.0, hop: 0, landed: 0 };
         let round = g.boss_late() && g.army_scale() >= 1.0;
         (round, if round { g.round_errand(&mut b, 0) } else { None }, at)
     };
@@ -6598,6 +6598,46 @@ fn a_burrower_dives_as_a_seed_and_rises_its_size() {
             assert_eq!(g.bosses.dives, 0);
         }
     }
+}
+
+/// **Shaken up** (Direction, 12-25): a sapper buried whole
+/// (`burrow_hold` 1) that a blast lands on comes up where it is, away from
+/// its prey, and keeps about `SHAKEN_KEEP` of itself instead of erupting. The hit is laid
+/// by hand (`Bosses::hits`): the CPU world keeps no hit discs.
+#[test]
+fn a_buried_sapper_hit_from_above_comes_up_small() {
+    let mut g = staged_kind(2, BossKind::Sapper, BossRules { burrow: 3.0, burrow_hold: 1.0, ..BossRules::default() });
+    g.bank = 1e6;
+    let (at, to) = ((95.0, 65.0), (95.0, 95.0));
+    assert!(g.build(Kind::Wall { to }, at), "{:?}", g.build_blocked(Kind::Wall { to }, at));
+    let tps = g.rules.tps as usize;
+    let sc = g.world.scale();
+    let mut down = None;
+    for _ in 0..30 {
+        if let Some(b) = g.bosses.live.first() {
+            if b.seed > 0 && down.is_none() {
+                down = Some(b.members);
+                // A blast on its dome, laid for the coming second.
+                g.bosses.hits.push((b.centre.0 / sc, b.centre.1 / sc, 3.0));
+            }
+        }
+        for _ in 0..tps {
+            g.step();
+        }
+        if down.is_some() && g.bosses.shaken > 0 {
+            break;
+        }
+    }
+    let before = down.expect("it dived");
+    assert_eq!(g.bosses.shaken, 1, "the blast shook it up");
+    for _ in 0..2 * tps {
+        g.step();
+    }
+    let b = g.bosses.live.first().expect("it lives, up");
+    eprintln!("shaken: {before} down, {} up", b.members);
+    assert_eq!(b.seed, 0, "it is up");
+    assert!(b.rose > 0 && b.shaken == b.rose);
+    assert!(b.members * 4 < before * 3, "it came up small: {} of {before}", b.members);
 }
 
 /// The match `rank_squad` took until 2026-12-02 (every pair sorted) and

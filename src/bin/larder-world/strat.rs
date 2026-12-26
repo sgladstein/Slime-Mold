@@ -1492,7 +1492,7 @@ pub(super) fn between(g: &mut Game<GpuWorld>, refire: bool, kite: f32, mop: u32,
 /// each at the larder (`kit_between`) and a tool is paid from the bank
 /// when used. Only a tool the run owns is used.
 pub(super) fn tools(g: &mut Game<GpuWorld>, p: &Plan) {
-    if p.blast == 0 && p.mines == 0 {
+    if p.blast == 0 && p.mines == 0 && !p.owns("blast") {
         return;
     }
     let Some(q) = g.active.or_else(|| g.live_squads().first().copied()) else { return };
@@ -1502,12 +1502,32 @@ pub(super) fn tools(g: &mut Game<GpuWorld>, p: &Plan) {
         return;
     }
     let kr = g.kit.rules;
-    let sense = Sense::of(g);
     let sc = g.world.scale();
     let reach = kr.reach * sc;
     let near = |g: &Game<GpuWorld>, a: (f32, f32)| if slot { g.kit.squad_thrower(g, q, a).is_some_and(|(_, n)| n) } else { g.kit.in_reach(g, a) };
     let paid = |g: &Game<GpuWorld>, price: f32| slot || g.bank >= price;
     let throw = |g: &mut Game<GpuWorld>, t: Tool| if slot { g.apply(Cmd::Device(q as u8, t)) } else { g.use_tool(t) };
+    // **Shake a buried Sapper up** (12-26, on Slime fights' #1454): a
+    // crater on a buried burrower's path (`Boss::seed`) brings it up where
+    // it is with half its members and no eruption. Thrown at the nearest
+    // one in reach, a little ahead of it on its way to the squad (it hunts
+    // the squad at about 6 units a second), whatever `Plan::blast` says.
+    if p.owns("blast") && paid(g, kr.blast_price) {
+        let dome = g.bosses.live.iter().filter(|b| b.seed > 0).map(|b| b.centre).min_by(|a, b| dist(*a, m).total_cmp(&dist(*b, m)));
+        if let Some(c) = dome {
+            let d = dist(c, m);
+            let lead = BLAST_LEAD.min(0.5 * d);
+            let at = if d > 1.0 { (c.0 + (m.0 - c.0) / d * lead, c.1 + (m.1 - c.1) / d * lead) } else { c };
+            if d <= reach + lead && near(g, at) && throw(g, Tool::Blast(at)) {
+                MEM.with_borrow_mut(|mm| mm.tools[0] += 1);
+                return;
+            }
+        }
+    }
+    if p.blast == 0 && p.mines == 0 {
+        return;
+    }
+    let sense = Sense::of(g);
     if p.blast > 0 && p.owns("blast") && paid(g, kr.blast_price) {
         let r = kr.blast_r * sc;
         let best = sense.ranked(m, reach).into_iter().filter(|&(_, d)| d <= reach).map(|(a, _)| (a, sense.mass_near(a, r))).filter(|&(a, n)| n >= p.blast && near(g, a)).max_by_key(|&(_, n)| n);
@@ -1646,6 +1666,22 @@ const ARC_TURN: f32 = 0.87;
 
 /// The tightest spread and the two the rules stand at (`SPREADS`: 1.0,
 /// then "loose" and "wide").
+/// Ranges from the squad's middle within which a buried burrower keeps
+/// the shield's charge from ordinary touches, and within which the shield
+/// goes up for it (the shield in `fight`).
+/// 1.0 first: the bubble held a Sapper off at 0.4 ranges for 4 s
+/// (step 12 Fair seed 2, sweep 51780457011), but its 8 s ran dry before
+/// the Sapper's 15 s down were up, and it rose among the squad anyway.
+const BURROW_SAVE: f32 = 3.0;
+/// World units ahead of a buried burrower, toward the squad, that a blast
+/// thrown to shake it up lands (`tools`): about its pace for the second a
+/// boss's path is judged over.
+const BLAST_LEAD: f32 = 6.0;
+const BURROW_RAISE: f32 = 0.5;
+/// Ranges from a risen burrower within which the squad walks off it, and
+/// how far from it it walks to (`off_burrower`).
+const BURROW_OFF: f32 = 0.6;
+const BURROW_BACK: f32 = 1.5;
 const SPREAD_TIGHT: f32 = 1.0;
 const SPREAD_LOOSE: f32 = 1.9;
 const SPREAD_WIDE: f32 = 2.4;
@@ -2318,13 +2354,26 @@ fn turn(g: &mut Game<GpuWorld>, spec: &str) {
     // cool (`Cmd::Shield` does nothing else). The old shield is never
     // broken by hand; the battery (12-11) is turned off again after
     // `ShieldRules::calm` seconds with no walker touching, to save charge.
+    //
+    // **Saved for the Burrower** (12-25, Direction's step 12 ask): on step
+    // 12 Fair seed 2 (sweep 51760456461) a Sapper came under the slime
+    // from 1.1 ranges to 0.1 over 9 s, its 289 members untouched, and rose
+    // among the squad: 24 soldiers to 11 in one second, 9 to 3 at its next
+    // rise. The shield was bought but spent on ordinary touches. A bubble
+    // shuts out what steps or is thrown in from outside (`shields`), so
+    // while a buried burrower (`Boss::seed`, the view's "buried" move) is
+    // within `BURROW_SAVE` ranges the touches no longer raise it, within
+    // `BURROW_RAISE` it goes up, and it is not let down while one is that
+    // near.
+    let buried = |k: f32| g.bosses.live.iter().any(|b| b.seed > 0 && dist(b.centre, m) < k * range);
+    let (save, rise) = (buried(BURROW_SAVE), buried(BURROW_RAISE));
     if p.shield > 0.0 && !g.squads[q].shield.is_up() {
         let touched: u32 = members.iter().map(|&k| g.soldiers[k].touching).sum();
         let r = g.rules.shield;
-        if touched as f32 >= p.shield && (!r.battery() || g.squads[q].shield.charge >= r.auto_least) {
+        if (rise || touched as f32 >= p.shield && !save) && (!r.battery() || g.squads[q].shield.charge >= r.auto_least) {
             g.apply(Cmd::Shield(q as u8));
         }
-    } else if p.shield > 0.0 && g.rules.shield.battery() && g.squads[q].shield.calm >= g.rules.shield.calm {
+    } else if p.shield > 0.0 && g.rules.shield.battery() && !rise && g.squads[q].shield.calm >= g.rules.shield.calm {
         g.apply(Cmd::Shield(q as u8));
     }
     let fresh_order = |g: &Game<GpuWorld>, o: Order| !members.iter().all(|&k| g.soldiers[k].order == o);
@@ -2349,8 +2398,10 @@ fn turn(g: &mut Game<GpuWorld>, spec: &str) {
         }
     };
     // Step aside (`Plan::sidestep`): a mini-boss's pounce or roll tells
-    // where it will go; off its line before it goes.
+    // where it will go; off its line before it goes. And off a risen
+    // burrower sitting on the squad (`off_burrower`).
     let step = if p.sidestep > 0.0 { sidestep_to(g, &sense, p.sidestep, m, range) } else { None };
+    let step = step.or_else(|| off_burrower(g, m, range));
     MEM.with_borrow_mut(|mm| mm.stepping = step.is_some());
     if let Some(to) = step {
         let o = Order::Move(to.0, to.1);
@@ -2884,6 +2935,28 @@ fn sidestep_to(g: &Game<GpuWorld>, sense: &Sense, k: f32, m: (f32, f32), range: 
         (false, true) => Some(b),
         (false, false) => None,
     }
+}
+
+/// **Off a risen burrower** (12-25, Direction's step 12 ask): where the
+/// squad at `m` walks when a Sapper above ground is within
+/// `BURROW_OFF` ranges of its middle: `BURROW_BACK` ranges straight away
+/// from it, if that is open ground. On step 12 Fair seed 3 (sweep
+/// 51780457011) one rose at 0.1 ranges and sat on the squad 12 s, taking
+/// 52 of its 270 members while the squad went from 22 to 1; walked off,
+/// the squad fires at it from outside its bite instead.
+fn off_burrower(g: &Game<GpuWorld>, m: (f32, f32), range: f32) -> Option<(f32, f32)> {
+    use slime_mould::mould::larder_world::BossKind;
+    if g.rules.boss.burrow <= 0.0 {
+        return None;
+    }
+    let b = g.bosses.live.iter().filter(|b| b.kind == BossKind::Sapper && b.seed == 0 && b.members > 0).min_by(|a, b| dist(a.centre, m).total_cmp(&dist(b.centre, m)))?;
+    let d = dist(b.centre, m);
+    if d >= BURROW_OFF * range {
+        return None;
+    }
+    let way = if d > 0.05 * range { ((m.0 - b.centre.0) / d, (m.1 - b.centre.1) / d) } else { (1.0, 0.0) };
+    let to = (b.centre.0 + way.0 * BURROW_BACK * range, b.centre.1 + way.1 * BURROW_BACK * range);
+    g.ground(to.0, to.1).then_some(to)
 }
 
 /// The distance from `p` to the segment `a`-`b`.

@@ -26,7 +26,9 @@ and never resolves itself. It pulls work from the top of this list:
    has the Drifter's keys with food 3.5 since 12-24 (lab #1437, ledger
    row), the Sleeper (step 9) the same since 12-25 (lab #1442). The
    Sporer (steps 7-8) keeps its pace: every slow version cut its toll about
-   5x (dead ends). The Grudge and the Dozer (10-12) are untried: league depth N plays the tier nearest
+   5x (dead ends), and so does the Grudge (10-11, 74 -> 13 on step 11; dead
+   ends). The Dozer (12) raids on a timer too and is untried. Item 0 is done
+   for the slimes that attack from their body: league depth N plays the tier nearest
    the run's curve at step N (`curve_depth`), so depth 4 is the Trunk, not
    `LADDER[3]`. Lab #1313 closed; report `Reports/slime-spread-2026-12-11/`.
    The near-squad test loops over the units per walker: Engine times it on
@@ -186,6 +188,20 @@ Numbers in the ledger row: 300 s lab fell 88 -> 19, whole planets 4 longer
 1 shorter, steps 1-3 6/9 -> 7/9. Step 12 Fair still loses about half its
 seeds at 10-30 min: the next lever is what kills the squad there (the
 Dozer's raids, later mini-bosses), not the opening.
+
+**The Sleeper's front warns longer** (12-26, Look's film: about 4 s in
+sight): `hold_margin` 25 in `SLEEPER_KEYS`, the same bite (fell 42 -> 45 on
+step 9 x 8). A slower lunge was toothless (fell 3). Look re-films it.
+
+**The buried Sapper's counter** (12-25/26, Direction's ask after Squad's
+step 12 finding): a blast, burn or crater on its way in a second shakes a
+buried Sapper up where it is (`Game::shaken`, `SHAKEN_KEEP` 0.5, no
+eruption), and it presses the plants over its way (`BURROW_TROD`). The GPU
+world keeps the second's hit discs (`World::take_hits`, `HITS_KEPT`). Squad
+builds the buy that aims at the dome; the bot doesn't yet. The Sporer's
+timed waves are off (`SPORER_RULES` wave 0; they never fired: lab #1450,
+whole planets 0 of 33 differ). Scripted attacks left: the Dozer's and the
+Grudge's raids, the Trunk's timed waves, every slime's last stand.
 
 Steps 7-12 get soft-lock and landing fixes only until their fronts land.
 

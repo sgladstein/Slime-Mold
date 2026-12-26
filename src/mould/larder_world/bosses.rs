@@ -825,6 +825,11 @@ pub struct Boss {
     /// of move 1 for the view.
     #[serde(default)]
     pub rose: u64,
+    /// The tick a buried burrower was shaken up by a blast or a burn over
+    /// it (`Game::shaken`, 12-25; 0 never): it rose there, early, and
+    /// sheds part of itself instead of erupting.
+    #[serde(default)]
+    pub shaken: u64,
     /// A siphon's tendril (`BossRules::siphon`): its lump + 1, 0 none.
     #[serde(default)]
     pub tendril: u8,
@@ -920,6 +925,14 @@ pub struct Bosses {
     /// Burrowers' dives (`BossRules::burrow`).
     #[serde(default)]
     pub dives: u32,
+    /// Buried burrowers shaken up by a blast or a burn (`Game::shaken`).
+    #[serde(default)]
+    pub shaken: u32,
+    /// This second's blasts', burns' and craters' discs (`World::take_hits`,
+    /// x, y, r in dish cells), taken at the top of `time_bosses` and
+    /// cleared after its bosses have moved.
+    #[serde(skip)]
+    pub hits: Vec<(f32, f32, f32)>,
     /// Rollers' rolls (`BossRules::roll_every`).
     #[serde(default)]
     pub rolls: u32,
@@ -1067,6 +1080,22 @@ const HERALD_FEELER: f32 = 10.0;
 const HERALD_FEELER_FOR: f32 = 1.5;
 /// Seconds after a burrower rises before it may dive again.
 const BURROW_REST: f32 = 10.0;
+/// **Shaken up** (`Game::shaken`, Direction 12-25 after Squad's step 12
+/// finding): the share of its members a buried burrower keeps when a blast
+/// or a burn over it forces it up; the rest are shaken loose as ordinary
+/// slime. Since `burrow_hold` went to 1 (12-02) the whole body went down
+/// all but untouchable, and the design's counter (catch the seed before it
+/// rises) went with the seed. This is that counter again: hit the ground
+/// over it and it comes up where it is, small, and does not erupt.
+const SHAKEN_KEEP: f32 = 0.5;
+/// How far past a hit's disc its shock reaches a buried body, times the
+/// body's radius: on its dome (`view.wgsl`'s `bury_heave`), not its edge.
+const SHAKEN_REACH: f32 = 0.5;
+/// The plants a buried burrower presses down as it goes (`World::trample`
+/// to this, its body's width): the furrow it leaves on grown ground, so
+/// its way in reads behind its dome.
+const BURROW_TROD: f32 = 0.15;
+const BURROW_TROD_W: f32 = 0.6;
 
 impl Bosses {
     /// Every way still building waited for (`Game::save`).
@@ -1081,7 +1110,7 @@ impl Bosses {
 
 impl Bosses {
     pub fn new(seed: u64) -> Bosses {
-        Bosses { live: Vec::new(), ended: Vec::new(), fading: Vec::new(), stolen: 0.0, returned: 0.0, next: None, crowd_top: 0.0, ways: Vec::new(), regrouped: 0, shells: Vec::new(), thrown: 0, shelled: 0, pounces: 0, dives: 0, rolls: 0, siphons: 0, surges: 0, seen: Vec::new(), rng: Rng::new(seed ^ 0xb055_5eed) }
+        Bosses { live: Vec::new(), ended: Vec::new(), fading: Vec::new(), stolen: 0.0, returned: 0.0, next: None, crowd_top: 0.0, ways: Vec::new(), regrouped: 0, shells: Vec::new(), thrown: 0, shelled: 0, pounces: 0, dives: 0, shaken: 0, hits: Vec::new(), rolls: 0, siphons: 0, surges: 0, seen: Vec::new(), rng: Rng::new(seed ^ 0xb055_5eed) }
     }
 
     /// A normal draw (Box-Muller) with mean `m` and spread `sd`.
@@ -1104,6 +1133,9 @@ impl<W: World> Game<W> {
     pub(super) fn time_bosses(&mut self) {
         let r = self.rules.boss;
         let now = self.world.ticks();
+        // This second's hits (a test may lay its own before the second).
+        let taken = self.world.take_hits();
+        self.bosses.hits.extend(taken);
         let tps = self.rules.tps as f32;
         let secs = move |s: f32| (s.max(0.0) * tps).round() as u64;
         let lumps = self.world.lumps();
@@ -1133,6 +1165,9 @@ impl<W: World> Game<W> {
         while k < self.bosses.live.len() {
             let mut b = self.bosses.live[k];
             let (members, centre) = lumps[b.lump].map_or((0, b.centre), |(x, y, n)| (n, (x, y)));
+            // Where it was a second ago: a buried burrower crosses about
+            // ten cells a second, so a hit counts along that way (`shaken`).
+            let was = b.centre;
             (b.members, b.centre) = (members, centre);
             // Counted at the first second after forming (the lump's sums
             // come with the next step's results on either engine).
@@ -1334,7 +1369,7 @@ impl<W: World> Game<W> {
                             self.hold_still(b.lump, centre);
                         }
                         let aim = self.boss_steer(b.lump, p, false, centre, body);
-                        self.burrow(&mut b, seed, p, aim, centre, body, strong, clench, now).unwrap_or_else(|| go(aim))
+                        self.burrow(&mut b, seed, p, aim, (was, centre), body, strong, clench, now).unwrap_or_else(|| go(aim))
                     }
                     _ => go(self.boss_steer(b.lump, p, false, centre, body)),
                 }
@@ -1359,7 +1394,7 @@ impl<W: World> Game<W> {
                             self.hold_still(b.lump, centre);
                         }
                         let aim = self.boss_steer(b.lump, to, true, centre, body);
-                        self.burrow(&mut b, seed, to, aim, centre, body, strong, clench, now)
+                        self.burrow(&mut b, seed, to, aim, (was, centre), body, strong, clench, now)
                     }
                     _ => None,
                 };
@@ -1396,8 +1431,19 @@ impl<W: World> Game<W> {
             if seed > 0 && b.seed == 0 {
                 self.surface(&mut b, seed, centre, now);
             } else if b.kind == BossKind::Sapper && r.burrow_hold >= 1.0 && b.rose > 0 && now >= b.rose + secs(1.0) && now < b.rose + secs(2.0) {
-                // **It erupts**, the second after it rose (`surface`).
-                self.splash(b.members, centre, ERUPT_FLING);
+                if b.shaken == b.rose {
+                    // **Shaken up** (`shaken`): no eruption; it keeps
+                    // `SHAKEN_KEEP` of itself round its centre and lets the
+                    // rest go, the second after it rose (its members have
+                    // landed by then).
+                    let keep = (SHAKEN_KEEP * b.members as f32).max(1.0);
+                    let sc = self.world.scale();
+                    let reach = self.reach_holding(centre, (body / sc).max(1.0), keep);
+                    self.world.form_lump(b.lump, Some((centre, reach)));
+                } else {
+                    // **It erupts**, the second after it rose (`surface`).
+                    self.splash(b.members, centre, ERUPT_FLING);
+                }
             }
             if b.kind == BossKind::Wanderer && r.herald_every > 0.0 && now >= hunt {
                 self.herald(&mut b, centre, body, now);
@@ -1440,6 +1486,7 @@ impl<W: World> Game<W> {
             self.bosses.live[k] = b;
             k += 1;
         }
+        self.bosses.hits.clear();
         // Where each soldier stands, for next second's mortar leads.
         self.bosses.seen = self.soldiers.iter().map(|s| (s.x, s.y)).collect();
         // A boss forms only while another lump stays free after it (the
@@ -1693,7 +1740,7 @@ impl<W: World> Game<W> {
     /// `burrow_near` it rises (`Game::surface`). The lump to set, or None
     /// to walk as before. `seed` is last second's (`Boss::seed`).
     #[allow(clippy::too_many_arguments)]
-    fn burrow(&mut self, b: &mut Boss, seed: u32, p: (f32, f32), aim: (f32, f32), centre: (f32, f32), body: f32, strong: Lump, clench: f32, now: u64) -> Option<Lump> {
+    fn burrow(&mut self, b: &mut Boss, seed: u32, p: (f32, f32), aim: (f32, f32), (was, centre): ((f32, f32), (f32, f32)), body: f32, strong: Lump, clench: f32, now: u64) -> Option<Lump> {
         let r = self.rules.boss;
         let sc = self.world.scale();
         // Measured from the edge of the body it rises to: from the
@@ -1713,6 +1760,18 @@ impl<W: World> Game<W> {
         let rested = b.rose == 0 || now.saturating_sub(b.rose) as f32 >= BURROW_REST * self.rules.tps as f32;
         if b.members == 0 || way < 1e-3 || left <= 0.0 || long || (seed == 0 && (left < BURROW_FROM * sc || !rested)) {
             return None;
+        }
+        // Down whole, a blast or a burn over its dome shakes it up here,
+        // away from its prey (`shaken`); else it presses the plants over
+        // its way down (its furrow).
+        if whole && seed > 0 {
+            if self.shaken(was, centre, body) {
+                b.shaken = now;
+                self.bosses.shaken += 1;
+                return None;
+            }
+            let w = (BURROW_TROD_W * body / sc).max(1.0);
+            self.world.trample(&[(centre.0 / sc, centre.1 / sc, w, BURROW_TROD)]);
         }
         if seed == 0 {
             // Its leading edge: half a body on toward `aim`, as far round
@@ -1903,6 +1962,22 @@ impl<W: World> Game<W> {
         let lumps = self.world.lumps();
         let held = self.bosses.live.iter().map(|b| b.lump).chain(self.bosses.shells.iter().map(|sh| sh.lump));
         held.filter(|&l| l != own).any(|l| lumps.get(l).copied().flatten().is_some_and(|(x, y, n)| near((x, y), n, 1.0)))
+    }
+
+    /// **Shaken up** (Direction, 12-25): whether one of this second's
+    /// blasts, burns or craters (`Bosses::hits`) lay on a buried body of
+    /// radius `body` on its way from `was` to `centre` this second: within
+    /// the hit's disc plus `SHAKEN_REACH` of the body. Its dome shows where
+    /// it is (`view.wgsl`'s `bury_heave`) and its furrow where it went.
+    /// Along the way, not at its end: in the first test it crossed 10
+    /// cells in the second, and a blast on where its dome had been missed.
+    fn shaken(&self, was: (f32, f32), centre: (f32, f32), body: f32) -> bool {
+        let sc = self.world.scale();
+        self.bosses.hits.iter().any(|&(x, y, r)| {
+            let q = (x * sc, y * sc);
+            let n = nearest_on(was, centre, q);
+            (n.0 - q.0).hypot(n.1 - q.1) <= r * sc + SHAKEN_REACH * body
+        })
     }
 
     /// **A burrower rising** (`BossRules::burrow`): its seed takes in
@@ -2516,7 +2591,7 @@ impl<W: World> Game<W> {
         // none at all: no pump or wall stood within 180 units of a knot.
         let now = self.world.ticks();
         let r = self.rules.boss;
-        let mut b = Boss { lump: 0, born: now, at, cause, phase: BossPhase::Gather, first: 0, members: 0, centre: at, grade: 0.0, kind: BossKind::Hunter, stolen: 0.0, visited: 0, lived: 0.0, walked: 0.0, backs: 0, pounced: 0, seed: 0, dived: 0, rose: 0, tendril: 0, cut: 0, fed: 0.0, hop: 0, landed: 0 };
+        let mut b = Boss { lump: 0, born: now, at, cause, phase: BossPhase::Gather, first: 0, members: 0, centre: at, grade: 0.0, kind: BossKind::Hunter, stolen: 0.0, visited: 0, lived: 0.0, walked: 0.0, backs: 0, pounced: 0, seed: 0, dived: 0, rose: 0, shaken: 0, tendril: 0, cut: 0, fed: 0.0, hop: 0, landed: 0 };
         b.kind = self.pick_kind(&b);
         let mut at = at;
         // A mortar likewise takes the crowded knot nearest the player's
