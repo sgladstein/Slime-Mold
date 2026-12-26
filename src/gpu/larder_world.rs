@@ -191,9 +191,10 @@ struct Read {
     specks: u32,
     ready: u32,
     reached: Vec<bool>,
-    /// The biting front's counts (`wstat[20..24]`, 12-09): walkers
-    /// lunging, the sums of their x and y cells, walkers marching.
-    front: [u32; 4],
+    /// The biting front's counts (`wstat[20..26]`, 12-09): walkers
+    /// lunging, the sums of their x and y cells, walkers marching or
+    /// holding and the sums of theirs (12-26).
+    front: [u32; 6],
     /// The engine's kill counter at the frame's end (`Engine::struck`,
     /// `wstat[3]`), which the plants' `firekill` pass adds to.
     struck: u32,
@@ -778,7 +779,7 @@ impl GpuWorld {
         let covered = (0..self.e.npiles as usize).map(|p| piles[p * PILE_WORDS + 8] as usize).collect();
         let dread = if self.s.dread > 0.0 { (0..self.e.npiles as usize).map(|p| f32::from_bits(piles[p * PILE_WORDS + 12])).collect() } else { Vec::new() };
         let shield = std::array::from_fn(|i| words[at(RO_SHIELD) + i]);
-        Read { out, sums, ate, covered, dread, broken: st[1], bites: st[0], living: st[4], own: st[5], asleep: st[12], scarred: st[13], shrugged: st[14], grid, struck: st[3], lumps, life: [st[16], st[17], st[18]], specks: st[19], ready: st[15], reached, front: [st[20], st[21], st[22], st[23]], shield }
+        Read { out, sums, ate, covered, dread, broken: st[1], bites: st[0], living: st[4], own: st[5], asleep: st[12], scarred: st[13], shrugged: st[14], grid, struck: st[3], lumps, life: [st[16], st[17], st[18]], specks: st[19], ready: st[15], reached, front: [st[20], st[21], st[22], st[23], st[24], st[25]], shield }
     }
 
     /// Keeps a readout's world counts: the crystals, the living walkers,
@@ -837,9 +838,10 @@ impl GpuWorld {
         self.specks = r.specks;
         self.ready = r.ready;
         // The front's centre from its sums of whole dish cells.
-        let [n, sx, sy, holding] = r.front;
+        let [n, sx, sy, holding, hx, hy] = r.front;
         let at = crate::mould::larder_world::front_centre(n, sx, sy);
-        self.front = crate::mould::larder_world::FrontNow { lunging: n, at, holding };
+        let hold_at = crate::mould::larder_world::front_centre(holding, hx, hy);
+        self.front = crate::mould::larder_world::FrontNow { lunging: n, at, holding, hold_at };
         self.reached = std::mem::take(&mut r.reached);
         self.burn_dirty = false;
         if let Some(g) = r.grid.take() {

@@ -23,12 +23,15 @@ pub struct SlimeLife {
 /// The biting front as the last frame saw it (`World::front_now`,
 /// 2026-12-09, `front.rs`): its walkers lunging and the centre of them
 /// (dish cells, as `Soldier::x` and the walkers), and those marching to
-/// their hold ring or holding there.
+/// their hold ring or holding there, and their centre (`hold_at`,
+/// 2026-12-26: where a lobbed tool finds a front before it charges; a blow
+/// there thins the mass it waits on, so the charge comes later and less).
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct FrontNow {
     pub lunging: u32,
     pub at: (f32, f32),
     pub holding: u32,
+    pub hold_at: (f32, f32),
 }
 
 /// The lunging walkers' centre from the engine's sums of their whole
