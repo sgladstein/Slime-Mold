@@ -361,6 +361,9 @@ pub struct GpuWorld {
     /// A burn has run since `struck` was read: its kills are on the
     /// counter but not yet in `fire_new`.
     burn_dirty: bool,
+    /// The blasts', burns' and craters' discs since `take_hits` (x, y, r
+    /// in dish cells; the Sapper shaken up, 12-25). At most `HITS_KEPT`.
+    hits_at: Vec<(f32, f32, f32)>,
     /// The bursts' counter snaps (`World::bursts`, `Engine::snap`), kept
     /// from batch to batch and grown as a batch needs.
     snaps: Option<wgpu::Buffer>,
@@ -572,7 +575,7 @@ impl GpuWorld {
         let buf = e.device.create_buffer(&wgpu::BufferDescriptor { label: Some("readout"), size, usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
         let ro = Readout { buf, ready: Arc::new(AtomicBool::new(false)), busy: false, sub: RefCell::new(None) };
         let sort = s.sort;
-        let mut g = GpuWorld { e, shared, s, go_base: None, sub: scale as u32, crystals: Vec::new(), living: 0, ate: 0.0, ate_mark: None, covered: Vec::new(), dread: Vec::new(), cells: Vec::new(), garden: None, sort, own: 0, asleep: 0, step_base: None, scarred: 0, shrug: Shrug::default(), lumps: [(0, 0, 0); crate::mould::big::LUMPS], broken: 0, bites_mark: 0, bites: 0, walls: None, walls_new: false, walls_owed: false, tree_read: None, tree_bare: Vec::new(), tree_got: None, tree_sec: 0, ro, setc: SetCells::default(), want: Cell::new(0), grid: None, grid_id: next_grid_id(), stamps: None, laps: None, profile: None, spread: 0, later: RefCell::new(VecDeque::new()), waits: 0, wait_ms: 0.0, struck: 0, fire_new: 0, life_mark: [0; 3], life: [0; 3], specks: 0, ready: 0, reached: Vec::new(), front: Default::default(), burn_dirty: false, snaps: None, shield_press: [0; crate::gpu::SHIELD_SLOTS] };
+        let mut g = GpuWorld { e, shared, s, go_base: None, sub: scale as u32, crystals: Vec::new(), living: 0, ate: 0.0, ate_mark: None, covered: Vec::new(), dread: Vec::new(), cells: Vec::new(), garden: None, sort, own: 0, asleep: 0, step_base: None, scarred: 0, shrug: Shrug::default(), lumps: [(0, 0, 0); crate::mould::big::LUMPS], broken: 0, bites_mark: 0, bites: 0, walls: None, walls_new: false, walls_owed: false, tree_read: None, tree_bare: Vec::new(), tree_got: None, tree_sec: 0, ro, setc: SetCells::default(), want: Cell::new(0), grid: None, grid_id: next_grid_id(), stamps: None, laps: None, profile: None, spread: 0, later: RefCell::new(VecDeque::new()), waits: 0, wait_ms: 0.0, struck: 0, fire_new: 0, life_mark: [0; 3], life: [0; 3], specks: 0, ready: 0, reached: Vec::new(), front: Default::default(), burn_dirty: false, hits_at: Vec::new(), snaps: None, shield_press: [0; crate::gpu::SHIELD_SLOTS] };
         g.read_now();
         g
     }
@@ -946,6 +949,12 @@ impl GpuWorld {
     /// them): the kill, clear, alarm and crater, the fire, the fling, the
     /// gas and its cloud, the scent and the germ, in the CPU's order.
     fn burst_passes(&mut self, b: &squad::Burst, k: &squad::BurstRules) {
+        if (b.kill && b.r > 0.0) || b.burn || b.crater > 0 {
+            let r = if b.crater > 0 { b.r.max(b.crater_r) } else { b.r };
+            if self.hits_at.len() < HITS_KEPT {
+                self.hits_at.push((b.at.0, b.at.1, r));
+            }
+        }
         if (b.alarm > 0.0 || b.gas > 0) && self.s.alarm_keep <= 0.0 {
             self.s.alarm_keep = k.alarm_keep;
         }
@@ -1038,6 +1047,11 @@ impl GpuWorld {
         }
     }
 }
+
+/// The most hit discs `GpuWorld` keeps between two `take_hits` calls: a
+/// game second of a big volley lays a few hundred (a burn's trail is a disc
+/// a bullet a frame), and a game with no mini-boss never takes them.
+const HITS_KEPT: usize = 1024;
 
 impl World for GpuWorld {
     fn set_shield(&mut self, live: bool, head: &[u32], rows: &[(usize, &[u32])]) {
@@ -1184,6 +1198,10 @@ impl World for GpuWorld {
     }
 
     /// Trodden ground (`Engine::trample`), between steps as a burst is.
+    fn take_hits(&mut self) -> Vec<(f32, f32, f32)> {
+        std::mem::take(&mut self.hits_at)
+    }
+
     fn trample(&mut self, discs: &[(f32, f32, f32, f32)]) {
         if discs.is_empty() {
             return;
@@ -2219,6 +2237,9 @@ mod tests {
         }
         fn bursts(&mut self, list: &[(squad::Burst, squad::BurstRules)]) -> Vec<squad::BurstOut> {
             self.g.bursts(list)
+        }
+        fn take_hits(&mut self) -> Vec<(f32, f32, f32)> {
+            self.g.take_hits()
         }
         fn has_germ(&self) -> bool {
             self.g.has_germ()
