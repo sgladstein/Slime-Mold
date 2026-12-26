@@ -193,6 +193,10 @@ Dozer's raids, later mini-bosses), not the opening.
 sight): `hold_margin` 25 in `SLEEPER_KEYS`, the same bite (fell 42 -> 45 on
 step 9 x 8). A slower lunge was toothless (fell 3). Look re-films it.
 
+**The front's holders' centre** (12-26, for Squad's Sleeper buy):
+`FrontNow::hold_at`, the centre of the walkers marching to or holding on
+the ring (wstat 24-25). A blow there thins the mass the charge waits on.
+
 **The buried Sapper's counter** (12-25/26, Direction's ask after Squad's
 step 12 finding): a blast, burn or crater on its way in a second shakes a
 buried Sapper up where it is (`Game::shaken`, `SHAKEN_KEEP` 0.5, no
