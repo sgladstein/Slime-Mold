@@ -1492,7 +1492,7 @@ pub(super) fn between(g: &mut Game<GpuWorld>, refire: bool, kite: f32, mop: u32,
 /// each at the larder (`kit_between`) and a tool is paid from the bank
 /// when used. Only a tool the run owns is used.
 pub(super) fn tools(g: &mut Game<GpuWorld>, p: &Plan) {
-    if p.blast == 0 && p.mines == 0 {
+    if p.blast == 0 && p.mines == 0 && !p.owns("blast") {
         return;
     }
     let Some(q) = g.active.or_else(|| g.live_squads().first().copied()) else { return };
@@ -1502,12 +1502,32 @@ pub(super) fn tools(g: &mut Game<GpuWorld>, p: &Plan) {
         return;
     }
     let kr = g.kit.rules;
-    let sense = Sense::of(g);
     let sc = g.world.scale();
     let reach = kr.reach * sc;
     let near = |g: &Game<GpuWorld>, a: (f32, f32)| if slot { g.kit.squad_thrower(g, q, a).is_some_and(|(_, n)| n) } else { g.kit.in_reach(g, a) };
     let paid = |g: &Game<GpuWorld>, price: f32| slot || g.bank >= price;
     let throw = |g: &mut Game<GpuWorld>, t: Tool| if slot { g.apply(Cmd::Device(q as u8, t)) } else { g.use_tool(t) };
+    // **Shake a buried Sapper up** (12-26, on Slime fights' #1454): a
+    // crater on a buried burrower's path (`Boss::seed`) brings it up where
+    // it is with half its members and no eruption. Thrown at the nearest
+    // one in reach, a little ahead of it on its way to the squad (it hunts
+    // the squad at about 6 units a second), whatever `Plan::blast` says.
+    if p.owns("blast") && paid(g, kr.blast_price) {
+        let dome = g.bosses.live.iter().filter(|b| b.seed > 0).map(|b| b.centre).min_by(|a, b| dist(*a, m).total_cmp(&dist(*b, m)));
+        if let Some(c) = dome {
+            let d = dist(c, m);
+            let lead = BLAST_LEAD.min(0.5 * d);
+            let at = if d > 1.0 { (c.0 + (m.0 - c.0) / d * lead, c.1 + (m.1 - c.1) / d * lead) } else { c };
+            if d <= reach + lead && near(g, at) && throw(g, Tool::Blast(at)) {
+                MEM.with_borrow_mut(|mm| mm.tools[0] += 1);
+                return;
+            }
+        }
+    }
+    if p.blast == 0 && p.mines == 0 {
+        return;
+    }
+    let sense = Sense::of(g);
     if p.blast > 0 && p.owns("blast") && paid(g, kr.blast_price) {
         let r = kr.blast_r * sc;
         let best = sense.ranked(m, reach).into_iter().filter(|&(_, d)| d <= reach).map(|(a, _)| (a, sense.mass_near(a, r))).filter(|&(a, n)| n >= p.blast && near(g, a)).max_by_key(|&(_, n)| n);
@@ -1653,6 +1673,10 @@ const ARC_TURN: f32 = 0.87;
 /// (step 12 Fair seed 2, sweep 51780457011), but its 8 s ran dry before
 /// the Sapper's 15 s down were up, and it rose among the squad anyway.
 const BURROW_SAVE: f32 = 3.0;
+/// World units ahead of a buried burrower, toward the squad, that a blast
+/// thrown to shake it up lands (`tools`): about its pace for the second a
+/// boss's path is judged over.
+const BLAST_LEAD: f32 = 6.0;
 const BURROW_RAISE: f32 = 0.5;
 /// Ranges from a risen burrower within which the squad walks off it, and
 /// how far from it it walks to (`off_burrower`).
