@@ -343,6 +343,17 @@ pub(super) struct Plan {
     /// ground or holds over twice the other side's slime, and the edge
     /// walk (`Plan::edge`) leaves that walk alone. 0: off.
     pub sidestep: f32,
+    /// **Off a buried burrower** (12-27, Engine's study of the Fair
+    /// losses): a Sapper travelling under the slime (`Boss::seed`) within
+    /// this many ranges of the squad's middle sends the squad off it as
+    /// a risen one does (`off_burrower`), before it rises. On step 8 Fair
+    /// seed 3 and step 12 Fair seeds 3 and 5 (curve 12-27) one closed
+    /// from 1.1 ranges to 0.2 while the squad walked to a pump job, rose,
+    /// and took 10 soldiers to 0 in 2 s, 22 to 5 and 34 to 3. At
+    /// `boss_burrow` 3 it does not help: on 8 Fair seed 3 the squad walked
+    /// off at t 61 and the seed followed it from 0.7 ranges to 0.1 in 4 s
+    /// and rose all the same (`Reports/dead-ends.md`). 0: off.
+    pub unburrow: f32,
     /// **Storm the origin** (11-24, Direction and Enemy: the planet 7
     /// stalls). The origin's siege waited until every crystal but the home
     /// was dry or barren, and planet 7 has 30 crystals the squad cannot
@@ -709,6 +720,7 @@ impl Default for Plan {
             brace: 0,
             dodge: 0.0,
             sidestep: 0.0,
+            unburrow: 0.0,
             storm: 0.5,
             army: 0,
             clock: 480.0,
@@ -771,7 +783,7 @@ pub(super) const PRESETS: [(&str, &str); 8] = [
 
 impl Plan {
     /// Every dial's key, for the search and the docs.
-    pub const DIALS: [&'static str; 88] = ["pumps", "walk", "up", "guard", "turrets", "walls", "lure", "first", "hold", "go", "cap", "back", "per", "defend", "more", "take", "shop", "cards", "own", "name", "aim", "kite", "split", "group", "want", "mop", "grow", "regroup", "spare", "shelf", "starve", "deep", "points", "fire", "standoff", "mines", "blast", "gun", "arm", "want2", "tcards", "order", "drops", "cool", "broke", "siege", "brace", "storm", "mortars", "sprayers", "hunters", "body", "army", "clock", "push", "wallin", "counter", "think", "explore", "learn", "edge", "front", "bunker", "fallkite", "press", "flee", "bleed", "rebuilt", "lose", "minarmy", "homearmy", "mover", "choke", "jobs", "stance", "spread", "arc", "clump", "shield", "stormfirst", "stormarmy", "dodge", "distil", "sidestep", "stormlow", "stormbig", "ahead", "stormwalk"];
+    pub const DIALS: [&'static str; 89] = ["pumps", "walk", "up", "guard", "turrets", "walls", "lure", "first", "hold", "go", "cap", "back", "per", "defend", "more", "take", "shop", "cards", "own", "name", "aim", "kite", "split", "group", "want", "mop", "grow", "regroup", "spare", "shelf", "starve", "deep", "points", "fire", "standoff", "mines", "blast", "gun", "arm", "want2", "tcards", "order", "drops", "cool", "broke", "siege", "brace", "storm", "mortars", "sprayers", "hunters", "body", "army", "clock", "push", "wallin", "counter", "think", "explore", "learn", "edge", "front", "bunker", "fallkite", "press", "flee", "bleed", "rebuilt", "lose", "minarmy", "homearmy", "mover", "choke", "jobs", "stance", "spread", "arc", "clump", "shield", "stormfirst", "stormarmy", "dodge", "distil", "sidestep", "stormlow", "stormbig", "ahead", "stormwalk", "unburrow"];
 
     /// `PRESET,key=value,...` (either part may be missing).
     pub fn parse(spec: &str) -> Result<Plan, String> {
@@ -874,6 +886,7 @@ impl Plan {
             "brace" => self.brace = whole(v)?,
             "dodge" => self.dodge = num(v)?.max(0.0),
             "sidestep" => self.sidestep = num(v)?.max(0.0),
+            "unburrow" => self.unburrow = num(v)?.max(0.0),
             "storm" => self.storm = num(v)?.max(0.0),
             "army" => self.army = whole(v)? as usize,
             "clock" => self.clock = num(v)?.max(0.0),
@@ -2401,7 +2414,7 @@ fn turn(g: &mut Game<GpuWorld>, spec: &str) {
     // where it will go; off its line before it goes. And off a risen
     // burrower sitting on the squad (`off_burrower`).
     let step = if p.sidestep > 0.0 { sidestep_to(g, &sense, p.sidestep, m, range) } else { None };
-    let step = step.or_else(|| off_burrower(g, m, range));
+    let step = step.or_else(|| off_burrower(g, m, range, p.unburrow));
     MEM.with_borrow_mut(|mm| mm.stepping = step.is_some());
     if let Some(to) = step {
         let o = Order::Move(to.0, to.1);
@@ -2944,19 +2957,30 @@ fn sidestep_to(g: &Game<GpuWorld>, sense: &Sense, k: f32, m: (f32, f32), range: 
 /// 51780457011) one rose at 0.1 ranges and sat on the squad 12 s, taking
 /// 52 of its 270 members while the squad went from 22 to 1; walked off,
 /// the squad fires at it from outside its bite instead.
-fn off_burrower(g: &Game<GpuWorld>, m: (f32, f32), range: f32) -> Option<(f32, f32)> {
+fn off_burrower(g: &Game<GpuWorld>, m: (f32, f32), range: f32, buried: f32) -> Option<(f32, f32)> {
     use slime_mould::mould::larder_world::BossKind;
     if g.rules.boss.burrow <= 0.0 {
         return None;
     }
-    let b = g.bosses.live.iter().filter(|b| b.kind == BossKind::Sapper && b.seed == 0 && b.members > 0).min_by(|a, b| dist(a.centre, m).total_cmp(&dist(b.centre, m)))?;
+    // Above ground within `BURROW_OFF`, or under the slime within
+    // `Plan::unburrow` ranges.
+    let b = g.bosses.live.iter().filter(|b| b.kind == BossKind::Sapper && (b.members > 0 || b.seed > 0) && dist(b.centre, m) < if b.seed == 0 { BURROW_OFF } else { buried } * range).min_by(|a, b| dist(a.centre, m).total_cmp(&dist(b.centre, m)))?;
     let d = dist(b.centre, m);
-    if d >= BURROW_OFF * range {
+    if d >= BURROW_OFF.max(buried) * range {
         return None;
     }
     let way = if d > 0.05 * range { ((m.0 - b.centre.0) / d, (m.1 - b.centre.1) / d) } else { (1.0, 0.0) };
-    let to = (b.centre.0 + way.0 * BURROW_BACK * range, b.centre.1 + way.1 * BURROW_BACK * range);
-    g.ground(to.0, to.1).then_some(to)
+    // Straight away first; where that is off the map or rock (12-27: on
+    // step 8 Fair seed 3 the squad stood at the map's top edge and the
+    // Sapper came from below, so straight away was off the map and the
+    // squad stood still), turned 45, 90 and 135 degrees either way, then
+    // a shorter walk.
+    let turned = |a: f32| (way.0 * a.cos() - way.1 * a.sin(), way.0 * a.sin() + way.1 * a.cos());
+    [1.0, 0.67].iter().flat_map(|&k| [0.0f32, 0.785, -0.785, 1.571, -1.571, 2.356, -2.356].map(move |a| (k, a))).find_map(|(k, a)| {
+        let w = turned(a);
+        let to = (b.centre.0 + w.0 * k * BURROW_BACK * range, b.centre.1 + w.1 * k * BURROW_BACK * range);
+        g.ground(to.0, to.1).then_some(to)
+    })
 }
 
 /// The distance from `p` to the segment `a`-`b`.
@@ -3330,6 +3354,8 @@ mod tests {
         assert_eq!(Plan::default().jobs, 0);
         assert_eq!(Plan::parse("bot,sidestep=1").unwrap().sidestep, 1.0);
         assert_eq!(Plan::default().sidestep, 0.0);
+        assert_eq!(Plan::parse("bot,unburrow=1").unwrap().unburrow, 1.0);
+        assert_eq!(Plan::default().unburrow, 0.0);
         assert_eq!(Plan::parse("bot,stormlow=0.25").unwrap().stormlow, 0.25);
         assert_eq!(Plan::default().stormlow, 0.0);
         assert_eq!(Plan::parse("bot,stormbig=150").unwrap().stormbig, 150);
