@@ -1157,7 +1157,12 @@ pub const SPREAD_KEYS: [&str; 5] = ["step_by", "trail_scale", "fresh_near", "spr
 // with today's fire, faster on 7 of 8 maps, 8 won against 7; no soldier
 // lost in any arm. 0.5 burned the whole slime in 84 s (too strong); 0.05
 // 154 s.
-const SPRAWLER_KEYS: &[(&str, &str)] = &[("wick", "0.1"), ("fire_alarm", "50"), ("keep", "0.92"), ("sensor_offset", "6"), ("thread_lanes", "3"), ("thread_trail", "1.0"), ("thread_shuttle", "3"), ("thread_fed", "0.9"), ("barren_upkeep", "1"), ("muster_smell", "20"), ("muster_smell_r", "150"), ("muster_spread", "0"), ("muster_fed", "0.1"), ("mass_spread", "0.1"), ("mass_go", "0.5"), ("call_keep", "0.8"), ("step", "0.05"), ("step_by", "0.95:1"), ("trail_scale", "0.02"), ("fresh_near", "100"), ("spring_auto", "2.5")];
+// Its front smells the squad at the Sleeper's 10, not 20 (2026-12-27,
+// Direction's ask: 2 Fair seed 4 wiped at 55 s, all deaths front bites).
+// Step 2 x 8 seeds x 300 s (arms 52076447509): fell 62 -> 30, maps lost
+// 4 -> 1, none under 3:00 (were 54, 88, 124, 140 s). Also tried: mass_go 1
+// (fell 41, lost 2), lunge_bite 2 (29, lost 2 at 131-134 s).
+const SPRAWLER_KEYS: &[(&str, &str)] = &[("wick", "0.1"), ("fire_alarm", "50"), ("keep", "0.92"), ("sensor_offset", "6"), ("thread_lanes", "3"), ("thread_trail", "1.0"), ("thread_shuttle", "3"), ("thread_fed", "0.9"), ("barren_upkeep", "1"), ("muster_smell", "10"), ("muster_smell_r", "150"), ("muster_spread", "0"), ("muster_fed", "0.1"), ("mass_spread", "0.1"), ("mass_go", "0.5"), ("call_keep", "0.8"), ("step", "0.05"), ("step_by", "0.95:1"), ("trail_scale", "0.02"), ("fresh_near", "100"), ("spring_auto", "2.5")];
 
 /// The Sprawler's thread keys, the GPU engine's alone (no CPU twin).
 pub const THREAD_KEYS: [&str; 4] = ["thread_lanes", "thread_trail", "thread_shuttle", "thread_fed"];
@@ -1410,14 +1415,15 @@ const SLEEPER_KEYS: &[(&str, &str)] = &[
     ("fresh_near", "100"),
     ("spring_auto", "3.5"),
     ("lunge_bite", "5"),
-    // It holds farther off (2026-12-26, Look's 12-26 film: its front came
-    // 10 cells off and was over the squad 2 s later, about 4 s in view at
-    // zoom 6): the hold ring 25 cells past the guns, not 10, so its lunge
-    // crosses 2.5x the ground in sight. Step 9 x 8 seeds x 300 s: soldiers
-    // fell 42 -> 45, one map lost each. Rejected: a slower lunge
-    // (lunge_haste 2) left it toothless (fell 3); a longer gathering
-    // (mass_secs 6) cut it to 23.
-    ("hold_margin", "25"),
+    // It gathers in sight (2026-12-27): its hold ring at the guns' reach
+    // (`hold_margin` 0, was 10 by default), so at zoom 6 the gathering mass
+    // is on screen before it charges, and Squad's Blast buy (#1460, aimed at
+    // `FrontNow::hold_at`) can reach it. Step 9 x 8 seeds x 300 s (arms
+    // 52060871406): fell 45 -> 62, one map lost each. 25 (#1457, 12-26) put
+    // the ring off screen: Look's film still showed about 4 s, the lunge
+    // crossing the screen. Rejected: a slower, longer lunge (lunge_haste 2
+    // for 20 s fell 11; 3 for 15 s fell 24) bites too little.
+    ("hold_margin", "0"),
 ];
 // The Dozer, planet 8 (2026-11-24, Direction's card: "It sleeps off every
 // charge. Each shot wakes it, and awake it charges"): the Swarmer's lunge
