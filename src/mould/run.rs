@@ -1167,7 +1167,7 @@ const SPRAWLER_KEYS: &[(&str, &str)] = &[("wick", "0.1"), ("fire_alarm", "50"), 
 /// The Sprawler's thread keys, the GPU engine's alone (no CPU twin).
 pub const THREAD_KEYS: [&str; 4] = ["thread_lanes", "thread_trail", "thread_shuttle", "thread_fed"];
 /// The front's strike keys (the Sprawler's muster, the Swarmer's far hold), the GPU engine's alone (no CPU twin).
-pub const FRONT_KEYS: [&str; 9] = ["muster_smell", "muster_smell_r", "muster_spread", "muster_fed", "mass_spread", "mass_go", "call_keep", "hold_margin", "lunge_haste"];
+pub const FRONT_KEYS: [&str; 10] = ["muster_smell", "muster_smell_r", "muster_spread", "muster_fed", "mass_spread", "mass_go", "call_keep", "hold_margin", "lunge_haste", "muster_haste"];
 /// The Grudge's scar tissue keys, the GPU engine's alone (no CPU twin).
 pub const TOUGH_KEYS: [&str; 3] = ["scar_tough", "scar_tough_full", "scar_burn"];
 /// The Sleeper's dreaming key, the GPU engine's alone (no CPU twin).
@@ -1424,6 +1424,13 @@ const SLEEPER_KEYS: &[(&str, &str)] = &[
     // crossing the screen. Rejected: a slower, longer lunge (lunge_haste 2
     // for 20 s fell 11; 3 for 15 s fell 24) bites too little.
     ("hold_margin", "0"),
+    // It marches in slowly (2026-12-27, Look's third film: still no hold
+    // on screen, the column charging as it arrives): the march to the ring
+    // at a quarter of its pace (`muster_haste` 0.5, was 2), the lunge as
+    // before, so the mass crosses the screen for longer and bites the same.
+    // Step 9 x 7 seeds x 300 s (arms 52114695999): fell 46 -> 46, lost
+    // 2 -> 2 (1: 55, 2).
+    ("muster_haste", "0.5"),
 ];
 // The Dozer, planet 8 (2026-11-24, Direction's card: "It sleeps off every
 // charge. Each shot wakes it, and awake it charges"): the Swarmer's lunge

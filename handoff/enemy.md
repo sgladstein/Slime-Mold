@@ -194,9 +194,13 @@ guns' reach; #1457's 25 put it off screen, Look's film still showed about
 4 s). Step 9 x 8: fell 45 -> 62. Slower lunges bite too little (11, 24).
 **The Sprawler smells from 10** (12-27, Direction: 2 Fair seed 4 wiped at
 55 s by front bites): `muster_smell` 10, not 20. Step 2 x 8: lost 4 -> 1.
-**Open: the buried Sapper outruns the squad** (Engine 12-27: steps 8 and 12
-wipes, 20 -> 5 in 15 s within 36 cells; a walk-off bot dial lost too, branch
-claude/burrow-dodge-1227). Lab 52091437168: `boss_burrow` 3 against 2, 1.5.
+**The Sleeper marches slowly** (12-27): `muster_haste` 0.5 (was 2), the
+same bite (fell 46 -> 46 on step 9 x 7). Look re-films it.
+**The buried Sapper: pace and rise point are dead ends** (12-27): on step 8
+seed 3 it forms with 546, burrows about 22 units a second and wipes 9 at
+full hp in 2 s. `boss_burrow` 2 / 1.5 only delay it (68 -> 76 / 95 s),
+`boss_burrow_near` 12 / 20 lose at 73 s, Engine's walk-off loses at either
+pace. The counter is the Blast shake (#1454); Squad tests Blast plans.
 
 **The front's holders' centre** (12-26, for Squad's Sleeper buy):
 `FrontNow::hold_at`, the centre of the walkers marching to or holding on
