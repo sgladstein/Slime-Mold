@@ -66,7 +66,7 @@ jobs:
           echo "wall=$(( $(date +%s) - start ))"
           grep -h "^league" game.out | tr ' ' '\n' | grep -E "^(tier|how|secs|killed|alive|min_alive|fell|waves|mould|start_mould)=" | tr '\n' ' '; echo
           grep -h "^STRAT t" game.err | head -30
-          grep -hE "^(front|raid|boss|lost|beaten|loss|fell)" logs/*.txt | head -200
+          grep -hE "^(front|hold|raid|boss|lost|beaten|loss|fell)" logs/*.txt | head -400
           ls -la clips stills
       - uses: actions/upload-artifact@v4
         if: always()
