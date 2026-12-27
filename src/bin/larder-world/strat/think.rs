@@ -463,6 +463,8 @@ fn dials(g: &Game<GpuWorld>, mm: &mut Memory, pk: Posture, r: &Read, sense: &Sen
             p.pumps = pumps;
             p.go = 0;
             p.take = 1;
+            // `Plan::claim`: clear and pump crystals on the way (`more`).
+            p.more = p.claim;
             p.starve = 6;
             p.defend = true;
             p.hold = p.cap;
