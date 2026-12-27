@@ -179,7 +179,12 @@ pub(super) fn shop(r: &mut Run, p: &Plan) -> Vec<String> {
     // ring past the guns before it charges; a blast on the gathering
     // thins the mass that lets it go, so its charge comes later and
     // smaller (`strat::tools`).
-    if matches!(r.level().tier, Tier::Dozer | Tier::Sleeper) && !keys.iter().any(|k| k == "blast") {
+    // From step 7 on every planet (12-27, the Fair 7-11 look): burrowing
+    // Sappers come on every planet past step 1, and on Fair replays
+    // (sweep 52078221650) one rising among the squad was the loss on 8
+    // seed 3 (10 soldiers to 1 at 67 s), 10 seed 3 and 10 seed 1. Not
+    // before step 7, where 150 points are a soldier's hp and strike.
+    if (r.depth >= 7 || matches!(r.level().tier, Tier::Dozer | Tier::Sleeper)) && !keys.iter().any(|k| k == "blast") {
         keys.insert(0, "blast".to_string());
     }
     buy_body(r, p, &mut bought);
