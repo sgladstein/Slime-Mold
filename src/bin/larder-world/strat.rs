@@ -1524,6 +1524,19 @@ pub(super) fn tools(g: &mut Game<GpuWorld>, p: &Plan) {
             }
         }
     }
+    // **Thin a gathering front** (12-26, on Slime fights' #1457/#1458):
+    // while a front gathers on its ring (`FrontNow::holding`, nothing yet
+    // lunging), a blast on the holders' middle in reach lowers the mass
+    // its charge waits for, so the charge comes later and smaller.
+    if p.owns("blast") && paid(g, kr.blast_price) {
+        if let Some(f) = g.world.front_now().filter(|f| f.lunging == 0 && f.holding >= HOLD_BLAST) {
+            let at = f.hold_at;
+            if near(g, at) && throw(g, Tool::Blast(at)) {
+                MEM.with_borrow_mut(|mm| mm.tools[0] += 1);
+                return;
+            }
+        }
+    }
     if p.blast == 0 && p.mines == 0 {
         return;
     }
@@ -1677,6 +1690,9 @@ const BURROW_SAVE: f32 = 3.0;
 /// thrown to shake it up lands (`tools`): about its pace for the second a
 /// boss's path is judged over.
 const BLAST_LEAD: f32 = 6.0;
+/// Walkers gathering on a front's ring before the bot blasts them
+/// (`tools`): a blast's 6-cell crater is worth its cooldown on a crowd.
+const HOLD_BLAST: u32 = 150;
 const BURROW_RAISE: f32 = 0.5;
 /// Ranges from a risen burrower within which the squad walks off it, and
 /// how far from it it walks to (`off_burrower`).
