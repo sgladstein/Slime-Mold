@@ -95,6 +95,22 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   line for difficulty (his card 3), a `NOW.md` scorecard check, a save test
   on generated planets, the scorecard measured by Jan 4. Only this lane
   queues PC jobs, by a calendar in `NOW.md`.
+- **12-27, the curve and why the bot loses** (scorecard row 3,
+  [`Reports/curve-2026-12-27/`](../Reports/curve-2026-12-27/README.md),
+  #1461): Safe 33/36, Fair 33/46, Hard 4/29 on d91e8b30e, seeds 1-4.
+  Fair losses were read with the play log and the bot's log (local
+  replays; step 12 on scratch branch `claude/step12-botlog-1227`, whose
+  sweep prints `BOT`/`PLOG` lines: run 52076792931, not for merge).
+  Step 2 (now Slime fights'): front bites, every pump gone by t 70 and
+  never back. Step 8 seed 3 and step 12 seeds 3 and 5: a buried Sapper
+  rises under the squad (10 to 0 in 2 s). Step 7: the pumps go by t 200
+  and the squad bleeds under the cornered lunge. Step 12 seeds 2 and 6:
+  no pump held (seed 2 none all game), the slime grows to 400-500k and
+  mini-bosses (pinwheels most) wear the squad down. Walking off a buried
+  Sapper is a dead end at `boss_burrow` 3; the dial `unburrow` waits on
+  branch `claude/burrow-dodge-1227` for Slime fights' slower-Sapper lab.
+  Next bot jobs: hold pumps on step 12 (seed 2 "nothing safe to pump" all
+  game) and the Attack read that says "gaining" while the slime grows.
 - **12-22, look-ahead 60 s** (wave2, de935f7c, Hard 5-6, seeds 7-18, the
   1070, `curve-de935f7c-wave2.txt` on curve-out): see60 17:4 against main
   (p 0.007), so the steps 5-6 stages now carry ahead=60:30::600 (plan file
