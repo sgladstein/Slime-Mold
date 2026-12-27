@@ -2,13 +2,14 @@
 title: The roguelike run
 kind: design
 status: open
-updated: 2026-12-16
+updated: 2026-12-27
 sources:
   - Reports/balance-review-2026-11-20/README.md
   - Reports/balance-review-2026-11-24/README.md
   - Reports/boss-cores-2026-11-20/README.md
   - Reports/breakaway-run-2026-11-15/README.md
   - Reports/curve-2026-11-28/README.md
+  - Reports/curve-2026-12-27/README.md
   - Reports/enemy-switches-2026-11-17/README.md
   - Reports/flinch-2026-11-15/README.md
   - Reports/fruiting-2026-11-20/README.md
@@ -283,6 +284,8 @@ The Stars page (`world::start::stars`), redrawn 2026-11-27 after the owner's "Th
 Since 2026-11-26 the early steps climb faster (`run::early_lift`; the owner, 21:51Z: "You can increase the difficulty early but I don't think we should flatten out the later progression"): curve places under `LIFT_TO` 3.5 are bent up by `LIFT_BEND` 0.7, so steps 2 to 4 of twelve read 1.96, 2.56 and 3.07 (were 1.64, 2.27, 2.91) and step 5 on reads as before. A pip's offset applies after the lift. Raising steps 5 on as well was put off (owner asked, 22:12Z): the tables stop at planet 8, so a shift would flatten the last steps, and the bot already lost step 6 on all six seeds ([review](../../Reports/review-2026-11-26/README.md)).
 
 **The twelve-step curve, 11-28** ([report](../../Reports/curve-2026-11-28/README.md)): the run bot played the owner's own build (`scott`, now its plan) on every step, pip and seed 1 to 3. It won 32 of 88 planets. Every arm walls on steps 7 and 8 (Sporer), 11, 12 and on Hard. Losses rise by step, and Fair costs more than Safe. Test 3 is not met yet. The walls are the bot's, since the owner wins these planets easily.
+
+**The twelve-step curve, 12-27** ([report](../../Reports/curve-2026-12-27/README.md)): redefined as wins and the time to each loss per step and pip, with job-limit timeouts counted apart (seeds 1-4, main d91e8b30e). Safe 33 of 36, Fair 33 of 46, Hard 4 of 29. Fair dips at step 2 and walls at step 12; Hard walls from step 2.
 
 ## The run's length: two dials
 
