@@ -5924,7 +5924,7 @@ fn kill(@builtin(global_invocation_id) gid: vec3<u32>) {
 // The living walkers (the CPU's `living`: a slot alive, with growth, and
 // not dead) into `wstat[4]`, and with `grid` the mould grid (the CPU's
 // `mould_grid`: each `grid`-cell square's walkers holding a cell, its
-// `occ`) into `wstat[24..]` (15 until 11-29, 16 until 11-30, 20 until
+// `occ`) into `wstat[26..]` (24 until 12-26, (15 until 11-29, 16 until 11-30, 20 until
 // 12-09), row by row; `Engine::record_count` clears both
 // first and dispatches a thread for each slot and each cell. The game's
 // packed readout copies them, so neither costs a read-back of its own (the
@@ -5956,12 +5956,19 @@ fn count(@builtin(global_invocation_id) gid: vec3<u32>) {
         // The front (12-09, `Game::time_front`): the walkers lunging
         // (`wstat[20]`) and the sums of their cells (21, 22), so the game
         // sees a wave and where it is with no read-back of its own, and
-        // those marching or holding (23).
+        // those marching or holding (23) and the sums of their cells (24,
+        // 25; 12-26, so a squad's lobbed tool can find the holders before
+        // they charge).
         if (P.amber > 0.0 && P.muster_lay > 0.0 && springs() && lump_of(k) == 0u && ((dense_word(k) & DENSE_BIT) != 0u || is_set(k))) {
             // The Trunk's sprung strikers count as the front's lunge (so a
             // spring is a wave in the play log and drops a core when
             // beaten), its set walkers as holding.
-            if (is_set(k)) { atomicAdd(&wstat[23], 1u); } else {
+            if (is_set(k)) {
+                let wk = walkers[k];
+                atomicAdd(&wstat[23], 1u);
+                atomicAdd(&wstat[24], u32(max(wk.x, 0.0)));
+                atomicAdd(&wstat[25], u32(max(wk.y, 0.0)));
+            } else {
                 let wk = walkers[k];
                 atomicAdd(&wstat[20], 1u);
                 atomicAdd(&wstat[21], u32(max(wk.x, 0.0)));
@@ -5974,7 +5981,10 @@ fn count(@builtin(global_invocation_id) gid: vec3<u32>) {
                 atomicAdd(&wstat[21], u32(max(wk.x, 0.0)));
                 atomicAdd(&wstat[22], u32(max(wk.y, 0.0)));
             } else {
+                let wk = walkers[k];
                 atomicAdd(&wstat[23], 1u);
+                atomicAdd(&wstat[24], u32(max(wk.x, 0.0)));
+                atomicAdd(&wstat[25], u32(max(wk.y, 0.0)));
             }
         }
     }
@@ -5983,7 +5993,7 @@ fn count(@builtin(global_invocation_id) gid: vec3<u32>) {
         let o = atomicLoad(&occ[k]);
         if (o > 0u) {
             let gw = (P.w + g - 1u) / g;
-            atomicAdd(&wstat[24u + (k / P.w / g) * gw + (k % P.w) / g], o);
+            atomicAdd(&wstat[26u + (k / P.w / g) * gw + (k % P.w) / g], o);
         }
     }
 }

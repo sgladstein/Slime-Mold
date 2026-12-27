@@ -189,9 +189,18 @@ Numbers in the ledger row: 300 s lab fell 88 -> 19, whole planets 4 longer
 seeds at 10-30 min: the next lever is what kills the squad there (the
 Dozer's raids, later mini-bosses), not the opening.
 
-**The Sleeper's front warns longer** (12-26, Look's film: about 4 s in
-sight): `hold_margin` 25 in `SLEEPER_KEYS`, the same bite (fell 42 -> 45 on
-step 9 x 8). A slower lunge was toothless (fell 3). Look re-films it.
+**The Sleeper gathers in sight** (12-27): `hold_margin` 0 (the ring at the
+guns' reach; #1457's 25 put it off screen, Look's film still showed about
+4 s). Step 9 x 8: fell 45 -> 62. Slower lunges bite too little (11, 24).
+**The Sprawler smells from 10** (12-27, Direction: 2 Fair seed 4 wiped at
+55 s by front bites): `muster_smell` 10, not 20. Step 2 x 8: lost 4 -> 1.
+**Open: the buried Sapper outruns the squad** (Engine 12-27: steps 8 and 12
+wipes, 20 -> 5 in 15 s within 36 cells; a walk-off bot dial lost too, branch
+claude/burrow-dodge-1227). Lab 52091437168: `boss_burrow` 3 against 2, 1.5.
+
+**The front's holders' centre** (12-26, for Squad's Sleeper buy):
+`FrontNow::hold_at`, the centre of the walkers marching to or holding on
+the ring (wstat 24-25). A blow there thins the mass the charge waits on.
 
 **The buried Sapper's counter** (12-25/26, Direction's ask after Squad's
 step 12 finding): a blast, burn or crater on its way in a second shakes a
