@@ -1,46 +1,86 @@
-# The arms batch (`.github/workflows/arms.yml`): one game a line,
-# `ARM DEPTH SEED SECS [GAME ARGS...]`, the run bot's plan
-# (scripts/run-bot-plan.txt) on SEED's planet DEPTH (`league=DEPTH:SEED:SECS`,
-# the planets before it taken as won with two stars and shopped by the plan),
-# or a whole run from planet 1 to N when DEPTH is `runN`. Line i goes to
-# shard i mod 8.
-#
-# 2026-12-15, Squad and arsenal, the Trunk's counter ("Burn the amber
-# first"): planet 3, seeds 1-8, 420 s, 900 points. plain buys no Torch;
-# torch buys one with today's fire (the amber, set slime, already burns as
-# dry slime, fed slime is fireproof); amberN the same with the fuse on
-# (`wick=N`), which on the Trunk runs only through amber and cut-off slime.
-# Deciding measure: soldiers lost (peak_alive - alive), won, the planet's
-# time, paired by seed against torch.
-plain 3 1 420 dials=points=900,want=split/rate,shop=hp wick=0
-torch 3 1 420 dials=points=900,want=split/rate/torch,shop=hp wick=0
-amber10 3 1 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.1
-amber50 3 1 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.5
-plain 3 2 420 dials=points=900,want=split/rate,shop=hp wick=0
-torch 3 2 420 dials=points=900,want=split/rate/torch,shop=hp wick=0
-amber10 3 2 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.1
-amber50 3 2 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.5
-plain 3 3 420 dials=points=900,want=split/rate,shop=hp wick=0
-torch 3 3 420 dials=points=900,want=split/rate/torch,shop=hp wick=0
-amber10 3 3 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.1
-amber50 3 3 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.5
-plain 3 4 420 dials=points=900,want=split/rate,shop=hp wick=0
-torch 3 4 420 dials=points=900,want=split/rate/torch,shop=hp wick=0
-amber10 3 4 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.1
-amber50 3 4 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.5
-plain 3 5 420 dials=points=900,want=split/rate,shop=hp wick=0
-torch 3 5 420 dials=points=900,want=split/rate/torch,shop=hp wick=0
-amber10 3 5 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.1
-amber50 3 5 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.5
-plain 3 6 420 dials=points=900,want=split/rate,shop=hp wick=0
-torch 3 6 420 dials=points=900,want=split/rate/torch,shop=hp wick=0
-amber10 3 6 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.1
-amber50 3 6 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.5
-plain 3 7 420 dials=points=900,want=split/rate,shop=hp wick=0
-torch 3 7 420 dials=points=900,want=split/rate/torch,shop=hp wick=0
-amber10 3 7 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.1
-amber50 3 7 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.5
-plain 3 8 420 dials=points=900,want=split/rate,shop=hp wick=0
-torch 3 8 420 dials=points=900,want=split/rate/torch,shop=hp wick=0
-amber10 3 8 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.1
-amber50 3 8 420 dials=points=900,want=split/rate/torch,shop=hp wick=0.5
+# 2026-12-27, Engine, push the small slime (`Plan::pushsmall`, Direction's ask
+# from Squad's Fair 7-11 replays): Fair steps 7-11, seeds 1-8, 900 s. none is
+# the run bot's plan; push40 attacks a slime at or under 0.4 of its landing
+# size once no pump stands and no soldier is a minute's income away.
+# Deciding measure: won, then soldiers alive, paired by seed (sign test).
+# Lab batch from branch claude/pushsmall-1227.
+none 7 1 900:fair
+push40 7 1 900:fair dials=pushsmall=0.4
+none 7 2 900:fair
+push40 7 2 900:fair dials=pushsmall=0.4
+none 7 3 900:fair
+push40 7 3 900:fair dials=pushsmall=0.4
+none 7 4 900:fair
+push40 7 4 900:fair dials=pushsmall=0.4
+none 7 5 900:fair
+push40 7 5 900:fair dials=pushsmall=0.4
+none 7 6 900:fair
+push40 7 6 900:fair dials=pushsmall=0.4
+none 7 7 900:fair
+push40 7 7 900:fair dials=pushsmall=0.4
+none 7 8 900:fair
+push40 7 8 900:fair dials=pushsmall=0.4
+none 8 1 900:fair
+push40 8 1 900:fair dials=pushsmall=0.4
+none 8 2 900:fair
+push40 8 2 900:fair dials=pushsmall=0.4
+none 8 3 900:fair
+push40 8 3 900:fair dials=pushsmall=0.4
+none 8 4 900:fair
+push40 8 4 900:fair dials=pushsmall=0.4
+none 8 5 900:fair
+push40 8 5 900:fair dials=pushsmall=0.4
+none 8 6 900:fair
+push40 8 6 900:fair dials=pushsmall=0.4
+none 8 7 900:fair
+push40 8 7 900:fair dials=pushsmall=0.4
+none 8 8 900:fair
+push40 8 8 900:fair dials=pushsmall=0.4
+none 9 1 900:fair
+push40 9 1 900:fair dials=pushsmall=0.4
+none 9 2 900:fair
+push40 9 2 900:fair dials=pushsmall=0.4
+none 9 3 900:fair
+push40 9 3 900:fair dials=pushsmall=0.4
+none 9 4 900:fair
+push40 9 4 900:fair dials=pushsmall=0.4
+none 9 5 900:fair
+push40 9 5 900:fair dials=pushsmall=0.4
+none 9 6 900:fair
+push40 9 6 900:fair dials=pushsmall=0.4
+none 9 7 900:fair
+push40 9 7 900:fair dials=pushsmall=0.4
+none 9 8 900:fair
+push40 9 8 900:fair dials=pushsmall=0.4
+none 10 1 900:fair
+push40 10 1 900:fair dials=pushsmall=0.4
+none 10 2 900:fair
+push40 10 2 900:fair dials=pushsmall=0.4
+none 10 3 900:fair
+push40 10 3 900:fair dials=pushsmall=0.4
+none 10 4 900:fair
+push40 10 4 900:fair dials=pushsmall=0.4
+none 10 5 900:fair
+push40 10 5 900:fair dials=pushsmall=0.4
+none 10 6 900:fair
+push40 10 6 900:fair dials=pushsmall=0.4
+none 10 7 900:fair
+push40 10 7 900:fair dials=pushsmall=0.4
+none 10 8 900:fair
+push40 10 8 900:fair dials=pushsmall=0.4
+none 11 1 900:fair
+push40 11 1 900:fair dials=pushsmall=0.4
+none 11 2 900:fair
+push40 11 2 900:fair dials=pushsmall=0.4
+none 11 3 900:fair
+push40 11 3 900:fair dials=pushsmall=0.4
+none 11 4 900:fair
+push40 11 4 900:fair dials=pushsmall=0.4
+none 11 5 900:fair
+push40 11 5 900:fair dials=pushsmall=0.4
+none 11 6 900:fair
+push40 11 6 900:fair dials=pushsmall=0.4
+none 11 7 900:fair
+push40 11 7 900:fair dials=pushsmall=0.4
+none 11 8 900:fair
+push40 11 8 900:fair dials=pushsmall=0.4

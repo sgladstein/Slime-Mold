@@ -332,8 +332,21 @@ fn decide(g: &Game<GpuWorld>, mm: &Memory, r: &Read) -> (Posture, &'static str) 
     if r.mould < small {
         return (Posture::MopUp, "slime nearly gone");
     }
-    // Bleeding: a fifth of the squad lost inside 20 s, or nothing left out.
     let pl = &mm.plan;
+    // **Push the small slime** (`Plan::pushsmall`, 12-27, Direction from
+    // Squad's Fair 7-11 replays, sweep 52078221650): seven of the losses
+    // (7 Fair seeds 1, 3, 6-8, 8 seed 1, 11 seed 1) bled out the same way:
+    // every pump gone, the bank under a soldier, the squad standing back or
+    // home at low hp beside a slime already cut to 12-27k on step 7, until
+    // a Pinwheel or Hunter finished it. With no pump standing and no
+    // soldier in the next minute's income, waiting only lets the slime
+    // grow, so a slime at or under `pushsmall` of its landing size is
+    // attacked with what is left, bleeding or not.
+    let starved = r.pumps == 0 && g.bank + 60.0 * r.income < g.rules.soldier_cost;
+    if pl.pushsmall > 0.0 && starved && r.army >= 1.0 && r.mould <= pl.pushsmall * mm.start {
+        return (Posture::Attack, "push the small slime");
+    }
+    // Bleeding: a fifth of the squad lost inside 20 s, or nothing left out.
     let bleed = r.lost * 20.0 >= (pl.bleed * r.army).max(3.0);
     if bleed && cur != Posture::FallBack {
         return (Posture::FallBack, "losing soldiers fast");
