@@ -172,6 +172,7 @@ impl Playlog {
     /// ```text
     /// raid t=204.0 to=22,170 held=14738 share=0.60 size=0.17
     /// front t=163.0 most=3903 at=310,122
+    /// hold t=150.0 n=812 at=300,130 lunging=0
     /// beaten t=171.0 n=1
     /// boss t=190.0 formed kind=hunter cause=Crowd grade=0.50 at=325,69
     /// boss t=195.0 kind=hunter phase=hunt members=437 at=324,70 near=330
@@ -199,6 +200,13 @@ impl Playlog {
         for w in g.front.waves[self.fronts..].iter().take_while(|w| w.tick <= over) {
             s += &format!("front t={:.1} most={} at={:.0},{:.0}\n", g.at_secs(w.tick), w.most, w.at.0, w.at.1);
             self.fronts += 1;
+        }
+        // The front gathering (12-27, Look's Sleeper films: three films saw
+        // no hold at zoom 6): its walkers marching to the ring or holding
+        // there, and their centre, each second while 50 or more do, so a
+        // film can be set against where and when it gathers.
+        if let Some(f) = g.world.front_now().filter(|f| f.holding >= 50) {
+            s += &format!("hold t={t:.1} n={} at={:.0},{:.0} lunging={}\n", f.holding, f.hold_at.0, f.hold_at.1, f.lunging);
         }
         // A raid or front wave the guns beat (it drops a core), each time
         // the count rises: `beaten t=SECS n=TOTAL`.
