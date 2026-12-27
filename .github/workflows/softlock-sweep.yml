@@ -114,6 +114,7 @@ jobs:
         env:
           WGPU_BACKEND: vulkan
           STRAT_DBG: "1"
+          LARDER_PLAYLOG: plog
         run: |
           PLAN=$(grep -v '^#' scripts/run-bot-plan.txt | grep -m1 .)
           name=s${{ matrix.step }}-${{ matrix.pip }}-${{ matrix.seed }}
@@ -124,6 +125,9 @@ jobs:
           # Hard, the home world only Fair) is a skip, not a failure.
           if grep -q "has no .* planet" $name.err; then echo "skip=no-planet" >> $name.out; fi
           tail -3 $name.out
+          # SCRATCH (Engine 12-27): the bot side of each loss into the job log.
+          grep -E '^(THINK|JOBS)' $name.err | sed 's/^/BOT /' || true
+          cat plog/*.txt | grep -E '^(fell|front|beaten|spend|squad|crystals) ' | sed 's/^/PLOG /' || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
