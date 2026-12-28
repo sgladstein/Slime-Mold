@@ -42,8 +42,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        step: [9]
-        seed: [1]
+        include:
+          - { step: 9, seed: "1a", game: 1, keys: "wake_chance=0.1" }
+          - { step: 9, seed: "1b", game: 1, keys: "wake_chance=0.03" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -65,7 +66,7 @@ jobs:
         run: |
           PLAN=$(grep -v '^#' scripts/run-bot-plan.txt | grep -m1 .)
           start=$(date +%s)
-          ./larder-world league=${{ matrix.step }}:${{ matrix.seed }}:240 "plan=$PLAN" > game.out 2> game.err || echo "exit $?"
+          ./larder-world league=${{ matrix.step }}:${{ matrix.game }}:240 "plan=$PLAN" ${{ matrix.keys }} > game.out 2> game.err || echo "exit $?"
           echo "wall=$(( $(date +%s) - start ))"
           grep -h "^league" game.out | tr ' ' '\n' | grep -E "^(tier|how|secs|killed|alive|min_alive|fell|waves|mould|start_mould)=" | tr '\n' ' '; echo
           grep -h "^STRAT t" game.err | head -30
