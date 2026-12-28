@@ -6872,17 +6872,15 @@ fn a_siphon_backs_off_from_soldiers() {
 
 /// **The energy shield** (owner 2026-12-03, `shields.rs`): owned, Space
 /// raises one bubble round a squad at any of its own spreads; it holds
-/// for its time, then cools before it can be raised again; spread far past
+/// till its battery runs dry, then is locked till full (12-15); spread far past
 /// Wide it pinches into a bubble a soldier. (Its rule, that slime cannot
 /// enter, is the GPU engine's alone: the owner's card, 11-17 19:21Z.)
 #[test]
-fn the_shield_is_one_bubble_till_spread_far_past_wide_and_cools_after() {
+fn the_shield_is_one_bubble_till_spread_far_past_wide_and_locks_when_dry() {
     // The bubbles' cells (4-connected inside cells) once raised, the squad's
     // soldiers stood in a row at its spread's gap.
     let bubbles = |spread: f32| {
         let mut g = no_larder(if spread > 6.0 { 2 } else { 4 });
-        // The old shield's clock (the battery's: the test after this one).
-        g.rules.shield.battery = 0;
         g.rules.shield.level = 1;
         g.squads[0].spread_x = spread;
         let m = g.members(0);
@@ -6893,8 +6891,9 @@ fn the_shield_is_one_bubble_till_spread_far_past_wide_and_cools_after() {
         for (i, &k) in m.iter().enumerate() {
             (g.soldiers[k].x, g.soldiers[k].y) = (x0 + dir.0 * step * i as f32, y0 + dir.1 * step * i as f32);
         }
-        assert!(g.apply(Cmd::Shield(0)), "owned, down and cool: it rises");
-        assert!(!g.apply(Cmd::Shield(0)), "already up");
+        assert!(g.apply(Cmd::Shield(0)), "owned, down and charged: it rises");
+        assert!(g.apply(Cmd::Shield(0)) && !g.squads[0].shield.is_up(), "Space again turns it off");
+        assert!(g.apply(Cmd::Shield(0)), "and on again, charge left");
         // Swelled to full.
         for _ in 0..4 {
             g.shield_turn(0.25);
@@ -6926,17 +6925,17 @@ fn the_shield_is_one_bubble_till_spread_far_past_wide_and_cools_after() {
     }
     let (wide, _) = bubbles(14.0);
     assert!(wide > 1, "spread 14: pinched into {wide} bubbles");
-    // Down after its time, then cooling: no raise till it is cool.
+    // Down once its battery runs dry, then locked till full (12-15).
     let (_, mut g) = bubbles(1.0);
     let r = g.rules.shield;
-    for _ in 0..((r.up_secs() + 1.0) * g.rules.tps as f32 / g.rules.frame_ticks as f32) as usize {
+    for _ in 0..((r.cap_secs() + 1.0) * g.rules.tps as f32 / g.rules.frame_ticks as f32) as usize {
         g.step();
     }
     assert!(!g.squads[0].shield.is_up());
-    assert!(g.squads[0].shield.cool > 0.0);
-    assert!(!g.apply(Cmd::Shield(0)), "cooling");
+    assert!(g.squads[0].shield.locked(), "run dry: locked");
+    assert!(!g.apply(Cmd::Shield(0)), "locked till full");
     g.rules.shield.level = 0;
-    g.squads[0].shield.cool = 0.0;
+    g.squads[0].shield.charge = 1.0;
     assert!(!g.apply(Cmd::Shield(0)), "not owned");
 }
 
@@ -6946,7 +6945,6 @@ fn the_shields_cards_throw_the_slime_out_on_raising_and_kill_it_on_breaking() {
     let on_slime = |push: u8, pulse: u8| {
         let mut g = no_larder(4);
         (g.rules.shield.level, g.rules.shield.push, g.rules.shield.pulse) = (1, push, pulse);
-        g.rules.shield.battery = 0;
         let ((w, h), sc) = (g.world.size(), g.s());
         let spots = (0..h).step_by(3).flat_map(|y| (0..w).step_by(3).map(move |x| ((x as f32 + 0.5) * sc, (y as f32 + 0.5) * sc)));
         let home = spots.max_by_key(|&p| g.world.walkers_in(p, 3.0 * sc)).unwrap();
@@ -6960,17 +6958,20 @@ fn the_shields_cards_throw_the_slime_out_on_raising_and_kill_it_on_breaking() {
     assert!(g.apply(Cmd::Shield(0)));
     assert!(g.shield_thrown > 50, "Repulse threw {} walkers", g.shield_thrown);
     assert_eq!(g.shield_killed, 0);
-    assert!(!g.apply(Cmd::Shield(0)), "no Pulse: Space on a raised bubble does nothing");
-    // Pulse: Space again breaks it, and the slime within dies.
+    assert!(g.apply(Cmd::Shield(0)), "no Pulse: Space turns it off");
+    assert_eq!(g.shield_killed, 0, "no Pulse: turning it off kills nothing");
+    // Pulse: Space again turns it off with slime pressing, and the slime
+    // within dies. (The presses come from the engine's last frame; set
+    // here so the test needs no frame between.)
     let mut g = on_slime(0, 2);
     assert!(g.apply(Cmd::Shield(0)));
     assert_eq!(g.shield_thrown, 0, "no Repulse: raising throws nothing");
     let killed = g.killed;
-    assert!(g.apply(Cmd::Shield(0)), "Pulse: Space breaks it");
+    g.squads[0].shield.pressed = 1;
+    assert!(g.apply(Cmd::Shield(0)), "Pulse: Space turns it off");
     g.shield_turn(0.25);
     let sh = g.squads[0].shield;
-    assert!(!sh.is_up() && sh.broke);
-    assert!((sh.cool - g.rules.shield.cool_secs() * (1.0 + g.rules.shield.broke)).abs() < 0.3, "a break's longer cooldown");
+    assert!(!sh.is_up() && !sh.locked(), "turned off by hand: not locked");
     assert!(g.shield_killed > 50, "the pulse killed {}", g.shield_killed);
     assert!(g.killed >= killed + g.shield_killed, "counted as the squad's kills");
 }
@@ -6985,7 +6986,6 @@ fn the_battery_shield_drains_by_time_refills_off_and_splits_and_merges_by_share(
     let mut g = no_larder(4);
     g.rules.shield.level = 1;
     let r = g.rules.shield;
-    assert!(r.battery(), "the battery is the default");
     let (cap, refill) = (r.cap_secs(), r.refill_secs());
     let run = |g: &mut Game<_>, secs: f32| {
         for _ in 0..(secs / 0.25).round() as usize {

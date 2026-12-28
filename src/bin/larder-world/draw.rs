@@ -3752,22 +3752,12 @@ impl App {
             shield: g.active.filter(|_| g.rules.shield.level > 0).and_then(|q| g.squads.get(q)).map(|sq| {
                 let sh = &sq.shield;
                 let r = &g.rules.shield;
-                if r.battery() {
-                    // The battery (12-11): the bar is its charge, on or off;
-                    // off and short of `least` (or run dry and not full
-                    // again, 12-15), it is dim.
-                    let c = sh.charge.clamp(0.0, 1.0);
-                    let refill = r.refill_secs();
-                    ShieldGauge { up: sh.is_up(), charge: c, wait: (1.0 - c) * refill, wait_full: refill, ready: c >= r.need(sh) }
-                } else {
-                    ShieldGauge {
-                        up: sh.is_up(),
-                        charge: if sh.full > 0.0 { sh.pool / sh.full } else { 0.0 },
-                        wait: sh.cool,
-                        wait_full: r.cool_secs() * if sh.broke { 1.0 + r.broke } else { 1.0 },
-                        ready: sh.cool <= 0.0,
-                    }
-                }
+                // The battery (12-11): the bar is its charge, on or off;
+                // off and short of `least` (or run dry and not full again,
+                // 12-15), it is dim.
+                let c = sh.charge.clamp(0.0, 1.0);
+                let refill = r.refill_secs();
+                ShieldGauge { up: sh.is_up(), charge: c, wait: (1.0 - c) * refill, wait_full: refill, ready: c >= r.need(sh) }
             }),
         }
     }

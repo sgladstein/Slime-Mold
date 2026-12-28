@@ -1952,12 +1952,10 @@ impl App {
         let was_up = g.squads[q as usize].shield.is_up();
         let killed = g.shield_killed;
         if g.apply(Cmd::Shield(q)) {
-            let battery = g.rules.shield.battery();
-            let said = match (was_up, battery) {
-                (false, _) => "Shield up",
-                (true, false) => "Shield pulse",
-                (true, true) if g.shield_killed > killed => "Shield pulse",
-                (true, true) => "Shield off",
+            let said = match was_up {
+                false => "Shield up",
+                true if g.shield_killed > killed => "Shield pulse",
+                true => "Shield off",
             };
             self.hud.alert(said, None, theme::TEXT);
         } else if wait > 0.0 {

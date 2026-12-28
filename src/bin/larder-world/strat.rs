@@ -2386,10 +2386,10 @@ fn turn(g: &mut Game<GpuWorld>, spec: &str) {
     if p.shield > 0.0 && !g.squads[q].shield.is_up() {
         let touched: u32 = members.iter().map(|&k| g.soldiers[k].touching).sum();
         let r = g.rules.shield;
-        if (rise || touched as f32 >= p.shield && !save) && (!r.battery() || g.squads[q].shield.charge >= r.auto_least) {
+        if (rise || touched as f32 >= p.shield && !save) && g.squads[q].shield.charge >= r.auto_least {
             g.apply(Cmd::Shield(q as u8));
         }
-    } else if p.shield > 0.0 && g.rules.shield.battery() && !rise && g.squads[q].shield.calm >= g.rules.shield.calm {
+    } else if p.shield > 0.0 && !rise && g.squads[q].shield.calm >= g.rules.shield.calm {
         g.apply(Cmd::Shield(q as u8));
     }
     let fresh_order = |g: &Game<GpuWorld>, o: Order| !members.iter().all(|&k| g.soldiers[k].order == o);

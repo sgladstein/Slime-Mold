@@ -17,16 +17,17 @@
 //!
 //! The engine holds the rule (`engine.wgsl`'s `shield_shut`, GPU only: the
 //! owner's card, 11-17 19:21Z): a walker may not step or fly into a bubble
-//! from outside it; a blocked one presses on the bubble, and each press
-//! takes one from its charge (`Shield::pool`). A walker on its outer band
-//! is pushed out, so a raised or moving bubble plows slime before it.
-//! The bubble is up for a set time or till its charge is spent (it breaks),
-//! then cools down.
+//! from outside it; a blocked one presses on the bubble (counted in
+//! `Shield::pressed`, the view's glow and Pulse's trigger). A walker on its
+//! outer band is pushed out, so a raised or moving bubble plows slime
+//! before it.
 //!
 //! **The battery** (the owner, 2026-12-11 22:53Z: "it should be not relate
 //! to damage at all. It should be fully timed ... a battery that recharges
-//! so I can turn it on and off"; the default since, `ShieldRules::battery`;
-//! the old shield above is the Experiments row `old_shield`). Space turns
+//! so I can turn it on and off"). The 12-03 shield before it, up a set
+//! time or till the slime's presses spent it, then a cooldown, was the
+//! Experiments row `old_shield` until 12-28, when it was deleted on his
+//! 12-11 and 12-15 rulings (`Reports/dead-ends.md`). Space turns
 //! the bubble on and off. On, it drains a second a second whatever presses
 //! on it; off, it refills from where it stopped; it drops by itself only
 //! when empty. Each squad has its own, kept as a share of full
@@ -68,18 +69,11 @@ pub const SLOTS: usize = 16;
 pub struct ShieldRules {
     /// The shop's level (`run::ITEMS` "shield"); 0 none.
     pub level: u8,
-    /// Seconds a raised bubble stays up at level 1, and more a level.
-    pub up: f32,
-    pub up_per: f32,
-    /// Its charge at level 1, walkers pressing on it (one press a blocked
-    /// step), and times that a level.
+    /// The presses (walkers blocked a step) at level 1 that the view's
+    /// press glow is scaled by, 2% of it full glow, and times that a
+    /// level. (The old shield's charge until 12-28; kept for the glow.)
     pub pool: f32,
     pub pool_per: f32,
-    /// Seconds before it can be raised again at level 1, and fewer a level.
-    pub cool: f32,
-    pub cool_per: f32,
-    /// The cooldown's share more after it broke.
-    pub broke: f32,
     /// How far its edge stands past a soldier's touch, dish cells.
     pub margin: f32,
     /// The spread (against the tightest, `SPREADS`) it grows with up to;
@@ -117,10 +111,6 @@ pub struct ShieldRules {
     /// How fast a thrown walker flies, x its step (`BurstRules::
     /// fling_speed`; a mortar's is 1.5).
     pub fling: f32,
-    /// **The battery** (12-11, the module's note): 1 the default, 0 the
-    /// old shield (`up`, `pool`, `cool`: timed, broken by pressing slime,
-    /// then a cooldown; the Experiments row `old_shield`).
-    pub battery: u8,
     /// A full battery's seconds at level 1, and more a level.
     pub cap: f32,
     pub cap_per: f32,
@@ -148,13 +138,8 @@ impl Default for ShieldRules {
     fn default() -> Self {
         ShieldRules {
             level: 0,
-            up: 6.0,
-            up_per: 2.0,
             pool: 6000.0,
             pool_per: 1.6,
-            cool: 30.0,
-            cool_per: 4.0,
-            broke: 0.5,
             margin: 1.5,
             wide: 5.4,
             rise: 0.35,
@@ -174,7 +159,6 @@ impl Default for ShieldRules {
             // the battery's 8 of 38, 21%), and 17 s in 18 s at level 4
             // (old 12 of 30, 40%; battery 49%): about the same cover, but
             // when the player picks, and never cut short by slime.
-            battery: 1,
             cap: 8.0,
             cap_per: 3.0,
             refill: 30.0,
@@ -193,14 +177,8 @@ impl ShieldRules {
     fn lv(&self) -> f32 {
         f32::from(self.level.max(1) - 1)
     }
-    pub fn up_secs(&self) -> f32 {
-        self.up + self.up_per * self.lv()
-    }
     pub fn pool_full(&self) -> f32 {
         self.pool * self.pool_per.powf(self.lv())
-    }
-    pub fn cool_secs(&self) -> f32 {
-        (self.cool - self.cool_per * self.lv()).max(1.0)
     }
     /// Dish cells past the skin Pulse kills to, and throws past that (0
     /// not owned).
@@ -211,10 +189,6 @@ impl ShieldRules {
     /// Dish cells Repulse throws past the skin (0 not owned).
     pub fn push_cells(&self) -> f32 {
         self.push_far * f32::from(self.push)
-    }
-    /// The battery shield (the default, 12-11), not the old one.
-    pub fn battery(&self) -> bool {
-        self.battery > 0
     }
     /// The share of full battery `sh` needs before it can go on: `least`,
     /// or all of it once it ran dry (`dry_lock`).
@@ -240,18 +214,12 @@ pub struct Shield {
     pub up: f32,
     /// Seconds since it was raised.
     pub age: f32,
-    /// Its charge left, and full.
-    pub pool: f32,
-    pub full: f32,
-    /// Seconds before it can be raised again.
-    pub cool: f32,
-    /// Seconds of its fading left once down, and whether it broke.
+    /// Seconds of its fading left once down, and whether it ran dry.
     pub fade: f32,
     pub broke: bool,
     /// The walkers that pressed on it last frame.
     pub pressed: u32,
-    /// The battery's charge, a share of full (`ShieldRules::battery`); a
-    /// new squad's is full.
+    /// The battery's charge, a share of full; a new squad's is full.
     pub charge: f32,
     /// Seconds since a walker last touched the squad, while up (the
     /// `auto` raise turns it off after `ShieldRules::calm`).
@@ -260,7 +228,7 @@ pub struct Shield {
 
 impl Default for Shield {
     fn default() -> Self {
-        Shield { up: 0.0, age: 0.0, pool: 0.0, full: 0.0, cool: 0.0, fade: 0.0, broke: false, pressed: 0, charge: 1.0, calm: 0.0 }
+        Shield { up: 0.0, age: 0.0, fade: 0.0, broke: false, pressed: 0, charge: 1.0, calm: 0.0 }
     }
 }
 
@@ -298,54 +266,34 @@ pub struct ShieldMap {
 }
 
 impl<W: World> Game<W> {
-    /// Raise squad `q`'s bubble (`Cmd::Shield`): owned, down and cool.
+    /// Turn squad `q`'s bubble on (`Cmd::Shield`): owned, down and charged
+    /// to `ShieldRules::need`.
     pub fn raise_shield(&mut self, q: usize) -> bool {
         let r = self.rules.shield;
         if r.level == 0 || q >= self.squads.len() || q + 1 >= SLOTS || self.members(q).is_empty() {
             return false;
         }
-        if r.battery() {
-            let cap = r.cap_secs();
-            let sh = &mut self.squads[q].shield;
-            if sh.is_up() || sh.charge < r.need(sh) {
-                return false;
-            }
-            let pay = r.push > 0 && sh.charge * cap > r.push_cost;
-            if pay {
-                sh.charge -= r.push_cost / cap;
-            }
-            *sh = Shield { up: sh.charge * cap, age: 0.0, fade: 0.0, broke: false, pressed: 0, calm: 0.0, ..*sh };
-            self.shields_raised += 1;
-            if pay {
-                self.shield_throw(q, None, r.push_cells());
-            }
-            if std::env::var_os("SHIELD_LOG").is_some() {
-                eprintln!("shield: squad {q} on at tick {} (level {}, charge {:.2})", self.world.ticks(), r.level, self.squads[q].shield.charge);
-            }
-            return true;
-        }
+        let cap = r.cap_secs();
         let sh = &mut self.squads[q].shield;
-        if sh.is_up() || sh.cool > 0.0 {
+        if sh.is_up() || sh.charge < r.need(sh) {
             return false;
         }
-        let full = r.pool_full();
-        *sh = Shield { up: r.up_secs(), age: 0.0, pool: full, full, cool: 0.0, fade: 0.0, broke: false, pressed: 0, ..*sh };
+        let pay = r.push > 0 && sh.charge * cap > r.push_cost;
+        if pay {
+            sh.charge -= r.push_cost / cap;
+        }
+        *sh = Shield { up: sh.charge * cap, age: 0.0, fade: 0.0, broke: false, pressed: 0, calm: 0.0, ..*sh };
         self.shields_raised += 1;
-        if r.push > 0 {
+        if pay {
             self.shield_throw(q, None, r.push_cells());
         }
         if std::env::var_os("SHIELD_LOG").is_some() {
-            eprintln!("shield: squad {q} raised at tick {} (level {}, pool {full:.0})", self.world.ticks(), r.level);
+            eprintln!("shield: squad {q} on at tick {} (level {}, charge {:.2})", self.world.ticks(), r.level, self.squads[q].shield.charge);
         }
         true
     }
 
-    /// Space on a raised bubble with Pulse owned: it breaks now, and
-    /// pulses as it would spent (the next `shield_turn`), with the longer
-    /// cooldown of a break. False with no Pulse or no bubble up.
-    ///
-    /// With the battery (12-11) Space on a raised bubble turns it off, Pulse
-    /// or none: it keeps its charge and starts refilling. Pulse fires then
+    /// Space on a raised bubble (12-11) turns it off, Pulse or none: it keeps its charge and starts refilling. Pulse fires then
     /// if slime pressed on the bubble last frame and the battery can pay
     /// `pulse_cost` (so turning it off in the clear costs nothing).
     pub fn break_shield(&mut self, q: usize) -> bool {
@@ -353,38 +301,28 @@ impl<W: World> Game<W> {
         if q >= self.squads.len() || !self.squads[q].shield.is_up() {
             return false;
         }
-        if r.battery() {
-            let cap = r.cap_secs();
-            let sh = &mut self.squads[q].shield;
-            let pulse = r.pulse > 0 && sh.pressed > 0 && sh.charge * cap > r.pulse_cost;
-            if pulse {
-                sh.charge -= r.pulse_cost / cap;
-            }
-            sh.up = 0.0;
-            sh.fade = r.fade;
-            sh.broke = false;
-            sh.pressed = 0;
-            if pulse {
-                let (kill, far) = r.pulse_cells();
-                self.shield_throw(q, Some(kill), far);
-            }
-            return true;
+        let cap = r.cap_secs();
+        let sh = &mut self.squads[q].shield;
+        let pulse = r.pulse > 0 && sh.pressed > 0 && sh.charge * cap > r.pulse_cost;
+        if pulse {
+            sh.charge -= r.pulse_cost / cap;
         }
-        if r.pulse == 0 {
-            return false;
+        sh.up = 0.0;
+        sh.fade = r.fade;
+        sh.broke = false;
+        sh.pressed = 0;
+        if pulse {
+            let (kill, far) = r.pulse_cells();
+            self.shield_throw(q, Some(kill), far);
         }
-        self.squads[q].shield.pool = 0.0;
         true
     }
 
     /// **A split's battery** (12-11): the new squad `n` takes squad `q`'s
     /// share of charge and its state, on staying on (the owner: "The shield
-    /// should stay on for both squads"). With the old shield the new squad
-    /// starts fresh, as it did.
+    /// should stay on for both squads").
     pub(super) fn shield_split(&mut self, q: usize, n: usize) {
-        if self.rules.shield.battery() {
-            self.squads[n].shield = self.squads[q].shield;
-        }
+        self.squads[n].shield = self.squads[q].shield;
     }
 
     /// **A merge's battery** (12-11): squad `a`, of `na` soldiers, takes in
@@ -394,7 +332,7 @@ impl<W: World> Game<W> {
     /// joining is a merge of one.
     pub(super) fn shield_merge(&mut self, a: usize, b: usize, na: usize, nb: usize) {
         let r = self.rules.shield;
-        if !r.battery() || a == b || nb == 0 {
+        if a == b || nb == 0 {
             return;
         }
         let (sa, sb) = (self.squads[a].shield, self.squads[b].shield);
@@ -488,15 +426,17 @@ impl<W: World> Game<W> {
     /// Whether squad `q` can raise its bubble now, and the seconds it
     /// must wait if not (0 owned and ready; None not owned).
     ///
-    /// With the battery: up, its seconds left; down, the seconds till it
-    /// holds `least` (0 if it does).
+    /// Up, its seconds left; down, the seconds till it holds
+    /// `ShieldRules::need` (0 if it does).
     pub fn shield_wait(&self, q: usize) -> Option<f32> {
         let r = self.rules.shield;
         (r.level > 0).then(|| {
-            self.squads.get(q).map_or(0.0, |s| match (s.shield.is_up(), r.battery()) {
-                (true, _) => s.shield.up,
-                (false, true) => (r.need(&s.shield) - s.shield.charge).max(0.0) * r.refill_secs(),
-                (false, false) => s.shield.cool.max(0.0),
+            self.squads.get(q).map_or(0.0, |s| {
+                if s.shield.is_up() {
+                    s.shield.up
+                } else {
+                    (r.need(&s.shield) - s.shield.charge).max(0.0) * r.refill_secs()
+                }
             })
         })
     }
@@ -511,7 +451,7 @@ impl<W: World> Game<W> {
         let now = self.world.ticks().saturating_sub(self.landed) as f32 / self.rules.tps as f32;
         let film = r.at > 0.0 && now >= r.at && (r.at_every <= 0.0 || ((now - r.at) / r.at_every).fract() * r.at_every < dt);
         // Nothing owned, up or fading, and nobody raising one: nothing to do.
-        let busy = self.squads.iter().take(SLOTS - 1).any(|s| s.shield.is_up() || s.shield.fade > 0.0 || s.shield.cool > 0.0 || s.shield.charge < 1.0);
+        let busy = self.squads.iter().take(SLOTS - 1).any(|s| s.shield.is_up() || s.shield.fade > 0.0 || s.shield.charge < 1.0);
         if r.level == 0 && r.at <= 0.0 && !busy && !self.shield_map.live && self.shield_map.boxes.is_empty() {
             return;
         }
@@ -523,59 +463,11 @@ impl<W: World> Game<W> {
         }
         for q in 0..self.squads.len().min(SLOTS - 1) {
             let empty = who[q].is_empty();
-            // The battery counts touches while up for every squad, so the
-            // bots can read `Shield::calm` without `auto`.
-            let count = r.auto > 0.0 || (r.battery() && self.squads[q].shield.is_up());
+            // Touches are counted while up for every squad, so the bots
+            // can read `Shield::calm` without `auto`.
+            let count = r.auto > 0.0 || self.squads[q].shield.is_up();
             let touched: u32 = if count { who[q].iter().map(|&k| self.soldiers[k].touching).sum() } else { 0 };
-            if r.battery() {
-                self.battery_turn(q, dt, empty, touched, presses[q + 1], film, now);
-                continue;
-            }
-            let mut pulse = false;
-            let sh = &mut self.squads[q].shield;
-            sh.cool = (sh.cool - dt).max(0.0);
-            if sh.is_up() {
-                sh.pressed = presses[q + 1];
-                sh.pool -= presses[q + 1] as f32;
-                sh.age += dt;
-                sh.up -= dt;
-                if std::env::var_os("SHIELD_LOG").is_some() {
-                    eprintln!("shield: squad {q} t {now:.2} pressed {} pool {:.0} up {:.1}", presses[q + 1], sh.pool, sh.up);
-                }
-                if sh.pool <= 0.0 || empty {
-                    // Broken: it bursts, and cools longer.
-                    sh.up = 0.0;
-                    sh.broke = true;
-                    sh.fade = r.fade;
-                    sh.cool = r.cool_secs() * (1.0 + r.broke);
-                    self.shields_broken += 1;
-                    pulse = r.pulse > 0 && !empty;
-                } else if sh.up <= 0.0 {
-                    sh.up = 0.0;
-                    sh.fade = r.fade;
-                    sh.cool = r.cool_secs();
-                }
-            } else {
-                sh.fade = (sh.fade - dt).max(0.0);
-                sh.pressed = 0;
-            }
-            if pulse {
-                let (kill, far) = r.pulse_cells();
-                self.shield_throw(q, Some(kill), far);
-            }
-            let wants = (r.auto > 0.0 && touched as f32 >= r.auto) || film;
-            if wants && !empty && !self.squads[q].shield.is_up() {
-                if film {
-                    // A film's raise skips the cooldown and the shop.
-                    self.squads[q].shield.cool = 0.0;
-                    let lv = self.rules.shield.level;
-                    self.rules.shield.level = lv.max(1);
-                    self.raise_shield(q);
-                    self.rules.shield.level = lv;
-                } else {
-                    self.raise_shield(q);
-                }
-            }
+            self.battery_turn(q, dt, empty, touched, presses[q + 1], film, now);
         }
         let t0 = std::time::Instant::now();
         self.shield_cells(now, &who);
@@ -593,7 +485,6 @@ impl<W: World> Game<W> {
         let r = self.rules.shield;
         let (cap, refill) = (r.cap_secs(), r.refill_secs());
         let sh = &mut self.squads[q].shield;
-        sh.cool = 0.0;
         if sh.is_up() {
             sh.pressed = pressed;
             sh.age += dt;
@@ -722,7 +613,7 @@ impl<W: World> Game<W> {
                 grow(&mut dirty, b);
             }
             live |= sh.is_up();
-            let charge = if r.battery() { sh.charge.clamp(0.0, 1.0) } else if sh.full > 0.0 { (sh.pool / sh.full).clamp(0.0, 1.0) } else { 0.0 };
+            let charge = sh.charge.clamp(0.0, 1.0);
             let state = if sh.is_up() { 1 } else if sh.broke { 2 } else { 3 };
             let fade = if sh.is_up() { 1.0 } else { sh.fade / r.fade.max(0.01) };
             let pressed = (sh.pressed as f32 / (r.pool_full() * 0.02).max(1.0)).min(1.0);

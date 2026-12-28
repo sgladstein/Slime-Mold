@@ -161,14 +161,15 @@ const fn on(keys: &'static [(&'static str, &'static str)]) -> Choice {
 /// timer, the old raids kept as an Experiments choice): `slime_attacks`.
 ///
 /// Seventeen on the owner's ask of 2026-12-11 22:53Z (the energy shield as
-/// a battery he turns on and off, landed on by default, the old timed
-/// shield kept as a row so he can play both): `old_shield`.
+/// a battery, the old timed shield a row to play both) was `old_shield`,
+/// deleted 2026-12-28 on his 12-15 14:40Z ruling for the battery's run-dry
+/// rule (`Reports/dead-ends.md`), so the cap came down to seventeen.
 ///
-/// Eighteen on the owner's ask of 2026-12-10 21:57Z, of the formation
+/// Seventeen on the owner's ask of 2026-12-10 21:57Z, of the formation
 /// rules he picked on his card that evening ("once this is built we will
 /// need to playtest to make sure it is fun"): `formation_fight` (until
 /// 12-22 `old_formations`), the formation rules' choices to compare in play.
-pub const MOST_OFF: usize = 18;
+pub const MOST_OFF: usize = 17;
 
 /// True while the list is over `MOST_OFF`. It stood at four after the
 /// Enemy lane settled its rows of ROADMAP's table (11-17). Two left on
@@ -383,19 +384,6 @@ pub const SWITCHES: &[Switch] = &[
         since: "2026-12-06",
         sees: "No foot (12-12): the ranges as they were on 12-11, with no valleys cut by water, the land not climbing into the rock, no notches where gullies leave it and no scree at its foot. On: rock as before the 12-04 height work (PRs #1171 and #1180), flat slabs of one low height in the old straight outlines, no cliffs, rock allowed in water, and the land no longer climbing toward it; the land's own hills, valleys and rivers stay. While it is on, the Rock shapes, Cliffs and Rock in water rows wait",
         why_off: "The owner's ask (12-06 05:56Z) to play the old rock again; off is today's rock, ranges with real height",
-    },
-    // The owner, 12-11 22:53Z: the shield "should be not relate to damage
-    // at all. It should be fully timed ... a battery". The battery is the
-    // game; the shield before it stays a row to play against.
-    Switch {
-        key: "old_shield",
-        label: "Old shield",
-        choices: &[OFF, on(&[("set:shield_battery", "0")])],
-        default: "off",
-        lane: Lane::Squad,
-        since: "2026-12-11",
-        sees: "On: the energy shield as before 12-11, Space raises it for a set time (6 s at level 1), slime pressing on it wears it down and breaks it, then it cools 30 s; Shield pulse fires when it breaks. Off (the game): a battery you turn on and off with Space, drained only by time",
-        why_off: "The owner's ask (12-11 22:53Z) to rework the shield as a battery; off is the battery, the old shield kept to compare in play",
     },
     // The owner's card, 12-10 21:55Z ("Yes, after the first two
     // counters"), and 21:57Z: "once this is built we will need to playtest
