@@ -916,6 +916,15 @@ pub struct Settings {
     /// off (shape E's fast tubes, as before). The tiers' keys set it
     /// (`run::does_to_you`).
     pub fresh_near: f32,
+    /// **Hold at the ring** (`hold_ring=C`, 2026-12-28, the Slime fights
+    /// lane): a marching walker fills the front's mass field only within C
+    /// dish cells of its hold ring round the nearest unit. 0: every marcher
+    /// fills it, wherever it is (12-09 to now). With 0, a big body that
+    /// fires at once (the Sleeper's 13,600 on step 9 seed 1, 12-27) passes
+    /// `mass_go` where it stands and lunges from 570 cells off at once:
+    /// no march and no hold are ever seen, and its lunge, not the column,
+    /// is what reaches the squad.
+    pub hold_ring: f32,
     /// The share of the birth line a walker fires its muster from (0 = the
     /// line itself; the Sprawler's 0.1, as its thread walkers are rarely at
     /// the line); only a walker at the line marks its cell fed.
@@ -1384,6 +1393,7 @@ impl Settings {
             amber_spread: 0.0,
             level_mix: 0.01,
             fresh_near: 0.0,
+            hold_ring: 0.0,
             muster_fed: 0.0,
             mass_spread: 0.0,
             solid_walls: true,
@@ -1809,6 +1819,7 @@ pub fn set(s: &mut Settings, key: &str, v: &str) -> Result<(), String> {
         "amber_spread" => s.amber_spread = f()?.clamp(0.0, 1.0),
         "level_mix" => s.level_mix = f()?.clamp(0.0, 1.0),
         "fresh_near" => s.fresh_near = f()?.max(0.0),
+        "hold_ring" => s.hold_ring = f()?.max(0.0),
         "muster_fed" => s.muster_fed = f()?.max(0.0),
         "mass_spread" => s.mass_spread = f()?.clamp(0.0, 1.0),
         "call_keep" => s.call_keep = f()?.clamp(0.0, 1.0),
@@ -3462,7 +3473,7 @@ impl Engine {
         b.extend(f32_bytes(&[on(s.lunge_bite), on(s.muster_dread), s.muster_dread_half, on(s.muster_smell)]));
         // The Trunk's amber (12-10), only with the front, and its spread (12-11).
         b.extend(f32_bytes(&[on(s.amber), s.amber_q2, s.amber_self, s.amber_spread]));
-        b.extend(f32_bytes(&[s.level_mix, s.fresh_near, 0.0, 0.0]));
+        b.extend(f32_bytes(&[s.level_mix, s.fresh_near, s.hold_ring, 0.0]));
         self.setting = crusts && scars && s.set_scar > 0.0;
         self.energy_flows = self.grows && s.energy_flow > 0.0;
         // Switching withering on starts every walker as if it heard of food
