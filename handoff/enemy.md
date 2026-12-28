@@ -194,6 +194,8 @@ guns' reach; #1457's 25 put it off screen, Look's film still showed about
 4 s). Step 9 x 8: fell 45 -> 62. Slower lunges bite too little (11, 24).
 **The Sprawler smells from 10** (12-27, Direction: 2 Fair seed 4 wiped at
 55 s by front bites): `muster_smell` 10, not 20. Step 2 x 8: lost 4 -> 1.
+**The Dozer has no raid clock** (12-28): `raid_every` 0 in `DOZER_RULES`, the last timed attack among the tiers (the owner's 12-04 ruling). It attacks when woken (surge) and in its last stand. Lab 52060871406 (step 12 x 7 x 900 s) fell 262 -> 209, lost 1 -> 0; whole-planet sweeps a wash (4 lost each, 4 open at the 6-hour cut). Step 12's killers are now the buried Sapper and the pinwheels (labs 52244908586, 52184170554).
+
 **The Sleeper marches slowly** (12-27): `muster_haste` 0.5 (was 2), the
 same bite (fell 46 -> 46 on step 9 x 7). Look re-films it.
 **The buried Sapper: pace and rise point are dead ends** (12-27): on step 8
