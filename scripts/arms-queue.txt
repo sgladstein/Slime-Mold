@@ -1,33 +1,33 @@
-# Slime fights 12-28: the Sleeper holds at its ring (hold_ring) before it goes; step 9
+# Slime fights 12-28: the Sleeper's wake by chance a step (wake_chance), with and without hold_ring; step 9
 now 9 1 300
-hr8m2 9 1 300 hold_ring=8 muster_haste=2
-hr8m1 9 1 300 hold_ring=8 muster_haste=1
-hr20m2 9 1 300 hold_ring=20 muster_haste=2
+wc10 9 1 300 wake_chance=0.1
+wc03 9 1 300 wake_chance=0.03
+hrwc 9 1 300 hold_ring=8 muster_haste=2 wake_chance=0.1
 now 9 2 300
-hr8m2 9 2 300 hold_ring=8 muster_haste=2
-hr8m1 9 2 300 hold_ring=8 muster_haste=1
-hr20m2 9 2 300 hold_ring=20 muster_haste=2
+wc10 9 2 300 wake_chance=0.1
+wc03 9 2 300 wake_chance=0.03
+hrwc 9 2 300 hold_ring=8 muster_haste=2 wake_chance=0.1
 now 9 3 300
-hr8m2 9 3 300 hold_ring=8 muster_haste=2
-hr8m1 9 3 300 hold_ring=8 muster_haste=1
-hr20m2 9 3 300 hold_ring=20 muster_haste=2
+wc10 9 3 300 wake_chance=0.1
+wc03 9 3 300 wake_chance=0.03
+hrwc 9 3 300 hold_ring=8 muster_haste=2 wake_chance=0.1
 now 9 4 300
-hr8m2 9 4 300 hold_ring=8 muster_haste=2
-hr8m1 9 4 300 hold_ring=8 muster_haste=1
-hr20m2 9 4 300 hold_ring=20 muster_haste=2
+wc10 9 4 300 wake_chance=0.1
+wc03 9 4 300 wake_chance=0.03
+hrwc 9 4 300 hold_ring=8 muster_haste=2 wake_chance=0.1
 now 9 5 300
-hr8m2 9 5 300 hold_ring=8 muster_haste=2
-hr8m1 9 5 300 hold_ring=8 muster_haste=1
-hr20m2 9 5 300 hold_ring=20 muster_haste=2
+wc10 9 5 300 wake_chance=0.1
+wc03 9 5 300 wake_chance=0.03
+hrwc 9 5 300 hold_ring=8 muster_haste=2 wake_chance=0.1
 now 9 6 300
-hr8m2 9 6 300 hold_ring=8 muster_haste=2
-hr8m1 9 6 300 hold_ring=8 muster_haste=1
-hr20m2 9 6 300 hold_ring=20 muster_haste=2
+wc10 9 6 300 wake_chance=0.1
+wc03 9 6 300 wake_chance=0.03
+hrwc 9 6 300 hold_ring=8 muster_haste=2 wake_chance=0.1
 now 9 7 300
-hr8m2 9 7 300 hold_ring=8 muster_haste=2
-hr8m1 9 7 300 hold_ring=8 muster_haste=1
-hr20m2 9 7 300 hold_ring=20 muster_haste=2
+wc10 9 7 300 wake_chance=0.1
+wc03 9 7 300 wake_chance=0.03
+hrwc 9 7 300 hold_ring=8 muster_haste=2 wake_chance=0.1
 now 9 8 300
-hr8m2 9 8 300 hold_ring=8 muster_haste=2
-hr8m1 9 8 300 hold_ring=8 muster_haste=1
-hr20m2 9 8 300 hold_ring=20 muster_haste=2
+wc10 9 8 300 wake_chance=0.1
+wc03 9 8 300 wake_chance=0.03
+hrwc 9 8 300 hold_ring=8 muster_haste=2 wake_chance=0.1

@@ -403,7 +403,10 @@ struct Params {
     // **Hold at the ring** (2026-12-28, `Settings::hold_ring`): a marcher
     // fills the mass field only within this many cells of its hold ring
     // (0: anywhere, as before; `at_hold_ring`).
-    hold_ring: f32, level_pad2: f32,
+    hold_ring: f32,
+    // **A wake you can watch** (2026-12-28, `Settings::wake_chance`): a
+    // sleeper the alarm reaches wakes with this chance a step (0: at once).
+    wake_chance: f32,
 };
 struct State { t: u32, top: f32, _a: u32, _b: u32 };
 // A pile's crystal: its run of `pcell` (`start`, `count`), and from the
@@ -5563,7 +5566,7 @@ fn fate(@builtin(global_invocation_id) gid: vec3<u32>) {
         let ill = ill_of(k);
         let ex = ex_of(k);
         // A gassed walker is deaf to scent; only alarm wakes it.
-        if ((!gassed_at(k, S.t) && scent_at(wk.x, wk.y) > P.wake_scent) || (alarm_at(here) > P.wake_alarm && tm == 0u)) {
+        if ((!gassed_at(k, S.t) && scent_at(wk.x, wk.y) > P.wake_scent) || (alarm_at(here) > P.wake_alarm && tm == 0u && (P.wake_chance <= 0.0 || unit(keyed(P.s_sleep, S.t, k ^ 0x5A5A5A5Au)) < P.wake_chance))) {
             st = L_WALKER;
             tm = P.wake_steps;
             if (alarms()) { atomicAdd(&gdep[c + here], 1u); }
