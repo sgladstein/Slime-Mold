@@ -680,3 +680,4 @@
 2026-12-26 | enemy | The Sleeper (planet 9) gathers its charge farther from your guns, so you see the wave coming for longer before it hits | Reach planet 9 and watch the edge of the screen when it smells your squad
 2026-12-27 | enemy | The Sprawler (planet 2) smells your squad from half as far, so its threads charge you later and less often | Play planet 2 and hold a crystal
 2026-12-27 | enemy | The Sleeper (planet 9) gathers its wave at the edge of your guns' reach, where you can see it build before it charges | Reach planet 9 and watch for the red mass gathering just past your shots
+2026-12-27 | enemy | The Sleeper (planet 9) marches its wave in slowly before it charges, so you see it coming across the screen for longer | Reach planet 9 and watch for the red mass marching in
