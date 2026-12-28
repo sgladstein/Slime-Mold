@@ -100,9 +100,9 @@ pub(super) struct Plan {
     /// Out of home: 0 drain crystals by hand as the run bot does, 1 hunt
     /// the slime only.
     pub take: u32,
-    /// **Push the small slime** (12-27): with no pump standing and no
-    /// soldier in the next minute's income, the commander attacks a slime
-    /// at or under this share of its landing size (`think::decide`). 0: off.
+    /// **Push the small slime** (12-27): starved a minute (no pump
+    /// standing, the bank under a soldier), the commander attacks a slime
+    /// its squad could kill in this many seconds (`think::decide`). 0: off.
     pub pushsmall: f32,
     /// The shop's items in the order bought, one level of each a pass
     /// (`runbot::WANTS` keys).
@@ -879,7 +879,7 @@ impl Plan {
             "brace" => self.brace = whole(v)?,
             "dodge" => self.dodge = num(v)?.max(0.0),
             "sidestep" => self.sidestep = num(v)?.max(0.0),
-            "pushsmall" => self.pushsmall = num(v)?.clamp(0.0, 1.0),
+            "pushsmall" => self.pushsmall = num(v)?.max(0.0),
             "storm" => self.storm = num(v)?.max(0.0),
             "army" => self.army = whole(v)? as usize,
             "clock" => self.clock = num(v)?.max(0.0),

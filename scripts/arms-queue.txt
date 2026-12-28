@@ -1,86 +1,45 @@
-# 2026-12-27, Engine, push the small slime (`Plan::pushsmall`, Direction's ask
-# from Squad's Fair 7-11 replays): Fair steps 7-11, seeds 1-8, 900 s. none is
-# the run bot's plan; push40 attacks a slime at or under 0.4 of its landing
-# size once no pump stands and no soldier is a minute's income away.
-# Deciding measure: won, then soldiers alive, paired by seed (sign test).
-# Lab batch from branch claude/pushsmall-1227.
-none 7 1 900:fair
-push40 7 1 900:fair dials=pushsmall=0.4
-none 7 2 900:fair
-push40 7 2 900:fair dials=pushsmall=0.4
-none 7 3 900:fair
-push40 7 3 900:fair dials=pushsmall=0.4
-none 7 4 900:fair
-push40 7 4 900:fair dials=pushsmall=0.4
-none 7 5 900:fair
-push40 7 5 900:fair dials=pushsmall=0.4
-none 7 6 900:fair
-push40 7 6 900:fair dials=pushsmall=0.4
-none 7 7 900:fair
-push40 7 7 900:fair dials=pushsmall=0.4
-none 7 8 900:fair
-push40 7 8 900:fair dials=pushsmall=0.4
-none 8 1 900:fair
-push40 8 1 900:fair dials=pushsmall=0.4
-none 8 2 900:fair
-push40 8 2 900:fair dials=pushsmall=0.4
-none 8 3 900:fair
-push40 8 3 900:fair dials=pushsmall=0.4
-none 8 4 900:fair
-push40 8 4 900:fair dials=pushsmall=0.4
-none 8 5 900:fair
-push40 8 5 900:fair dials=pushsmall=0.4
-none 8 6 900:fair
-push40 8 6 900:fair dials=pushsmall=0.4
-none 8 7 900:fair
-push40 8 7 900:fair dials=pushsmall=0.4
-none 8 8 900:fair
-push40 8 8 900:fair dials=pushsmall=0.4
-none 9 1 900:fair
-push40 9 1 900:fair dials=pushsmall=0.4
-none 9 2 900:fair
-push40 9 2 900:fair dials=pushsmall=0.4
-none 9 3 900:fair
-push40 9 3 900:fair dials=pushsmall=0.4
-none 9 4 900:fair
-push40 9 4 900:fair dials=pushsmall=0.4
-none 9 5 900:fair
-push40 9 5 900:fair dials=pushsmall=0.4
-none 9 6 900:fair
-push40 9 6 900:fair dials=pushsmall=0.4
-none 9 7 900:fair
-push40 9 7 900:fair dials=pushsmall=0.4
-none 9 8 900:fair
-push40 9 8 900:fair dials=pushsmall=0.4
-none 10 1 900:fair
-push40 10 1 900:fair dials=pushsmall=0.4
-none 10 2 900:fair
-push40 10 2 900:fair dials=pushsmall=0.4
-none 10 3 900:fair
-push40 10 3 900:fair dials=pushsmall=0.4
-none 10 4 900:fair
-push40 10 4 900:fair dials=pushsmall=0.4
-none 10 5 900:fair
-push40 10 5 900:fair dials=pushsmall=0.4
-none 10 6 900:fair
-push40 10 6 900:fair dials=pushsmall=0.4
-none 10 7 900:fair
-push40 10 7 900:fair dials=pushsmall=0.4
-none 10 8 900:fair
-push40 10 8 900:fair dials=pushsmall=0.4
-none 11 1 900:fair
-push40 11 1 900:fair dials=pushsmall=0.4
-none 11 2 900:fair
-push40 11 2 900:fair dials=pushsmall=0.4
-none 11 3 900:fair
-push40 11 3 900:fair dials=pushsmall=0.4
-none 11 4 900:fair
-push40 11 4 900:fair dials=pushsmall=0.4
-none 11 5 900:fair
-push40 11 5 900:fair dials=pushsmall=0.4
-none 11 6 900:fair
-push40 11 6 900:fair dials=pushsmall=0.4
-none 11 7 900:fair
-push40 11 7 900:fair dials=pushsmall=0.4
-none 11 8 900:fair
-push40 11 8 900:fair dials=pushsmall=0.4
+# 2026-12-28, Engine, push the small slime, second try (`Plan::pushsmall`):
+# starved a minute (no pump, bank under a soldier), attack a slime the squad
+# could kill in 600 s. Fair steps 7-11, seeds 1-8, 900 s; the none arm is
+# arms 52116223133 (same base commit). Deciding measure: won, then alive,
+# paired by seed. Lab batch from branch claude/pushsmall-1227.
+push600 7 1 900:fair dials=pushsmall=600
+push600 7 2 900:fair dials=pushsmall=600
+push600 7 3 900:fair dials=pushsmall=600
+push600 7 4 900:fair dials=pushsmall=600
+push600 7 5 900:fair dials=pushsmall=600
+push600 7 6 900:fair dials=pushsmall=600
+push600 7 7 900:fair dials=pushsmall=600
+push600 7 8 900:fair dials=pushsmall=600
+push600 8 1 900:fair dials=pushsmall=600
+push600 8 2 900:fair dials=pushsmall=600
+push600 8 3 900:fair dials=pushsmall=600
+push600 8 4 900:fair dials=pushsmall=600
+push600 8 5 900:fair dials=pushsmall=600
+push600 8 6 900:fair dials=pushsmall=600
+push600 8 7 900:fair dials=pushsmall=600
+push600 8 8 900:fair dials=pushsmall=600
+push600 9 1 900:fair dials=pushsmall=600
+push600 9 2 900:fair dials=pushsmall=600
+push600 9 3 900:fair dials=pushsmall=600
+push600 9 4 900:fair dials=pushsmall=600
+push600 9 5 900:fair dials=pushsmall=600
+push600 9 6 900:fair dials=pushsmall=600
+push600 9 7 900:fair dials=pushsmall=600
+push600 9 8 900:fair dials=pushsmall=600
+push600 10 1 900:fair dials=pushsmall=600
+push600 10 2 900:fair dials=pushsmall=600
+push600 10 3 900:fair dials=pushsmall=600
+push600 10 4 900:fair dials=pushsmall=600
+push600 10 5 900:fair dials=pushsmall=600
+push600 10 6 900:fair dials=pushsmall=600
+push600 10 7 900:fair dials=pushsmall=600
+push600 10 8 900:fair dials=pushsmall=600
+push600 11 1 900:fair dials=pushsmall=600
+push600 11 2 900:fair dials=pushsmall=600
+push600 11 3 900:fair dials=pushsmall=600
+push600 11 4 900:fair dials=pushsmall=600
+push600 11 5 900:fair dials=pushsmall=600
+push600 11 6 900:fair dials=pushsmall=600
+push600 11 7 900:fair dials=pushsmall=600
+push600 11 8 900:fair dials=pushsmall=600

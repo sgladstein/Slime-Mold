@@ -43,6 +43,8 @@ const WINDOW: f32 = 30.0;
 /// Seconds a posture is held before another may take over (bar falling
 /// back and mopping up).
 const DWELL: f32 = 20.0;
+/// Seconds starved (no pump, bank under a soldier) before `Plan::pushsmall` pushes.
+const PUSH_STUCK: f32 = 60.0;
 /// Walkers a soldier kills a second, out, before the game has shown it.
 const PRIOR_KPS: f32 = 3.0;
 /// How much the squad's kill rate must beat the slime's growth to attack.
@@ -112,6 +114,9 @@ pub(super) struct Mind {
     kps_home: Option<f32>,
     /// The army when falling back started.
     fell_from: f32,
+    /// When the squad last became starved (`Plan::pushsmall`: no pump
+    /// standing and the bank under a soldier); None while it is not.
+    starved_since: Option<f32>,
     /// The plan as given: the dials the commander leaves alone.
     pub(super) base: Option<Plan>,
     /// Soldiers at the first thought (the landing's), for losses.
@@ -197,6 +202,8 @@ pub(super) fn think(g: &Game<GpuWorld>, mm: &mut Memory, sense: &Sense, range: f
     mm.mind.snaps.push(Snap { t, mould: g.mould as f32, killed: g.killed as f32, lost, income: g.income(), out: out_now, army: army as f32 });
     mm.mind.snaps.retain(|s| s.t >= t - 60.0);
     let r = read(g, mm, sense, range);
+    let starved = r.pumps == 0 && g.bank < g.rules.soldier_cost;
+    mm.mind.starved_since = if starved { mm.mind.starved_since.or(Some(t)) } else { None };
     // The slime round the squad, once a think (it was built twice).
     let near = grid(sense, range, m);
     // The danger net (`think=2`): this moment's chance the planet is won.
@@ -337,13 +344,17 @@ fn decide(g: &Game<GpuWorld>, mm: &Memory, r: &Read) -> (Posture, &'static str) 
     // Squad's Fair 7-11 replays, sweep 52078221650): seven of the losses
     // (7 Fair seeds 1, 3, 6-8, 8 seed 1, 11 seed 1) bled out the same way:
     // every pump gone, the bank under a soldier, the squad standing back or
-    // home at low hp beside a slime already cut to 12-27k on step 7, until
-    // a Pinwheel or Hunter finished it. With no pump standing and no
-    // soldier in the next minute's income, waiting only lets the slime
-    // grow, so a slime at or under `pushsmall` of its landing size is
-    // attacked with what is left, bleeding or not.
-    let starved = r.pumps == 0 && g.bank + 60.0 * r.income < g.rules.soldier_cost;
-    if pl.pushsmall > 0.0 && starved && r.army >= 1.0 && r.mould <= pl.pushsmall * mm.start {
+    // home at low hp beside a small slime until a Pinwheel or Hunter
+    // finished it. Starved a minute (`PUSH_STUCK`), waiting only lets the
+    // slime grow, so a slime the squad's strike could kill in `pushsmall`
+    // seconds (kills a soldier makes a second, times the army) is attacked
+    // with what is left, bleeding or not.
+    //
+    // First try (arms 52116223133, `Reports/dead-ends.md`): small as 0.4
+    // of the landing size, on any posture, fired in the Sporer's first
+    // minute (it falls under 0.4 by itself) and lost those games sooner.
+    let stuck = mind.starved_since.is_some_and(|s0| t - s0 >= PUSH_STUCK);
+    if pl.pushsmall > 0.0 && stuck && r.army >= 1.0 && r.mould <= pl.pushsmall * r.kps * r.army {
         return (Posture::Attack, "push the small slime");
     }
     // Bleeding: a fifth of the squad lost inside 20 s, or nothing left out.
