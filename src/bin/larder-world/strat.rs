@@ -100,6 +100,18 @@ pub(super) struct Plan {
     /// Out of home: 0 drain crystals by hand as the run bot does, 1 hunt
     /// the slime only.
     pub take: u32,
+    /// **Clear and claim while attacking** (12-27, Engine, from the curve's
+    /// step 7 and 12 Fair losses: the pumps go by 3:20 and are never put
+    /// back, and the squad bleeds out on what the bank buys): in the
+    /// commander's Attack posture, the squad clears and pumps up to this
+    /// many more crystals (`more`) before it hunts, as Harvest and a big
+    /// Expand already do. Unlike the re-pump (`Reports/dead-ends.md`) it
+    /// needs no safe site and never holds the bank back. 0: off.
+    pub claim: u32,
+    /// **Claim the least-held crystal** (12-28): with no pump standing
+    /// and no crystal free enough to take (`more`), the one within this
+    /// many ranges of the squad with the least slime on it. 0: off.
+    pub claimany: f32,
     /// The shop's items in the order bought, one level of each a pass
     /// (`runbot::WANTS` keys).
     pub shop: Vec<String>,
@@ -712,6 +724,8 @@ impl Default for Plan {
             brace: 0,
             dodge: 0.0,
             sidestep: 0.0,
+            claim: 0,
+            claimany: 0.0,
             storm: 0.5,
             army: 0,
             clock: 480.0,
@@ -774,7 +788,7 @@ pub(super) const PRESETS: [(&str, &str); 8] = [
 
 impl Plan {
     /// Every dial's key, for the search and the docs.
-    pub const DIALS: [&'static str; 88] = ["pumps", "walk", "up", "guard", "turrets", "walls", "lure", "first", "hold", "go", "cap", "back", "per", "defend", "more", "take", "shop", "cards", "own", "name", "aim", "kite", "split", "group", "want", "mop", "grow", "regroup", "spare", "shelf", "starve", "deep", "points", "fire", "standoff", "mines", "blast", "gun", "arm", "want2", "tcards", "order", "drops", "cool", "broke", "siege", "brace", "storm", "mortars", "sprayers", "hunters", "body", "army", "clock", "push", "wallin", "counter", "think", "explore", "learn", "edge", "front", "bunker", "fallkite", "press", "flee", "bleed", "rebuilt", "lose", "minarmy", "homearmy", "mover", "choke", "jobs", "stance", "spread", "arc", "clump", "shield", "stormfirst", "stormarmy", "dodge", "distil", "sidestep", "stormlow", "stormbig", "ahead", "stormwalk"];
+    pub const DIALS: [&'static str; 90] = ["pumps", "walk", "up", "guard", "turrets", "walls", "lure", "first", "hold", "go", "cap", "back", "per", "defend", "more", "take", "shop", "cards", "own", "name", "aim", "kite", "split", "group", "want", "mop", "grow", "regroup", "spare", "shelf", "starve", "deep", "points", "fire", "standoff", "mines", "blast", "gun", "arm", "want2", "tcards", "order", "drops", "cool", "broke", "siege", "brace", "storm", "mortars", "sprayers", "hunters", "body", "army", "clock", "push", "wallin", "counter", "think", "explore", "learn", "edge", "front", "bunker", "fallkite", "press", "flee", "bleed", "rebuilt", "lose", "minarmy", "homearmy", "mover", "choke", "jobs", "stance", "spread", "arc", "clump", "shield", "stormfirst", "stormarmy", "dodge", "distil", "sidestep", "stormlow", "stormbig", "ahead", "stormwalk", "claim", "claimany"];
 
     /// `PRESET,key=value,...` (either part may be missing).
     pub fn parse(spec: &str) -> Result<Plan, String> {
@@ -877,6 +891,8 @@ impl Plan {
             "brace" => self.brace = whole(v)?,
             "dodge" => self.dodge = num(v)?.max(0.0),
             "sidestep" => self.sidestep = num(v)?.max(0.0),
+            "claim" => self.claim = num(v)?.max(0.0) as u32,
+            "claimany" => self.claimany = num(v)?.max(0.0),
             "storm" => self.storm = num(v)?.max(0.0),
             "army" => self.army = whole(v)? as usize,
             "clock" => self.clock = num(v)?.max(0.0),
@@ -2628,6 +2644,21 @@ fn turn(g: &mut Game<GpuWorld>, spec: &str) {
             .filter(|&c| cs[c].1 > 0.0 && g.pump_on(c).is_none() && g.pump_flows(c))
             .filter(|&c| sense.mass_near(cs[c].0, g.world.crystal_r(c) + range) < 120 * n as u32)
             .collect();
+        // `Plan::claimany` (12-28, Engine, step 12 Fair: on seed 2 of the
+        // 12-27 curve no crystal was ever free enough to take, under 120
+        // walkers a soldier, so the bot held no pump all game while the
+        // slime grew from 286k to 522k): with no pump standing and none
+        // free, the crystal within `claimany` ranges of the squad with the
+        // least slime on it is cleared and pumped anyway.
+        let free = if free.is_empty() && pumps_now == 0 && p.claimany > 0.0 {
+            (1..cs.len())
+                .filter(|&c| cs[c].1 > 0.0 && g.pump_on(c).is_none() && g.pump_flows(c) && dist(cs[c].0, m) < p.claimany * range)
+                .min_by_key(|&c| sense.mass_near(cs[c].0, g.world.crystal_r(c) + range))
+                .into_iter()
+                .collect()
+        } else {
+            free
+        };
         // The front (`Plan::front`): the next pump goes next to held ground,
         // scored on the map (`edge::front_pick`), not worth over distance.
         let front = (p.front > 0).then(|| front_crystal(g, &p, &sense, m, range, &free, "pump")).flatten();
@@ -3358,6 +3389,8 @@ mod tests {
         assert_eq!(Plan::default().jobs, 0);
         assert_eq!(Plan::parse("bot,sidestep=1").unwrap().sidestep, 1.0);
         assert_eq!(Plan::default().sidestep, 0.0);
+        assert_eq!(Plan::parse("bot,claim=2").unwrap().claim, 2);
+        assert_eq!(Plan::default().claim, 0);
         assert_eq!(Plan::parse("bot,stormlow=0.25").unwrap().stormlow, 0.25);
         assert_eq!(Plan::default().stormlow, 0.0);
         assert_eq!(Plan::parse("bot,stormbig=150").unwrap().stormbig, 150);
