@@ -55,7 +55,10 @@ jobs:
           WGPU_BACKEND: vulkan
           STRAT_DBG: "1"
           LARDER_CLIP: clips
-          LARDER_CLIP_ZOOMS: "6,12"
+          LARDER_CLIP_ZOOMS: "3,6"
+          LARDER_CLIP_CENTRE: "540,170"
+          LARDER_CLIP_FROM: "118"
+          LARDER_CLIP_TO: "165"
           LARDER_PLAYLOG: logs
           LARDER_FILM: stills
           LARDER_FILM_AT: "30,60,90,120,150,180,210,240"

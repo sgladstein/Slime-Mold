@@ -525,7 +525,13 @@ impl Clip {
             return Ok(());
         }
         let g = app.game.as_ref().unwrap();
-        let centre = g.active.and_then(|q| g.middle(q)).or_else(|| g.live_squads().first().and_then(|&q| g.middle(q))).unwrap_or(g.larder);
+        // `LARDER_CLIP_CENTRE=X,Y` holds the camera on a world point (the
+        // play log's `at=` units) instead of following the squad.
+        let fixed = std::env::var("LARDER_CLIP_CENTRE").ok().and_then(|v| {
+            let w: Vec<f32> = v.split(',').filter_map(|s| s.trim().parse().ok()).collect();
+            (w.len() == 2).then(|| (w[0], w[1]))
+        });
+        let centre = fixed.unwrap_or_else(|| g.active.and_then(|q| g.middle(q)).or_else(|| g.live_squads().first().and_then(|&q| g.middle(q))).unwrap_or(g.larder));
         for (i, &z) in self.zooms.iter().enumerate() {
             app.camera.zoom_to(z, app.camera.to_screen(app.camera.centre()));
             app.camera.centre_on(centre);
