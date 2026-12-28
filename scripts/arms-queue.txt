@@ -6,11 +6,11 @@
 # branch (arm plan, main's code) and on its next commit, which drops the
 # Sleeper from the Blast buy (arm noblast). Step 9 Fair seeds 1-8, 600 s.
 # Deciding measure: lost games and soldiers fallen, paired by seed.
-plan 9 1 600
-plan 9 2 600
-plan 9 3 600
-plan 9 4 600
-plan 9 5 600
-plan 9 6 600
-plan 9 7 600
-plan 9 8 600
+noblast 9 1 600
+noblast 9 2 600
+noblast 9 3 600
+noblast 9 4 600
+noblast 9 5 600
+noblast 9 6 600
+noblast 9 7 600
+noblast 9 8 600

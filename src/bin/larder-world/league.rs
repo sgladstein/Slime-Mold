@@ -179,7 +179,7 @@ pub(super) fn shop(r: &mut Run, p: &Plan) -> Vec<String> {
     // ring past the guns before it charges; a blast on the gathering
     // thins the mass that lets it go, so its charge comes later and
     // smaller (`strat::tools`).
-    if matches!(r.level().tier, Tier::Dozer | Tier::Sleeper) && !keys.iter().any(|k| k == "blast") {
+    if matches!(r.level().tier, Tier::Dozer) && !keys.iter().any(|k| k == "blast") {
         keys.insert(0, "blast".to_string());
     }
     buy_body(r, p, &mut bought);
