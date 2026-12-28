@@ -399,7 +399,14 @@ struct Params {
     // The slow front's reach round the squad (`fresh_near`, 12-11, below in
     // `sense`): dish cells round a smelling soldier where every walker keeps
     // the tube's step on fresh ground. Then two spare words.
-    level_mix: f32, fresh_near: f32, level_pad1: f32, level_pad2: f32,
+    level_mix: f32, fresh_near: f32,
+    // **Hold at the ring** (2026-12-28, `Settings::hold_ring`): a marcher
+    // fills the mass field only within this many cells of its hold ring
+    // (0: anywhere, as before; `at_hold_ring`).
+    hold_ring: f32,
+    // **A wake you can watch** (2026-12-28, `Settings::wake_chance`): a
+    // sleeper the alarm reaches wakes with this chance a step (0: at once).
+    wake_chance: f32,
 };
 struct State { t: u32, top: f32, _a: u32, _b: u32 };
 // A pile's crystal: its run of `pcell` (`start`, `count`), and from the
@@ -5559,7 +5566,7 @@ fn fate(@builtin(global_invocation_id) gid: vec3<u32>) {
         let ill = ill_of(k);
         let ex = ex_of(k);
         // A gassed walker is deaf to scent; only alarm wakes it.
-        if ((!gassed_at(k, S.t) && scent_at(wk.x, wk.y) > P.wake_scent) || (alarm_at(here) > P.wake_alarm && tm == 0u)) {
+        if ((!gassed_at(k, S.t) && scent_at(wk.x, wk.y) > P.wake_scent) || (alarm_at(here) > P.wake_alarm && tm == 0u && (P.wake_chance <= 0.0 || unit(keyed(P.s_sleep, S.t, k ^ 0x5A5A5A5Au)) < P.wake_chance))) {
             st = L_WALKER;
             tm = P.wake_steps;
             if (alarms()) { atomicAdd(&gdep[c + here], 1u); }
@@ -6088,7 +6095,7 @@ fn capcount(@builtin(global_invocation_id) gid: vec3<u32>) {
                     } else if (germ_in[8u * cells + c] > P.mass_go || germ_in[9u * cells + c] > 0.3) {
                         atomicStore(&news[mi], (MIND_LUNGE << 29u) | ((S.t + u32(P.lunge_steps)) & MIND_T));
                         atomicOr(&gdep[4u * cells + c], MU_GO);
-                    } else {
+                    } else if (at_hold_ring(c)) {
                         atomicAdd(&gdep[4u * cells + c], MU_HOLD);
                     }
                 } else {
@@ -6111,6 +6118,27 @@ fn capcount(@builtin(global_invocation_id) gid: vec3<u32>) {
             }
         }
     }
+}
+
+// Whether a marcher in cell `c` stands at its hold ring (within
+// `hold_ring` cells of it, or inside it), so it may fill the mass field
+// (2026-12-28). Off (0), or with no unit, every marcher does, as before:
+// then a whole body fired at once passed `mass_go` where it stood and
+// lunged from far off, with no march or hold to see (the Sleeper, 12-27).
+fn at_hold_ring(c: u32) -> bool {
+    if (P.hold_ring <= 0.0 || P.nunits == 0u) { return true; }
+    let cx = i32(c % P.w);
+    let cy = i32(c / P.w);
+    var best = -1;
+    var bu = 0u;
+    for (var u = 0u; u < P.nunits; u++) {
+        let dx = i32(SQ.units[u].x) - cx;
+        let dy = i32(SQ.units[u].y) - cy;
+        let d2 = dx * dx + dy * dy;
+        if (best < 0 || d2 < best) { best = d2; bu = u; }
+    }
+    let ring = sqrt(f32(SQ.units[bu].sight2 & (PREY - 1u))) + P.hold_margin;
+    return sqrt(f32(best)) <= ring + P.hold_ring;
 }
 
 // The front: marching (its Mind word, read fresh: `capcount` writes it).
