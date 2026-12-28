@@ -124,6 +124,9 @@ pub(super) struct Plan {
     /// 1-3, counter for every slime against none): Sporer won 10 to 1, but
     /// the Bomb lost the Swarmer 3 to 11 and the Flare the Sleeper 1 to 4;
     /// the rest within a game or two. Overall 33 to 40, differing 9:16.
+    /// Since 12-28 1 also brings the Torch to the Sprawler and the Trunk,
+    /// whose slime burns as a fuse since #1372 and #1378 (Fair step 2: 7
+    /// of 7 paired seeds won faster; `league::shop`).
     pub counter: u32,
     /// The unlocks the run owns (`Run::has` keys); None: walls only.
     pub own: Option<Vec<String>>,
