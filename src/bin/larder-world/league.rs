@@ -183,8 +183,13 @@ pub(super) fn shop(r: &mut Run, p: &Plan) -> Vec<String> {
     // The Sleeper's front (step 9, Slime fights' #1457/#1458) gathers on a
     // ring past the guns before it charges; a blast on the gathering
     // thins the mass that lets it go, so its charge comes later and
-    // smaller (`strat::tools`).
-    if matches!(r.level().tier, Tier::Dozer | Tier::Sleeper) && !keys.iter().any(|k| k == "blast") {
+    // smaller (`strat::tools`). Dropped 12-28 once #1463 moved the ring
+    // to gun reach: the bot threw one Blast in 8 games, and the 150
+    // points went from Heavier shots and the shield (arms 52255092316 vs
+    // 52255103124, step 9 Fair seeds 1-8, 600 s: lost 3 -> 1, fell 117 ->
+    // 114; Reports/dead-ends.md). The throw in `strat::tools` stays, for a
+    // plan that buys Blasts itself.
+    if matches!(r.level().tier, Tier::Dozer) && !keys.iter().any(|k| k == "blast") {
         keys.insert(0, "blast".to_string());
     }
     buy_body(r, p, &mut bought);
