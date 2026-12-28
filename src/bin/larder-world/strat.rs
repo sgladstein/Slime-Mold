@@ -1499,6 +1499,12 @@ pub(super) fn tools(g: &mut Game<GpuWorld>, p: &Plan) {
     let Some(m) = g.middle(q) else { return };
     let slot = g.rules.squads;
     if slot && g.device_ready_in(q).0 > 0.0 {
+        if std::env::var_os("STRAT_DBG").is_some() && p.owns("blast") {
+            let reach = g.kit.rules.reach * g.world.scale();
+            if let Some(d) = g.bosses.live.iter().filter(|b| b.seed > 0).map(|b| dist(b.centre, m)).filter(|&d| d < 2.0 * reach).min_by(f32::total_cmp) {
+                eprintln!("STRAT sapwait t {:.0} dome {d:.0} from squad, device in {:.1} s", g.time(), g.device_ready_in(q).0);
+            }
+        }
         return;
     }
     let kr = g.kit.rules;
@@ -1520,6 +1526,9 @@ pub(super) fn tools(g: &mut Game<GpuWorld>, p: &Plan) {
             let at = if d > 1.0 { (c.0 + (m.0 - c.0) / d * lead, c.1 + (m.1 - c.1) / d * lead) } else { c };
             if d <= reach + lead && near(g, at) && throw(g, Tool::Blast(at)) {
                 MEM.with_borrow_mut(|mm| mm.tools[0] += 1);
+                if std::env::var_os("STRAT_DBG").is_some() || std::env::var_os("SAP_DBG").is_some() {
+                    eprintln!("STRAT sapblast t {:.0} dome {:.0} from squad, lead {lead:.0}, reach {reach:.0}", g.time(), d);
+                }
                 return;
             }
         }
