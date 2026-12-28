@@ -681,3 +681,4 @@
 2026-12-27 | enemy | The Sprawler (planet 2) smells your squad from half as far, so its threads charge you later and less often | Play planet 2 and hold a crystal
 2026-12-27 | enemy | The Sleeper (planet 9) gathers its wave at the edge of your guns' reach, where you can see it build before it charges | Reach planet 9 and watch for the red mass gathering just past your shots
 2026-12-27 | enemy | The Sleeper (planet 9) marches its wave in slowly before it charges, so you see it coming across the screen for longer | Reach planet 9 and watch for the red mass marching in
+2026-12-28 | squad | The Experiments tab no longer has Old shield: the battery shield (Space on and off, locked till full once run dry) is the only shield | Nothing to try: the shield you play is unchanged

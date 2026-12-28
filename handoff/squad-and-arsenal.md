@@ -57,6 +57,7 @@ Direction's difficulty ledger (his card 3, 12-10).
 - **The Sleeper's buy** (12-27, on Slime fights' #1457/#1458: its front gathers on a ring 25 cells past the guns and charges once the mass passes its go line; `FrontNow::holding`/`hold_at`): the league bot buys Blasts first on the Sleeper's planet too and throws one on the holders' middle when 150+ hold and none lunge, if a soldier is in reach (`strat::tools`, `HOLD_BLAST`). Sweep 52013726827 vs main 52013729149 (step 9 Fair seeds 1-8): s7 lost 311 s -> won (5 blasts); s1 won both (fell 38 vs 48, 4 blasts); s6 lost both (no blast); s3 main won, branch at the 6 h job limit; s2, s4, s5, s8 at the limit on one or both. Blasts were thrown only 4-5 times a winning game: the ring is often past a soldier's 24-cell reach. Next if wanted: step toward the ring to throw.
 - **The Fair 7-11 look** (Direction 12-27, Engine's curve-2026-12-27): replays (sweep 52078221650, scratch branch `claude/fair-look-1798358296-strat` prints every STRAT line) repeat steps 7 and 8 exactly; 10 and 11 differ. Losses: the burrowing Sapper wipes on 8 seed 3 (67 s), 10 seeds 1 and 3 (Blasts owned, one thrown); the rest (7 seeds 1, 3, 6-8, 8 seed 1, 11 seed 1) bleed out with no pumps and the bank under a soldier's price, finished by a Pinwheel or Hunter. Blasts from step 7 were worse on step 8 (dead end). Next: the bleed, which is the bot's economy and posture (Engine's files), and more than one Blast a Sapper.
 - **More than one Blast a Sapper** (Direction 12-27): no buy pays (dead end; arms 52126933898). The league line now ends `burrow=DIVES/SHAKEN` (`Bosses::dives`, `Bosses::shaken`), and with `STRAT_DBG` the bot logs `STRAT sapblast` and `STRAT sapwait` lines. Sappers dive in few games on steps 8 and 10; where one wipes the squad, a shaken half still bites.
+- **Experiments rows settled** (Direction 12-28: the off-switch cap is three and there were 18): `old_shield` deleted (his 12-11 battery and 12-15 run-dry rulings answer it), `MOST_OFF` 17. Left for his play, no ruling yet: `steer_face` (12-03 ask to compare aim, fixed, walk), `repair_near` (12-04 ask), `guard_pay` (12-05 "for now"; Direction's row).
 - **Column flicker** (the 12-11 pathfinding review, Direction 12-24): fixed 12-24, `funnel::COLUMN_START` 0.2 s and `COLUMN_HOLD` 1 s (`Column::for_s`). Probe `narrow_tests::probe_column_flicker` (`FLICKER_MAP=planet:1:1`): slides on planet 1, columns 11/11/8 -> 3/6/3 for 5/12/28 soldiers, under 1 s 24 -> 0; test `a_steered_squad_keeps_its_column_a_second`. The cave probe (`probe_cave`) showed about one column a leg on caves and planets 1 and 3 before and was not the case to watch.
 6. **Formation rules** (Scott's card 12-10 21:55Z, "Yes, after the
    first two counters"): line of fire (with re-aim) and shoulder to
@@ -149,8 +150,8 @@ cost), not built.
   (`shields.rs` `battery_turn`, `shield_split`, `shield_merge`; hooks in
   `squads.rs` `split_these`, `Cmd::Join`, `Cmd::Merge`, and a link's Space
   in `squad_cmd`). Repulse and Pulse pay charge; the bots wait for 30% and
-  turn it off after 2 s calm (`strat.rs`). Old shield: Experiments row
-  `old_shield` (`set=shield_battery=0`). Open: Scott's play notes on the
+  turn it off after 2 s calm (`strat.rs`). The old shield (row
+  `old_shield`) was deleted 12-28 (dead-ends). Open: Scott's play notes on the
   numbers (8 s / 30 s at level 1).
 
 - 2026-12-11 (lane thread): Scott 21:15Z, taking tried cards out of the

@@ -135,7 +135,7 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   soldiers (`shield_split`, `shield_merge`), so splitting and merging make
   and lose no cover. A link's Space turns every bubble the commanded one's
   way. The HUD bar is the charge, on or off ([clips](../../Reports/shield-battery-2026-12-11/README.md)). Before it (the Experiments row
-  `old_shield`): up 6 s (+2 a level) or till the slime's presses spent it
+  `old_shield` until 12-28, deleted on his 12-11 and 12-15 rulings): up 6 s (+2 a level) or till the slime's presses spent it
   (it burst, and cooled half again longer), then 30 s to recharge (-4 a
   level); in the filmed planet 2 fight the slime pressed up to 84 times a
   step and spent 4,000 in 6 s. Cost: the

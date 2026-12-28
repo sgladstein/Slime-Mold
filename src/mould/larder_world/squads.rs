@@ -3179,7 +3179,7 @@ impl<W: World> Game<W> {
         let lower = self.squads[q].shield.is_up();
         for &(r, m) in &offs {
             let r8 = r as u8;
-            if matches!(c, Cmd::Shield(_)) && self.rules.shield.battery() && self.squads[r].shield.is_up() != lower {
+            if matches!(c, Cmd::Shield(_)) && self.squads[r].shield.is_up() != lower {
                 continue;
             }
             let one = match c {

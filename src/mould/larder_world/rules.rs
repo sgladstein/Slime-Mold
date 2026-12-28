@@ -1330,11 +1330,6 @@ impl Rules {
                 self.shield.push = v.clamp(0.0, 9.0) as u8;
                 return true;
             }
-            // The battery (12-11): 1 the default, 0 the old shield.
-            "shield_battery" => {
-                self.shield.battery = v.clamp(0.0, 1.0) as u8;
-                return true;
-            }
             // Run dry, wait for full (12-15): 1 the default, 0 from `least`.
             "shield_dry_lock" => {
                 self.shield.dry_lock = v.clamp(0.0, 1.0) as u8;
@@ -1852,9 +1847,7 @@ impl Rules {
             "hill_sight" => &mut self.hill.sight,
             "hill_sight_max" => &mut self.hill.sight_max,
             "hill_sight_r" => &mut self.hill.sight_r,
-            "shield_up" => &mut self.shield.up,
             "shield_pool" => &mut self.shield.pool,
-            "shield_cool" => &mut self.shield.cool,
             "shield_margin" => &mut self.shield.margin,
             "shield_wide" => &mut self.shield.wide,
             "shield_auto" => &mut self.shield.auto,
