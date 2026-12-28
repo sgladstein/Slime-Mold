@@ -1171,7 +1171,7 @@ pub const FRONT_KEYS: [&str; 10] = ["muster_smell", "muster_smell_r", "muster_sp
 /// The Grudge's scar tissue keys, the GPU engine's alone (no CPU twin).
 pub const TOUGH_KEYS: [&str; 3] = ["scar_tough", "scar_tough_full", "scar_burn"];
 /// The Sleeper's dreaming key, the GPU engine's alone (no CPU twin).
-pub const DREAM_KEYS: [&str; 1] = ["dream"];
+pub const DREAM_KEYS: [&str; 2] = ["dream", "wake_chance"];
 // **The Trunk sets** (2026-11-17, the Enemy lane; planet 3). The
 // simulation-use plan's E1 and E2 were built on 11-17 behind four switches
 // (the crust and its pull, setting, set slime blocking or trapping, fed
@@ -1437,6 +1437,13 @@ const SLEEPER_KEYS: &[(&str, &str)] = &[
     // Step 9 x 7 seeds x 300 s (arms 52114695999): fell 46 -> 46, lost
     // 2 -> 2 (1: 55, 2).
     ("muster_haste", "0.5"),
+    // Its crust wakes as a creeping blob (2026-12-28, Look's film of the
+    // hold): the alarm wakes a sleeper by chance 0.1 a step, not at once,
+    // so the wake no longer runs out as a hard-edged square one cell a
+    // step and the mass is seen stirring toward the hold for 10-12 s.
+    // Step 9 x 8 seeds x 300 s (arms 52207618556): fell 46 -> 56, lost
+    // 2 -> 1; 0.03 fell 50, lost 1, but barely showed.
+    ("wake_chance", "0.1"),
 ];
 // The Dozer, planet 8 (2026-11-24, Direction's card: "It sleeps off every
 // charge. Each shot wakes it, and awake it charges"): the Swarmer's lunge

@@ -916,6 +916,17 @@ pub struct Settings {
     /// off (shape E's fast tubes, as before). The tiers' keys set it
     /// (`run::does_to_you`).
     pub fresh_near: f32,
+    /// **A wake you can watch** (`wake_chance=P`, 2026-12-28, the Slime
+    /// fights lane on Look's film of the Sleeper's hold): a sleeper the
+    /// alarm reaches wakes with chance P a step, not at once. 0: at once.
+    /// At once, each woken walker's relay woke its eight neighbours the
+    /// next step, so the wake ran out one cell a step in every direction
+    /// alike and a crust woke as hard-edged squares 20-30 cells across in
+    /// a second or two (step 9 seed 1, t=138-142): it read as a render
+    /// glitch. At 0.1 the wake front is ragged and creeps over the ground
+    /// for 10-12 s before the lunge (Look's film); at 0.03 almost none of
+    /// the crust woke in view. The tiers' keys set it (`run::does_to_you`).
+    pub wake_chance: f32,
     /// The share of the birth line a walker fires its muster from (0 = the
     /// line itself; the Sprawler's 0.1, as its thread walkers are rarely at
     /// the line); only a walker at the line marks its cell fed.
@@ -1384,6 +1395,7 @@ impl Settings {
             amber_spread: 0.0,
             level_mix: 0.01,
             fresh_near: 0.0,
+            wake_chance: 0.0,
             muster_fed: 0.0,
             mass_spread: 0.0,
             solid_walls: true,
@@ -1809,6 +1821,7 @@ pub fn set(s: &mut Settings, key: &str, v: &str) -> Result<(), String> {
         "amber_spread" => s.amber_spread = f()?.clamp(0.0, 1.0),
         "level_mix" => s.level_mix = f()?.clamp(0.0, 1.0),
         "fresh_near" => s.fresh_near = f()?.max(0.0),
+        "wake_chance" => s.wake_chance = f()?.clamp(0.0, 1.0),
         "muster_fed" => s.muster_fed = f()?.max(0.0),
         "mass_spread" => s.mass_spread = f()?.clamp(0.0, 1.0),
         "call_keep" => s.call_keep = f()?.clamp(0.0, 1.0),
@@ -3462,7 +3475,7 @@ impl Engine {
         b.extend(f32_bytes(&[on(s.lunge_bite), on(s.muster_dread), s.muster_dread_half, on(s.muster_smell)]));
         // The Trunk's amber (12-10), only with the front, and its spread (12-11).
         b.extend(f32_bytes(&[on(s.amber), s.amber_q2, s.amber_self, s.amber_spread]));
-        b.extend(f32_bytes(&[s.level_mix, s.fresh_near, 0.0, 0.0]));
+        b.extend(f32_bytes(&[s.level_mix, s.fresh_near, 0.0, s.wake_chance]));
         self.setting = crusts && scars && s.set_scar > 0.0;
         self.energy_flows = self.grows && s.energy_flow > 0.0;
         // Switching withering on starts every walker as if it heard of food
