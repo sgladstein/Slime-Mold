@@ -1330,7 +1330,13 @@ const SWARMER_RULES: &[(&str, f32)] = &[("panic_margin", 25.0), ("last_stand", 1
 const SWARMER_KEYS: &[(&str, &str)] = &[("surge_haste", "3"), ("hold_margin", "35"), ("step", "0.05"), ("step_by", "0.95:1"), ("trail_scale", "0.02"), ("fresh_near", "100"), ("spring_auto", "3.5"), ("lunge_bite", "5")];
 /// The Dozer's charge and last stand, the Swarmer's before its front
 /// (12-11): its raids stay on the timer until its own front is built.
-const DOZER_RULES: &[(&str, f32)] = &[("panic_margin", 25.0), ("last_stand", 1.0)];
+// No raid clock since 2026-12-27 (`raid_every` 0; the owner's 12-04 ruling:
+// attacks from the simulation, not clocks): it attacks when it is woken
+// (its surge) and in its last stand. Engine's step 12 bot logs (12-27):
+// raids named in many deaths but always 169-530 cells off. Step 12 Fair
+// seeds 1-7 x 900 s (arms 52060871406): fell 262 -> 209, lost 1 -> 0
+// (surge_haste 2: 208, 1). Whole planets: see the ledger row.
+const DOZER_RULES: &[(&str, f32)] = &[("panic_margin", 25.0), ("last_stand", 1.0), ("raid_every", 0.0)];
 // Sporer, planet 5, attack-move: bursts at an alarm of 0.3, not the
 // tier's 1, at 0.2 a step, not 0.05: 4 soldiers at 27 health -> none.
 // Tried: burst 0.2 alone (health 20, 3 soldiers: weak); burst 0.5 with
