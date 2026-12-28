@@ -36,8 +36,8 @@ jobs:
           mkdir -p out
           tail -n +2 films/cuts.txt | while read step seed from to; do
             [ -z "$step" ] && continue
-            for z in 6 12; do
-              f=$(ls src-films/s$step-$seed/clips/*-z$z.mp4)
+            for z in 3 6 12; do
+              f=$(ls src-films/s$step-$seed/clips/*-z$z.mp4 2>/dev/null) || continue
               ffmpeg -nostdin -loglevel error -y -ss "$from" -to "$to" -i "$f" -c:v libx264 -preset slow -crf 27 -pix_fmt yuv420p -movflags +faststart "out/step$step-seed$seed-z$z-${from}s.mp4"
             done
           done
