@@ -132,6 +132,16 @@ pub struct BossRules {
     ///   squad's far side) instead of charging its front, choosing the one
     ///   nearest it within `round_far` dish cells so the trip fits.
     pub late_mortar: f32,
+    /// **The Sapper hunts armies** (2026-12-28, the Slime fights lane; 0
+    /// off): the buried Sapper's weight in the draw is scaled by the
+    /// squad's size on the strikers' scale (`army_scale`) over this, so it
+    /// seldom comes for a squad of 8-12 and comes as often as now from 24.
+    /// Squad's 12-28 sweeps: the Sapper rising under the squad was the one
+    /// killer on Fair 8, 10 and 12 and Hard 3-4, wiping 10-12 soldiers at
+    /// full health in 2 s; a slower or smaller Sapper and the Blast buy
+    /// were dead ends.
+    #[serde(default)]
+    pub sapper_army: f32,
     pub round_far: f32,
     pub armour_lo: f32,
     pub armour_hi: f32,
@@ -606,6 +616,7 @@ impl Default for BossRules {
             late: 0.6,
             late_grade: 0.8,
             late_mortar: 3.0,
+            sapper_army: 1.0,
             round_far: 160.0,
             // 4 to 15 blows a member against ordinary slime's 1, and
             // touching as 2 to 5 walkers. Packed as it is, each shot that
@@ -2651,7 +2662,8 @@ impl<W: World> Game<W> {
                 let runner = matches!(kind, BossKind::Hunter | BossKind::Wanderer | BossKind::Pinwheel);
                 let able = matches!(kind, BossKind::Hunter | BossKind::Mortar | BossKind::Pinwheel) || (kind == BossKind::Siege && !self.siege_targets().is_empty()) || self.boss_goal(&Boss { kind, ..*b }).is_some();
                 let late = if kind == BossKind::Mortar { r.late_mortar.max(0.0) * army } else { 0.0 };
-                if (b.cause != BossCause::Cut || runner) && able { r.kinds[i].max(0.0) + late } else { 0.0 }
+                let scale = if kind == BossKind::Sapper && r.sapper_army > 0.0 { (self.army_scale() / r.sapper_army).min(1.0) } else { 1.0 };
+                if (b.cause != BossCause::Cut || runner) && able { (r.kinds[i].max(0.0) + late) * scale } else { 0.0 }
             })
             .collect();
         let sum: f32 = w.iter().sum();
