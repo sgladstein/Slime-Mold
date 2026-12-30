@@ -118,6 +118,27 @@ pub(super) fn shop(r: &mut Run, p: &Plan) -> Vec<String> {
             }
         }
     }
+    // An earlier planet's counter shell, bare, goes to the bag once its
+    // slime is behind (12-30, the 12-29 curve's late-step slide): the
+    // Torch bought first for the Sprawler (#1471) stayed in the gun and
+    // the Sporer's Germ then pushed Rate out instead (gun germ+split+range
+    // +torch), so steps 7-8 lost 10 pairs to 0 against the game without
+    // #1471 (arms 52714914632 vs 52714927120). The bagged cards go back in
+    // where they fit.
+    r.edit(0);
+    // Only the Torch, the one #1471 added: other counters stay as before.
+    let stale = |c: Card| c == Shell::Torch.card() && shell != Some(Shell::Torch);
+    while let Some(j) = r.cards.iter().position(|&(c, on)| on && stale(c)) {
+        if !r.pick(Pick::Card(j)) {
+            break;
+        }
+    }
+    for j in 0..r.cards.len() {
+        let (c, on) = r.cards[j];
+        if !on && !stale(c) && !matches!(c, Card::Ammo(_)) {
+            r.pick(Pick::Card(j));
+        }
+    }
     buy_wants(r, &p.want, p.shelf, &mut bought);
     // A gun body (`Plan::gun`), then the holding groups' cards for it.
     if buy_gun(r, p, &mut bought) || (p.arm == 1 && r.edit(strat::GROUPS)) {
