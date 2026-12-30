@@ -621,7 +621,8 @@ impl<W: World> Game<W> {
     /// little does not flicker between the two.
     pub(super) fn keep_panic_reach(&mut self) {
         let r = &self.rules;
-        if !self.late && r.late_at > 0.0 && self.peak > 0 && (self.mould as f32) < r.late_at * self.peak as f32 {
+        let share = if r.late_cut > 0.0 { super::front::corner_share(self.mould, self.peak, self.killed, 0.0) } else { self.mould as f32 / self.peak.max(1) as f32 };
+        if !self.late && r.late_at > 0.0 && self.peak > 0 && share < r.late_at {
             self.late = true;
             let haste = self.world.surge_haste();
             if r.late_haste > haste {

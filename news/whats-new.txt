@@ -685,3 +685,4 @@
 2026-12-28 | enemy | The Dozer (planet 12) no longer sends raids on a timer: it only comes at you when you wake it, and in its last stand | Reach planet 12 and leave its sleeping body alone
 2026-12-28 | enemy | The Sleeper's (planet 9) sleeping crust now wakes as a ragged blob that creeps toward its gathering point over about 10 seconds, instead of switching on in square tiles | Reach planet 9 and pan the camera to where its wave gathers
 2026-12-29 | enemy | The burrowing Sapper mini-boss mostly hunts big squads now: with 8-12 soldiers you will seldom see one dive and rise under you, with 24 or more it comes as before | Play planets 4 and 8 with a small squad
+2026-12-30 | enemy | The Sporer (planets 7-8) no longer goes into its cornered, farther-and-faster charge in its first half-minute just because it spent its body on spores; a slime is cornered only once your squad has cut it down | Play planet 8 and note its charges start from closer in

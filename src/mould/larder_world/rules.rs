@@ -771,6 +771,17 @@ pub struct Rules {
     /// slime's size is not touched (the owner, 11-20 14:10Z: no slime that
     /// grows with the army); only how far and fast what is left charges.
     pub late_at: f32,
+    /// **Only the squad's cut corners it** (`late_cut`, 2026-12-29, the
+    /// Slime fights lane; 1 on, 0 the raw size as before): the slime's
+    /// share for `late_at` is max(size / peak, 1 - killed / peak), as the
+    /// cornered front's (`front::corner_share`), so a slime that shrinks
+    /// on its own is not cornered. The Sporer (steps 7-8) spends most of
+    /// its body on fruit and spores in its first half-minute (step 8 seed
+    /// 4: 71,000 walkers at 0:10, 23,000 at 0:30), so it was "cornered"
+    /// from then on, lunging from 10 cells farther at the late haste all
+    /// planet (Engine, 12-27: step 7 38 of 38 deaths under it).
+    #[serde(default)]
+    pub late_cut: f32,
     pub late_margin: f32,
     pub late_haste: f32,
     /// **The slime's size follows the crystal it holds** (2026-11-21, the
@@ -1890,6 +1901,7 @@ impl Rules {
             "hoard" => &mut self.hoard,
             "panic_margin" => &mut self.panic_margin,
             "late_at" => &mut self.late_at,
+            "late_cut" => &mut self.late_cut,
             "ceiling" => &mut self.ceiling,
             "ceiling_grow" => &mut self.ceiling_grow,
             "ceiling_roof" => &mut self.ceiling_roof,
@@ -2066,6 +2078,7 @@ impl Default for Rules {
             broken_starve: 50.0,
             panic_margin: 5.0,
             late_at: 0.0,
+            late_cut: 1.0,
             ceiling: 0.0,
             ceiling_grow: CEILING_GROW,
             ceiling_roof: 3.0,
