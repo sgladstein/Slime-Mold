@@ -96,12 +96,13 @@ pub(super) fn shop(r: &mut Run, p: &Plan) -> Vec<String> {
     use slime_mould::mould::tiers::Tier;
     let tier = r.level().tier;
     let shell = run::bring_shell(tier).or((tier == Tier::Grudge).then_some(Shell::Torch));
-    // The Sprawler and the Trunk (12-28, the Hard look): their counter is
-    // the Torch's fuse (#1372, #1378), but the planet-2 plan spent its
-    // points on Split and Rate and never brought one. Torch first won Fair
-    // step 2 in all 7 paired seeds, each faster (arms 52206354868), and
-    // was better on 5 of 8 Hard step 2 seeds and 3 of 5 Hard step 3 ones.
-    if let Some(sh) = shell.filter(|_| p.counter > 1 || p.counter == 1 && matches!(tier, Tier::Sporer | Tier::Grudge | Tier::Sprawler | Tier::Trunk)) {
+    // Not the Sprawler and the Trunk: their Torch bought first (#1471,
+    // 12-28) won Fair step 2 faster, but it is bought on planet 2 and the
+    // run carries it, and every later loadout lost a card for it (Rate, at
+    // the Sporer's Germ): steps 7-8 Safe and Fair seeds 1-4 lost 10 pairs
+    // to 0 against the game without it (arms 52714914632 vs 52714927120,
+    // 12-30). Taken back; Reports/dead-ends.md.
+    if let Some(sh) = shell.filter(|_| p.counter > 1 || p.counter == 1 && matches!(tier, Tier::Sporer | Tier::Grudge)) {
         buy_wants(r, &[sh.key().to_string()], p.shelf, &mut bought);
         r.edit(0);
         // A cheap gun's budget may not take it beside the rest (step 7
