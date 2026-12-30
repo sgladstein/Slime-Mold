@@ -597,6 +597,9 @@ fn a_cornered_slime_lunges_from_further_out() {
     assert_eq!(g.world.p.panic_r, g.gun_range_max() + g.rules.panic_margin);
     g.peak = g.mould * 3;
     g.keep_panic_reach();
+    assert!(!g.late, "shrunk on its own (no kills) it is not cornered (`late_cut`)");
+    g.killed = (g.peak - g.mould) as u32;
+    g.keep_panic_reach();
     assert!(g.late);
     assert_eq!(g.world.p.panic_r, g.gun_range_max() + g.rules.late_margin);
     assert_eq!(g.world.p.surge_haste, g.rules.late_haste);
