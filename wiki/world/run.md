@@ -2,7 +2,7 @@
 title: The roguelike run
 kind: design
 status: open
-updated: 2026-12-27
+updated: 2026-12-30
 sources:
   - Reports/balance-review-2026-11-20/README.md
   - Reports/balance-review-2026-11-24/README.md
@@ -10,6 +10,7 @@ sources:
   - Reports/breakaway-run-2026-11-15/README.md
   - Reports/curve-2026-11-28/README.md
   - Reports/curve-2026-12-27/README.md
+  - Reports/curve-2026-12-29/README.md
   - Reports/enemy-switches-2026-11-17/README.md
   - Reports/flinch-2026-11-15/README.md
   - Reports/fruiting-2026-11-20/README.md
@@ -286,6 +287,8 @@ Since 2026-11-26 the early steps climb faster (`run::early_lift`; the owner, 21:
 **The twelve-step curve, 11-28** ([report](../../Reports/curve-2026-11-28/README.md)): the run bot played the owner's own build (`scott`, now its plan) on every step, pip and seed 1 to 3. It won 32 of 88 planets. Every arm walls on steps 7 and 8 (Sporer), 11, 12 and on Hard. Losses rise by step, and Fair costs more than Safe. Test 3 is not met yet. The walls are the bot's, since the owner wins these planets easily.
 
 **The twelve-step curve, 12-27** ([report](../../Reports/curve-2026-12-27/README.md)): redefined as wins and the time to each loss per step and pip, with job-limit timeouts counted apart (seeds 1-4, main d91e8b30e). Safe 33 of 36, Fair 33 of 46, Hard 4 of 29. Fair dips at step 2 and walls at step 12; Hard walls from step 2.
+
+**The twelve-step curve, 12-29** ([report](../../Reports/curve-2026-12-29/README.md)): the same measure on main 81fdcf835, with steps 4, 8, 10 and 12 on fcdc82ef7 (#1478). Safe 26 of 36, Fair 28 of 43, Hard 8 of 28. The early steps got easier: Fair step 2 won 4 of 4. Steps 7-12 got harder: against 12-27, 4 games better and 18 worse (p 0.004). Fair step 12 is still a wall. A curve on 4150ece44 (#1479) follows.
 
 ## The run's length: two dials
 
