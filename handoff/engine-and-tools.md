@@ -95,6 +95,23 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   line for difficulty (his card 3), a `NOW.md` scorecard check, a save test
   on generated planets, the scorecard measured by Jan 4. Only this lane
   queues PC jobs, by a calendar in `NOW.md`.
+- **12-29/30, the curve again and the late slide** (row 3,
+  [`Reports/curve-2026-12-29/`](../Reports/curve-2026-12-29/README.md),
+  #1480): 81fdcf835 (+#1478 on steps 4, 8, 10, 12). Safe 26/36, Fair
+  28/43, Hard 8/28. Against 12-27: steps 1-6 7 better 1 worse; steps 7-12
+  4 better 18 worse (p 0.004). Direction and Squad found the step 7-8
+  cause: #1471's planet-2 Torch kept in the gun (13 of 16 won without it
+  against 6, p 0.002); taken back in #1481 (c8fc00efa). Running: the full
+  curve on 4150ece44 (#1479, sweep 52704249931), steps 7-11 on c8fc00efa
+  (sweep 52833711179; Direction swaps these into the 4150ece44 curve for
+  NOW rows 1 and 3), and Safe/Fair 7 and 9 on d91e8b30e (52714620264) to
+  see which cell repeats, for a bisect if step 9 or later still slides.
+  Table script: Reports/curve-2026-12-29 method (wins/finished, loss
+  times, timeouts apart; paired sign test by step, pip, seed). Bot dead
+  ends this stretch (`Reports/dead-ends.md`): push the small slime
+  (`pushsmall`, both tries, #1470/#1474) and claiming a crystal on step 12
+  when none is free (`claim`/`claimany`, #1476); lab branches
+  `claude/pushsmall-1227`, `claude/claim-1227`, `claude/step12-pumps-1228`.
 - **12-27, the curve and why the bot loses** (scorecard row 3,
   [`Reports/curve-2026-12-27/`](../Reports/curve-2026-12-27/README.md),
   #1461): Safe 33/36, Fair 33/46, Hard 4/29 on d91e8b30e, seeds 1-4.
