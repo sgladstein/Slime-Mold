@@ -194,7 +194,7 @@ guns' reach; #1457's 25 put it off screen, Look's film still showed about
 4 s). Step 9 x 8: fell 45 -> 62. Slower lunges bite too little (11, 24).
 **The Sprawler smells from 10** (12-27, Direction: 2 Fair seed 4 wiped at
 55 s by front bites): `muster_smell` 10, not 20. Step 2 x 8: lost 4 -> 1.
-**Only the squad's cut corners a slime** (12-30): `Rules::late_cut` 1 (`late` used raw size / peak; the Sporer fell to a third by 0:30 by sporing and was cornered all planet). Whole planets: step 7 won -1, step 8 +1, losses later on 6 of 7. Next: why step 7 Fair still loses 3-4 of 6 early (86-340 s).
+**Only the squad's cut corners a slime** (12-30): `Rules::late_cut` 1 (`late` used raw size / peak; the Sporer fell to a third by 0:30 by sporing and was cornered all planet). Whole planets: step 7 won -1, step 8 +1, losses later on 6 of 7. Next: why step 7 Fair still loses 3-4 of 6 early (86-340 s). Checked 12-30 for Direction's 12-29 curve slide (steps 7-11): putting back the old Sporer waves and Sleeper keys (commit 45b2f5674; sweeps 52715482944 main vs 52715486057) played the same games on steps 7-8 and 10-11 and won one more on step 9 (Fair seed 2); the step 7-8 slide was Squad's #1471 Torch. Pinwheel army scaling: no help (dead end).
 
 **The Sapper hunts armies** (12-29): `BossRules::sapper_army` 1 scales the Sapper's draw weight by `army_scale` (strikers' few 8 .. full 24). Whole planets: +5 games won, 1 extra loss on step 12. GOTCHA: a whole-planet sweep plays the commit's defaults, so turn a rule on by default in the swept commit (the first sweep compared identical games). Step 8 Fair still loses 4 of 6 on main for other reasons (seeds 1, 3, 4, 6 at 64-211 s): the next thing to look at.
 
