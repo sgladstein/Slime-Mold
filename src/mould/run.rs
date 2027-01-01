@@ -1429,14 +1429,20 @@ const SLEEPER_KEYS: &[(&str, &str)] = &[
     // the ring off screen: Look's film still showed about 4 s, the lunge
     // crossing the screen. Rejected: a slower, longer lunge (lunge_haste 2
     // for 20 s fell 11; 3 for 15 s fell 24) bites too little.
-    ("hold_margin", "0"),
+    // Back to the default 10 (2026-12-31): Engine's Fair 9 bisect (#1484)
+    // put Fair 9 seeds 2 and 3 losses on ring 0 and the slow march.
+    ("hold_margin", "10"),
     // It marches in slowly (2026-12-27, Look's third film: still no hold
     // on screen, the column charging as it arrives): the march to the ring
     // at a quarter of its pace (`muster_haste` 0.5, was 2), the lunge as
     // before, so the mass crosses the screen for longer and bites the same.
     // Step 9 x 7 seeds x 300 s (arms 52114695999): fell 46 -> 46, lost
     // 2 -> 2 (1: 55, 2).
-    ("muster_haste", "0.5"),
+    // Back to the default 2 with the ring (2026-12-31, arms 52986891366,
+    // Fair 9 seeds 1-8 x 600 s): only both back kept seeds 2 and 3 alive
+    // (now: seed 2 lost at 274 s; ring alone, march alone and a middle
+    // ring 5 march 1 each lost one of them). Fell 87 vs 83, lost 1 vs 2.
+    ("muster_haste", "2"),
     // Its crust wakes as a creeping blob (2026-12-28, Look's film of the
     // hold): the alarm wakes a sleeper by chance 0.1 a step, not at once,
     // so the wake no longer runs out as a hard-edged square one cell a
