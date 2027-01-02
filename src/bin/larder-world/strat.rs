@@ -346,6 +346,18 @@ pub(super) struct Plan {
     /// ground or holds over twice the other side's slime, and the edge
     /// walk (`Plan::edge`) leaves that walk alone. 0: off.
     pub sidestep: f32,
+    /// **Keep off a mini-boss it cannot out-shoot** (`shy`, 2027-01-02,
+    /// Slime fights' find through the coordinator: on Fair 7 and Fair 9
+    /// seed 6 one pinwheel of about 400 wiped the squad, sitting 0.8 to
+    /// 1.2 ranges off it for 40 s while hp went 0.82 to 0.12 and the bot
+    /// stood "rebuilding"). While a hunting Hunter or Pinwheel holds more
+    /// than `SHY_PER` members a soldier and its body is within this many
+    /// ranges of the squad's middle, the squad walks to this many ranges
+    /// and a half from it, straight away or turned up to 135 degrees,
+    /// where there is open ground with the least slime. A soldier walks
+    /// faster than a hunting mini-boss, so the squad keeps it at the edge
+    /// of its guns. Not while it falls back to feed. 0: off.
+    pub shy: f32,
     /// **Storm the origin** (11-24, Direction and Enemy: the planet 7
     /// stalls). The origin's siege waited until every crystal but the home
     /// was dry or barren, and planet 7 has 30 crystals the squad cannot
@@ -712,6 +724,7 @@ impl Default for Plan {
             brace: 0,
             dodge: 0.0,
             sidestep: 0.0,
+            shy: 0.0,
             storm: 0.5,
             army: 0,
             clock: 480.0,
@@ -774,7 +787,7 @@ pub(super) const PRESETS: [(&str, &str); 8] = [
 
 impl Plan {
     /// Every dial's key, for the search and the docs.
-    pub const DIALS: [&'static str; 88] = ["pumps", "walk", "up", "guard", "turrets", "walls", "lure", "first", "hold", "go", "cap", "back", "per", "defend", "more", "take", "shop", "cards", "own", "name", "aim", "kite", "split", "group", "want", "mop", "grow", "regroup", "spare", "shelf", "starve", "deep", "points", "fire", "standoff", "mines", "blast", "gun", "arm", "want2", "tcards", "order", "drops", "cool", "broke", "siege", "brace", "storm", "mortars", "sprayers", "hunters", "body", "army", "clock", "push", "wallin", "counter", "think", "explore", "learn", "edge", "front", "bunker", "fallkite", "press", "flee", "bleed", "rebuilt", "lose", "minarmy", "homearmy", "mover", "choke", "jobs", "stance", "spread", "arc", "clump", "shield", "stormfirst", "stormarmy", "dodge", "distil", "sidestep", "stormlow", "stormbig", "ahead", "stormwalk"];
+    pub const DIALS: [&'static str; 89] = ["pumps", "walk", "up", "guard", "turrets", "walls", "lure", "first", "hold", "go", "cap", "back", "per", "defend", "more", "take", "shop", "cards", "own", "name", "aim", "kite", "split", "group", "want", "mop", "grow", "regroup", "spare", "shelf", "starve", "deep", "points", "fire", "standoff", "mines", "blast", "gun", "arm", "want2", "tcards", "order", "drops", "cool", "broke", "siege", "brace", "storm", "mortars", "sprayers", "hunters", "body", "army", "clock", "push", "wallin", "counter", "think", "explore", "learn", "edge", "front", "bunker", "fallkite", "press", "flee", "bleed", "rebuilt", "lose", "minarmy", "homearmy", "mover", "choke", "jobs", "stance", "spread", "arc", "clump", "shield", "stormfirst", "stormarmy", "dodge", "distil", "sidestep", "stormlow", "stormbig", "ahead", "stormwalk", "shy"];
 
     /// `PRESET,key=value,...` (either part may be missing).
     pub fn parse(spec: &str) -> Result<Plan, String> {
@@ -877,6 +890,7 @@ impl Plan {
             "brace" => self.brace = whole(v)?,
             "dodge" => self.dodge = num(v)?.max(0.0),
             "sidestep" => self.sidestep = num(v)?.max(0.0),
+            "shy" => self.shy = num(v)?.max(0.0),
             "storm" => self.storm = num(v)?.max(0.0),
             "army" => self.army = whole(v)? as usize,
             "clock" => self.clock = num(v)?.max(0.0),
@@ -2430,6 +2444,7 @@ fn turn(g: &mut Game<GpuWorld>, spec: &str) {
     // burrower sitting on the squad (`off_burrower`).
     let step = if p.sidestep > 0.0 { sidestep_to(g, &sense, p.sidestep, m, range) } else { None };
     let step = step.or_else(|| off_burrower(g, m, range));
+    let step = step.or_else(|| if p.shy > 0.0 { off_hunter(g, &sense, p.shy, m, range, members.len()) } else { None });
     MEM.with_borrow_mut(|mm| mm.stepping = step.is_some());
     if let Some(to) = step {
         let o = Order::Move(to.0, to.1);
@@ -2985,6 +3000,52 @@ fn off_burrower(g: &Game<GpuWorld>, m: (f32, f32), range: f32) -> Option<(f32, f
     let way = if d > 0.05 * range { ((m.0 - b.centre.0) / d, (m.1 - b.centre.1) / d) } else { (1.0, 0.0) };
     let to = (b.centre.0 + way.0 * BURROW_BACK * range, b.centre.1 + way.1 * BURROW_BACK * range);
     g.ground(to.0, to.1).then_some(to)
+}
+
+/// Members a soldier past which the squad keeps off a hunting mini-boss
+/// (`Plan::shy`). Fair 9 seed 6: 375 against 14 soldiers, 27.
+const SHY_PER: f32 = 10.0;
+
+/// **Off a mini-boss it cannot out-shoot** (`Plan::shy`, `k` ranges):
+/// where the squad of `n` soldiers at `m` walks when a hunting Hunter or
+/// Pinwheel with over `SHY_PER` members a soldier has its body within `k`
+/// ranges, or None. To `k` and a half ranges from the body, straight away
+/// or turned by 45, 90 or 135 degrees either way, at that length or two
+/// thirds of it: of the spots on open ground, the one with the least
+/// slime within a range, the straightest on a tie.
+fn off_hunter(g: &Game<GpuWorld>, sense: &Sense, k: f32, m: (f32, f32), range: f32, n: usize) -> Option<(f32, f32)> {
+    use slime_mould::mould::larder_world::{BossKind, BossPhase};
+    let big = |b: &&slime_mould::mould::larder_world::Boss| {
+        matches!(b.kind, BossKind::Hunter | BossKind::Pinwheel) && !matches!(b.phase, BossPhase::Back(..)) && b.members as f32 > SHY_PER * n.max(1) as f32
+    };
+    let b = g.bosses.live.iter().filter(big).min_by(|a, b| dist(a.centre, m).total_cmp(&dist(b.centre, m)))?;
+    let d = dist(b.centre, m);
+    if d >= k * range {
+        return None;
+    }
+    let way = if d > 0.05 * range { ((m.0 - b.centre.0) / d, (m.1 - b.centre.1) / d) } else { (1.0, 0.0) };
+    let reach = (k + 0.5) * range;
+    let mut best: Option<(u32, usize, (f32, f32))> = None;
+    for (i, deg) in [0.0f32, 45.0, -45.0, 90.0, -90.0, 135.0, -135.0].iter().enumerate() {
+        let (sn, cs) = deg.to_radians().sin_cos();
+        let w = (way.0 * cs - way.1 * sn, way.0 * sn + way.1 * cs);
+        for (j, f) in [1.0f32, 0.67].iter().enumerate() {
+            let to = (b.centre.0 + w.0 * reach * f, b.centre.1 + w.1 * reach * f);
+            if dist(to, b.centre) <= d || !g.ground(to.0, to.1) {
+                continue;
+            }
+            let slime = sense.mass_near(to, range);
+            let rank = 2 * i + j;
+            if best.is_none_or(|x| slime < x.0 || slime == x.0 && rank < x.1) {
+                best = Some((slime, rank, to));
+            }
+        }
+    }
+    let (_, rank, to) = best?;
+    if std::env::var_os("STRAT_DBG").is_some() {
+        eprintln!("SHY t {:.1} {:?} members {} at {:.2} ranges, to {:.2} (turn {})", g.time(), b.kind, b.members, d / range, dist(to, b.centre) / range, rank / 2);
+    }
+    (dist(to, m) > 0.3 * range).then_some(to)
 }
 
 /// The distance from `p` to the segment `a`-`b`.
